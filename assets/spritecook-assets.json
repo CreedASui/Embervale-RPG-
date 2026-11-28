@@ -1,0 +1,84 @@
+{
+  "project": "Embervale Legends",
+  "generator": "SpriteCook, gpt-image-2 low quality, 2048x1152, resized to 1920x1080 WebP",
+  "assets": [
+    {
+      "asset_id": "51301902-a963-4849-b450-6c8a23c6f28c",
+      "sha12": "abbf55115f3b",
+      "label": "Embervale backdrop: meadow",
+      "file": "assets/bg/meadow.webp"
+    },
+    {
+      "asset_id": "a6015509-7b10-4ab5-86d5-62ca93dfbfc7",
+      "sha12": "c7096f848568",
+      "label": "Embervale backdrop: savanna",
+      "file": "assets/bg/savanna.webp"
+    },
+    {
+      "asset_id": "9839c08b-6573-40dc-977d-553f8b9429ee",
+      "sha12": "a221f3ffa239",
+      "label": "Embervale backdrop: forest",
+      "file": "assets/bg/forest.webp"
+    },
+    {
+      "asset_id": "bad37a6e-a5fc-4788-8e9f-a7582fe81155",
+      "sha12": "a0e5f82e2335",
+      "label": "Embervale backdrop: graveyard",
+      "file": "assets/bg/graveyard.webp"
+    },
+    {
+      "asset_id": "d2667f12-ff64-4a0e-b08c-a78d24763808",
+      "sha12": "ab650cb1af2b",
+      "label": "Embervale backdrop: beach",
+      "file": "assets/bg/beach.webp"
+    },
+    {
+      "asset_id": "b0f3bb3f-3230-4a5b-9a59-6d03d03ee08c",
+      "sha12": "a48994f0d6b5",
+      "label": "Embervale backdrop: swamp",
+      "file": "assets/bg/swamp.webp"
+    },
+    {
+      "asset_id": "19ad28f2-8ad6-42aa-8fd9-a09a4986ced2",
+      "sha12": "edfc272a6b42",
+      "label": "Embervale backdrop: volcanic",
+      "file": "assets/bg/volcanic.webp"
+    },
+    {
+      "asset_id": "0ea0de5f-3628-44ae-98b5-9741d547d524",
+      "sha12": "bf188cc0d75e",
+      "label": "Embervale backdrop: snow",
+      "file": "assets/bg/snow.webp"
+    },
+    {
+      "asset_id": "f8020f8e-8972-434a-85ea-db1ba2153175",
+      "sha12": "100aff5d8b69",
+      "label": "Embervale backdrop: cave",
+      "file": "assets/bg/cave.webp"
+    },
+    {
+      "asset_id": "7e91e2dc-175f-4842-9095-dbfbbeb93aa0",
+      "sha12": "76b4b04bef85",
+      "label": "Embervale backdrop: crypt",
+      "file": "assets/bg/crypt.webp"
+    },
+    {
+      "asset_id": "27c4038d-a561-4821-8680-d23eb3e54db7",
+      "sha12": "06a4d81a7475",
+      "label": "Embervale backdrop: hold",
+      "file": "assets/bg/hold.webp"
+    },
+    {
+      "asset_id": "580a0444-c406-4dec-945e-6f8fca6d77f0",
+      "sha12": "509878e4b331",
+      "label": "Embervale backdrop: temple",
+      "file": "assets/bg/temple.webp"
+    },
+    {
+      "asset_id": "aef7a3a5-6767-4c3b-a85d-729071b60272",
+      "sha12": "7af4ac5b3706",
+      "label": "Embervale backdrop: citadel",
+      "file": "assets/bg/citadel.webp"
+    }
+  ]
+}

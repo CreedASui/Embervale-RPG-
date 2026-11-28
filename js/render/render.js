@@ -10,6 +10,11 @@ const Render = {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+    // swap in painted backdrops as they finish loading
+    loadPaintedBackdrops((theme) => {
+      if (theme === 'meadow') this.titleBg = null;
+      if (Game.screen && Game.screen.theme === theme) this.prepareScreen(Game.screen, true);
+    });
   },
 
   resize() {
@@ -32,7 +37,7 @@ const Render = {
     const R = makeRng('clouds' + sc.id);
     this.clouds = [];
     const th = sceneTheme(sc);
-    if (th.clouds) for (let i = 0; i < 6; i++) this.clouds.push({ x: R.r(0, VW), y: R.r(30, 200), s: R.r(0.6, 1.4), v: R.r(4, 12) });
+    if (th.clouds && !isPainted(sc)) for (let i = 0; i < 6; i++) this.clouds.push({ x: R.r(0, VW), y: R.r(30, 200), s: R.r(0.6, 1.4), v: R.r(4, 12) });
     this.weather = [];
   },
 
@@ -102,9 +107,10 @@ const Render = {
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       for (const [dx, dy, r] of [[0, 0, 22], [20, -8, 26], [44, 0, 20], [24, 6, 18]]) { ctx.beginPath(); ctx.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, TAU); ctx.fill(); }
     }
-    if (sc.theme === 'beach') { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 6; i++) { const x = ((Game.t * 30 + i * 170) % (VW + 100)) - 50; ctx.fillRect(x, 300 + i * 22 + Math.sin(Game.t + i) * 3, 50, 2); } const y = GROUND - 8 + Math.sin(Game.t * 1.2) * 4; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, y - 2, VW, 3); }
+    const painted = isPainted(sc);
+    if (sc.theme === 'beach' && !painted) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 6; i++) { const x = ((Game.t * 30 + i * 170) % (VW + 100)) - 50; ctx.fillRect(x, 300 + i * 22 + Math.sin(Game.t + i) * 3, 50, 2); } const y = GROUND - 8 + Math.sin(Game.t * 1.2) * 4; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, y - 2, VW, 3); }
     if (th.lava || sc.lava || (sc.feat && sc.feat.includes('lava'))) { ctx.fillStyle = `rgba(255,120,30,${0.06 + Math.sin(Game.t * 2) * 0.03})`; ctx.fillRect(0, 0, VW, VH); }
-    if (th.inside) for (const x of interiorTorchXs()) this.drawFlame(ctx, x, 226, 1);
+    if (th.inside && !painted) for (const x of interiorTorchXs()) this.drawFlame(ctx, x, 226, 1);
     if (sc.feat && sc.feat.includes('camp')) this.drawFlame(ctx, 480, GROUND - 4, 1.4);
     if (sc.town) { this.drawFlame(ctx, VW - 40, GROUND - 4, 1.1); }
     if (th.fog) { ctx.fillStyle = th.fog; for (let i = 0; i < 3; i++) { const x = ((Game.t * (8 + i * 4) + i * 300) % (VW + 400)) - 200; ctx.beginPath(); ctx.ellipse(x, GROUND - 40 - i * 30, 260, 40, 0, 0, TAU); ctx.fill(); } }

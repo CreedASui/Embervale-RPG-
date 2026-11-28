@@ -4,8 +4,10 @@ A side-scrolling fantasy RPG that plays in the browser, on desktop and on phones
 You move from screen to screen across a world of zones, take quests from townsfolk,
 fight creatures, collect loot and gear, and level from 1 to 20 on the way to the
 fortress of Malgrath the Undying. It is in the spirit of the old Flash RPGs
-with MMO-style questing, built from scratch with original world, characters and art
-(everything is drawn in code, no image files).
+with MMO-style questing, built from scratch with an original world, characters and art.
+Characters, creatures, effects and icons are drawn in code; the zone backdrops in
+`assets/bg/` are paintings generated with [SpriteCook](https://spritecook.ai) (asset IDs in
+`assets/spritecook-assets.json`), and the game falls back to drawn scenery without them.
 
 **Play:** open `index.html` in a browser, or enable GitHub Pages (below).
 Progress saves automatically in the browser.

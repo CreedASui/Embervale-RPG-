@@ -20,6 +20,25 @@ const THEMES = {
 
 function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 
+// Painted backdrops, one per theme (assets/bg/*.webp, generated with SpriteCook).
+// feet: the height in the image, as a fraction, where characters stand on its painted
+// floor. That row is mapped to GROUND so feet always land on the floor.
+// A theme without a loaded image falls back to the procedural scenery below.
+const PAINTED_BG = {
+  meadow: 0.84, savanna: 0.85, forest: 0.92, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
+  snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93,
+};
+const BG_IMAGES = {};
+
+function loadPaintedBackdrops(onLoad) {
+  if (typeof Image === 'undefined') return;
+  for (const theme in PAINTED_BG) {
+    const img = new Image();
+    img.onload = () => { BG_IMAGES[theme] = img; onLoad(theme); };
+    img.src = 'assets/bg/' + theme + '.webp';
+  }
+}
+
 function buildBackdrop(sc, k) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(VW * k); cv.height = Math.round(VH * k);
@@ -27,9 +46,28 @@ function buildBackdrop(sc, k) {
   ctx.scale(k, k);
   const th = sceneTheme(sc);
   const R = makeRng('bg-' + sc.id);
-  if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
+  if (BG_IMAGES[sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.theme], PAINTED_BG[sc.theme]);
+  else if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
   return cv;
 }
+
+// Landmarks drawn on top of a painting; the rest (sky, hills, trees) comes from the image.
+const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'ice', 'canyon', 'bones', 'citadel', 'flowers'];
+
+function drawPainted(ctx, sc, th, R, img, feet) {
+  const W = img.naturalWidth, H = img.naturalHeight, fy = feet * H;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, W, fy, 0, 0, VW, GROUND);
+  ctx.drawImage(img, 0, fy, W, H - fy, 0, GROUND, VW, VH - GROUND);
+  if (sc.tint) { ctx.fillStyle = rgba(sc.tint, 0.32); ctx.fillRect(0, 0, VW, VH); }
+  if (sc.lava) { const g = ctx.createLinearGradient(0, GROUND - 120, 0, VH); g.addColorStop(0, 'rgba(255,90,20,0)'); g.addColorStop(1, 'rgba(255,90,20,0.35)'); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 120, VW, VH); }
+  if (sc.feat && sc.feat.includes('withered')) { ctx.fillStyle = 'rgba(80,40,90,0.22)'; ctx.fillRect(0, 0, VW, VH); }
+  if (sc.town) drawTown(ctx, sc, th, R);
+  if (sc.feat) for (const f of sc.feat) if (PAINTED_FEATURES.includes(f)) drawFeature(ctx, f, sc, th, R);
+  if (sc.throne) { ctx.fillStyle = '#0c0c12'; ctx.fillRect(760, GROUND - 160, 120, 160); ctx.beginPath(); ctx.moveTo(760, GROUND - 160); ctx.lineTo(820, GROUND - 260); ctx.lineTo(880, GROUND - 160); ctx.fill(); circle(ctx, 820, GROUND - 200, 8, '#6080ff'); }
+}
+
+function isPainted(sc) { return !!(sc && BG_IMAGES[sc.theme]); }
 
 // Rolling silhouette between y0 and y0+amp across the screen.
 function ridge(ctx, R, y0, amp, col, jag, step) {
