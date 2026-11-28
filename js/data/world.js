@@ -157,6 +157,7 @@ const GATHER = {
   ore: { name: 'Cinder Ore', icon: 'gem', color: '#ff7030', verb: 'Mining' },
   banner: { name: 'Obsidian Banner', icon: 'scroll', color: '#c02020', verb: 'Tearing down' },
 };
+const GATHER_RESPAWN = 15; // seconds before a picked-up quest item is back on the ground
 
 // ---------------------------------------------------------------------------
 // NPCs. look.race picks proportions; colours dress them.

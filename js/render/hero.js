@@ -403,12 +403,6 @@ function drawHumanoid(ctx, L, P) {
       ctx.fill(); ink(ctx, 1);
     }
   }
-  // cape clasp, pinned in front of the shoulder
-  if (L.cape && !P.dead) {
-    const bx = hunch * 0.6 + tw * 0.2, by = shY + 4.5;
-    ctx.beginPath(); ctx.arc(bx, by, 2.3, 0, TAU);
-    ctx.fillStyle = metal(ctx, bx - 2, by - 2, bx + 2, by + 2, '#d8b860'); ctx.fill(); ink(ctx, 0.8);
-  }
   if (P.cast) {
     const c = P.castColor || '#ffffff';
     const gr = ctx.createRadialGradient(fh.x, fh.y, 0, fh.x, fh.y, H * 0.24);

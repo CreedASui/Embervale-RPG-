@@ -152,7 +152,12 @@ const Game = {
       this.units.push(m);
       spawnFx('summon', mx, GROUND, { color: '#ffffff' });
     }));
-    for (const k in ss.gathered) if (ss.gathered[k] <= this.t) delete ss.gathered[k];
+    for (const k in ss.gathered) {
+      if (ss.gathered[k] > this.t) continue;
+      delete ss.gathered[k];
+      const o = this.objects.find((x) => String(x.key) === k); // it grows back with a little sparkle
+      if (o) burstParticles(o.x, GROUND - 18, o.t === 'gather' ? GATHER[o.g].color : '#fff4c0', 10);
+    }
   },
 
   // ------------------------------------------------------------- loot on the ground
@@ -270,7 +275,7 @@ function finishGather(p, o) {
   if (o.t === 'node') { finishNode(p, o); return; }
   const ss = Game.screenState[Game.screen.id];
   if (ss.gathered[o.key]) return;
-  ss.gathered[o.key] = Game.t + 25;
+  ss.gathered[o.key] = Game.t + GATHER_RESPAWN;
   burstParticles(o.x, GROUND - 20, GATHER[o.g].color, 12);
   SFX.play('loot');
   questProgress(p, (ob) => ob.t === 'gather' && ob.g === o.g);
