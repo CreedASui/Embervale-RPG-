@@ -115,8 +115,6 @@ const Render = {
     if (sc.theme === 'beach' && !painted) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 6; i++) { const x = ((Game.t * 30 + i * 170) % (VW + 100)) - 50; ctx.fillRect(x, 300 + i * 22 + Math.sin(Game.t + i) * 3, 50, 2); } const y = GROUND - 8 + Math.sin(Game.t * 1.2) * 4; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, y - 2, VW, 3); }
     if (th.lava || sc.lava || (sc.feat && sc.feat.includes('lava'))) { ctx.fillStyle = `rgba(255,120,30,${0.06 + Math.sin(Game.t * 2) * 0.03})`; ctx.fillRect(0, 0, VW, VH); }
     if (th.inside && !painted) for (const x of interiorTorchXs()) this.drawFlame(ctx, x, 226, 1);
-    if (sc.feat && sc.feat.includes('camp')) this.drawFlame(ctx, 480, GROUND - 4, 1.4);
-    if (sc.town) { this.drawFlame(ctx, VW - 40, GROUND - 4, 1.1); }
     if (th.fog) { ctx.fillStyle = th.fog; for (let i = 0; i < 3; i++) { const x = ((Game.t * (8 + i * 4) + i * 300) % (VW + 400)) - 200; ctx.beginPath(); ctx.ellipse(x, GROUND - 40 - i * 30, 260, 40, 0, 0, TAU); ctx.fill(); } }
   },
 
@@ -280,7 +278,9 @@ const Render = {
     if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
     const sprite = u.tpl && MobSprites.has(u.tpl.id);
     ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
-    if (!u.alive) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
+    // creatures with a death animation fall down in it; the rest tip over
+    const deathAnim = sprite && (MobSprites.anim[u.tpl.id] || {}).death;
+    if (!u.alive && !deathAnim) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
     if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
     if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, u.w * 0.55, 8, 'rgba(160,220,255,0.6)'); }

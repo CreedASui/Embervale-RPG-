@@ -60,17 +60,35 @@ function unequipBag(p, j) {
   return true;
 }
 
-// Characters saved before bags existed had 24 slots: they keep them as a
-// backpack and three 6-slot packs, so nothing moves.
+// Characters saved before bags existed had 24 slots, and for a while they
+// kept them as three "Worn Traveler's Packs". Every character now starts from
+// the 6-slot backpack: the old packs go, and items that no longer fit move to
+// the shared bank chest (a pack stays only if the bank has no room for them).
+const WORN_PACK = "Worn Traveler's Pack";
 function migrateBags(ch) {
-  if (ch.bagSlots) return;
-  ch.bags = ch.bags || [];
-  ch.bagSlots = new Array(BAG_SLOTS).fill(null);
-  let need = ch.bags.length - BACKPACK;
-  for (let j = 0; j < BAG_SLOTS && need > 0; j++) { ch.bagSlots[j] = makeBag(6, "Worn Traveler's Pack"); need -= 6; }
-  const cap = BACKPACK + ch.bagSlots.reduce((a, b) => a + (b ? b.size : 0), 0);
-  while (ch.bags.length < cap) ch.bags.push(null);
-  ch.bags.length = cap;
+  if (!ch.bagSlots) ch.bagSlots = new Array(BAG_SLOTS).fill(null);
+  const capOf = () => BACKPACK + ch.bagSlots.reduce((a, b) => a + (b ? b.size : 0), 0);
+  const worn = ch.bagSlots.filter((b) => b && b.name === WORN_PACK);
+  if (!worn.length && Array.isArray(ch.bags) && ch.bags.length === capOf()) return;
+  const items = (ch.bags || []).filter(Boolean);
+  ch.bagSlots = ch.bagSlots.map((b) => (b && b.name === WORN_PACK ? null : b));
+  let cap = capOf();
+  const keep = items.slice(0, cap), extra = items.slice(cap);
+  let moved = 0;
+  if (extra.length && typeof Bank !== 'undefined') {
+    const slots = Bank.load();
+    for (let i = extra.length - 1; i >= 0; i--) if (bankPut(slots, extra[i])) { extra.splice(i, 1); moved++; }
+    Bank.save(slots);
+  }
+  while (extra.length) {
+    const j = ch.bagSlots.indexOf(null);
+    if (j < 0) break;
+    ch.bagSlots[j] = worn.pop() || makeBag(6, WORN_PACK);
+    cap += ch.bagSlots[j].size;
+    keep.push(...extra.splice(0, ch.bagSlots[j].size));
+  }
+  ch.bags = keep.concat(new Array(Math.max(0, cap - keep.length)).fill(null));
+  if (moved) ch.bagsMoved = (ch.bagsMoved || 0) + moved;
 }
 
 // ----------------------------------------------------------------- bank
@@ -86,18 +104,27 @@ const Bank = {
   save(slots) { Store.set(BANK_KEY, { slots }); },
 };
 
-function bankDeposit(p, i) {
-  const it = p.bags[i];
-  if (!it) return false;
-  const slots = Bank.load();
+// Put an item into bank slots (stacking first). Returns true when all of it
+// went in; a stack that only partly fits keeps the rest in it.count.
+function bankPut(slots, it) {
   let left = it.count || 1;
   if (it.stack) for (const b of slots) if (b && b.kind === it.kind && b.name === it.name && b.count < b.stack) { const n = Math.min(left, b.stack - b.count); b.count += n; left -= n; if (!left) break; }
   if (left) {
     const k = slots.indexOf(null);
-    if (k < 0) { if ((it.count || 1) === left) { UI.error('The bank is full'); return false; } }
-    else { slots[k] = Object.assign({}, it, it.stack ? { count: left } : {}); left = 0; }
+    if (k >= 0) { slots[k] = Object.assign({}, it, it.stack ? { count: left } : {}); left = 0; }
   }
-  if (left) it.count = left; else p.bags[i] = null;
+  if (left && it.stack) it.count = left;
+  return !left;
+}
+
+function bankDeposit(p, i) {
+  const it = p.bags[i];
+  if (!it) return false;
+  const slots = Bank.load();
+  const before = it.count || 1;
+  const all = bankPut(slots, it);
+  if (!all && (it.count || 1) === before) { UI.error('The bank is full'); return false; }
+  if (all) p.bags[i] = null;
   Game.save(); Bank.save(slots);
   SFX.play('loot');
   UI.dirty();

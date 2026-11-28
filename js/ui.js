@@ -212,6 +212,11 @@ const UI = {
     this.buildTouch();
     this.drawPortrait(p);
     this.log(`Welcome to Embervale, ${escapeHTML(p.name)}.`, 'sys', true);
+    if (p.ch.bagsMoved) {
+      const n = p.ch.bagsMoved; delete p.ch.bagsMoved; Game.save();
+      this.log(`Your old packs were retired: every character now starts with a 6-slot backpack. ${n} item${n > 1 ? 's' : ''} that no longer fit ${n > 1 ? 'were' : 'was'} moved to the bank chest, open it in any town.`, 'sys', true);
+      setTimeout(() => this.toast(`${n} item${n > 1 ? 's' : ''} moved to the bank chest`, 'info'), 1800);
+    }
     if (p.talentsWereReset) {
       delete p.talentsWereReset;
       this.log('The talent trees grew a new row, so your talent points were given back. Open Talents (T) to spend them again.', 'sys', true);
@@ -538,14 +543,10 @@ const UI = {
     const cap = p.bags.length;
     $('.wt', w).textContent = `Bags (${cap - freeSlots(p)}/${cap})`;
     const vendor = !!this.wins.vendor, bank = !!this.wins.bank;
-    // which container each slot belongs to (tinted to match its bag)
-    const owner = new Array(cap).fill(0);
-    bagRanges(p).forEach((r, k) => { for (let i = r.start; i < r.start + r.size; i++) owner[i] = k; });
     const bagbar = `<div class="bagbar"><div class="slot bp" title="Backpack: ${BACKPACK} slots">${Icons.hasArt('bag6') ? `<img src="${Icons.getArt('bag6')}">` : '<span class="sl">Pack</span>'}<span class="cnt">${BACKPACK}</span></div>${p.bagSlots.map((b, j) => {
-      const k = b ? bagRanges(p).findIndex((r) => r.slot === j) : 0;
-      return b ? `<div class="slot q${b.q} bt${k}" data-bs="${j}" data-tip="bs:${j}"><img src="${itemIcon(b)}"><span class="cnt">${b.size}</span></div>` : `<div class="slot empty" data-tip="bs:${j}"><span class="sl">Bag</span></div>`;
+      return b ? `<div class="slot q${b.q}" data-bs="${j}" data-tip="bs:${j}"><img src="${itemIcon(b)}"><span class="cnt">${b.size}</span></div>` : `<div class="slot empty" data-tip="bs:${j}"><span class="sl">Bag</span></div>`;
     }).join('')}</div>`;
-    $('.wb', w).innerHTML = `${bagbar}<div class="bags">${p.bags.map((it, i) => `<div class="slot bt${owner[i]} ${it ? 'q' + it.q : 'empty'} ${it && it.kind === 'equip' && !canEquip(p, it) && isUpgrade(p, it) ? 'upg' : ''}" data-bag="${i}" ${it ? `data-tip="bag:${i}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
+    $('.wb', w).innerHTML = `${bagbar}<div class="bags">${p.bags.map((it, i) => `<div class="slot ${it ? 'q' + it.q : 'empty'} ${it && it.kind === 'equip' && !canEquip(p, it) && isUpgrade(p, it) ? 'upg' : ''}" data-bag="${i}" ${it ? `data-tip="bag:${i}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
       <div class="row bagfoot"><div class="money">${fmtMoneyHTML(p.money)}</div>${vendor ? '<button class="btn sm" id="sell-junk">Sell Junk</button>' : ''}${bank ? '<button class="btn sm" id="dep-mats">Deposit materials</button>' : ''}<button class="btn sm" id="sort-bags">Sort</button></div>
       <div class="small dim">${Input.touch ? 'Tap an item for options.' : 'Click an item for options, right-click to ' + (vendor ? 'sell' : bank ? 'deposit' : 'equip/use') + '.'} Bags you find go in the four bag slots on top.</div>`;
     w.querySelectorAll('[data-bag]').forEach((el) => {

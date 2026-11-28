@@ -10,8 +10,10 @@ The art was generated with [SpriteCook](https://spritecook.ai) (asset IDs in
 creature and boss with frame-animated walk cycles and boss attack swings (`assets/mobs/`),
 buildings and dungeon entrances (`assets/buildings/`), item and material icons (`assets/icons/`),
 and ore veins, herbs and the town bank chest (`assets/props/`).
-Player characters and effects are drawn in code, and the game falls back to drawn art
-wherever an image is missing.
+The interface (windows, buttons, item slots, bars, the action bar and the touch controls) is
+a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every creature has a
+painted death animation. Player characters and effects are drawn in code, and the game
+falls back to drawn art wherever an image is missing.
 
 **Play:** open `index.html` in a browser, or enable GitHub Pages (below).
 Progress saves automatically in the browser.
@@ -27,10 +29,10 @@ Eight races across two factions, and every race can be every class.
 
 | Dawn Concord | Ashen Pact |
 |---|---|
-| Human: +5% experience, +1 all stats | Orc: +5% damage |
-| Dwarf: +10% armor | Undead: +30% regeneration out of combat |
-| Elf: +4% dodge, +5% speed | Minotaur: +8% health |
-| Gnome: +10% mana | Troll: +40% health regen, +2% crit |
+| Human: +10% experience, +2 all stats | Orc: +8% damage |
+| Dwarf: +15% armor, +4% health | Undead: +60% regeneration out of combat, 4% less damage taken |
+| Elf: +6% dodge, +8% speed | Minotaur: +12% health |
+| Gnome: +15% mana, +3% damage (+8% for non-casters) | Troll: +60% health regen in combat, +3% crit |
 
 Concord characters start in **Brightvale**, Pact characters in **Scorchfield**. Both roads meet in Greywood Forest.
 
@@ -86,8 +88,8 @@ later zones, more often from elites and bosses), each town's merchant sells the 
 zone (Small Pouch in the starting towns up to the 8-slot Adventurer's Backpack in Forgeholt
 and Frosthearth), and Tailors sew them. Use a bag to put it in a free bag slot; with all
 four slots full, a bigger bag replaces your smallest one and its contents move over. A bag
-can be taken off once it is empty. Characters from before this change keep all their
-slots as a backpack and three 6-slot packs.
+can be taken off once it is empty. Characters made before bags existed are moved to the
+6-slot backpack too; whatever no longer fits waits for them in the bank chest.
 
 Every town has a **bank chest** on its street. It is shared by all the characters in the
 same browser or app install: put gear and materials in on one character and take them out

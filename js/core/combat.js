@@ -62,6 +62,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (school === 'physical') amt *= 1 - armorDR(tgt.st.armor || 0, src ? src.level : 1);
   amt *= aMod(tgt, 'taken');
   if (tgt.T && tgt.T.taken) amt *= 1 - Math.min(0.3, tgt.T.taken);
+  if (tgt.kind === 'player' && tgt.race === 'undead') amt *= 0.96;
   if (o.crit) amt *= school === 'physical' || o.melee ? 2 : tal(talentOwner(src), 'ruin') ? 2 : 1.5;
   amt = Math.max(1, Math.round(amt));
 

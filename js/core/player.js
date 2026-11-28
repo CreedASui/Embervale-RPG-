@@ -434,7 +434,7 @@ function destroyItem(p, i) { p.bags[i] = null; UI.dirty(); }
 // ----------------------------------------------------------------- experience
 function giveXP(p, amt, why) {
   if (p.level >= LEVEL_CAP || amt <= 0) return;
-  if (p.race === 'human') amt = Math.round(amt * 1.05);
+  if (p.race === 'human') amt = Math.round(amt * 1.1);
   p.xp += amt;
   ftext(p, `+${amt} XP`, '#c080ff', 0.9);
   if (why) UI.log(`${why}: +${amt} experience.`, 'xp');

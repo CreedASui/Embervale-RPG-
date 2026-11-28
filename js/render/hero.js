@@ -194,22 +194,40 @@ function drawHumanoid(ctx, L, P) {
       const mx = kx + (fx - kx) * 0.45, my = ky + (fy - ky) * 0.45;
       seg(ctx, mx, my, ax, ay, legW * 0.78, legW * 0.72, boots, isPlate);
       const fw = legW * (isPlate ? 1.15 : 1.05);
+      // the foot turns with the shin around the ankle: toe down as it lifts
+      // off behind, toe up as it swings forward to land; the foot carrying
+      // the weight stays nearly flat
+      const shin = a - bend;
+      const rot = clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9);
+      const py = fy - fw * 0.45;
+      ctx.save();
+      ctx.translate(fx, py);
+      ctx.rotate(rot);
       ctx.beginPath();
-      ctx.moveTo(fx - fw * 0.42, fy - fw * 0.7);
-      ctx.lineTo(fx + fw * 0.25, fy - fw * 0.7);
-      ctx.quadraticCurveTo(fx + fw * 1.05, fy - fw * 0.55, fx + fw * 1.1, fy);
-      ctx.lineTo(fx - fw * 0.48, fy);
+      ctx.moveTo(-fw * 0.42, -fw * 0.25);
+      ctx.lineTo(fw * 0.25, -fw * 0.25);
+      ctx.quadraticCurveTo(fw * 1.05, -fw * 0.1, fw * 1.1, fw * 0.45);
+      ctx.lineTo(-fw * 0.48, fw * 0.45);
       ctx.closePath();
-      ctx.fillStyle = band(ctx, fx, fy - fw, fx, fy, boots); ctx.fill(); ink(ctx);
+      ctx.fillStyle = band(ctx, 0, -fw * 0.55, 0, fw * 0.45, boots); ctx.fill(); ink(ctx);
+      ctx.restore();
     }
     if (isPlate) blob(ctx, kx + legW * 0.1, ky, legW * 0.5, legW * 0.42, tint(legCol, dim + 0.1));
   };
+  // A shield and a weapon trade hands with the facing: facing right the
+  // weapon is in the near hand and the shield on the far arm, behind the body;
+  // facing left the near arm carries the shield, face out over the arm, and
+  // the far hand the weapon. `wpn` is the arm that holds the weapon.
+  const shield = g.offhand && g.offhand.sub === 'shield' ? g.offhand : null;
+  const swap = !!(shield && P.back && g.weapon);
+  const wpnArm = (front) => (swap ? !front : front);
   // arm angle: 0 = hanging down, PI/2 = forward, PI = straight up
   const armAngle = (front) => {
+    const wpn = wpnArm(front);
     if (P.dead) return 0.3;
-    if (P.cast) return front ? 1.95 + Math.sin(t * 10) * 0.08 : 1.6;
+    if (P.cast) return wpn ? 1.95 + Math.sin(t * 10) * 0.08 : 1.6;
     if (P.atk >= 0 && P.ranged) return front ? 1.57 : 1.3;
-    if (P.atk >= 0 && front) {
+    if (P.atk >= 0 && wpn) {
       if (P.atk < 0.4) { const k = P.atk / 0.4; return lerp(3.64, 0.8, k * k * (3 - 2 * k)); }
       return lerp(0.8, 0.17, (P.atk - 0.4) / 0.6);
     }
@@ -220,7 +238,7 @@ function drawHumanoid(ctx, L, P) {
     const a = armAngle(front);
     const sx = hunch + (front ? tw * 0.05 : -tw * 0.08), sy = shY + 3;
     const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
-    const elbow = P.cast || (P.atk >= 0 && P.ranged) ? 0 : P.atk >= 0 && front ? -0.25 : 0.3;
+    const elbow = P.cast || (P.atk >= 0 && P.ranged) ? 0 : P.atk >= 0 && wpnArm(front) ? -0.25 : 0.3;
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
     const dim = front ? 0 : -0.24;
     const sleeve = tint(chestCol, dim);
@@ -242,11 +260,15 @@ function drawHumanoid(ctx, L, P) {
     blob(ctx, h.x, h.y, armW * 0.5, armW * 0.46, tint(hc, h.dim), h.a);
   };
 
+  // the shield sits on the forearm, between elbow and hand
+  const shieldOn = (h, back) => drawShield(ctx, shield, lerp(h.ex, h.x, 0.6) + tw * 0.12, lerp(h.ey, h.y, 0.6) - H * 0.02, H, back);
+
   // ---- back layer
   leg(-1);
   const bh = arm(false);
-  if (g.weapon && L.dual) drawWeapon(ctx, g.weapon, bh, H, P, true);
+  if (g.weapon && (L.dual || swap)) drawWeapon(ctx, g.weapon, bh, H, P, true);
   fist(bh);
+  if (shield && !swap) shieldOn(bh, true); // far arm: we see the inside, mostly hidden by the body
   if (g.offhand && g.offhand.sub === 'orb') drawOrb(ctx, bh.x + 5, bh.y - 12, H, g.offhand.color, t, g.offhand.art);
 
   // ---- robe skirt behind the front leg
@@ -367,10 +389,10 @@ function drawHumanoid(ctx, L, P) {
   }
 
   // ---- shield, front arm, weapon, pauldron
-  if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.5 + hunch, shY + th * 0.48, H, P.back);
   const fh = arm(true);
-  if (g.weapon) drawWeapon(ctx, g.weapon, fh, H, P, false);
+  if (g.weapon && !swap) drawWeapon(ctx, g.weapon, fh, H, P, false);
   fist(fh);
+  if (swap) shieldOn(fh, false); // near arm: the shield's face, over the arm
   if (plate || L.pauldrons) {
     for (const k of [0, 1]) {
       const px = hunch + tw * 0.06, py = shY + 3;

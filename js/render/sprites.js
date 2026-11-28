@@ -46,7 +46,12 @@ function spriteHeight(tpl) {
 // Pick the frame animation for a pose, or null for the still sprite.
 function pickAnim(u, P, H) {
   const anims = MobSprites.anim[u.tpl.id];
-  if (!anims || P.dead) return null;
+  if (P.dead) {
+    // the death animation plays once, then its last frame stays until the body fades
+    const d = anims && anims.death;
+    return d ? { a: d, f: Math.min(d.m.f - 1, Math.floor((u.deadT || 0) * 10)) } : null;
+  }
+  if (!anims) return null;
   if (anims.attack && P.wind != null) return { a: anims.attack, f: Math.min(anims.attack.m.f - 1, Math.floor(P.wind * anims.attack.m.f)) };
   const walk = anims.walk;
   if (walk && P.moving) {

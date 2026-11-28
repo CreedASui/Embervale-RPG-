@@ -34,7 +34,7 @@ def main():
     for f in sorted(glob.glob(os.path.join(raw, '*.webp'))):
         name = os.path.basename(f)[:-5]
         cid, _, anim = name.rpartition('_')
-        if cid not in heights or anim not in ('walk', 'attack', 'idle'):
+        if cid not in heights or anim not in ('walk', 'attack', 'idle', 'death'):
             continue
         outp = os.path.join(out_dir, f'{cid}_{anim}.webp')
         lp = loops.get(name, {})

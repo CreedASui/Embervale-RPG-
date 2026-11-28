@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+// the stylesheet's image paths are relative to css/; inlined, they are relative to the page
+const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8').replace(/url\(\.\.\/assets\//g, 'url(assets/');
 html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${css}\n</style>`);
 const block = html.match(/<!-- build:scripts -->([\s\S]*?)<!-- \/build:scripts -->/);
 const files = [...block[1].matchAll(/src="([^"]+)"/g)].map((m) => m[1]);

@@ -540,5 +540,326 @@
       "asset_id": "70987a93-f7ec-48fd-bd9e-d109c4db7d22",
       "label": "Shield back (legendary sun)"
     }
-  ]
+  ],
+  "ui_kit": {
+    "ui_kit_id": "f42c999f-ba73-4659-a19a-c8fe43bfd759",
+    "concept_asset_id": "bfe6c29a-5dd8-4417-9b2f-be3205b6aed7",
+    "component_sheet_asset_id": "2b72f734-0916-4825-93cb-c65726b491fa",
+    "note": "Window frame, buttons, tabs, quality slots, bars, rows, checkboxes, ribbon, touch buttons and title panel cut from the component sheet into assets/ui/*.webp (css/style.css \"painted UI skin\").",
+    "files": [
+      "assets/ui/bar_hp.webp",
+      "assets/ui/bar_mp.webp",
+      "assets/ui/bar_track.webp",
+      "assets/ui/bar_track2.webp",
+      "assets/ui/big.webp",
+      "assets/ui/big_gem.webp",
+      "assets/ui/btn.webp",
+      "assets/ui/btn_gold.webp",
+      "assets/ui/btn_gold_hover.webp",
+      "assets/ui/btn_off.webp",
+      "assets/ui/card.webp",
+      "assets/ui/cast_fill.webp",
+      "assets/ui/check_off.webp",
+      "assets/ui/check_on.webp",
+      "assets/ui/close.webp",
+      "assets/ui/ribbon.webp",
+      "assets/ui/ring.webp",
+      "assets/ui/row.webp",
+      "assets/ui/row_sel.webp",
+      "assets/ui/scroll_thumb.webp",
+      "assets/ui/scroll_track.webp",
+      "assets/ui/slot.webp",
+      "assets/ui/slot_bad.webp",
+      "assets/ui/slot_gem.webp",
+      "assets/ui/slot_q2.webp",
+      "assets/ui/slot_q3.webp",
+      "assets/ui/slot_q4.webp",
+      "assets/ui/slot_q5.webp",
+      "assets/ui/tab.webp",
+      "assets/ui/tab_hover.webp",
+      "assets/ui/tab_on.webp",
+      "assets/ui/tb.webp",
+      "assets/ui/tb_attack.webp",
+      "assets/ui/tb_attack_down.webp",
+      "assets/ui/tb_down.webp",
+      "assets/ui/tb_use.webp",
+      "assets/ui/tb_use_down.webp",
+      "assets/ui/win.webp",
+      "assets/ui/win_gem.webp",
+      "assets/ui/xp_fill.webp",
+      "assets/ui/xp_track.webp"
+    ]
+  },
+  "app_icon": {
+    "asset_id": "ae153938-cf9b-4bd6-9bb5-baf4ab55dc34",
+    "label": "App icon: crest, sword and shield",
+    "files": [
+      "assets/ui/app_icon.png",
+      "android/app/src/main/res/mipmap-*/ic_launcher*.png"
+    ]
+  },
+  "death_animations": {
+    "ash_hound": {
+      "job_id": "bc61a86a-055a-48cb-ad3b-5b4905728c45",
+      "file": "assets/mobs/anim/ash_hound_death.webp"
+    },
+    "blackscale": {
+      "job_id": "c8df92b0-a7b9-4005-ba45-ba149935e782",
+      "file": "assets/mobs/anim/blackscale_death.webp"
+    },
+    "bog_lurker": {
+      "job_id": "a8cfca63-b3bb-4825-a270-353e438cd3fe",
+      "file": "assets/mobs/anim/bog_lurker_death.webp"
+    },
+    "bog_witch": {
+      "job_id": "7be52567-ee7f-49bb-90a7-2f5a7c0a4073",
+      "file": "assets/mobs/anim/bog_witch_death.webp"
+    },
+    "bone_colossus": {
+      "job_id": "e77dc662-2a1c-44c8-91a4-f6ba2669e0a9",
+      "file": "assets/mobs/anim/bone_colossus_death.webp"
+    },
+    "bramm": {
+      "job_id": "7c3f8f71-4876-4cc6-afd7-13bb011553ee",
+      "file": "assets/mobs/anim/bramm_death.webp"
+    },
+    "brinescale": {
+      "job_id": "9d1d63a1-a443-4fae-bc49-766fe8eae8eb",
+      "file": "assets/mobs/anim/brinescale_death.webp"
+    },
+    "cinder_imp": {
+      "job_id": "73dab68c-5b7b-4be5-91fc-a902b648e45d",
+      "file": "assets/mobs/anim/cinder_imp_death.webp"
+    },
+    "cinder_ogre": {
+      "job_id": "24671d7e-70e1-410e-9948-fb0e03394a7e",
+      "file": "assets/mobs/anim/cinder_ogre_death.webp"
+    },
+    "citadel_guard": {
+      "job_id": "3a2a604b-9e7b-4a15-be7b-6e934a862856",
+      "file": "assets/mobs/anim/citadel_guard_death.webp"
+    },
+    "drowned_sailor": {
+      "job_id": "785ee980-33f6-4616-9963-8f6ff920f48f",
+      "file": "assets/mobs/anim/drowned_sailor_death.webp"
+    },
+    "dune_hyena": {
+      "job_id": "723babfb-5cc8-4907-b42d-559f1cffb737",
+      "file": "assets/mobs/anim/dune_hyena_death.webp"
+    },
+    "dust_devil": {
+      "job_id": "b7622518-932a-44bd-81f2-93ae8319fc43",
+      "file": "assets/mobs/anim/dust_devil_death.webp"
+    },
+    "fen_ooze": {
+      "job_id": "6fd385d0-efb3-411d-93a8-d8b14b2af9be",
+      "file": "assets/mobs/anim/fen_ooze_death.webp"
+    },
+    "fire_beetle": {
+      "job_id": "8b3f8020-1abd-4ecc-bad1-fe89cd6dd55f",
+      "file": "assets/mobs/anim/fire_beetle_death.webp"
+    },
+    "flamescale_drake": {
+      "job_id": "3ecfe810-4ac3-4193-8097-634091bdbf94",
+      "file": "assets/mobs/anim/flamescale_drake_death.webp"
+    },
+    "frost_skeleton": {
+      "job_id": "fed450dc-58b3-4eb3-b47c-4ab32e8c6bb0",
+      "file": "assets/mobs/anim/frost_skeleton_death.webp"
+    },
+    "frost_wolf": {
+      "job_id": "85a4d511-e5c2-473f-ba48-cc9327b30418",
+      "file": "assets/mobs/anim/frost_wolf_death.webp"
+    },
+    "ghoul": {
+      "job_id": "7d669e76-e23c-4b4a-af22-0aa9b107bd24",
+      "file": "assets/mobs/anim/ghoul_death.webp"
+    },
+    "gloom_bat": {
+      "job_id": "7f439f62-bcbe-44c6-a8b2-1eb3652f2ec6",
+      "file": "assets/mobs/anim/gloom_bat_death.webp"
+    },
+    "gnawbone": {
+      "job_id": "9b473014-b7ed-4488-a446-2aa686ab59b5",
+      "file": "assets/mobs/anim/gnawbone_death.webp"
+    },
+    "greywood_spider": {
+      "job_id": "cc1429b7-569a-4e9f-b55d-3103ad3bda28",
+      "file": "assets/mobs/anim/greywood_spider_death.webp"
+    },
+    "harpy": {
+      "job_id": "fbcb7d7d-30ba-4743-a4fb-a000c11aafee",
+      "file": "assets/mobs/anim/harpy_death.webp"
+    },
+    "hollow_brigand": {
+      "job_id": "c871e4a7-c51d-45a1-ad60-55668a2076b9",
+      "file": "assets/mobs/anim/hollow_brigand_death.webp"
+    },
+    "hydrax": {
+      "job_id": "3539a335-4a9b-4704-9089-0341d8c5e247",
+      "file": "assets/mobs/anim/hydrax_death.webp"
+    },
+    "ice_elemental": {
+      "job_id": "9a4b8893-09d6-45e7-b4c2-5a95e9a8b37c",
+      "file": "assets/mobs/anim/ice_elemental_death.webp"
+    },
+    "ignaroth": {
+      "job_id": "f95b3ef8-3194-4c1c-880a-a36599b81d10",
+      "asset_id": "fce7b1c9-d729-4d7e-99e9-b6f05993a14d",
+      "file": "assets/mobs/anim/ignaroth_death.webp"
+    },
+    "magma_elemental": {
+      "job_id": "c779ef8f-0756-4e9e-9e98-a745ac70b01f",
+      "file": "assets/mobs/anim/magma_elemental_death.webp"
+    },
+    "malgrath": {
+      "job_id": "7010867c-5740-478b-98a6-dbd95aa2d4d8",
+      "asset_id": "ba70fd83-377c-4e3e-b485-e56689c2d14d",
+      "file": "assets/mobs/anim/malgrath_death.webp"
+    },
+    "meadow_boar": {
+      "job_id": "41bb8ccc-fc85-4ec4-b9be-7523681fb124",
+      "asset_id": "cc0bb9c8-2d95-4a51-8458-11a6a6330320",
+      "file": "assets/mobs/anim/meadow_boar_death.webp"
+    },
+    "mireling": {
+      "job_id": "f8cab7f3-d9d3-4ed4-ace4-cbe788d9cd81",
+      "asset_id": "1be140cc-7dd1-4b48-994d-3ca5069fb5f5",
+      "file": "assets/mobs/anim/mireling_death.webp"
+    },
+    "morvane": {
+      "job_id": "3045da34-225e-451b-98fe-c1f9505ea46a",
+      "asset_id": "6c28fd69-56d5-49a6-ac8c-cc5b1ecb47a7",
+      "file": "assets/mobs/anim/morvane_death.webp"
+    },
+    "mossback_bear": {
+      "job_id": "b99f724e-a028-4775-90f6-2d06a7596e06",
+      "asset_id": "7f6d6cef-1d80-46aa-b730-b70a909f8015",
+      "file": "assets/mobs/anim/mossback_bear_death.webp"
+    },
+    "obsidian_acolyte": {
+      "job_id": "598c80a2-5ebe-4f21-a071-2013e6bd008e",
+      "asset_id": "399cefc2-3bcb-4359-bc34-0413565e0bb2",
+      "file": "assets/mobs/anim/obsidian_acolyte_death.webp"
+    },
+    "obsidian_knight": {
+      "job_id": "80ee7efb-ab74-4ed7-9927-c26ba20f78d8",
+      "asset_id": "447a8b70-2bce-4cd6-87b3-8bc01ccd2f2c",
+      "file": "assets/mobs/anim/obsidian_knight_death.webp"
+    },
+    "ogre_mystic": {
+      "job_id": "c3c736d6-5d16-463a-b330-ce4cc1e38c26",
+      "asset_id": "3e1c8dbb-ab0b-442b-ab6b-e431a8705429",
+      "file": "assets/mobs/anim/ogre_mystic_death.webp"
+    },
+    "pet_imp": {
+      "job_id": "73bcfa32-d9b0-4569-a25d-49b263ea33b6",
+      "asset_id": "8261faaa-ceb9-4cd7-9bb3-9aee30720d01",
+      "file": "assets/mobs/anim/pet_imp_death.webp"
+    },
+    "pet_wolf": {
+      "job_id": "9bfbbc94-c9ef-45cc-9736-b6c9b96f008e",
+      "asset_id": "e5fb169a-2749-4f0d-a4c9-b604b7a4e907",
+      "file": "assets/mobs/anim/pet_wolf_death.webp"
+    },
+    "ratkin_digger": {
+      "job_id": "3b6b36d0-ab38-4e26-b6e7-96c0bd279733",
+      "asset_id": "5904949b-bac6-48d5-864a-6ed87833ef77",
+      "file": "assets/mobs/anim/ratkin_digger_death.webp"
+    },
+    "ratkin_scav": {
+      "job_id": "90a225aa-0077-41d1-9ee7-8c1d0560131d",
+      "asset_id": "a64e2063-24c0-456b-81fe-70fb3b37cf2c",
+      "file": "assets/mobs/anim/ratkin_scav_death.webp"
+    },
+    "razorback": {
+      "job_id": "6f362d5a-df70-413b-ade2-cbdf6cb83e56",
+      "asset_id": "1e07b8da-b8e3-4376-8f30-5d7df669faee",
+      "file": "assets/mobs/anim/razorback_death.webp"
+    },
+    "redk_bandit": {
+      "job_id": "15245f24-68ba-4420-8344-ead2dbcc6e42",
+      "asset_id": "83d731cf-630f-4c8c-85bc-90b2c1eac2d3",
+      "file": "assets/mobs/anim/redk_bandit_death.webp"
+    },
+    "redk_lookout": {
+      "job_id": "e417b9a0-2533-42ec-a539-84abe26cd6c6",
+      "asset_id": "7b67e61f-57d9-4ceb-bb50-8767e3a15cad",
+      "file": "assets/mobs/anim/redk_lookout_death.webp"
+    },
+    "restless_skeleton": {
+      "job_id": "89cd5427-cded-4334-8e3f-e7bfed995647",
+      "asset_id": "8ac9aa7d-bc9c-4eba-b499-0d839612d576",
+      "file": "assets/mobs/anim/restless_skeleton_death.webp"
+    },
+    "ridge_wolf": {
+      "job_id": "cdf2200b-dacc-4d14-9843-1fcab331d674",
+      "asset_id": "28fd7942-d046-4f2f-ae14-89a88a5a1a1b",
+      "file": "assets/mobs/anim/ridge_wolf_death.webp"
+    },
+    "sandscale_raider": {
+      "job_id": "54c582a6-5756-431c-8c41-f046698a0bbd",
+      "asset_id": "6165c975-62b7-4cda-a2e9-2e244b53c08a",
+      "file": "assets/mobs/anim/sandscale_raider_death.webp"
+    },
+    "sandscale_seer": {
+      "job_id": "906aa51c-fb3b-477a-b361-e22424233cb1",
+      "asset_id": "29ca3d0d-7b10-4e70-ab6e-7e5e1c4ba3db",
+      "file": "assets/mobs/anim/sandscale_seer_death.webp"
+    },
+    "scrub_scorpion": {
+      "job_id": "d33ea3d2-8636-4024-ae3b-3a67c9a90e26",
+      "asset_id": "edd05638-bf1d-4f4b-a9b3-217d1036b5ca",
+      "file": "assets/mobs/anim/scrub_scorpion_death.webp"
+    },
+    "shore_crab": {
+      "job_id": "4849524f-a394-4b75-aabf-832c4956ba48",
+      "asset_id": "5161f18d-ac3b-42af-a3b8-541ae34365b0",
+      "file": "assets/mobs/anim/shore_crab_death.webp"
+    },
+    "sizzrak": {
+      "job_id": "c8f2c912-9050-4609-b385-0060e37314f8",
+      "asset_id": "db6619e1-4771-47b0-b957-22cd870cdcc1",
+      "file": "assets/mobs/anim/sizzrak_death.webp"
+    },
+    "spore_shambler": {
+      "job_id": "cd084817-09d0-47a4-8bac-7ef6672b8b27",
+      "asset_id": "294cf9f0-38eb-4b7c-ac22-4c79d4ba6cba",
+      "file": "assets/mobs/anim/spore_shambler_death.webp"
+    },
+    "thornling": {
+      "job_id": "67fad086-c530-4cef-b2ba-667bdf62fe8c",
+      "asset_id": "67c903df-7110-43bc-a208-18fc653ba978",
+      "file": "assets/mobs/anim/thornling_death.webp"
+    },
+    "tidecaller": {
+      "job_id": "ae4a0768-aa47-4256-a6bd-f9d12b4ec6b2",
+      "asset_id": "31f1cc10-9fed-419e-991e-6e6153fa3451",
+      "file": "assets/mobs/anim/tidecaller_death.webp"
+    },
+    "timber_wolf": {
+      "job_id": "cfe584b4-dff4-4fb8-a3ea-83ccaa93fa9f",
+      "asset_id": "66dd2de8-012d-427f-b2d3-47adde5c95a9",
+      "file": "assets/mobs/anim/timber_wolf_death.webp"
+    },
+    "vexa": {
+      "job_id": "c8a0e8b0-f98f-4986-a820-329b25db1ed4",
+      "asset_id": "e216be1e-bb41-48d8-8ef6-7834496cbcc2",
+      "file": "assets/mobs/anim/vexa_death.webp"
+    },
+    "withered_cultist": {
+      "job_id": "4409030e-0400-4bc6-9bd6-96b306d0f9cc",
+      "asset_id": "26d5e6ce-8b6f-4a37-a2cc-4c00884d8f20",
+      "file": "assets/mobs/anim/withered_cultist_death.webp"
+    },
+    "yeti": {
+      "job_id": "587f10fd-d5ed-4369-a264-d3cdf3a922d1",
+      "asset_id": "7ecb7e03-f09e-438e-8b7c-e179479f5db1",
+      "file": "assets/mobs/anim/yeti_death.webp"
+    },
+    "young_wolf": {
+      "job_id": "93cb9f67-992f-47f6-b5ff-d808d86debe1",
+      "file": "assets/mobs/anim/young_wolf_death.webp"
+    }
+  }
 }
