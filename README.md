@@ -8,7 +8,8 @@ with MMO-style questing, built from scratch with an original world, characters a
 The art was generated with [SpriteCook](https://spritecook.ai) (asset IDs in
 `assets/spritecook-assets.json`): painted zone and town backdrops (`assets/bg/`), every
 creature and boss with frame-animated walk cycles and boss attack swings (`assets/mobs/`),
-buildings and dungeon entrances (`assets/buildings/`) and item icons (`assets/icons/`).
+buildings and dungeon entrances (`assets/buildings/`), item and material icons (`assets/icons/`),
+and ore veins, herbs and the town bank chest (`assets/props/`).
 Player characters and effects are drawn in code, and the game falls back to drawn art
 wherever an image is missing.
 
@@ -77,6 +78,43 @@ drop a rare find, which can be epic past level 7 and, very rarely, legendary pas
 character window (`C`) shows your hero in its current gear and a summary of every effect
 it grants.
 
+### Bags and the bank
+
+Every character starts with a 6-slot backpack and four empty bag slots. Bags hold 4 to 8
+slots depending on where they come from: creatures drop them now and then (bigger ones in
+later zones, more often from elites and bosses), each town's merchant sells the bag of its
+zone (Small Pouch in the starting towns up to the 8-slot Adventurer's Backpack in Forgeholt
+and Frosthearth), and Tailors sew them. Use a bag to put it in a free bag slot; with all
+four slots full, a bigger bag replaces your smallest one and its contents move over. A bag
+can be taken off once it is empty. Characters from before this change keep all their
+slots as a backpack and three 6-slot packs.
+
+Every town has a **bank chest** on its street. It is shared by all the characters in the
+same browser or app install: put gear and materials in on one character and take them out
+on another, in any town.
+
+### Professions
+
+Open the professions window with `O` (or the Crafts button).
+
+- **Gathering.** Buy a Mining Pick or a Herbalist's Sickle from any town merchant (you keep
+  them for good, they take no bag slot). Ore veins and herbs grow on most outdoor screens,
+  veins also in caves; each grows back 2 minutes after you gather it. Veins sometimes hold
+  a gem.
+- **Materials.** Five tiers that follow the zones: ore (Copper to Embersteel), gems (Agate
+  to Fire Opal), herbs (Dawnpetal to Emberbloom), hides that beasts drop (Rough Hide to
+  Wyrmhide), cloth that humanoids drop (Linen to Starweave). Elementals drop ore and
+  treants drop herbs.
+- **Crafting.** Learn two of Blacksmithing (weapons, shields, mail and plate), Leatherworking
+  (leather armor, bows), Tailoring (cloth armor, bags), Alchemy (healing and mana potions,
+  elixirs of Might, Stoneskin and Swiftness) and Jewelcrafting (rings, amulets, orbs and
+  staves). Every recipe can be made at any of the five tiers: the tier picks the materials
+  and the item level, and needs skill 1, 15, 30, 45 or 60. Gear can be made for any class
+  (it picks the stats and effects), comes out uncommon with a chance of rare (and of epic
+  at the top tier), and carries the crafter's name. Crafting needs a town.
+- **Skill** runs from 1 to 100 for every profession and rises as you work tiers that are
+  orange (always), yellow (often) or green (sometimes) for your skill; grey is too easy.
+
 ## The world
 
 | Zone | Levels | Hub |
@@ -103,10 +141,10 @@ health, power and armor, and which one is best for your class.
 
 **Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`6` abilities,
 `R` attack, `Tab` next target, `7`/`8` potions, `C` character, `B` bags, `L` quest log,
-`P` abilities, `T` talents, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
+`P` abilities, `T` talents, `O` professions, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
 
 **Touch:** on-screen pad to move and jump, a big attack button, a target button, and an
-interact button that appears near people, doors and herbs. Play in landscape.
+interact button that appears near people, doors, ore veins, herbs and the bank chest. Play in landscape.
 
 ## Development
 

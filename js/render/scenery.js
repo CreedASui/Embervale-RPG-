@@ -53,12 +53,19 @@ function loadPaintedBackdrops(onLoad) {
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow'];
 const BLD = {};
 const BLD_TINT = {};
+// Small world props: the town bank chest, ore veins and herbs (assets/props).
+const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'node_herb' + t])];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
     const img = new Image();
     img.onload = () => { BLD[id] = img; onLoad('*'); };
     img.src = 'assets/buildings/' + id + '.webp';
+  }
+  for (const id of PROP_ART) {
+    const img = new Image();
+    img.onload = () => { BLD[id] = img; };
+    img.src = 'assets/props/' + id + '.webp';
   }
 }
 // The image for a building, recoloured once per filter (e.g. a cave mouth in red rock).

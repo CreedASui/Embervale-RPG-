@@ -192,7 +192,7 @@ function itemReq(ilvl) { return Math.max(1, ilvl - 1); }
 
 function itemPrice(it) {
   if (it.kind === 'potion') return Math.floor((POTIONS[it.pid] || { price: 10 }).price / 4);
-  if (it.kind === 'junk') return it.price || 1;
+  if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool') return it.price || 1;
   const q = QUALITY[it.q || 1];
   return Math.round((Math.pow(it.ilvl || 1, 1.6) * 8 + 10) * q.price * (it.slot === 'weapon' ? 1.3 : 1));
 }
@@ -264,6 +264,7 @@ function genEquip(opts) {
 
   rollGearFx(it, opts.fxCls || opts.cls, rng);
 
+  if (opts.base) baseName = opts.base;
   // name
   if (opts.prefix) it.name = `${opts.prefix} ${baseName}`;
   else if (q >= 5) it.name = `${GEAR_PROCS[it.proc] ? GEAR_PROCS[it.proc].name : 'Starfallen'} ${baseName} ${SUFFIX[suffixKey].n}`;
@@ -302,6 +303,10 @@ function makeJunk(name, price, icon) {
 function itemArtKey(it) {
   if (it.kind === 'potion') { const pd = POTIONS[it.pid]; return `pot_${pd.type}${pd.req >= 11 ? '2' : ''}`; }
   if (it.kind === 'junk') return 'j_' + (it.icon || 'junk');
+  if (it.kind === 'mat') return it.mid;
+  if (it.kind === 'bag') return 'bag' + it.size;
+  if (it.kind === 'elixir') return ELIXIRS[it.eid].art;
+  if (it.kind === 'tool') return TOOLS[it.tool].art;
   if (it.kind !== 'equip') return null;
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
   // legendary and epic gear have art of their own; the rest picks the finer
@@ -318,6 +323,10 @@ function itemIcon(it) {
   if (art && Icons.hasArt(art)) return Icons.getArt(art);
   if (it.kind === 'potion') return Icons.get(POTIONS[it.pid].type === 'hp' ? 'potion_red' : 'potion_blue', '#303040', '#101018');
   if (it.kind === 'junk') return Icons.get(it.icon || 'junk', '#4a4038', '#1a1410');
+  if (it.kind === 'mat') { const m = MATS[it.mid]; return Icons.get(m.type === 'gem' || m.type === 'ore' ? 'gem' : m.type === 'herb' ? 'leaf' : 'sack', MAT_COLOR[m.type][m.tier - 1], '#1a1410'); }
+  if (it.kind === 'bag') return Icons.get('sack', '#8a6a3a', QUALITY[it.q].color);
+  if (it.kind === 'elixir') return Icons.get('potion_red', '#303040', '#101018');
+  if (it.kind === 'tool') return Icons.get(it.tool === 'pick' ? 'hammer' : 'leaf', '#8a8a8a', '#202020');
   const sub = it.sub;
   const kind = it.slot === 'weapon' ? sub : it.slot === 'offhand' ? sub : it.slot;
   return Icons.get('i_' + kind, it.color || '#888888', QUALITY[it.q].color);
@@ -374,7 +383,17 @@ function itemTooltipHTML(it, p, compare) {
     if (pd.req > 1) h += `<div class="${p && pd.req > p.level ? 'tt-bad' : ''}">Requires Level ${pd.req}</div>`;
   } else if (it.kind === 'junk') {
     h += `<div class="tt-dim">Junk - sell it to any merchant.</div>`;
+  } else if (it.kind === 'mat') {
+    const m = MATS[it.mid];
+    h += `<div>Crafting material · tier ${m.tier}</div><div class="tt-dim">Used in ${MAT_USE[m.type]}.</div>`;
+  } else if (it.kind === 'bag') {
+    h += `<div>${it.size} Slot Bag</div><div class="tt-stat">Use: put it in a bag slot for ${it.size} more inventory slots.</div>`;
+  } else if (it.kind === 'elixir') {
+    h += `<div class="tt-stat">Use: ${ELIXIRS[it.eid].text(it.tier)} for ${ELIXIR_DUR / 60} min. One elixir at a time.</div>`;
+  } else if (it.kind === 'tool') {
+    h += `<div>Tool for ${PROFS[TOOLS[it.tool].prof].name}. You keep it for good: it takes no bag slot.</div>`;
   }
+  if (it.crafter) h += `<div class="tt-dim">&lt;Made by ${escapeHTML(it.crafter)}&gt;</div>`;
   h += `<div class="tt-price">Sell: ${fmtMoneyHTML(itemPrice(it) * (it.count || 1))}</div>`;
   return h;
 }

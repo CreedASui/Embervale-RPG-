@@ -1,22 +1,21 @@
 'use strict';
 // The player character: creation, stats, abilities, auto-attack, regen, levels, bags.
 
-const BAG_SIZE = 24;
-
 function newCharacter(name, race, cls, skin, hair) {
   const gear = starterGear(cls);
-  const bags = new Array(BAG_SIZE).fill(null);
+  const bags = new Array(BACKPACK).fill(null);
   bags[0] = makePotion('hp1', 3);
   if (CLASSES[cls].res === 'mana') bags[1] = makePotion('mp1', 2);
   return {
     id: uid(), name, race, cls, skin, hair, level: 1, xp: 0, money: 0,
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
-    equip: gear, bags, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
+    equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false,
   };
 }
 
 function makePlayer(ch) {
+  migrateBags(ch);
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair,
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
@@ -24,6 +23,7 @@ function makePlayer(ch) {
     petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,
     autoAttack: false, potionCd: 0, lastSpendT: -99, kills: ch.kills || 0, deaths: ch.deaths || 0,
     talents: Object.assign({}, ch.talents || {}),
+    bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
   });
   const look = RACES[ch.race].look;
   p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
@@ -330,6 +330,10 @@ function useItem(p, i) {
     UI.dirty();
   } else if (it.kind === 'equip') {
     equipItem(p, i);
+  } else if (it.kind === 'bag') {
+    equipBag(p, i);
+  } else if (it.kind === 'elixir') {
+    drinkElixir(p, i);
   }
 }
 
@@ -397,12 +401,31 @@ function sellJunk(p) {
   UI.dirty();
 }
 
-function buyItem(p, pid) {
-  const pd = POTIONS[pid];
-  if (p.money < pd.price) return UI.error('You cannot afford that');
-  if (!addItem(p, makePotion(pid, 1))) return UI.error('Inventory is full');
-  p.money -= pd.price;
+// Buy one of a merchant's goods: a potion id, 'tool:pick' or 'bag:6'.
+function buyItem(p, entry) {
+  const it = vendorItem(entry), price = vendorPrice(entry);
+  if (it.kind === 'tool' && hasTool(p, it.tool)) return UI.error('You already have one');
+  if (p.money < price) return UI.error('You cannot afford that');
+  if (it.kind === 'tool') {
+    p.tools[it.tool] = 1;
+    const pid = TOOLS[it.tool].prof;
+    if (!p.prof[pid]) p.prof[pid] = 1;
+    UI.log(`You can now use ${PROFS[pid].name}. Look for ${pid === 'mining' ? 'ore veins' : 'herbs'} out in the wild.`, 'sys', true);
+  } else {
+    delete it.buy;
+    if (!addItem(p, it)) return UI.error('Inventory is full');
+  }
+  p.money -= price;
   SFX.play('coin');
+  UI.dirty();
+  Game.save();
+}
+
+// Sort the inventory without changing its size.
+function sortBags(p) {
+  const order = { equip: 0, bag: 1, potion: 2, elixir: 3, mat: 4, junk: 5 };
+  const items = p.bags.filter(Boolean).sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || (b.q || 0) - (a.q || 0) || (b.ilvl || 0) - (a.ilvl || 0) || String(a.mid || a.name).localeCompare(String(b.mid || b.name)));
+  p.bags = items.concat(new Array(p.bags.length - items.length).fill(null));
   UI.dirty();
 }
 

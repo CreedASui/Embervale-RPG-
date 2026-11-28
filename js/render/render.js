@@ -150,7 +150,38 @@ const Render = {
         if (ss.gathered[o.key]) continue;
         const need = questNeedsGather(p, o.g);
         this.drawGatherNode(ctx, o, need);
-      }
+      } else if (o.t === 'node') {
+        if (!ss.gathered[o.key]) this.drawNode(ctx, o, !nodeBlock(p, o));
+      } else if (o.t === 'bank') this.drawProp(ctx, 'chest', o.x, 74, () => this.drawChestFallback(ctx, o.x));
+    }
+  },
+
+  // A painted prop `w` units wide standing on the ground at x (or a fallback).
+  drawProp(ctx, id, x, w, fallback) {
+    const img = BLD[id];
+    if (!img) { fallback(); return; }
+    const h = (w * img.naturalHeight) / img.naturalWidth;
+    ctx.drawImage(img, x - w / 2, GROUND - h + 4, w, h);
+  },
+  drawChestFallback(ctx, x) {
+    const y = GROUND;
+    rr(ctx, x - 28, y - 34, 56, 34, 5); ctx.fillStyle = '#7a4a22'; ctx.fill(); ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#5a5a62'; ctx.fillRect(x - 28, y - 24, 56, 4); ctx.fillRect(x - 18, y - 34, 4, 34); ctx.fillRect(x + 14, y - 34, 4, 34);
+    circle(ctx, x, y - 18, 4, '#e0c050');
+  },
+  // Ore veins and herbs. Ones you can gather sparkle.
+  drawNode(ctx, o, can) {
+    const x = o.x, y = GROUND, col = MAT_COLOR[o.kind][o.tier - 1];
+    if (o.kind === 'ore') this.drawProp(ctx, 'node_ore' + o.tier, x, 74, () => {
+      ctx.fillStyle = '#4a4440'; ctx.beginPath(); ctx.moveTo(x - 30, y); ctx.lineTo(x - 20, y - 26); ctx.lineTo(x + 2, y - 34); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x + 30, y); ctx.fill();
+      circle(ctx, x - 8, y - 16, 5, col); circle(ctx, x + 10, y - 12, 4, col); circle(ctx, x + 2, y - 26, 3.5, col);
+    });
+    else this.drawProp(ctx, 'node_herb' + o.tier, x, 52, () => {
+      for (let i = -1; i <= 1; i++) { limb(ctx, x + i * 7, y, x + i * 10, y - 22 + Math.abs(i) * 4, 2.2, '#3a6a2a'); circle(ctx, x + i * 10, y - 24 + Math.abs(i) * 4, 6, col); }
+    });
+    if (can) {
+      const a = 0.45 + Math.sin(Game.t * 3 + x) * 0.3;
+      for (let i = 0; i < 3; i++) { const t = (Game.t * 0.6 + i / 3) % 1; circle(ctx, x + Math.sin(i * 2.3 + Game.t) * 16, y - 14 - t * 40, 2, `rgba(255,250,200,${(1 - t) * a})`); }
     }
   },
 
@@ -446,7 +477,8 @@ const Render = {
     if (!p.alive || Game.transition) return;
     const it = Game.nearestInteractable();
     if (!it) return;
-    const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '') : 'Read';
+    const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '')
+      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : 'Read';
     const key = Input.touch ? '' : '[E] ';
     const x = it.kind === 'npc' ? it.o.x : it.o.x, y = GROUND + 26;
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';

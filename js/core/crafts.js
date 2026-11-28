@@ -1,0 +1,298 @@
+'use strict';
+// Bags, the shared bank, gathering nodes, crafting and profession skills.
+// Data lives in js/data/crafts.js.
+
+// ----------------------------------------------------------------- bags
+// p.bags is one flat list of slots: the 6-slot backpack first, then each
+// equipped bag's slots in bag-slot order. p.bagSlots holds the 4 bags.
+function bagCapacity(p) { return BACKPACK + p.bagSlots.reduce((a, b) => a + (b ? b.size : 0), 0); }
+function bagStart(p, j) { let s = BACKPACK; for (let k = 0; k < j; k++) if (p.bagSlots[k]) s += p.bagSlots[k].size; return s; }
+// [{ start, size, bag, slot }] for the backpack and every equipped bag
+function bagRanges(p) {
+  const out = [{ start: 0, size: BACKPACK, bag: null, slot: -1 }];
+  let s = BACKPACK;
+  p.bagSlots.forEach((b, j) => { if (b) { out.push({ start: s, size: b.size, bag: b, slot: j }); s += b.size; } });
+  return out;
+}
+
+// Put the bag at p.bags[i] into a bag slot: an empty one, or in place of the
+// smallest smaller bag (whose contents move into the new bag).
+function equipBag(p, i) {
+  const bag = p.bags[i];
+  if (!bag || bag.kind !== 'bag') return false;
+  const j = p.bagSlots.indexOf(null);
+  if (j >= 0) {
+    p.bags[i] = null;
+    p.bags.splice(bagStart(p, j), 0, ...new Array(bag.size).fill(null));
+    p.bagSlots[j] = bag;
+  } else {
+    let best = -1;
+    p.bagSlots.forEach((b, k) => { if (b.size < bag.size && (best < 0 || b.size < p.bagSlots[best].size)) best = k; });
+    if (best < 0) { UI.error('Your bag slots already hold bags this big'); return false; }
+    const old = p.bagSlots[best];
+    p.bags[i] = old; // the old bag takes the new one's place
+    p.bags.splice(bagStart(p, best) + old.size, 0, ...new Array(bag.size - old.size).fill(null));
+    p.bagSlots[best] = bag;
+  }
+  SFX.play('equip');
+  UI.dirty();
+  Game.save();
+  return true;
+}
+
+// Take the bag in slot j off (it must be empty) and put it in the inventory.
+function unequipBag(p, j) {
+  const b = p.bagSlots[j];
+  if (!b) return false;
+  const s = bagStart(p, j);
+  if (p.bags.slice(s, s + b.size).some(Boolean)) { UI.error('Empty that bag first'); return false; }
+  p.bags.splice(s, b.size);
+  p.bagSlots[j] = null;
+  if (!addItem(p, b)) {
+    p.bags.splice(s, 0, ...new Array(b.size).fill(null));
+    p.bagSlots[j] = b;
+    UI.error('No room to put the bag away');
+    return false;
+  }
+  SFX.play('equip');
+  UI.dirty();
+  Game.save();
+  return true;
+}
+
+// Characters saved before bags existed had 24 slots: they keep them as a
+// backpack and three 6-slot packs, so nothing moves.
+function migrateBags(ch) {
+  if (ch.bagSlots) return;
+  ch.bags = ch.bags || [];
+  ch.bagSlots = new Array(BAG_SLOTS).fill(null);
+  let need = ch.bags.length - BACKPACK;
+  for (let j = 0; j < BAG_SLOTS && need > 0; j++) { ch.bagSlots[j] = makeBag(6, "Worn Traveler's Pack"); need -= 6; }
+  const cap = BACKPACK + ch.bagSlots.reduce((a, b) => a + (b ? b.size : 0), 0);
+  while (ch.bags.length < cap) ch.bags.push(null);
+  ch.bags.length = cap;
+}
+
+// ----------------------------------------------------------------- bank
+// One chest shared by every character in this browser (or app install).
+const BANK_KEY = 'embervale.bank';
+const Bank = {
+  load() {
+    const b = Store.get(BANK_KEY, null);
+    const slots = b && Array.isArray(b.slots) ? b.slots : [];
+    while (slots.length < BANK_SIZE) slots.push(null);
+    return slots;
+  },
+  save(slots) { Store.set(BANK_KEY, { slots }); },
+};
+
+function bankDeposit(p, i) {
+  const it = p.bags[i];
+  if (!it) return false;
+  const slots = Bank.load();
+  let left = it.count || 1;
+  if (it.stack) for (const b of slots) if (b && b.kind === it.kind && b.name === it.name && b.count < b.stack) { const n = Math.min(left, b.stack - b.count); b.count += n; left -= n; if (!left) break; }
+  if (left) {
+    const k = slots.indexOf(null);
+    if (k < 0) { if ((it.count || 1) === left) { UI.error('The bank is full'); return false; } }
+    else { slots[k] = Object.assign({}, it, it.stack ? { count: left } : {}); left = 0; }
+  }
+  if (left) it.count = left; else p.bags[i] = null;
+  Game.save(); Bank.save(slots);
+  SFX.play('loot');
+  UI.dirty();
+  return true;
+}
+
+function bankWithdraw(p, k) {
+  const slots = Bank.load();
+  const it = slots[k];
+  if (!it) return false;
+  const copy = Object.assign({}, it);
+  if (!addItem(p, copy)) {
+    // a stack may have gone in partly
+    if (it.stack && copy.count < it.count) { it.count = copy.count; Game.save(); Bank.save(slots); UI.dirty(); }
+    UI.error('Inventory is full');
+    return false;
+  }
+  slots[k] = null;
+  Game.save(); Bank.save(slots);
+  SFX.play('loot');
+  UI.dirty();
+  return true;
+}
+
+// ----------------------------------------------------------------- skills
+function profSkill(p, id) { return (p.prof && p.prof[id]) || 0; }
+function craftProfs(p) { return CRAFT_PROFS.filter((id) => p.prof && p.prof[id]); }
+function hasTool(p, tool) { return !!(p.tools && p.tools[tool]); }
+
+function learnProf(p, id) {
+  if (!PROFS[id] || PROFS[id].gather) return 'Not a crafting profession';
+  if (profSkill(p, id)) return 'Already learned';
+  if (craftProfs(p).length >= MAX_CRAFT_PROFS) return `You can know only ${MAX_CRAFT_PROFS} crafting professions. Forget one first.`;
+  p.prof[id] = 1;
+  UI.log(`You learned ${PROFS[id].name}.`, 'sys', true);
+  Game.save();
+  return null;
+}
+function forgetProf(p, id) { delete p.prof[id]; Game.save(); }
+
+// Maybe raise a skill after working a tier. Returns the new skill.
+function skillUp(p, id, tier) {
+  if (!p.prof[id]) p.prof[id] = 1;
+  const s = p.prof[id];
+  if (s >= SKILL_MAX) return s;
+  if (Math.random() < SKILL_UP[skillColor(s, tier)]) {
+    p.prof[id] = s + 1;
+    UI.log(`Your skill in ${PROFS[id].name} has increased to ${s + 1}.`, 'xp', true);
+  }
+  return p.prof[id];
+}
+
+// ----------------------------------------------------------------- gathering
+// One herb and one ore vein on most outdoor screens, two veins in caves and
+// dungeons, at deterministic spots away from doors, NPCs and the edges.
+function screenNodes(sc) {
+  if (sc.safe || sc.zone === 'citadel') return [];
+  const tier = ZONE_TIER[sc.zone] || 1;
+  const rng = makeRng('nodes-' + sc.id);
+  const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
+  const kinds = sc.cave ? ['ore', 'ore'] : ['herb', 'ore'].concat(rng.chance(0.3) ? ['herb'] : []);
+  const out = [];
+  for (const kind of kinds) {
+    for (let tries = 0; tries < 40; tries++) {
+      const x = Math.round(rng.r(170, 800));
+      if (taken.every((t) => Math.abs(t - x) >= 90)) { taken.push(x); out.push({ t: 'node', kind, tier, x, key: 'node' + out.length }); break; }
+    }
+  }
+  return out;
+}
+
+function nodeProf(o) { return o.kind === 'ore' ? 'mining' : 'herbalism'; }
+
+// Why the player cannot gather this node right now, or null.
+function nodeBlock(p, o) {
+  const pid = nodeProf(o), pr = PROFS[pid];
+  if (!hasTool(p, pr.tool)) return `Requires a ${TOOLS[pr.tool].name} (sold by town merchants)`;
+  const need = TIER_REQ[o.tier - 1], have = profSkill(p, pid) || 1;
+  if (have < need) return `Requires ${pr.name} ${need} (you have ${have})`;
+  return null;
+}
+
+function startNode(p, o) {
+  const err = nodeBlock(p, o);
+  if (err) { UI.error(err); return; }
+  p.cast = { gather: true, obj: o, el: 0, total: 1.8, name: o.kind === 'ore' ? 'Mining...' : 'Gathering...' };
+  SFX.play('gather');
+}
+
+function finishNode(p, o) {
+  const ss = Game.screenState[Game.screen.id];
+  if (ss.gathered[o.key]) return;
+  ss.gathered[o.key] = Game.t + NODE_RESPAWN;
+  const pid = nodeProf(o);
+  const got = [makeMat(o.kind + o.tier, 1 + (Math.random() < 0.5 ? 1 : 0))];
+  if (o.kind === 'ore' && Math.random() < 0.2) got.push(makeMat('gem' + o.tier, 1));
+  for (const it of got) {
+    if (addItem(p, it)) UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
+    else { UI.error('Inventory is full'); dropAt({ x: o.x, y: GROUND, h: 40 }, { item: it }); }
+  }
+  skillUp(p, pid, o.tier);
+  burstParticles(o.x, GROUND - 20, MAT_COLOR[o.kind][o.tier - 1], 12);
+  SFX.play('loot');
+  Game.save();
+}
+
+// ----------------------------------------------------------------- crafting
+function countMat(p, id) { let n = 0; for (const it of p.bags) if (it && it.kind === 'mat' && it.mid === id) n += it.count; return n; }
+function takeMat(p, id, n) {
+  for (let i = p.bags.length - 1; i >= 0 && n > 0; i--) {
+    const it = p.bags[i];
+    if (!it || it.kind !== 'mat' || it.mid !== id) continue;
+    const k = Math.min(n, it.count); it.count -= k; n -= k;
+    if (it.count <= 0) p.bags[i] = null;
+  }
+}
+
+// Who a gear recipe can be made for (any class able to use the result).
+function recipeClasses(r) {
+  if (!r.make.slot) return [];
+  return CLASS_ORDER.filter((c) => {
+    const cls = CLASSES[c], sub = r.make.sub, slot = r.make.slot;
+    if (slot === 'weapon') return cls.weapons.includes(sub);
+    if (slot === 'offhand') return cls.offhand === sub;
+    if (ARMOR_RANK[sub] != null) return ARMOR_RANK[sub] <= ARMOR_RANK[cls.armorType];
+    return true;
+  });
+}
+
+// Chance for a crafted piece of gear to come out rare (and, at the top tier, epic).
+function craftQualityOdds(skill, tier) {
+  const over = clamp(skill - TIER_REQ[tier - 1], 0, 40);
+  return { rare: 0.1 + over * 0.005, epic: tier >= 5 ? 0.04 : 0 };
+}
+
+function craftBlock(p, r, tier) {
+  if (!profSkill(p, r.prof)) return `Learn ${PROFS[r.prof].name} first`;
+  if (profSkill(p, r.prof) < TIER_REQ[tier - 1]) return `Requires ${PROFS[r.prof].name} ${TIER_REQ[tier - 1]}`;
+  if (!Game.screen || !Game.screen.safe) return 'You need a town workshop to craft';
+  if (inCombat(p)) return 'You are in combat';
+  for (const [id, n] of recipeMats(r, tier)) if (countMat(p, id) < n) return `Missing ${MATS[id].name} (${countMat(p, id)}/${n})`;
+  return null;
+}
+
+// Make the item(s) a recipe produces at a tier, for a class (gear only).
+function craftResult(p, r, tier, forCls) {
+  const m = r.make;
+  if (m.potion) return makePotion(m.potion + POTION_TIER[tier - 1], tier >= 5 ? 3 : 2);
+  if (m.elixir) return makeElixir(m.elixir, tier, 1);
+  if (m.bag) return makeBag(zoneBagSize(tier));
+  const odds = craftQualityOdds(profSkill(p, r.prof), tier);
+  const x = Math.random();
+  const q = x < odds.epic ? 4 : x < odds.epic + odds.rare ? 3 : 2;
+  const ilvl = TIER_ILVL[tier - 1];
+  const it = genEquip({ ilvl, q, cls: forCls, slot: m.slot, sub: m.sub, base: `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name}`, req: itemReq(ilvl) });
+  it.crafter = p.name;
+  return it;
+}
+
+function craft(p, r, tier, forCls) {
+  const err = craftBlock(p, r, tier);
+  if (err) { UI.error(err); return null; }
+  if (!freeSlots(p)) { UI.error('Inventory is full'); return null; }
+  const mats = recipeMats(r, tier);
+  for (const [id, n] of mats) takeMat(p, id, n);
+  const it = craftResult(p, r, tier, forCls || p.cls);
+  if (!addItem(p, it)) { UI.error('Inventory is full'); return null; }
+  UI.log(`You create: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
+  if (it.q >= 3) UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
+  skillUp(p, r.prof, tier);
+  spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
+  SFX.play('quest');
+  Game.save();
+  return it;
+}
+
+// ----------------------------------------------------------------- elixirs
+function drinkElixir(p, i) {
+  const it = p.bags[i];
+  const e = ELIXIRS[it.eid];
+  removeAura(p, 'elixir');
+  addAura(p, { id: 'elixir', name: it.name, dur: ELIXIR_DUR, mods: e.mods(it.tier), icon: ['drop', '#ffd060', '#402000'] }, p);
+  ftext(p, e.text(it.tier), '#ffd060', 0.9);
+  spawnFx('glow', p.x, p.y, { color: '#ffd060' });
+  SFX.play('potion');
+  it.count--;
+  if (it.count <= 0) p.bags[i] = null;
+  UI.dirty();
+}
+
+// ----------------------------------------------------------------- merchants
+// A merchant's goods: potion ids, 'tool:pick', 'bag:6'.
+function vendorItem(entry) {
+  if (entry.startsWith('tool:')) { const t = TOOLS[entry.slice(5)]; return { kind: 'tool', tool: entry.slice(5), name: t.name, q: 1, price: t.price }; }
+  if (entry.startsWith('bag:')) { const b = makeBag(+entry.slice(4)); b.buy = BAGS[b.size].price; return b; }
+  const it = makePotion(entry, 1); it.buy = POTIONS[entry].price; return it;
+}
+function vendorPrice(entry) { const it = vendorItem(entry); return it.kind === 'tool' ? it.price : it.buy; }

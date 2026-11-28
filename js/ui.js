@@ -188,8 +188,8 @@ const UI = {
     this.hud = hud;
     // menu buttons
     const mb = $('#menubar', hud);
-    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
-      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
+    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
+      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', crafts: '⚒', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
     }
@@ -328,6 +328,8 @@ const UI = {
     // errors fade
     if (this.errT > 0) { this.errT -= 1 / 60; if (this.errT <= 0) $('#errors', hud).textContent = ''; }
     if (this.isDirty) { this.isDirty = false; this.refreshDirty(); }
+    // the bank closes when you walk away from its chest
+    if (this.wins.bank && !Game.objects.some((o) => o.t === 'bank' && Math.abs(o.x - Game.player.x) < 150)) this.closeWin('bank');
   },
 
   renderAuras(el, auras, debuffView) {
@@ -346,6 +348,8 @@ const UI = {
     if (this.wins.bags) this.renderBags();
     if (this.wins.quests) this.renderQuests();
     if (this.wins.vendor) this.renderVendor();
+    if (this.wins.bank) this.renderBank();
+    if (this.wins.crafts) this.renderCrafts();
     if (this.wins.npc) this.renderNPC();
     this.drawPortrait(p);
   },
@@ -435,14 +439,14 @@ const UI = {
   toggle(name) { if (this.wins[name]) this.closeWin(name); else this.openWin(name); },
   openWin(name) {
     if (Game.mode !== 'play') return;
-    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map']) if (k !== name) this.closeWin(k); }
+    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu', 'crafts'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map', 'crafts']) if (k !== name) this.closeWin(k); }
     if (this.wins[name]) { this.wins[name].remove(); }
     const el = h(`<div class="win panel" id="w-${name}"><div class="wh"><span class="wt"></span><button class="x">✕</button></div><div class="wb"></div></div>`);
     $('.x', el).onclick = () => { SFX.play('close'); this.closeWin(name); };
     this.root.appendChild(el);
     this.wins[name] = el;
     SFX.play('open');
-    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu() }[name];
+    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu(), crafts: () => this.renderCrafts(), bank: () => this.renderBank() }[name];
     if (r) r();
     return el;
   },
@@ -452,7 +456,8 @@ const UI = {
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
     if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); }
-    if (name === 'vendor' && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
+    if ((name === 'vendor' || name === 'bank') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
+    if (name === 'bank' || name === 'vendor') this.dirty();
     if ((name === 'vendor' || name === 'stable') && this.wins.npc) this.wins.npc.classList.remove('hidden');
   },
   closeAll() { for (const k of Object.keys(this.wins)) if (k !== 'death' && k !== 'victory') this.closeWin(k); },
@@ -530,32 +535,48 @@ const UI = {
   // ---------------------------------------------------------------- bags
   renderBags() {
     const p = Game.player, w = this.wins.bags;
-    $('.wt', w).textContent = `Bags (${BAG_SIZE - freeSlots(p)}/${BAG_SIZE})`;
-    const vendor = !!this.wins.vendor;
-    $('.wb', w).innerHTML = `<div class="bags">${p.bags.map((it, i) => `<div class="slot ${it ? 'q' + it.q : 'empty'} ${it && it.kind === 'equip' && !canEquip(p, it) && isUpgrade(p, it) ? 'upg' : ''}" data-bag="${i}" ${it ? `data-tip="bag:${i}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
-      <div class="row bagfoot"><div class="money">${fmtMoneyHTML(p.money)}</div>${vendor ? '<button class="btn sm" id="sell-junk">Sell Junk</button>' : ''}<button class="btn sm" id="sort-bags">Sort</button></div>
-      <div class="small dim">${Input.touch ? 'Tap an item for options.' : 'Click an item for options, right-click to ' + (vendor ? 'sell' : 'equip/use') + '.'}</div>`;
+    const cap = p.bags.length;
+    $('.wt', w).textContent = `Bags (${cap - freeSlots(p)}/${cap})`;
+    const vendor = !!this.wins.vendor, bank = !!this.wins.bank;
+    // which container each slot belongs to (tinted to match its bag)
+    const owner = new Array(cap).fill(0);
+    bagRanges(p).forEach((r, k) => { for (let i = r.start; i < r.start + r.size; i++) owner[i] = k; });
+    const bagbar = `<div class="bagbar"><div class="slot bp" title="Backpack: ${BACKPACK} slots">${Icons.hasArt('bag6') ? `<img src="${Icons.getArt('bag6')}">` : '<span class="sl">Pack</span>'}<span class="cnt">${BACKPACK}</span></div>${p.bagSlots.map((b, j) => {
+      const k = b ? bagRanges(p).findIndex((r) => r.slot === j) : 0;
+      return b ? `<div class="slot q${b.q} bt${k}" data-bs="${j}" data-tip="bs:${j}"><img src="${itemIcon(b)}"><span class="cnt">${b.size}</span></div>` : `<div class="slot empty" data-tip="bs:${j}"><span class="sl">Bag</span></div>`;
+    }).join('')}</div>`;
+    $('.wb', w).innerHTML = `${bagbar}<div class="bags">${p.bags.map((it, i) => `<div class="slot bt${owner[i]} ${it ? 'q' + it.q : 'empty'} ${it && it.kind === 'equip' && !canEquip(p, it) && isUpgrade(p, it) ? 'upg' : ''}" data-bag="${i}" ${it ? `data-tip="bag:${i}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
+      <div class="row bagfoot"><div class="money">${fmtMoneyHTML(p.money)}</div>${vendor ? '<button class="btn sm" id="sell-junk">Sell Junk</button>' : ''}${bank ? '<button class="btn sm" id="dep-mats">Deposit materials</button>' : ''}<button class="btn sm" id="sort-bags">Sort</button></div>
+      <div class="small dim">${Input.touch ? 'Tap an item for options.' : 'Click an item for options, right-click to ' + (vendor ? 'sell' : bank ? 'deposit' : 'equip/use') + '.'} Bags you find go in the four bag slots on top.</div>`;
     w.querySelectorAll('[data-bag]').forEach((el) => {
       const i = +el.dataset.bag;
       el.onclick = (e) => this.slotClick(e, 'bag', i);
-      el.oncontextmenu = (e) => { e.preventDefault(); if (!p.bags[i]) return; if (this.wins.vendor) sellItem(p, i); else useItem(p, i); this.hideTip(); };
+      el.oncontextmenu = (e) => { e.preventDefault(); if (!p.bags[i]) return; if (this.wins.vendor) sellItem(p, i); else if (this.wins.bank) bankDeposit(p, i); else useItem(p, i); this.hideTip(); };
+    });
+    w.querySelectorAll('[data-bs]').forEach((el) => {
+      const j = +el.dataset.bs;
+      el.onclick = (e) => this.slotClick(e, 'bs', j);
+      el.oncontextmenu = (e) => { e.preventDefault(); unequipBag(p, j); this.hideTip(); };
     });
     const sj = $('#sell-junk', w); if (sj) sj.onclick = () => sellJunk(p);
-    $('#sort-bags', w).onclick = () => { const order = { equip: 0, potion: 1, junk: 2 }; const items = p.bags.filter(Boolean).sort((a, b) => order[a.kind] - order[b.kind] || (b.q || 0) - (a.q || 0) || (b.ilvl || 0) - (a.ilvl || 0)); p.bags = items.concat(new Array(BAG_SIZE - items.length).fill(null)); this.dirty(); };
-    // highlight upgrades
-    w.querySelectorAll('[data-bag]').forEach((el) => { const it = p.bags[+el.dataset.bag]; if (it && it.kind === 'equip' && !canEquip(p, it) && isUpgrade(p, it)) el.classList.add('upg'); else el.classList.remove('upg'); });
+    const dm = $('#dep-mats', w); if (dm) dm.onclick = () => { let n = 0; for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'mat' && bankDeposit(p, i)) n++; if (!n) this.error('No materials to deposit'); };
+    $('#sort-bags', w).onclick = () => sortBags(p);
   },
 
   slotClick(e, where, key) {
     const p = Game.player;
-    const it = where === 'bag' ? p.bags[key] : p.equip[key];
+    const it = where === 'bag' ? p.bags[key] : where === 'bs' ? p.bagSlots[key] : where === 'bank' ? Bank.load()[key] : p.equip[key];
     if (!it) return;
     this.closeCtx();
     const actions = [];
     if (where === 'eq') actions.push(['Unequip', () => unequipItem(p, key)]);
+    else if (where === 'bs') actions.push(['Remove bag', () => unequipBag(p, key)]);
+    else if (where === 'bank') actions.push(['Take', () => bankWithdraw(p, key)]);
     else {
       if (it.kind === 'equip') actions.push(['Equip', () => equipItem(p, key)]);
-      if (it.kind === 'potion') actions.push(['Use', () => useItem(p, key)]);
+      if (it.kind === 'bag') actions.push(['Equip bag', () => equipBag(p, key)]);
+      if (it.kind === 'potion' || it.kind === 'elixir') actions.push([it.kind === 'elixir' ? 'Drink' : 'Use', () => useItem(p, key)]);
+      if (this.wins.bank) actions.push(['Deposit', () => bankDeposit(p, key)]);
       if (this.wins.vendor) actions.push([`Sell (${fmtMoney(itemPrice(it) * (it.count || 1))})`, () => sellItem(p, key)]);
       actions.push(['Destroy', () => this.confirm(`Destroy ${it.name}?`, () => destroyItem(p, key))]);
     }
@@ -589,7 +610,10 @@ const UI = {
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null); }
     else if (k.startsWith('eq:')) { const it = p.equip[k.slice(3)]; if (it) html = itemTooltipHTML(it, p, null); }
     else if (k.startsWith('rw:')) { const it = this.rewardItems && this.rewardItems[+k.slice(3)]; if (it) html = itemTooltipHTML(it, p, p.equip[it.slot]); }
-    else if (k.startsWith('buy:')) { const pd = POTIONS[k.slice(4)]; html = itemTooltipHTML(makePotion(k.slice(4), 1), p) + `<div class="tt-price">Buy: ${fmtMoneyHTML(pd.price)}</div>`; }
+    else if (k.startsWith('buy:')) { const e = k.slice(4), it = vendorItem(e); html = (it.kind === 'tool' ? `<div class="tt-name">${it.name}</div><div>Tool for ${PROFS[TOOLS[it.tool].prof].name}. You keep it for good: it takes no bag slot.</div>` : itemTooltipHTML(it, p)) + `<div class="tt-price">Buy: ${fmtMoneyHTML(vendorPrice(e))}</div>`; }
+    else if (k.startsWith('bs:')) { const b = p.bagSlots[+k.slice(3)]; html = b ? itemTooltipHTML(b, p) + '<div class="tt-dim">Right-click (or tap) to take it off. It must be empty.</div>' : '<div class="tt-name">Empty bag slot</div><div>Use a bag from your inventory to put it here. Creatures drop bags, and town merchants sell them.</div>'; }
+    else if (k.startsWith('bank:')) { const it = Bank.load()[+k.slice(5)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null) + '<div class="tt-dim">Click to take it.</div>'; }
+    else if (k.startsWith('mat:')) { const m = MATS[k.slice(4)]; html = itemTooltipHTML(makeMat(m.id, 1), p); }
     if (!html) return;
     this.showTip(html, e.clientX, e.clientY);
   },
@@ -802,13 +826,105 @@ const UI = {
     const p = Game.player, w = this.wins.vendor, npc = this.vendorNpc;
     if (!w) return;
     $('.wt', w).textContent = `${npc.name} - Goods`;
-    $('.wb', w).innerHTML = `<div class="vend">${npc.vendor.map((pid) => { const pd = POTIONS[pid]; return `<div class="v-row ${pd.req > p.level ? 'locked' : ''}" data-buy="${pid}" data-tip="buy:${pid}"><img src="${itemIcon(makePotion(pid, 1))}"><div><div>${pd.name}</div><div class="small">${fmtMoneyHTML(pd.price)} ${pd.req > 1 ? `· req. level ${pd.req}` : ''}</div></div></div>`; }).join('')}</div>
+    $('.wb', w).innerHTML = `<div class="vend">${npc.vendor.map((e) => {
+      const it = vendorItem(e), req = it.kind === 'potion' ? POTIONS[it.pid].req : 1, owned = it.kind === 'tool' && hasTool(p, it.tool);
+      const sub = it.kind === 'bag' ? ` · ${it.size} slots` : it.kind === 'tool' ? (owned ? ' · you have one' : ` · for ${PROFS[TOOLS[it.tool].prof].name}`) : req > 1 ? ` · req. level ${req}` : '';
+      return `<div class="v-row ${req > p.level || owned ? 'locked' : ''}" data-buy="${e}" data-tip="buy:${e}"><img src="${itemIcon(it)}"><div><div style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</div><div class="small">${fmtMoneyHTML(vendorPrice(e))}${sub}</div></div></div>`;
+    }).join('')}</div>
       <div class="row"><button class="btn sm" id="v-junk">Sell all junk</button>${p.buyback ? `<button class="btn sm" id="v-bb">Buy back ${escapeHTML(p.buyback.name)}</button>` : ''}</div>
-      <div class="small dim">Click a potion to buy one. ${Input.touch ? 'Tap items in your bags to sell them.' : 'Right-click items in your bags to sell them.'}</div>`;
+      <div class="small dim">Click an item to buy one. ${Input.touch ? 'Tap items in your bags to sell them.' : 'Right-click items in your bags to sell them.'}</div>`;
     w.querySelectorAll('[data-buy]').forEach((el) => (el.onclick = () => buyItem(p, el.dataset.buy)));
     $('#v-junk', w).onclick = () => sellJunk(p);
     const bb = $('#v-bb', w);
     if (bb) bb.onclick = () => { const it = p.buyback; const cost = itemPrice(it) * (it.count || 1); if (p.money < cost) return this.error('You cannot afford that'); if (!addItem(p, it)) return this.error('Inventory is full'); p.money -= cost; p.buyback = null; this.dirty(); };
+  },
+
+  // ---------------------------------------------------------------- bank
+  openBank() {
+    if (!Game.player.alive) return;
+    this.closeAll();
+    this.openWin('bank');
+    if (!this.wins.bags) { this.openWin('bags'); this.bagsByVendor = true; }
+    this.renderBags();
+  },
+  renderBank() {
+    const p = Game.player, w = this.wins.bank;
+    if (!w) return;
+    const slots = Bank.load();
+    $('.wt', w).textContent = `Bank Chest (${slots.filter(Boolean).length}/${BANK_SIZE})`;
+    $('.wb', w).innerHTML = `<div class="bags">${slots.map((it, k) => `<div class="slot ${it ? 'q' + it.q : 'empty'}" data-bank="${k}" ${it ? `data-tip="bank:${k}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
+      <div class="small dim pad-t">Shared by all your characters: put gear and materials here on one, take them out on another, in any town. ${Input.touch ? 'Tap an item to take it, or tap items in your bags to deposit.' : 'Click to take an item; right-click items in your bags to deposit.'}</div>`;
+    w.querySelectorAll('[data-bank]').forEach((el) => {
+      const k = +el.dataset.bank;
+      el.onclick = (e) => { if (!Bank.load()[k]) return; if (Input.touch) this.slotClick(e, 'bank', k); else bankWithdraw(p, k); this.hideTip(); };
+      el.oncontextmenu = (e) => { e.preventDefault(); bankWithdraw(p, k); this.hideTip(); };
+    });
+  },
+
+  // ---------------------------------------------------------------- professions
+  renderCrafts() {
+    const p = Game.player, w = this.wins.crafts;
+    if (!w) return;
+    $('.wt', w).textContent = 'Professions';
+    const known = craftProfs(p);
+    if (!this.cprof || (!PROFS[this.cprof].gather && !profSkill(p, this.cprof) && known.length)) this.cprof = known[0] || 'mining';
+    const art = (k, fb) => (Icons.hasArt(k) ? `<img src="${Icons.getArt(k)}">` : `<img src="${Icons.get(fb, '#c0a060', '#302010')}">`);
+    const bar = (v) => `<div class="pbar"><div style="width:${v}%"></div><span>${v}/${SKILL_MAX}</span></div>`;
+    const row = (id) => {
+      const pr = PROFS[id], sk = profSkill(p, id), sel = this.cprof === id;
+      let right;
+      if (pr.gather) right = hasTool(p, pr.tool) ? bar(sk || 1) : `<div class="small dim">Needs a ${TOOLS[pr.tool].name}</div>`;
+      else right = sk ? bar(sk) : `<button class="btn sm" data-learn="${id}" ${known.length >= MAX_CRAFT_PROFS ? 'disabled' : ''}>Learn</button>`;
+      return `<div class="pf-row ${sel ? 'sel' : ''} ${pr.gather || sk ? '' : 'unk'}" data-prof="${id}">${art(pr.art, pr.gather === 'ore' ? 'gem' : pr.gather ? 'leaf' : 'hammer')}<div class="pf-b"><div>${pr.name}</div>${right}</div></div>`;
+    };
+    const id = this.cprof, pr = PROFS[id];
+    let detail = '';
+    if (pr.gather) {
+      const sk = profSkill(p, id) || 1;
+      detail = `<div class="pf-desc">${pr.desc}</div>
+        <div class="ph sm">Where to find ${pr.gather === 'ore' ? 'ore' : 'herbs'}</div>
+        ${[1, 2, 3, 4, 5].map((t) => { const m = MATS[pr.gather + t], c = skillColor(sk, t); return `<div class="pf-tier"><img src="${itemIcon(makeMat(m.id, 1))}" data-tip="mat:${m.id}"><div><b style="color:${SKILL_COLOR[c]}">${m.name}</b> <span class="small dim">skill ${TIER_REQ[t - 1]} · ${Object.keys(ZONE_TIER).filter((z) => ZONE_TIER[z] === t && z !== 'citadel').map((z) => ZONES[z].name).join(', ')}</span></div></div>`; }).join('')}
+        <div class="small dim pad-t">${hasTool(p, pr.tool) ? `Walk up to a ${pr.gather === 'ore' ? 'vein' : 'plant'} and press E (or tap the action button). They grow back after ${NODE_RESPAWN / 60} minutes.${pr.gather === 'ore' ? ' Veins sometimes hold a gem.' : ''} Orange and yellow ones raise your skill.` : `Buy a ${TOOLS[pr.tool].name} from any town merchant to start.`}</div>`;
+    } else if (!profSkill(p, id)) {
+      detail = `<div class="pf-desc">${pr.desc}</div><div class="small dim pad-t">You can learn ${MAX_CRAFT_PROFS} crafting professions${known.length ? ` (you know ${known.map((k) => PROFS[k].name).join(' and ')})` : ''}. Learning is free; forgetting one loses its skill.</div>
+        <div class="row"><button class="btn gold" data-learn="${id}" ${known.length >= MAX_CRAFT_PROFS ? 'disabled' : ''}>Learn ${pr.name}</button></div>`;
+    } else {
+      const recs = RECIPES.filter((r) => r.prof === id);
+      if (!this.crec || RECIPE_BY_ID[this.crec].prof !== id) this.crec = recs[0].id;
+      const r = RECIPE_BY_ID[this.crec], sk = profSkill(p, id);
+      if (!this.ctier) this.ctier = 1;
+      const tier = this.ctier;
+      const classes = recipeClasses(r);
+      if (classes.length && !classes.includes(this.ccls)) this.ccls = classes.includes(p.cls) ? p.cls : classes[0];
+      const mats = recipeMats(r, tier);
+      const blk = craftBlock(p, r, tier);
+      const c = skillColor(sk, tier);
+      const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
+      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + POTION_TIER[tier - 1]].name}` : r.make.elixir ? `${ELIXIR_TIER[tier - 1]} ${ELIXIRS[r.make.elixir].name} (${ELIXIRS[r.make.elixir].text(tier)})`.trim()
+        : r.make.bag ? `${BAGS[zoneBagSize(tier)].name} (${zoneBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${TIER_ILVL[tier - 1]}, requires level ${itemReq(TIER_ILVL[tier - 1])}`;
+      detail = `<div class="pf-craft">
+        <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}</div>`).join('')}</div>
+        <div class="pf-det">
+          <div class="pf-tiers">${[1, 2, 3, 4, 5].map((t) => { const cc = skillColor(sk, t); return `<button class="tab ${t === tier ? 'on' : ''}" data-tier="${t}" style="color:${SKILL_COLOR[cc]}" title="Needs skill ${TIER_REQ[t - 1]}">${t}</button>`; }).join('')}</div>
+          <div class="pf-what">${escapeHTML(what)}</div>
+          <div class="pf-mats">${mats.map(([mid, n]) => { const have = countMat(p, mid); return `<div class="pf-mat ${have >= n ? '' : 'short'}" data-tip="mat:${mid}"><img src="${itemIcon(makeMat(mid, 1))}"><span>${MATS[mid].name}</span><b>${have}/${n}</b></div>`; }).join('')}</div>
+          ${classes.length ? `<div class="pf-for">Made for: <select id="pf-cls">${classes.map((k) => `<option value="${k}" ${k === this.ccls ? 'selected' : ''}>${CLASSES[k].name}</option>`).join('')}</select> <span class="small dim">picks its stats and effects</span></div>` : ''}
+          ${odds ? `<div class="small">Uncommon, <span style="color:${QUALITY[3].color}">${Math.round(odds.rare * 100)}% rare</span>${odds.epic ? `, <span style="color:${QUALITY[4].color}">${Math.round(odds.epic * 100)}% epic</span>` : ''}</div>` : ''}
+          <div class="small">Skill: <b style="color:${SKILL_COLOR[c]}">${c === 'red' ? `needs ${TIER_REQ[tier - 1]}` : c === 'grey' ? 'too easy to learn from' : c + ' (' + Math.round(SKILL_UP[c] * 100) + '% to improve)'}</b></div>
+          ${blk ? `<div class="tt-bad small">${escapeHTML(blk)}</div>` : ''}
+          <div class="row"><button class="btn gold" id="pf-make" ${blk ? 'disabled' : ''}>Craft</button><button class="btn sm" id="pf-forget">Forget ${pr.name}</button></div>
+        </div></div>`;
+    }
+    $('.wb', w).innerHTML = `<div class="prof">
+      <div class="pf-list"><div class="ph sm">Gathering</div>${GATHER_PROFS.map(row).join('')}<div class="ph sm">Crafting <span class="dim small">(${known.length}/${MAX_CRAFT_PROFS})</span></div>${CRAFT_PROFS.map(row).join('')}</div>
+      <div class="pf-main"><div class="pf-title">${art(pr.art, 'hammer')}<b>${pr.name}</b>${profSkill(p, id) ? ` <span class="dim small">skill ${profSkill(p, id)}</span>` : ''}</div>${detail}</div></div>`;
+    w.querySelectorAll('[data-prof]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('[data-learn]')) return; this.cprof = el.dataset.prof; SFX.play('click'); this.renderCrafts(); }));
+    w.querySelectorAll('[data-learn]').forEach((el) => (el.onclick = () => { const err = learnProf(p, el.dataset.learn); if (err) return this.error(err); this.cprof = el.dataset.learn; SFX.play('quest'); this.renderCrafts(); }));
+    w.querySelectorAll('[data-rec]').forEach((el) => (el.onclick = () => { this.crec = el.dataset.rec; SFX.play('click'); this.renderCrafts(); }));
+    w.querySelectorAll('[data-tier]').forEach((el) => (el.onclick = () => { this.ctier = +el.dataset.tier; SFX.play('click'); this.renderCrafts(); }));
+    const sel = $('#pf-cls', w); if (sel) sel.onchange = () => { this.ccls = sel.value; };
+    const mk = $('#pf-make', w); if (mk) mk.onclick = () => { if (craft(p, RECIPE_BY_ID[this.crec], this.ctier, this.ccls)) this.renderCrafts(); };
+    const fg = $('#pf-forget', w); if (fg) fg.onclick = () => this.confirm(`Forget ${pr.name}? Your skill (${profSkill(p, id)}) will be lost.`, () => { forgetProf(p, id); this.renderCrafts(); });
   },
 
   // ---------------------------------------------------------------- stable / travel
@@ -863,7 +979,7 @@ const UI = {
     $('.wt', el).textContent = helpOnly ? 'Controls & Help' : `Welcome, ${p.name}`;
     const keys = Input.touch
       ? `<div><b>◀ ▶</b> move · <b>▲</b> jump · <b>⚔</b> attack · <b>◎</b> next target · <b>E</b> talk/enter/gather (appears when near)</div><div>Tap a creature to target it, tap again to attack. Tap the ability buttons to use them.</div>`
-      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>E</b> talk, enter, gather</div><div><b>1-6</b> abilities · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>M</b> map · <b>Esc</b> menu</div>`;
+      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>E</b> talk, enter, gather</div><div><b>1-6</b> abilities · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
     $('.wb', el).innerHTML = `<div class="pad">
       ${helpOnly ? '' : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>
       <p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. A yellow <b class="gold-t">?</b> means a quest is ready to hand in. Walk off the edge of the screen to travel, and look for cave entrances.</p>`}

@@ -113,11 +113,12 @@ function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.ali
 
 // ------------------------------------------------------------ gear & bags
 function tidyBags() {
+  for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
   for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
     if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.itemScore(p.cls, p.equip[it.slot]) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
   }
-  if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || (it.kind === 'equip'))) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
+  if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
 }
 
 // ------------------------------------------------------------ quest planning

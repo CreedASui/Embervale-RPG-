@@ -47,6 +47,7 @@ const Input = {
       case 'm': UI.toggle('map'); break;
       case 'p': case 'k': UI.toggle('spells'); break;
       case 't': case 'j': UI.toggle('talents'); break;
+      case 'o': case 'u': UI.toggle('crafts'); break;
       case 'Escape': UI.escape(); break;
     }
   },

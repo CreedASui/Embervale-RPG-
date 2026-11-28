@@ -187,8 +187,20 @@ await ap.evaluate(() => { const ch = newCharacter('Appy', 'dwarf', 'paladin', '#
 await ap.waitForTimeout(1200);
 const appChecks = await ap.evaluate(() => {
   const r = { touchControls: document.querySelectorAll('.touch .tb').length === 6, actionBar: document.querySelectorAll('#bar .ab').length >= 8 };
-  for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
+  for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'crafts', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
   const p = window.__game.Game.player;
+  // a new character has a 6-slot backpack and 4 empty bag slots; a bag adds its slots
+  r.backpack = p.bags.length === BACKPACK && p.bagSlots.every((b) => !b);
+  addItem(p, makeBag(5)); equipBag(p, p.bags.findIndex((x) => x && x.kind === 'bag')); r.bagEquipped = p.bags.length === BACKPACK + 5;
+  // the town chest opens the shared bank and items go in and out
+  const chest = window.__game.Game.objects.find((o) => o.t === 'bank'); r.townChest = !!chest;
+  addItem(p, makeMat('ore1', 3)); UI.openBank(); r.win_bank = !!UI.wins.bank;
+  const i = p.bags.findIndex((x) => x && x.kind === 'mat'); bankDeposit(p, i); r.bankRoundTrip = Bank.load().some((x) => x && x.mid === 'ore1') && bankWithdraw(p, Bank.load().findIndex((x) => x && x.mid === 'ore1')) && countMat(p, 'ore1') === 3;
+  UI.closeAll();
+  // crafting in town: learn, craft, skill goes up
+  learnProf(p, 'tailoring'); addItem(p, makeMat('cloth1', 10)); UI.cprof = 'tailoring'; UI.openWin('crafts'); r.craftWindow = !!document.querySelector('#w-crafts .pf-rec');
+  r.crafted = !!craft(p, RECIPE_BY_ID.ta_cloth_chest, 1, 'mage');
+  UI.closeAll();
   const q = Object.values(QUESTS).find((x) => x.lvl >= 10 && questRewards(p, x).items.length >= 2);
   p.quests[q.id] = { prog: (q.obj || []).map((o) => o.n) };
   UI.openNPC(NPCS[q.to || q.giver]); UI.detail = { qid: q.id, mode: 'turnin' }; UI.choice = 0; UI.renderNPC();

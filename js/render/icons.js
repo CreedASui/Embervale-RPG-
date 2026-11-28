@@ -59,6 +59,10 @@ const ITEM_ART = [
     ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb', 'neck', 'ring'].map((w) => w + t),
   ]), 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
   'j_fang', 'j_hide', 'j_junk', 'j_sack', 'j_gem', 'j_scroll', 'j_leafq', 'j_totemq',
+  // professions: bags, tools, materials, elixirs and profession emblems
+  'bag4', 'bag5', 'bag6', 'bag7', 'bag8', 'tool_pick', 'tool_sickle', 'el_might', 'el_stone', 'el_swift', 'bank_box', 'recipe_book',
+  ...['ore', 'gem', 'herb', 'hide', 'cloth'].flatMap((m) => [1, 2, 3, 4, 5].map((t) => m + t)),
+  ...['mining', 'herbalism', 'blacksmithing', 'leatherworking', 'tailoring', 'alchemy', 'jewelcrafting'].map((k) => 'pr_' + k),
 ];
 
 function glyphPath(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }

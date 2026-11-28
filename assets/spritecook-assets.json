@@ -507,6 +507,22 @@
     {
       "asset_id": "e3734cf1-b595-4b20-a8d5-70182b8e0b5b",
       "label": "Item icon sheet H (legendary legs, hands, feet)"
+    },
+    {
+      "asset_id": "9b14ed40-8816-417d-b865-46cd0df54f4b",
+      "label": "Icon sheet I (bags, tools, ores, gems)"
+    },
+    {
+      "asset_id": "fdd4aee0-3578-45dd-89a4-eb9fe96b0d1f",
+      "label": "Icon sheet J (gem, herbs, hides, cloth)"
+    },
+    {
+      "asset_id": "886980d1-cd5a-4ec8-bc20-bc5657f49e4b",
+      "label": "Icon sheet K (elixirs, profession emblems)"
+    },
+    {
+      "asset_id": "ffaf4ed7-1e3d-4dc9-9c3a-d9ccc65d6c97",
+      "label": "World props (bank chest, ore veins, herbs, anvil)"
     }
   ]
 }

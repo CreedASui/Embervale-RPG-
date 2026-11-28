@@ -57,7 +57,7 @@ const Game = {
     }));
     // npcs and objects
     this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > VW / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
-    this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o));
+    this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc));
     // player & companions
     p.x = clamp(x, 20, VW - 20); p.y = GROUND; p.vx = 0; p.vy = 0;
     p.target = null; p.autoAttack = false; p.cast = null;
@@ -185,6 +185,8 @@ const Game = {
       if (o.t === 'door') consider('door', o, o.x, 46);
       else if (o.t === 'gather' && !this.screenState[this.screen.id].gathered[o.key] && questNeedsGather(p, o.g)) consider('gather', o, o.x, 40);
       else if (o.t === 'sign') consider('sign', o, o.x, 40);
+      else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key]) consider('node', o, o.x, 44);
+      else if (o.t === 'bank') consider('bank', o, o.x, 50);
     }
     return best;
   },
@@ -206,6 +208,13 @@ const Game = {
       if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You are in combat'); return; }
       p.cast = { gather: true, obj: it.o, el: 0, total: 1.4, name: `${GATHER[it.o.g].verb}...` };
       SFX.play('gather');
+    } else if (it.kind === 'node') {
+      if (p.cast) return;
+      if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You are in combat'); return; }
+      startNode(p, it.o);
+    } else if (it.kind === 'bank') {
+      UI.openBank();
+      SFX.play('door');
     } else if (it.kind === 'sign') {
       UI.toast(`${it.o.text}  →`, 'info');
     }
@@ -218,7 +227,7 @@ const Game = {
     const ch = p.ch;
     Object.assign(ch, {
       level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: Math.round(p.hp), res: Math.round(p.res),
-      equip: p.equip, bags: p.bags, talents: p.talents, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
+      equip: p.equip, bags: p.bags, bagSlots: p.bagSlots, prof: p.prof, tools: p.tools, talents: p.talents, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
     });
     this.playT = 0;
@@ -258,6 +267,7 @@ function storeCharacter(ch) {
 
 // ----------------------------------------------------------------- loot
 function finishGather(p, o) {
+  if (o.t === 'node') { finishNode(p, o); return; }
   const ss = Game.screenState[Game.screen.id];
   if (ss.gathered[o.key]) return;
   ss.gathered[o.key] = Game.t + 25;
@@ -315,6 +325,16 @@ function gearDropQualities(rank, L, tpl) {
   return out;
 }
 
+const BEAST_ARCH = ['wolf', 'bear', 'boar', 'bat', 'croc', 'crab', 'spider', 'scorpion', 'beetle', 'drake'];
+const MAT_DROP = { hide: 0.4, cloth: 0.35, ore: 0.3, herb: 0.35 };
+function matDropType(tpl) {
+  if (BEAST_ARCH.includes(tpl.arch)) return 'hide';
+  if (tpl.arch === 'elemental') return 'ore';
+  if (tpl.arch === 'treant') return 'herb';
+  if (tpl.arch === 'humanoid') return 'cloth';
+  return null;
+}
+
 function rollLoot(m, p) {
   const tpl = m.tpl, L = m.level, rank = m.rank;
   const out = [];
@@ -328,6 +348,12 @@ function rollLoot(m, p) {
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
     out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
+  // crafting materials: beasts drop hides, humanoids cloth, elementals ore
+  // and treants herbs; bosses drop a pile
+  const mt = tierForLevel(L), mat = matDropType(tpl);
+  if (mat && Math.random() < (rank === 'normal' ? MAT_DROP[mat] : 1)) out.push({ item: makeMat(mat + mt, rank === 'boss' ? randi(3, 5) : rank === 'elite' ? randi(2, 3) : randi(1, 2)) });
+  // bags: the size grows with the zone
+  if (Math.random() < (rank === 'boss' ? 0.25 : rank === 'elite' ? 0.1 : 0.02)) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (Math.random() < 0.15 ? 1 : 0))) });
   if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
     const tier = L >= 16 ? 4 : L >= 11 ? 3 : L >= 6 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
