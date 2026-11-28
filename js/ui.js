@@ -476,27 +476,30 @@ const UI = {
     for (const s of SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
     for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
     const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
-    $('.wb', w).innerHTML = `<div class="charwin">
+    // two tabs: the hero in its gear, and the numbers
+    const tab = this.charTab === 'stats' ? 'stats' : 'gear';
+    const tabs = `<div class="tabs">${[['gear', 'Gear'], ['stats', 'Stats']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-ctab="${k}">${n}</button>`).join('')}</div>`;
+    $('.wb', w).innerHTML = tabs + (tab === 'gear' ? `<div class="charwin">
       <div class="eqcol">${['head', 'neck', 'chest', 'hands', 'ring'].map(slot).join('')}</div>
-      <div class="char-model"><canvas id="char-model" width="300" height="500"></canvas></div>
-      <div class="statcol">
-        <div class="stats">
-          <div><span>Health</span><b>${st.maxHp}</b></div><div><span>${cap(resName(p))}</span><b>${st.maxRes}</b></div>
-          ${['str', 'agi', 'sta', 'int', 'spi'].map((k) => `<div><span>${STAT_NAMES[k]}</span><b>${st[k]}</b></div>`).join('')}
-          <div><span>Armor</span><b>${st.armor}</b></div>
-          <div><span>Damage reduction</span><b>${(armorDR(st.armor, p.level) * 100).toFixed(1)}%</b></div>
-          <div><span>${p.cls === 'hunter' ? 'Ranged power' : 'Attack power'}</span><b>${p.cls === 'hunter' ? st.rap : st.ap}</b></div>
-          <div><span>Weapon DPS</span><b>${dps.toFixed(1)}</b></div>
-          <div><span>Spell power</span><b>${st.sp}</b></div>
-          <div><span>Crit chance</span><b>${(st.crit * 100).toFixed(1)}% / ${(st.scrit * 100).toFixed(1)}%</b></div>
-          <div><span>Dodge</span><b>${(st.dodge * 100).toFixed(1)}%</b></div>
-        </div>
-        <div class="small dim pad-t">${RACES[p.race].perk}</div>
-        <div class="small dim">Kills: ${p.kills} · Deaths: ${p.deaths}</div>
-        ${fxl.length ? `<div class="char-fx"><div class="ph sm">Gear effects</div>${fxl.join('')}</div>` : ''}
-      </div>
+      <div class="char-model"><canvas id="char-model" width="560" height="480"></canvas></div>
       <div class="eqcol">${['legs', 'feet', 'weapon', 'offhand'].map(slot).join('')}</div>
-    </div>`;
+    </div>` : `<div class="charstats">
+      <div class="stats">
+        <div><span>Health</span><b>${st.maxHp}</b></div><div><span>${cap(resName(p))}</span><b>${st.maxRes}</b></div>
+        ${['str', 'agi', 'sta', 'int', 'spi'].map((k) => `<div><span>${STAT_NAMES[k]}</span><b>${st[k]}</b></div>`).join('')}
+        <div><span>Armor</span><b>${st.armor}</b></div>
+        <div><span>Damage reduction</span><b>${(armorDR(st.armor, p.level) * 100).toFixed(1)}%</b></div>
+        <div><span>${p.cls === 'hunter' ? 'Ranged power' : 'Attack power'}</span><b>${p.cls === 'hunter' ? st.rap : st.ap}</b></div>
+        <div><span>Weapon DPS</span><b>${dps.toFixed(1)}</b></div>
+        <div><span>Spell power</span><b>${st.sp}</b></div>
+        <div><span>Crit chance</span><b>${(st.crit * 100).toFixed(1)}% / ${(st.scrit * 100).toFixed(1)}%</b></div>
+        <div><span>Dodge</span><b>${(st.dodge * 100).toFixed(1)}%</b></div>
+      </div>
+      <div class="small dim pad-t">${RACES[p.race].perk}</div>
+      <div class="small dim">Kills: ${p.kills} · Deaths: ${p.deaths}</div>
+      ${fxl.length ? `<div class="char-fx"><div class="ph sm">Gear effects</div>${fxl.join('')}</div>` : '<div class="small dim pad-t">Rare and better gear adds effects to your abilities; they are listed here.</div>'}
+    </div>`);
+    w.querySelectorAll('[data-ctab]').forEach((el) => { el.onclick = () => { if (this.charTab !== el.dataset.ctab) { this.charTab = el.dataset.ctab; SFX.play('click'); this.renderChar(); } }; });
     this.drawCharModel($('#char-model', w), p);
     w.querySelectorAll('[data-eq]').forEach((el) => { el.onclick = (e) => this.slotClick(e, 'eq', el.dataset.eq); el.oncontextmenu = (e) => { e.preventDefault(); unequipItem(p, el.dataset.eq); }; });
   },
@@ -513,8 +516,8 @@ const UI = {
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
     const L = lookForPlayer(p);
     const H = 62 * (L.h || 1);
-    const k = (Hc * 0.72) / H;
-    const floor = Hc - 30;
+    const k = (Hc * 0.74) / H;
+    const floor = Hc - 34;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath(); ctx.ellipse(W / 2, floor, H * k * 0.32, H * k * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save();
