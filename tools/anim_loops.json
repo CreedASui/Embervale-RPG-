@@ -7,5 +7,17 @@
  "mossback_bear_walk": {"frames": 12},
  "drowned_sailor_walk": {"frames": 10},
  "blackscale_walk": {"frames": 10},
- "sandscale_seer_walk": {"frames": 10}
+ "sandscale_seer_walk": {"frames": 10, "keep": [2, 8]},
+ "sizzrak_walk": {"keep": [2, 7]},
+ "bramm_walk": {"keep": [2, 7]},
+ "obsidian_knight_walk": {"keep": [2, 7]},
+ "yeti_walk": {"frames": 10, "keep": [2, 7]},
+ "pet_imp_walk": {"keep": [1, 7]},
+ "cinder_ogre_walk": {"frames": 10, "keep": [3, 9]},
+ "frost_skeleton_walk": {"frames": 10, "keep": [2, 8]},
+ "citadel_guard_walk": {"keep": [2, 7]},
+ "bone_colossus_walk": {"keep": [1, 7]},
+ "ignaroth_walk": {"keep": [1, 7]},
+ "vexa_walk": {"keep": [2, 7]},
+ "brinescale_walk": {"keep": [1, 7]}
 }

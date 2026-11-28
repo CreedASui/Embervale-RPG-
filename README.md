@@ -5,9 +5,12 @@ You move from screen to screen across a world of zones, take quests from townsfo
 fight creatures, collect loot and gear, and level from 1 to 20 on the way to the
 fortress of Malgrath the Undying. It is in the spirit of the old Flash RPGs
 with MMO-style questing, built from scratch with an original world, characters and art.
-Characters, creatures, effects and icons are drawn in code; the zone backdrops in
-`assets/bg/` are paintings generated with [SpriteCook](https://spritecook.ai) (asset IDs in
-`assets/spritecook-assets.json`), and the game falls back to drawn scenery without them.
+The art was generated with [SpriteCook](https://spritecook.ai) (asset IDs in
+`assets/spritecook-assets.json`): painted zone and town backdrops (`assets/bg/`), every
+creature and boss with frame-animated walk cycles and boss attack swings (`assets/mobs/`),
+buildings and dungeon entrances (`assets/buildings/`) and item icons (`assets/icons/`).
+Player characters and effects are drawn in code, and the game falls back to drawn art
+wherever an image is missing.
 
 **Play:** open `index.html` in a browser, or enable GitHub Pages (below).
 Progress saves automatically in the browser.
@@ -44,6 +47,18 @@ Concord characters start in **Brightvale**, Pact characters in **Scorchfield**. 
 
 Each class learns six abilities at levels 1, 3, 5, 8, 12 and 16.
 
+### Talents
+
+Every level from 2 to 20 gives a talent point (19 in all). Each class has three talent
+trees of five talents: two open from the start, two that need 5 points in that tree, and
+a capstone that needs 10 and changes how the class plays (Executioner, Seal of Command,
+Deadeye, Shadowstep, Vampiric Embrace, Elemental Overload, Presence of Mind, Soul Link,
+Primal Fury and more). A full tree costs 12 points, so a character finishes one tree and
+goes partway into a second, and only ever has one capstone. Open the talent window with
+`T` (or the Talents button, which glows while points are waiting); **Suggest** spends
+points along a ready-made build and **Reset** is free outside combat. Creatures grow a
+little tougher with level to answer the points a player has by then.
+
 ## The world
 
 | Zone | Levels | Hub |
@@ -62,13 +77,15 @@ every zone), 31 NPCs, vendors, and stable masters for fast travel between discov
 Bosses telegraph their big attacks: jump over slams, run out of glowing circles.
 
 Leveling is tuned so that doing a zone's quests brings you to the next zone's level.
-If you skip quests, hunting creatures fills the gap.
+If you skip quests, hunting creatures fills the gap. When a quest offers a choice of gear,
+each reward shows its full stats, the change against what you wear, what it does to your
+health, power and armor, and which one is best for your class.
 
 ## Controls
 
 **Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`6` abilities,
 `R` attack, `Tab` next target, `7`/`8` potions, `C` character, `B` bags, `L` quest log,
-`P` abilities, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
+`P` abilities, `T` talents, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
 
 **Touch:** on-screen pad to move and jump, a big attack button, a target button, and an
 interact button that appears near people, doors and herbs. Play in landscape.
@@ -79,9 +96,10 @@ No build step and no dependencies: every file in `js/` is a plain script loaded 
 
 ```
 js/util.js          helpers
-js/data/            races, classes and abilities, items, creatures, world (zones, screens, NPCs, quests)
-js/core/            formulas, combat, creature AI, player, quests, game state and saving
-js/render/          procedural drawing: characters and creatures, scenery, icons, frame renderer
+js/data/            races, classes and abilities, talents, items, creatures, world (zones, screens, NPCs, quests)
+js/core/            formulas, talents, combat, creature AI, player, quests, game state and saving
+js/render/          drawing: characters, creature sprites and animations (anims.js is generated),
+                    scenery and painted backdrops, icons, frame renderer
 js/audio.js         synthesized sound effects and music (WebAudio)
 js/input.js, ui.js  keyboard/touch input and the interface
 ```
@@ -92,10 +110,21 @@ Tools and tests (Node 18+):
 node tests/data.mjs          world data integrity: every quest, NPC, door and link resolves
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
+                             (TALENTS=none|0|1|2 picks the talent build; default: each class's main tree)
 node tools/autoplay.mjs --race orc --class hunter
                              a bot plays the whole game with the real engine and reports levels per zone
 node tests/smoke.mjs         browser test (needs Playwright): plays, opens every window, visits every screen
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
+```
+
+Art tools (Python 3 + Pillow):
+
+```
+python3 tools/slice_sheet.py SHEET COLS ROWS OUTDIR names...   cut a generated grid of sprites into files
+python3 tools/anim_batch.py RAWDIR    turn SpriteCook animation sheets (<creature>_<walk|attack>.webp)
+                                      into assets/mobs/anim/ and js/render/anims.js; loop ranges for
+                                      cycles that start from a standing pose are in tools/anim_loops.json
+node tools/anim_heights.mjs           sheet height per creature (tools/anim_heights.json)
 ```
 
 ## Android app

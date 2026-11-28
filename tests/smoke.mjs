@@ -60,8 +60,17 @@ await page.keyboard.press('r');
 for (let i = 0; i < 12; i++) { await page.keyboard.press('1'); await wait(500); }
 await shot('08-fight');
 // open windows
-for (const k of ['c', 'b', 'l', 'p', 'm']) { await page.keyboard.press(k); await wait(250); await shot('09-win-' + k); await page.keyboard.press(k); }
+for (const k of ['c', 'b', 'l', 'p', 't', 'm']) { await page.keyboard.press(k); await wait(250); await shot('09-win-' + k); await page.keyboard.press(k); }
 await page.evaluate(() => UI.openWin('menu')); await wait(200); await shot('10-menu'); await page.evaluate(() => UI.closeAll());
+// talents: a level 6 character spends a point and the stat sheet follows
+const tal = await page.evaluate(() => {
+  const p = window.__game.Game.player; const before = p.level;
+  p.level = 6; recalcPlayer(p);
+  const err = learnTalent(p, TALENTS[p.cls][0].talents[0].id);
+  const r = { unspent: talentsUnspent(p), err, spent: talentSpent(p) };
+  resetTalents(p); p.level = before; recalcPlayer(p); return r;
+});
+if (tal.spent !== 1 || tal.unspent !== 4) throw new Error('talents: ' + JSON.stringify(tal));
 // finish the first quest, hand it in, take a reward and equip it
 await page.evaluate(() => { const p = window.__game.Game.player; for (let i = 0; i < 5; i++) questOnKill(p, 'young_wolf'); });
 await page.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('bv1', 300); G.interact(); });

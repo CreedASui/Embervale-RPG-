@@ -73,7 +73,7 @@ function useAbilities(m) {
   if (p.form === 'bear') return;
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
-    if (G.abilityCost(a, p.level) > p.res) continue;
+    if (G.playerCost(p, a) > p.res) continue;
     if (['h_wolf', 'wl_imp', 'r_shroud', 'm_blink', 'd_bear'].includes(a.id)) continue;
     if (HEALS.includes(a.id) && p.hp / p.st.maxHp > 0.45) continue;
     if (a.id === 'd_bloom' && (p.hp / p.st.maxHp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
@@ -171,9 +171,12 @@ let task = null, taskT = 0, resting = false;
 const trail = [];
 const Input0 = () => (G.Input.left ? 'L' : '') + (G.Input.right ? 'R' : '');
 
+// TALENTS=none plays without talents; otherwise points go into the class's main tree
+const TAL = process.env.TALENTS || 'main';
 while (Game.t < MAX_HOURS * 3600) {
   if (p.done.has('fs_malgrath')) break;
   G.Input.jumpPressed = false;
+  if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
     stats.deaths++;
     const last = recent.filter((r) => Game.t - r.t < 12);

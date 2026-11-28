@@ -30,7 +30,7 @@ const PAINTED_BG = {
 };
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
-const PAINTED_TOWN = { abbey: 0.84, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88 };
+const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9 };
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -108,7 +108,7 @@ function buildBackdrop(sc, k) {
 }
 
 // Landmarks drawn on top of a painting; the rest (sky, hills, trees) comes from the image.
-const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'ice', 'canyon', 'bones', 'citadel', 'flowers'];
+const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'canyon', 'bones', 'citadel', 'flowers'];
 
 function drawPainted(ctx, sc, th, R, img, feet, townPainted) {
   const W = img.naturalWidth, H = img.naturalHeight, fy = feet * H;
