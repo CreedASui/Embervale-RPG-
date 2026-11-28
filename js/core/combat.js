@@ -159,7 +159,7 @@ function spellDamage(c, t, amt, school, o = {}) {
 function healUnit(c, t, amt, o = {}) {
   if (!t || !t.alive) return 0;
   const crit = !o.hot && Math.random() < (c.st.scrit || 0.05);
-  if (c.kind === 'player' && c.T && c.T.heal) amt *= 1 + c.T.heal;
+  if (c.kind === 'player' && c.T) amt *= 1 + (c.T.heal || 0) + ((AB_CTX && c.T['heal_' + AB_CTX]) || 0);
   amt = Math.round(amt * (crit ? 1.5 : 1));
   if (c.kind === 'player' && tal(c, 'earthShield') && AB_CTX === 's_heal' && !o.hot) {
     addAura(c, { id: 'earthshield', name: 'Earth Shield', dur: 20, absorb: amt * 0.5, icon: ['shield', '#a08040', '#302010'] }, c);

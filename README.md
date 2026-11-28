@@ -50,14 +50,32 @@ Each class learns six abilities at levels 1, 3, 5, 8, 12 and 16.
 ### Talents
 
 Every level from 2 to 20 gives a talent point (19 in all). Each class has three talent
-trees of five talents: two open from the start, two that need 5 points in that tree, and
-a capstone that needs 10 and changes how the class plays (Executioner, Seal of Command,
-Deadeye, Shadowstep, Vampiric Embrace, Elemental Overload, Presence of Mind, Soul Link,
-Primal Fury and more). A full tree costs 12 points, so a character finishes one tree and
-goes partway into a second, and only ever has one capstone. Open the talent window with
-`T` (or the Talents button, which glows while points are waiting); **Suggest** spends
-points along a ready-made build and **Reset** is free outside combat. Creatures grow a
-little tougher with level to answer the points a player has by then.
+trees of seven talents in four rows: two open from the start, two that need 5 points in
+that tree, two that need 10, and a capstone that needs 13 and changes how the class plays
+(Executioner, Seal of Command, Deadeye, Shadowstep, Vampiric Embrace, Elemental Overload,
+Presence of Mind, Soul Link, Primal Fury and more). A full tree costs 16 points, so a
+character finishes one tree, puts a few points in a second, and only ever has one
+capstone. Open the talent window with `T` (or the Talents button, which glows while
+points are waiting); **Suggest** spends points along a ready-made build and **Reset** is
+free outside combat. Creatures grow a little tougher with level to answer the points a
+player has by then. A saved build that no longer fits the trees is refunded on load.
+
+### Loot
+
+Gear comes in six qualities: poor (grey), common (white), uncommon (green), rare (blue),
+epic (purple) and legendary (orange). Rare and better gear carries **equip effects** that
+help one of your abilities (Fireball deals 15% more damage, Hurled Hammer's cooldown is
+5 sec shorter, Bloom lasts 3 sec longer, your wolf hits harder...): rare gear has one,
+epic two, and legendary gear two plus a proc of its own (a 15% chance on a direct hit to
+call down lightning, engulf the target in flame, drain life, and so on). Effects stack
+with talents; gear can at most halve a cooldown or cast time.
+
+Bosses drop rare gear in the starting zones, epic gear from the Saltmarsh Coast on, and
+legendary gear at the end (Ignaroth sometimes, Commander Vexa and Malgrath always).
+Elites always drop a piece, and any creature has a small chance (about one kill in 70) to
+drop a rare find, which can be epic past level 7 and, very rarely, legendary past 14. The
+character window (`C`) shows your hero in its current gear and a summary of every effect
+it grants.
 
 ## The world
 

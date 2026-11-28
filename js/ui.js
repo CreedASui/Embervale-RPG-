@@ -212,6 +212,11 @@ const UI = {
     this.buildTouch();
     this.drawPortrait(p);
     this.log(`Welcome to Embervale, ${escapeHTML(p.name)}.`, 'sys', true);
+    if (p.talentsWereReset) {
+      delete p.talentsWereReset;
+      this.log('The talent trees grew a new row, so your talent points were given back. Open Talents (T) to spend them again.', 'sys', true);
+      setTimeout(() => this.toast('Talents refunded: the trees have a new row!', 'info'), 1200);
+    }
     this.dirty();
   },
 
@@ -466,8 +471,14 @@ const UI = {
     const st = p.st;
     const slot = (s) => { const it = p.equip[s]; return `<div class="slot ${it ? 'q' + it.q : 'empty'}" data-eq="${s}" ${it ? `data-tip="eq:${s}"` : ''}>${it ? `<img src="${itemIcon(it)}">` : `<span class="sl">${SLOT_NAME[s]}</span>`}</div>`; };
     const dps = ((st.wmin + st.wmax) / 2 + (st.ap / 14) * st.wspd) / st.wspd;
+    // all equip effects, summed (two items helping the same ability add up)
+    const gfx = {};
+    for (const s of SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
+    for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
+    const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
     $('.wb', w).innerHTML = `<div class="charwin">
       <div class="eqcol">${['head', 'neck', 'chest', 'hands', 'ring'].map(slot).join('')}</div>
+      <div class="char-model"><canvas id="char-model" width="300" height="500"></canvas></div>
       <div class="statcol">
         <div class="stats">
           <div><span>Health</span><b>${st.maxHp}</b></div><div><span>${cap(resName(p))}</span><b>${st.maxRes}</b></div>
@@ -482,10 +493,35 @@ const UI = {
         </div>
         <div class="small dim pad-t">${RACES[p.race].perk}</div>
         <div class="small dim">Kills: ${p.kills} · Deaths: ${p.deaths}</div>
+        ${fxl.length ? `<div class="char-fx"><div class="ph sm">Gear effects</div>${fxl.join('')}</div>` : ''}
       </div>
       <div class="eqcol">${['legs', 'feet', 'weapon', 'offhand'].map(slot).join('')}</div>
     </div>`;
+    this.drawCharModel($('#char-model', w), p);
     w.querySelectorAll('[data-eq]').forEach((el) => { el.onclick = (e) => this.slotClick(e, 'eq', el.dataset.eq); el.oncontextmenu = (e) => { e.preventDefault(); unequipItem(p, el.dataset.eq); }; });
+  },
+
+  // The character in its current gear, standing on a lit floor. The canvas is
+  // only drawn to, never read back (the Android app runs from file://).
+  drawCharModel(cv, p) {
+    if (!cv || typeof drawHumanoid !== 'function') return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width, Hc = cv.height;
+    ctx.clearRect(0, 0, W, Hc);
+    const g = ctx.createRadialGradient(W / 2, Hc * 0.55, 10, W / 2, Hc * 0.55, W * 0.75);
+    g.addColorStop(0, 'rgba(90, 80, 120, 0.55)'); g.addColorStop(1, 'rgba(10, 10, 16, 0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
+    const L = lookForPlayer(p);
+    const H = 62 * (L.h || 1);
+    const k = (Hc * 0.72) / H;
+    const floor = Hc - 30;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath(); ctx.ellipse(W / 2, floor, H * k * 0.32, H * k * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(W / 2, floor);
+    ctx.scale(k, k);
+    try { drawHumanoid(ctx, L, { t: 0.6, walk: 0, moving: false, atk: -1, cast: false, ranged: false }); } catch (e) { /* drawing is cosmetic */ }
+    ctx.restore();
   },
 
   // ---------------------------------------------------------------- bags
@@ -612,7 +648,7 @@ const UI = {
     };
     const tree = (tr) => {
       const spent = treeSpent(p, tr.id);
-      const rows = [0, 1, 2].map((row) => {
+      const rows = TALENT_REQ.map((_, row) => {
         const locked = spent < TALENT_REQ[row];
         return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${tr.talents.filter((t) => t.row === row).map(node).join('')}</div>`;
       }).join('');
@@ -920,6 +956,7 @@ function rewardRowsHTML(p, items, choice) {
         <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span>${i === best && gain[i] > 0 && items.length > 1 ? ' <span class="rw-best">★ Best for you</span>' : ''}</div>
         <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
         <div class="rw-st">${st.join(' · ')}</div>
+        ${gearFxLines(it.fx).map((l) => `<div class="rw-fx">Equip: ${escapeHTML(l)}</div>`).join('')}
         <div class="rw-cmp">${eq ? `<span class="dim">vs ${escapeHTML(eq.name)}:</span> ${cmp.length ? cmp.join(' ') : '<span class="dim">same</span>'}` : '<span class="up">Empty slot: pure upgrade</span>'}</div>
         ${sheet.length ? `<div class="rw-sheet"><span class="dim">Your stats:</span> ${sheet.join(' ')}</div>` : ''}
       </div></div>`;

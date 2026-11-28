@@ -1,6 +1,7 @@
 // Data integrity: every quest, NPC, creature, door and screen link must point
 // at something that exists, and every quest must be completable in the world.
 // Run: node tests/data.mjs
+import fs from 'node:fs';
 import { loadGame } from '../tools/load.mjs';
 
 const G = loadGame();
@@ -65,7 +66,7 @@ for (const start of ['bv1', 'sf1']) {
 for (const c of CLASS_ORDER) if (CLASSES[c].abilities.length !== 6) err(`${c}: expected 6 abilities`);
 if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8 races and 9 classes');
 
-// talents: 3 trees x 12 points per class, every description renders, every
+// talents: 3 trees x 16 points per class, every description renders, every
 // ability-specific effect names a real ability, and each plan spends 19 points
 // on exactly one capstone
 const SCHOOLS = ['fire', 'frost', 'arcane', 'nature', 'shadow', 'holy', 'physical'];
@@ -74,8 +75,12 @@ for (const c of CLASS_ORDER) {
   if (!trees || trees.length !== 3) { err(`${c}: expected 3 talent trees`); continue; }
   for (const tr of trees) {
     const pts = tr.talents.reduce((a, t) => a + t.max, 0);
-    if (pts !== 12) err(`${c}/${tr.id}: ${pts} points, expected 12`);
-    if (tr.talents.filter((t) => t.row === 2).length !== 1) err(`${c}/${tr.id}: expected one capstone`);
+    if (pts !== 16) err(`${c}/${tr.id}: ${pts} points, expected 16`);
+    const last = G.TALENT_REQ.length - 1;
+    if (tr.talents.filter((t) => t.row === last && t.cap).length !== 1 || tr.talents.some((t) => t.cap && t.row !== last)) err(`${c}/${tr.id}: expected one capstone, in the last row`);
+    for (let row = 0; row < last; row++) if (tr.talents.filter((t) => t.row === row).length !== 2) err(`${c}/${tr.id}: row ${row} needs two talents`);
+    // the rows below a row must hold enough points to open it
+    for (let row = 1; row <= last; row++) { const below = tr.talents.filter((t) => t.row < row).reduce((a, t) => a + t.max, 0); if (below < G.TALENT_REQ[row]) err(`${c}/${tr.id}: row ${row} can never open`); }
     for (const t of tr.talents) {
       for (let r = 1; r <= t.max; r++) { const d = t.desc(r); if (typeof d !== 'string' || /undefined|NaN/.test(d)) err(`${t.id}: bad description at rank ${r}`); }
       for (const k in t.fx) { const m = k.match(/^(?:dmg|cd|cast|cost|dur|crit)_(.+)$/); if (m && !SCHOOLS.includes(m[1]) && !G.ABIL[m[1]]) err(`${t.id}: ${k} names no ability`); }
@@ -85,6 +90,23 @@ for (const c of CLASS_ORDER) {
     const plan = G.talentPlan(c, i);
     if (plan.length !== 19) err(`${c}: plan ${i} spends ${plan.length} points`);
     if (plan.filter((id) => G.TALENT_BY_ID[id].cap).length !== 1) err(`${c}: plan ${i} must take one capstone`);
+  }
+}
+
+// gear effects: every effect names a real ability of its class, and rare and
+// better gear for every class rolls effects that describe themselves
+for (const c of CLASS_ORDER) {
+  for (const spec of G.GEAR_FX[c] || []) {
+    const [kind, id] = spec.split(':');
+    if (!G.GEAR_FX_KIND[kind]) err(`gear fx ${spec}: unknown kind`);
+    if (id !== 'pet' && (!G.ABIL[id] || G.ABIL[id].cls !== c)) err(`gear fx ${spec}: not a ${c} ability`);
+  }
+  for (const q of [3, 4, 5]) for (let i = 0; i < 30; i++) {
+    const it = G.genEquip({ ilvl: 4 + (i % 17), q, cls: c, rng: G.makeRng(`fx-${c}-${q}-${i}`) });
+    const n = Object.keys(it.fx || {}).length, lines = G.gearFxLines(it.fx);
+    if (n < (q >= 4 ? 2 : 1) - (it.req < 3 ? 1 : 0) || lines.length !== n || lines.some((l) => /undefined|NaN/.test(l))) err(`${c} q${q}: bad effects ${JSON.stringify(it.fx)}`);
+    const art = G.itemArtKey(it);
+    if (!fs.existsSync(new URL(`../assets/icons/${art}.webp`, import.meta.url))) err(`${it.name}: no icon ${art}`);
   }
 }
 

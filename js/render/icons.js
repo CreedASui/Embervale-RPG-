@@ -52,7 +52,12 @@ const ITEM_ART = [
   ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}`)),
   ...['head', 'chest', 'legs'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}2`)),
   ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb'].flatMap((w) => [w, w + '2']),
-  'neck', 'neck2', 'ring', 'ring2', 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
+  'neck', 'neck2', 'ring', 'ring2',
+  // epic (3) and legendary (4) art for every slot
+  ...['3', '4'].flatMap((t) => [
+    ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}${t}`)),
+    ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb', 'neck', 'ring'].map((w) => w + t),
+  ]), 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
   'j_fang', 'j_hide', 'j_junk', 'j_sack', 'j_gem', 'j_scroll', 'j_leafq', 'j_totemq',
 ];
 

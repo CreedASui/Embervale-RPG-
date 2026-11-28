@@ -491,6 +491,22 @@
     {
       "asset_id": "a8cf0b7b-090d-4e6f-bb1f-dce229fea299",
       "label": "Buildings and landmarks sheet"
+    },
+    {
+      "asset_id": "49816ec8-01bc-480d-9900-612e995a81f2",
+      "label": "Item icon sheet E (epic weapons, jewelry, helms, robes)"
+    },
+    {
+      "asset_id": "e1f93b44-a11b-4e18-853c-205e49aa1d45",
+      "label": "Item icon sheet F (epic armor, legendary jewelry)"
+    },
+    {
+      "asset_id": "d8744bef-12a4-4ea7-ba34-85875601bdf9",
+      "label": "Item icon sheet G (legendary weapons, helms, chests)"
+    },
+    {
+      "asset_id": "e3734cf1-b595-4b20-a8d5-70182b8e0b5b",
+      "label": "Item icon sheet H (legendary legs, hands, feet)"
     }
   ]
 }

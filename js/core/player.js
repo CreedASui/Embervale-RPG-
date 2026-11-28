@@ -38,6 +38,7 @@ function makePlayer(ch) {
 // Recompute stats after level/gear/form changes, keeping hp/res proportional.
 function recalcPlayer(p, keepPct) {
   const old = p.st;
+  if (p.kind === 'player' && typeof talentFx === 'function') p.T = talentFx(p);
   p.st = computeStats(p);
   if (old && keepPct) {
     p.hp = Math.max(1, Math.round((p.hp / old.maxHp) * p.st.maxHp));

@@ -284,10 +284,35 @@ function collectDrop(p, d, silent) {
     if (!addItem(p, d.item)) { if (!d.full) { UI.error('Inventory is full'); d.full = true; } return false; }
     if (!silent) SFX.play('loot');
     UI.log(`You receive loot: <span style="color:${QUALITY[d.item.q].color}">[${escapeHTML(d.item.name)}]</span>${d.item.count > 1 ? ' x' + d.item.count : ''}`, 'loot', true);
-    if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 4 ? 'epic' : 'rare');
+    if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');
+    if (d.item.q >= 5 && !silent) SFX.play('levelup');
     return true;
   }
   return true;
+}
+
+// Gear qualities a kill drops (0 poor .. 5 legendary). Bosses drop rare gear
+// early and epic, then legendary, later on; elites always drop something, and
+// ordinary creatures now and then drop a rare, epic or (late) legendary find.
+function gearDropQualities(rank, L, tpl) {
+  const r = Math.random;
+  if (rank === 'boss') {
+    if (tpl.final) return [5, r() < 0.5 ? 5 : 4];
+    if (L >= 20) return [5, 4];
+    if (L >= 17) return [r() < 0.35 ? 5 : 4, r() < 0.5 ? 4 : 3];
+    if (L >= 11) return [4, 3];
+    return [r() < (L >= 9 ? 0.2 : 0.1) ? 4 : 3, r() < 0.5 ? 3 : 2];
+  }
+  if (rank === 'elite') {
+    const x = r();
+    return [L >= 14 && x < 0.04 ? 5 : L >= 8 && x < 0.16 ? 4 : x < 0.6 ? 3 : 2];
+  }
+  const out = [];
+  if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2);
+  else if (r() < 0.03) out.push(0);
+  // the rare find: about one kill in 70
+  if (r() < 0.014) { const x = r(); out.push(L >= 14 && x < 0.04 ? 5 : L >= 7 && x < 0.2 ? 4 : 3); }
+  return out;
 }
 
 function rollLoot(m, p) {
@@ -298,16 +323,10 @@ function rollLoot(m, p) {
   if (tpl.junk && Math.random() < 0.55) out.push({ item: makeJunk(tpl.junk[0], L * 4 + 3, tpl.junk[1]) });
   if (beast && rank === 'normal' && Math.random() < 0.2) out.push({ money: randi(L, L * 3 + 2) });
   const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
-  if (rank === 'normal') {
-    if (Math.random() < 0.09) {
-      const r = Math.random();
-      out.push({ item: genEquip({ ilvl: L, q: r < 0.04 ? 3 : r < 0.75 ? 2 : 1, cls: clsFor() }) });
-    } else if (Math.random() < 0.03) out.push({ item: genEquip({ ilvl: L, q: 0 }) });
-  } else if (rank === 'elite') {
-    out.push({ item: genEquip({ ilvl: L + 1, q: Math.random() < 0.35 ? 3 : 2, cls: p.cls }) });
-  } else if (rank === 'boss') {
-    out.push({ item: genEquip({ ilvl: L + 1, q: tpl.final ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix }) });
-    out.push({ item: genEquip({ ilvl: L + 1, q: tpl.final ? 3 : 2, cls: p.cls }) });
+  for (const q of gearDropQualities(rank, L, tpl)) {
+    const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
+    const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
+    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
   if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
     const tier = L >= 16 ? 4 : L >= 11 ? 3 : L >= 6 ? 2 : 1;

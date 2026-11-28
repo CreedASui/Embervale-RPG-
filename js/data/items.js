@@ -7,6 +7,7 @@ const QUALITY = [
   { name: 'Uncommon', color: '#1eff00', budget: 1, price: 2.5, dps: 1.1 },
   { name: 'Rare', color: '#3a8cff', budget: 1.35, price: 5, dps: 1.2 },
   { name: 'Epic', color: '#b048f8', budget: 1.8, price: 10, dps: 1.35 },
+  { name: 'Legendary', color: '#ff8000', budget: 2.25, price: 20, dps: 1.5 },
 ];
 
 const SLOTS = ['weapon', 'offhand', 'head', 'chest', 'legs', 'hands', 'feet', 'neck', 'ring'];
@@ -72,6 +73,8 @@ const CLASS_SUFFIX = {
 const MULTI_SUFFIX = ['champion', 'archmage', 'shadow', 'oracle', 'storm', 'wild', 'ranger'];
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit' };
 
+const EPIC_TINT = { cloth: '#6a3aa8', leather: '#4a3450', mail: '#8a86ac', plate: '#a4a6c4' };
+const LEGEND_TINT = { cloth: '#b8402a', leather: '#7a4a24', mail: '#c89a40', plate: '#d8a436' };
 const TINTS = {
   plate: ['#a8acb4', '#8a8f98', '#c8a050', '#5a6070', '#b0b8c8', '#7a4040'],
   mail: ['#8a96a0', '#9a8060', '#6a7a6a', '#708090', '#a07050'],
@@ -82,6 +85,100 @@ const TINTS = {
   metal: ['#c0c4cc', '#a0a4ac', '#d0b060', '#8090a0'],
   wood: ['#8a6a40', '#6a4a2a', '#a08050'],
 };
+
+// ---------- equip effects ----------
+// Rare and better gear carries an effect that helps one of the class's
+// abilities, epic gear two, and legendary gear two plus a proc of its own.
+// The keys are the same ones talents use (js/data/talents.js), so gear and
+// talents add up in p.T. Each kind has values for [rare, epic, legendary].
+const GEAR_FX_KIND = {
+  dmg: [0.1, 0.15, 0.2],
+  crit: [0.05, 0.08, 0.1],
+  cd: [0.15, 0.2, 0.25], // share of the ability's cooldown
+  cast: [0.2, 0.3, 0.4],
+  cost: [0.12, 0.18, 0.25],
+  dur: [2, 3, 4],
+  heal: [0.1, 0.15, 0.22],
+  pet: [0.1, 0.15, 0.2],
+};
+const GEAR_FX = {
+  warrior: ['dmg:w_blow', 'crit:w_blow', 'dmg:w_rend', 'dur:w_rend', 'dmg:w_slam', 'cd:w_slam', 'dmg:w_finish', 'crit:w_finish', 'cd:w_charge', 'cd:w_iron'],
+  paladin: ['dmg:p_strike', 'cd:p_strike', 'heal:p_heal', 'cast:p_heal', 'dmg:p_hammer', 'cd:p_hammer', 'dmg:p_consec', 'cd:p_consec', 'cd:p_zeal', 'dur:p_zeal', 'cd:p_ward'],
+  hunter: ['dmg:h_quick', 'crit:h_quick', 'cd:h_quick', 'dmg:h_venom', 'dmg:h_hobble', 'dmg:h_volley', 'cd:h_volley', 'cd:h_focus', 'dur:h_focus', 'pet:pet'],
+  rogue: ['dmg:r_gouge', 'crit:r_gouge', 'cost:r_gouge', 'dmg:r_gut', 'crit:r_gut', 'dmg:r_whirl', 'cd:r_whirl', 'cd:r_knee', 'cd:r_blur'],
+  priest: ['dmg:pr_bolt', 'cast:pr_bolt', 'crit:pr_bolt', 'heal:pr_mend', 'cast:pr_mend', 'cd:pr_ward', 'dmg:pr_blight', 'dur:pr_blight', 'dmg:pr_spike', 'cd:pr_spike', 'cd:pr_terrify'],
+  shaman: ['dmg:s_bolt', 'cast:s_bolt', 'crit:s_bolt', 'dmg:s_jolt', 'cd:s_jolt', 'heal:s_heal', 'cast:s_heal', 'dmg:s_totem', 'cd:s_totem', 'dmg:s_fork', 'cd:s_fork'],
+  mage: ['dmg:m_fire', 'cast:m_fire', 'crit:m_fire', 'dmg:m_frost', 'crit:m_frost', 'cd:m_ring', 'dmg:m_burst', 'cost:m_burst', 'cd:m_blink', 'dmg:m_meteor', 'cast:m_meteor'],
+  warlock: ['dmg:wl_bolt', 'cast:wl_bolt', 'dmg:wl_curse', 'dur:wl_curse', 'dmg:wl_siphon', 'cd:wl_siphon', 'cd:wl_dread', 'dmg:wl_rain', 'cd:wl_rain', 'pet:pet'],
+  druid: ['dmg:d_thorn', 'cast:d_thorn', 'crit:d_thorn', 'heal:d_bloom', 'dur:d_bloom', 'dmg:d_moon', 'dmg:d_vines', 'cd:d_vines', 'dmg:d_tempest', 'cd:d_tempest'],
+};
+// Legendary procs: a 15% chance on a direct hit, at most once every 3 sec each.
+const GEAR_PROCS = {
+  flame: { name: 'Emberheart', school: 'fire', text: (v) => `engulf the target in flame for ${v} Fire damage` },
+  storm: { name: "Stormcaller's", school: 'nature', text: (v) => `call down lightning on the target for ${v} Nature damage` },
+  frost: { name: 'Winterfang', school: 'frost', text: (v) => `blast the target with frost for ${v} Frost damage and slow it` },
+  shadow: { name: 'Nightwhisper', school: 'shadow', text: (v) => `drain ${v} health from the target` },
+  dawn: { name: 'Dawnbreaker', school: 'holy', text: (v) => `smite the target for ${v} Holy damage and heal you for half` },
+  life: { name: "Lifebinder's", school: 'nature', text: (v) => `heal you for ${v}` },
+};
+const CLASS_PROCS = {
+  warrior: ['flame', 'storm', 'shadow', 'life'], paladin: ['dawn', 'flame', 'storm', 'life'], hunter: ['storm', 'frost', 'flame', 'life'],
+  rogue: ['shadow', 'frost', 'storm', 'flame'], priest: ['dawn', 'shadow', 'life'], shaman: ['storm', 'flame', 'frost', 'life'],
+  mage: ['flame', 'frost', 'storm'], warlock: ['shadow', 'flame', 'life'], druid: ['storm', 'life', 'frost', 'dawn'],
+};
+function gearProcValue(ilvl) { return Math.round(8 + ilvl * 3.5); }
+
+// The p.T key and value for one effect ('dmg:w_blow' at tier 0..2).
+function gearFxEntry(spec, tier) {
+  const [kind, id] = spec.split(':');
+  const v = GEAR_FX_KIND[kind][tier];
+  if (kind === 'pet') return ['petDmg', v];
+  if (kind === 'cd') { const ab = ABIL[id]; return ['cd_' + id, Math.max(0.5, Math.round(((ab && ab.cd) || 4) * v * 2) / 2)]; }
+  return [kind + '_' + id, v];
+}
+
+function rollGearFx(it, cls, rng) {
+  if (it.q < 3 || !cls || !GEAR_FX[cls]) return;
+  const tier = Math.min(2, it.q - 3);
+  const lvl = it.req || 1;
+  // only abilities the character can have by the item's level
+  const list = GEAR_FX[cls].filter((spec) => { const id = spec.split(':')[1]; return id === 'pet' ? lvl >= 3 : ABIL[id] && ABIL[id].lvl <= Math.max(lvl, 3); });
+  const fx = {};
+  const n = it.q >= 4 ? 2 : 1;
+  const used = new Set();
+  for (let i = 0; i < n && list.length; i++) {
+    let spec, tries = 0;
+    do { spec = rng.pick(list); tries++; } while (used.has(spec.split(':')[1]) && tries < 12);
+    used.add(spec.split(':')[1]);
+    const [k, v] = gearFxEntry(spec, tier);
+    fx[k] = (fx[k] || 0) + v;
+  }
+  if (it.q >= 5) { const pr = rng.pick(CLASS_PROCS[cls]); fx['gx_' + pr] = gearProcValue(it.ilvl); it.proc = pr; }
+  it.fx = fx;
+}
+
+// Readable lines for an item's effects.
+function gearFxLines(fx) {
+  const out = [];
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const name = (id) => (ABIL[id] ? ABIL[id].name : cap(id));
+  for (const k in fx || {}) {
+    const v = fx[k];
+    if (k === 'petDmg') { out.push(`Your companion deals ${pct(v)} more damage.`); continue; }
+    const m = k.match(/^([a-z]+)_(.+)$/);
+    if (!m) continue;
+    const [, kind, id] = m;
+    if (kind === 'gx') { const pr = GEAR_PROCS[id]; if (pr) out.push(`Chance on hit: ${pr.text(v)}.`); continue; }
+    if (kind === 'dmg') out.push(ABIL[id] ? `${name(id)} deals ${pct(v)} more damage.` : `${cap(id)} damage +${pct(v)}.`);
+    else if (kind === 'crit') out.push(`${name(id)} has +${pct(v)} critical strike chance.`);
+    else if (kind === 'cd') out.push(`${name(id)} cooldown reduced by ${v} sec.`);
+    else if (kind === 'cast') out.push(`${name(id)} casts ${v.toFixed(1)} sec faster.`);
+    else if (kind === 'cost') out.push(`${name(id)} costs ${pct(v)} less.`);
+    else if (kind === 'dur') out.push(`${name(id)} lasts ${v} sec longer.`);
+    else if (kind === 'heal') out.push(`${name(id)} heals ${pct(v)} more.`);
+  }
+  return out;
+}
 
 function pickWeighted(rng, weights) {
   let tot = 0;
@@ -133,7 +230,7 @@ function genEquip(opts) {
     const sub = opts.sub || (cls && cls.offhand) || rng.pick(['shield', 'orb']);
     it.sub = sub;
     baseName = OFFHAND_NAMES[sub][clamp(Math.floor((ilvl - 1) / 4.2), 0, 4)];
-    if (sub === 'shield') it.armor = Math.round((20 + ilvl * 14) * (q >= 3 ? 1.15 : 1));
+    if (sub === 'shield') it.armor = Math.round((20 + ilvl * 14) * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
     it.color = rng.pick(TINTS[sub]);
   } else if (slot === 'neck' || slot === 'ring') {
     it.sub = slot;
@@ -143,8 +240,9 @@ function genEquip(opts) {
     const sub = opts.sub || (cls ? cls.armorType : rng.pick(Object.keys(ARMOR_NAMES)));
     it.sub = sub;
     baseName = rng.pick(ARMOR_NAMES[sub][slot]);
-    it.armor = Math.round((ARMOR_B[sub] + ilvl * ARMOR_A[sub]) * ARMOR_SLOT[slot] * (q >= 3 ? 1.15 : 1));
-    it.color = rng.pick(TINTS[sub]);
+    it.armor = Math.round((ARMOR_B[sub] + ilvl * ARMOR_A[sub]) * ARMOR_SLOT[slot] * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
+    // epic gear is violet and silver, legendary crimson and gold, like its art
+    it.color = q >= 5 ? LEGEND_TINT[sub] : q === 4 ? EPIC_TINT[sub] : rng.pick(TINTS[sub]);
   }
 
   // stats
@@ -164,9 +262,12 @@ function genEquip(opts) {
   }
   if (slot === 'offhand' && it.sub === 'shield' && q >= 2) it.stats.sta = (it.stats.sta || 0) + Math.max(1, Math.round(budget * 0.3));
 
+  rollGearFx(it, opts.fxCls || opts.cls, rng);
+
   // name
   if (opts.prefix) it.name = `${opts.prefix} ${baseName}`;
-  else if (q >= 4) it.name = `${rng.pick(['Legendary', 'Eternal', 'Undying', 'Starfallen'])} ${baseName} ${SUFFIX[suffixKey].n}`;
+  else if (q >= 5) it.name = `${GEAR_PROCS[it.proc] ? GEAR_PROCS[it.proc].name : 'Starfallen'} ${baseName} ${SUFFIX[suffixKey].n}`;
+  else if (q === 4) it.name = `${rng.pick(['Eternal', 'Undying', 'Starfallen', 'Exalted', 'Worldforged'])} ${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 3) it.name = `${rng.pick(RARE_PREFIX)} ${baseName}`;
   else if (q === 2) it.name = `${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 0) it.name = `${rng.pick(['Cracked', 'Rusty', 'Tattered', 'Bent'])} ${baseName}`;
@@ -202,11 +303,14 @@ function itemArtKey(it) {
   if (it.kind === 'potion') { const pd = POTIONS[it.pid]; return `pot_${pd.type}${pd.req >= 11 ? '2' : ''}`; }
   if (it.kind === 'junk') return 'j_' + (it.icon || 'junk');
   if (it.kind !== 'equip') return null;
+  const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
+  // legendary and epic gear have art of their own; the rest picks the finer
+  // of two looks for rare or high-level items
+  if (it.q >= 5) return base + '4';
+  if (it.q === 4) return base + '3';
   const fine = (it.q || 0) >= 3 || (it.ilvl || 0) >= 12;
-  if (it.slot === 'weapon' || it.slot === 'offhand') return it.sub + (fine ? '2' : '');
-  if (it.slot === 'neck' || it.slot === 'ring') return it.slot + (fine ? '2' : '');
-  const two = fine && ['head', 'chest', 'legs'].includes(it.slot) ? '2' : '';
-  return `${it.slot}_${it.sub}${two}`;
+  const two = fine && !['hands', 'feet'].includes(it.slot) ? '2' : '';
+  return base + two;
 }
 
 function itemIcon(it) {
@@ -255,6 +359,7 @@ function itemTooltipHTML(it, p, compare) {
     }
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
     for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
+    for (const l of gearFxLines(it.fx)) h += `<div class="tt-fx">Equip: ${escapeHTML(l)}</div>`;
     const err = p ? canEquip(p, it) : null;
     h += `<div class="${p && it.req > p.level ? 'tt-bad' : ''}">Requires Level ${it.req}</div>`;
     if (err && !(p && it.req > p.level)) h += `<div class="tt-bad">${escapeHTML(err)}</div>`;
@@ -294,6 +399,7 @@ function itemScore(clsKey, it) {
   let s = 0;
   for (const k in it.stats) s += (w[k] || 0.2) * it.stats[k];
   s += (it.armor || 0) * 0.02;
+  for (const k in it.fx || {}) s += k.startsWith('gx_') ? 2 + it.ilvl * 0.6 : 1 + it.ilvl * 0.25;
   if (it.dmin) s += ((it.dmin + it.dmax) / 2 / it.speed) * (cls.auto.ranged && clsKey !== 'hunter' ? 0.6 : 2.2);
   return s;
 }

@@ -78,7 +78,26 @@ function talentFx(p) {
     const r = Math.min(p.talents[id], t.max);
     for (const k in t.fx) T[k] = (T[k] || 0) + t.fx[k] * r;
   }
+  // equip effects of rare and better gear use the same keys
+  for (const slot in p.equip || {}) {
+    const it = p.equip[slot];
+    if (it && it.fx) for (const k in it.fx) T[k] = (T[k] || 0) + it.fx[k];
+  }
   return T;
+}
+
+// A talent build that the current trees no longer allow (a row's requirement
+// moved): every learned talent needs its row's points in the rows below it.
+function talentsValid(p) {
+  for (const id in p.talents) {
+    const t = TALENT_BY_ID[id];
+    if (!t || !p.talents[id]) continue;
+    if (p.talents[id] > t.max) return false;
+    let below = 0;
+    for (const k in p.talents) { const u = TALENT_BY_ID[k]; if (u && u.tree === t.tree && u.row < t.row) below += p.talents[k]; }
+    if (below < TALENT_REQ[t.row]) return false;
+  }
+  return true;
 }
 
 // Recompute p.T (and the stats that depend on it), keeping hp/res proportional.
@@ -88,6 +107,7 @@ function applyTalents(p) {
   let over = talentSpent(p) - talentPoints(p);
   if (over > 0) p.talents = {};
   for (const id of Object.keys(p.talents)) if (!TALENT_BY_ID[id] || TALENT_BY_ID[id].cls !== p.cls) delete p.talents[id];
+  if (!talentsValid(p)) { p.talents = {}; p.talentsWereReset = true; }
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
@@ -100,8 +120,16 @@ function playerCost(p, ab) {
   const red = Math.min(0.9, tal(p, 'cost') + tal(p, 'cost_' + ab.id));
   return Math.round(base * (1 - red));
 }
-function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - tal(p, 'cd_' + ab.id)) : 0; }
-function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - tal(p, 'cast_' + ab.id)) : 0; }
+// The equip-effect share of a p.T key.
+function gearFx(p, k) {
+  let v = 0;
+  for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx[k]) v += it.fx[k]; }
+  return v;
+}
+// Gear can at most halve a cooldown or a cast time; talents keep their full cut.
+function cutBy(p, key, base) { const g = gearFx(p, key); return tal(p, key) - g + Math.min(g, base * 0.5); }
+function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - cutBy(p, 'cd_' + ab.id, ab.cd)) : 0; }
+function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - cutBy(p, 'cast_' + ab.id, ab.cast)) : 0; }
 
 // An aura that makes the next cast of these abilities instant ('*' = any).
 function instantAura(p, ab) {
@@ -161,7 +189,31 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
+    if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
   } else if (src.kind === 'pet' && T.spiritBond && amt > 0) healUnit(op, op, amt * 0.15, { hot: true });
+}
+
+// Legendary gear: a 15% chance on a direct hit, each proc at most every 3 sec.
+function gearProcs(p, tgt, T) {
+  for (const id in GEAR_PROCS) {
+    const v = T['gx_' + id];
+    if (!v) continue;
+    p.gxReady = p.gxReady || {};
+    if (Game.t < (p.gxReady[id] || 0) || Math.random() >= 0.15) continue;
+    p.gxReady[id] = Game.t + 3;
+    const pr = GEAR_PROCS[id];
+    const ty = tgt.y - tgt.h * 0.5;
+    withAbCtx(null, () => {
+      if (id === 'life') { healUnit(p, p, v * 1.2, { hot: true }); spawnFx('glow', p.x, p.y, { color: '#60ff80' }); return; }
+      if (!tgt.alive) return;
+      if (id === 'storm') spawnFx('lightning', tgt.x, tgt.y - 260, { tx: tgt.x, ty });
+      else spawnFx('burst', tgt.x, ty, { color: SCHOOL_COLOR[pr.school] });
+      const dealt = dealDamage(p, tgt, v, pr.school, { proc: true, crit: Math.random() < p.st.scrit });
+      if (id === 'frost' && tgt.alive) addAura(tgt, { id: 'gx_chill', name: 'Winterfang', dur: 4, debuff: 1, mods: { speed: 0.6 }, icon: ['frost', '#c0f0ff', '#2060a0'] }, p);
+      if (id === 'shadow' && dealt > 0) healUnit(p, p, dealt, { hot: true });
+      if (id === 'dawn' && dealt > 0) healUnit(p, p, dealt * 0.5, { hot: true });
+    });
+  }
 }
 
 // When a player takes damage: Soul Link, Second Wind, Retribution.
