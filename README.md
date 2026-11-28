@@ -10,6 +10,11 @@ with MMO-style questing, built from scratch with original world, characters and 
 **Play:** open `index.html` in a browser, or enable GitHub Pages (below).
 Progress saves automatically in the browser.
 
+**Android:** download `Embervale-Legends.apk` from the repository's
+[Releases page](../../releases/latest) on your phone and open it to install (allow installs
+from your browser or file manager if Android asks). The app runs fully offline, plays in
+landscape, needs no permissions, and new versions install over old ones without losing characters.
+
 ## Races and classes
 
 Eight races across two factions, and every race can be every class.
@@ -90,6 +95,21 @@ node tools/autoplay.mjs --race orc --class hunter
 node tests/smoke.mjs         browser test (needs Playwright): plays, opens every window, visits every screen
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
+
+## Android app
+
+`android/` is a small native app that shows the game full-screen in a WebView. The game files
+are copied from the repository root into the APK at build time, so the web and Android versions
+are always the same game. Build it with the Android SDK installed:
+
+```
+cd android
+./gradlew assembleRelease      # -> app/build/outputs/apk/release/app-release.apk
+```
+
+The `android` workflow builds it on every change and publishes the APK as the latest release.
+Every build is signed with the shared key in `android/keystore/` (see its README) so updates
+install over each other.
 
 ## Hosting on GitHub Pages
 

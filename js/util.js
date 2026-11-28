@@ -4,6 +4,8 @@
 
 const VW = 960, VH = 540, GROUND = 452;
 const US = 1.3; // unit scale: how big characters and creatures are drawn
+// True inside the Android app (android/), which tags the WebView's user agent.
+const IS_APP = typeof navigator !== 'undefined' && /EmbervaleApp/.test(navigator.userAgent || '');
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;

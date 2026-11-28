@@ -1,0 +1,35 @@
+name: android
+# Builds the Android app whenever the game changes and publishes the APK on the
+# repository's Releases page, so the newest version is always one download away.
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'css/**', 'js/**', 'android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PversionCode=$((GITHUB_RUN_NUMBER + 1)) -PversionName=1.$GITHUB_RUN_NUMBER
+      - name: Publish it as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Embervale-Legends.apk
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest Embervale-Legends.apk --latest \
+            --title "Embervale Legends for Android (build $GITHUB_RUN_NUMBER)" \
+            --notes "Download Embervale-Legends.apk on your Android phone and open it to install. You may need to allow installs from your browser or file manager. New builds install over old ones and keep your characters."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Embervale-Legends-apk
+          path: Embervale-Legends.apk

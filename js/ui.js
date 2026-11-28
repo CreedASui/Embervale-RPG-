@@ -620,7 +620,7 @@ const UI = {
       <button class="btn" id="m-help">Controls & Help</button>
       <label class="chk"><input type="checkbox" id="m-sfx"> Sound effects</label>
       <label class="chk"><input type="checkbox" id="m-mus"> Music</label>
-      <button class="btn" id="m-fs">Toggle Fullscreen</button>
+      ${IS_APP ? '' : '<button class="btn" id="m-fs">Toggle Fullscreen</button>'}
       <button class="btn" id="m-unstuck">Return to last town</button>
       <button class="btn gold" id="m-quit">Save & Exit to Characters</button></div>`;
     $('#m-resume', w).onclick = () => this.closeWin('menu');
@@ -628,7 +628,7 @@ const UI = {
     const sfx = $('#m-sfx', w), mus = $('#m-mus', w);
     sfx.checked = SFX.enabled; mus.checked = SFX.musicOn;
     sfx.onchange = () => SFX.setSfx(sfx.checked); mus.onchange = () => SFX.setMusic(mus.checked);
-    $('#m-fs', w).onclick = () => {
+    if ($('#m-fs', w)) $('#m-fs', w).onclick = () => {
       try {
         const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
         if (r && r.catch) r.catch(() => this.error('Fullscreen is not available here'));

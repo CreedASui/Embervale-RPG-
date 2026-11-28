@@ -27,7 +27,11 @@ function boot(resume) {
   requestAnimationFrame(loop);
   const saveNow = () => { try { Game.save(); } catch (e) { /* ignore */ } };
   window.addEventListener('pagehide', saveNow);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveNow();
+    // pause sound while the game is in the background (phone app switch, tab change)
+    try { if (SFX.ctx) { if (document.hidden) SFX.ctx.suspend(); else SFX.ctx.resume(); } } catch (e) { /* ignore */ }
+  });
   window.__game = { Game, UI, Render };
 }
 
