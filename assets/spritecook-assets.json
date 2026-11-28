@@ -1,6 +1,6 @@
 {
   "project": "Embervale Legends",
-  "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json).",
+  "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json). Spell icons: gpt-image-2.5-flare full-bleed tile sheets cut with tools/slice_tiles.py into assets/spells/.",
   "assets": [
     {
       "asset_id": "dc2b50b2-84e0-4cb7-ac15-83ebe7b39f85",
@@ -539,6 +539,22 @@
     {
       "asset_id": "70987a93-f7ec-48fd-bd9e-d109c4db7d22",
       "label": "Shield back (legendary sun)"
+    },
+    {
+      "asset_id": "c5f74fd6-21ed-4a0d-b35f-8e3ea763dcdc",
+      "label": "Spell icon sheet A (warrior, paladin, hunter)"
+    },
+    {
+      "asset_id": "8fd02a5f-01ea-4dc7-9233-ba8dfdcc8f0d",
+      "label": "Spell icon sheet B (hunter, rogue, priest, shaman)"
+    },
+    {
+      "asset_id": "ea62ee14-571b-4dc1-9828-15b24fc7adfd",
+      "label": "Spell icon sheet C (shaman, mage, warlock)"
+    },
+    {
+      "asset_id": "0ea27220-be33-4ed4-9ef5-6bdc18bed66a",
+      "label": "Spell icon sheet D (druid, auto attacks)"
     }
   ],
   "ui_kit": {

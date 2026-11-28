@@ -4,6 +4,8 @@
 const Icons = {
   cache: {},
   get(kind, c1, c2) {
+    const sid = this.spellFor(kind, c1, c2);
+    if (sid) return this.spell(sid);
     const key = kind + '|' + c1 + '|' + c2;
     if (this.cache[key]) return this.cache[key];
     const S = 56;
@@ -25,7 +27,25 @@ const Icons = {
     if (item && c2) { ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, S - 3, S - 3); }
     return (this.cache[key] = cv.toDataURL());
   },
-  ability(ab) { return this.get(ab.icon[0], ab.icon[1], ab.icon[2]); },
+  ability(ab) { return SPELL_ART.has(ab.id) ? this.spell(ab.id) : this.get(ab.icon[0], ab.icon[1], ab.icon[2]); },
+
+  // Painted spell icons (assets/spells/<ability id>.webp). Buffs, debuffs and
+  // talents drawn with the same glyph and colours as a spell show its painting.
+  spell(id) { return 'assets/spells/' + id + '.webp'; },
+  spellFor(kind, c1, c2) {
+    if (!this.spellIdx) {
+      this.spellIdx = {};
+      if (typeof CLASSES !== 'undefined') {
+        for (const c of Object.values(CLASSES)) for (const ab of c.abilities) {
+          const k = ab.icon.join('|');
+          if (SPELL_ART.has(ab.id) && !(k in this.spellIdx)) this.spellIdx[k] = ab.id;
+        }
+      }
+    }
+    return this.spellIdx[kind + '|' + c1 + '|' + c2] || null;
+  },
+  // auto attack: melee, bow or wand
+  attack(p) { return this.spell(CLASSES[p.cls].auto.ranged ? (p.cls === 'hunter' ? 'shoot' : 'wand') : 'attack'); },
 
   // Painted item icons (assets/icons/<key>.webp), framed like the drawn ones.
   art: {},
@@ -46,6 +66,20 @@ const Icons = {
   // canvas that has drawn an image can no longer be read back.
   getArt(key) { return 'assets/icons/' + key + '.webp'; },
 };
+
+// Abilities with a painted icon in assets/spells/, plus the three auto attacks.
+const SPELL_ART = new Set([
+  'w_blow', 'w_charge', 'w_rend', 'w_slam', 'w_finish', 'w_iron',
+  'p_strike', 'p_heal', 'p_hammer', 'p_consec', 'p_ward', 'p_zeal',
+  'h_quick', 'h_wolf', 'h_venom', 'h_hobble', 'h_volley', 'h_focus',
+  'r_gouge', 'r_gut', 'r_shroud', 'r_knee', 'r_whirl', 'r_blur',
+  'pr_bolt', 'pr_mend', 'pr_ward', 'pr_blight', 'pr_terrify', 'pr_spike',
+  's_bolt', 's_jolt', 's_heal', 's_totem', 's_static', 's_fork',
+  'm_fire', 'm_frost', 'm_ring', 'm_burst', 'm_blink', 'm_meteor',
+  'wl_bolt', 'wl_imp', 'wl_curse', 'wl_siphon', 'wl_dread', 'wl_rain',
+  'd_thorn', 'd_bloom', 'd_moon', 'd_bear', 'd_vines', 'd_tempest',
+  'attack', 'shoot', 'wand',
+]);
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.
 const ITEM_ART = [

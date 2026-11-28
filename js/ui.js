@@ -195,7 +195,7 @@ const UI = {
     }
     // action bar
     const bar = $('#bar', hud);
-    const atk = h(`<div class="ab" data-act="attack" data-tip="attack"><img src="${Icons.get(cls.auto.ranged && p.cls === 'hunter' ? 'arrow' : cls.auto.ranged ? 'star' : 'sword', '#8a8a8a', '#202020')}"><span class="kb">R</span></div>`);
+    const atk = h(`<div class="ab" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb">R</span></div>`);
     atk.onclick = () => startAttack(Game.player);
     bar.appendChild(atk);
     playerAbilities(p).forEach((ab, i) => {

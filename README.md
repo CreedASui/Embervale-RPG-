@@ -9,6 +9,7 @@ The art was generated with [SpriteCook](https://spritecook.ai) (asset IDs in
 `assets/spritecook-assets.json`): painted zone and town backdrops (`assets/bg/`), every
 creature and boss with frame-animated walk cycles and boss attack swings (`assets/mobs/`),
 buildings and dungeon entrances (`assets/buildings/`), item and material icons (`assets/icons/`),
+painted icons for every spell and the auto attacks (`assets/spells/`; buffs and debuffs reuse them),
 and ore veins, herbs and the town bank chest (`assets/props/`).
 The interface (windows, buttons, item slots, bars, the action bar and the touch controls) is
 a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every creature has a
