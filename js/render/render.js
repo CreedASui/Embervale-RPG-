@@ -278,7 +278,13 @@ const Render = {
     if (p.form === 'bear') {
       const fake = { tpl: { arch: 'bear', col: shade(p.hair || '#6a4a30', -0.1), col2: '#5a3a20' }, size: 1.05 };
       drawCreature(ctx, fake, P);
-    } else drawHumanoid(ctx, lookForPlayer(p), P);
+    } else {
+      const L = lookForPlayer(p);
+      if (p.alive && !P.moving && P.atk < 0 && !P.cast && !P.air) {
+        const fr = idleFrame(P.t);
+        drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), 'pl:' + JSON.stringify(L) + ':' + fr.f);
+      } else drawHumanoid(ctx, L, P);
+    }
     ctx.filter = 'none';
     ctx.restore();
     if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
@@ -292,7 +298,8 @@ const Render = {
     ctx.save(); ctx.translate(n.x, n.y);
     shadowAt(ctx, 34 * US);
     ctx.scale(n.facing * US, US);
-    drawHumanoid(ctx, lookForNpc(n.npc), { t: n.anim.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false });
+    const fr = idleFrame(n.anim.t + (n.npc.id.length % 5) * 0.37);
+    drawHumanoidCached(ctx, lookForNpc(n.npc), { t: fr.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false }, 'npc:' + n.npc.id + ':' + fr.f);
     ctx.restore();
     // name and marker
     const top = n.y - n.h - 14;

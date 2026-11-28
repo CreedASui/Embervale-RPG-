@@ -28,9 +28,14 @@ function lookForPlayer(p) {
   g.legs = e.legs ? e.legs.color : '#5a4a3a';
   g.hands = e.hands ? e.hands.color : null;
   g.feet = e.feet ? e.feet.color : '#3a2a20';
-  g.weapon = e.weapon ? { sub: e.weapon.sub, color: e.weapon.color, color2: e.weapon.color2, q: e.weapon.q } : null;
-  g.offhand = e.offhand ? { sub: e.offhand.sub, color: e.offhand.color, q: e.offhand.q } : null;
+  const art = (it) => (typeof itemArtKey === 'function' ? itemArtKey(it) : null);
+  g.weapon = e.weapon ? { sub: e.weapon.sub, color: e.weapon.color, color2: e.weapon.color2, q: e.weapon.q, art: art(e.weapon) } : null;
+  g.offhand = e.offhand ? { sub: e.offhand.sub, color: e.offhand.color, q: e.offhand.q, art: art(e.offhand) } : null;
   const L = Object.assign({}, race.look, { skin: p.skin, hair: p.hair, gear: g, race: p.race });
+  L.legsType = e.legs ? e.legs.sub : null;
+  L.longHair = p.race === 'elf' || p.race === 'undead';
+  if (e.chest && (e.chest.sub === 'plate' || e.chest.sub === 'mail') && CAPE_COLOR[p.cls]) L.cape = CAPE_COLOR[p.cls];
+  if (e.chest && e.chest.sub === 'mail') L.tabard = CAPE_COLOR[p.cls] || null;
   if (e.head) {
     const t = e.head.sub;
     if (t === 'cloth') L.hood = e.head.color; else if (t === 'leather') L.cap = e.head.color; else L.helm = e.head.color;
@@ -46,12 +51,14 @@ function lookForNpc(npc) {
   const race = RACES[npc.look.race] || RACES.human;
   const L = Object.assign({}, race.look, npc.look);
   L.gear = Object.assign({ chest: '#8a7a5a', legs: '#4a3a2a', feet: '#2a2018' }, npc.look.gear || {});
+  L.longHair = L.race === 'elf';
+  if (L.helm) { L.cape = '#2a3a6a'; L.chestType = 'plate'; L.legsType = 'plate'; }
   return L;
 }
 
 // ------------------------------------------------------------------ humanoid
 // P: { t, walk, moving, atk (0..1|-1), cast, castColor, air, dead, ranged }
-function drawHumanoid(ctx, L, P) {
+function drawHumanoidClassic(ctx, L, P) {
   const H = 62 * (L.h || 1);
   const W = L.w || 1;
   const g = L.gear || {};
@@ -296,7 +303,7 @@ function drawHead(ctx, L, x, y, r, H, P) {
   ctx.restore();
 }
 
-function drawWeapon(ctx, w, hand, H, P, back) {
+function drawWeaponClassic(ctx, w, hand, H, P, back) {
   const col = w.color || '#b0b0b0';
   ctx.save();
   ctx.translate(hand.x, hand.y);
@@ -340,7 +347,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   ctx.restore();
 }
 
-function drawShield(ctx, s, x, y, H) {
+function drawShieldClassic(ctx, s, x, y, H) {
   const c = s.color || '#6a5a3a';
   ctx.save(); ctx.translate(x, y);
   const sw = H * 0.2, sh = H * 0.32;
@@ -351,7 +358,7 @@ function drawShield(ctx, s, x, y, H) {
   ctx.restore();
 }
 
-function drawOrb(ctx, x, y, H, c, t) {
+function drawOrbClassic(ctx, x, y, H, c, t) {
   const r = H * 0.07, yy = y + Math.sin(t * 3) * 2;
   const g = ctx.createRadialGradient(x, yy, 0, x, yy, r * 2.2);
   g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, c); g.addColorStop(1, rgba(c, 0));

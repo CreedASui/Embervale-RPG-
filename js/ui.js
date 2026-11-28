@@ -254,9 +254,10 @@ const UI = {
     const g = ctx.createRadialGradient(32, 26, 4, 32, 32, 34); g.addColorStop(0, '#4a4a5a'); g.addColorStop(1, '#14141c');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(32, 32, 31, 0, TAU); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(32, 32, 30, 0, TAU); ctx.clip();
-    const L = lookForPlayer(p); const H = 62 * (L.h || 1);
-    const sc = 1.9 / (L.head || 1) / Math.max(0.75, L.h || 1);
-    ctx.translate(30, 34 + (-H * 0.79 + H * 0.105 * (L.head || 1) * 0.85) * -sc); ctx.scale(sc, sc);
+    const L = lookForPlayer(p);
+    const hp = heroHeadPos(L);
+    const sc = 15 / hp.r;
+    ctx.translate(30 - hp.r * 0.35 * sc, 36 - hp.y * sc); ctx.scale(sc, sc);
     drawHumanoid(ctx, L, { t: 0, walk: 0, moving: false, atk: -1 });
     ctx.restore();
   },
