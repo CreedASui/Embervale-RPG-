@@ -1,0 +1,116 @@
+'use strict';
+// Shared helpers. Every script in this game is a classic <script>, so top-level
+// declarations are shared across files (no build step, works from file://).
+
+const VW = 960, VH = 540, GROUND = 452;
+const US = 1.3; // unit scale: how big characters and creatures are drawn
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const chance = (p) => Math.random() < p;
+const sign = (v) => (v < 0 ? -1 : 1);
+
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Deterministic random source: makeRng('seed') or makeRng(1234).
+function makeRng(seed) {
+  const r = mulberry32(typeof seed === 'string' ? hashStr(seed) : seed >>> 0);
+  return {
+    f: r,
+    r: (a, b) => a + r() * (b - a),
+    i: (a, b) => Math.floor(a + r() * (b - a + 1)),
+    pick: (arr) => arr[Math.floor(r() * arr.length)],
+    chance: (p) => r() < p,
+  };
+}
+
+let _uid = 1;
+function uid() { return (Date.now().toString(36) + '-' + (_uid++).toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36)); }
+
+// ---------- colour ----------
+function hexToRgb(h) {
+  h = h.replace('#', '');
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+}
+// amt in -1..1: negative darkens toward black, positive lightens toward white
+function shade(hex, amt) {
+  const [r, g, b] = hexToRgb(hex);
+  if (amt < 0) return rgbToHex(r * (1 + amt), g * (1 + amt), b * (1 + amt));
+  return rgbToHex(r + (255 - r) * amt, g + (255 - g) * amt, b + (255 - b) * amt);
+}
+function mixColor(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return rgbToHex(lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t));
+}
+function rgba(hex, a) {
+  const [r, g, b] = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function hslHex(h, s, l) {
+  s /= 100; l /= 100;
+  const k = (n) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return rgbToHex(255 * f(0), 255 * f(8), 255 * f(4));
+}
+
+// ---------- money: stored in copper ----------
+function fmtMoney(c) {
+  c = Math.max(0, Math.floor(c));
+  const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), cc = c % 100;
+  const parts = [];
+  if (g) parts.push(g + 'g');
+  if (s || g) parts.push(s + 's');
+  parts.push(cc + 'c');
+  return parts.join(' ');
+}
+function fmtMoneyHTML(c) {
+  c = Math.max(0, Math.floor(c));
+  const g = Math.floor(c / 10000), s = Math.floor((c % 10000) / 100), cc = c % 100;
+  let h = '';
+  if (g) h += `<span class="m-g">${g}</span> `;
+  if (s || g) h += `<span class="m-s">${s}</span> `;
+  h += `<span class="m-c">${cc}</span>`;
+  return h;
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// ---------- storage that never throws ----------
+const Store = {
+  get(key, fallback) {
+    try {
+      const v = window.localStorage.getItem(key);
+      return v == null ? fallback : JSON.parse(v);
+    } catch (e) { return fallback; }
+  },
+  set(key, val) {
+    try { window.localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+  },
+  del(key) {
+    try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ }
+  },
+};

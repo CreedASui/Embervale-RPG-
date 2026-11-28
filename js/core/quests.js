@@ -1,0 +1,156 @@
+'use strict';
+// Quest log logic: availability, progress, rewards.
+
+function questFinisher(q) { return q.to || q.giver; }
+
+function questStatus(p, q) {
+  if (p.done.has(q.id)) return 'done';
+  const st = p.quests[q.id];
+  if (st) return questIsComplete(p, q) ? 'complete' : 'active';
+  if (q.faction && q.faction !== RACES[p.race].faction) return 'locked';
+  if ((q.pre || []).some((x) => !p.done.has(x))) return 'locked';
+  if (p.level < Math.max(1, q.lvl - 2)) return 'low';
+  return 'available';
+}
+
+function questIsComplete(p, q) {
+  const st = p.quests[q.id];
+  if (!st) return false;
+  return (q.obj || []).every((o, i) => (st.prog[i] || 0) >= o.n);
+}
+
+function objLabel(o) {
+  if (o.t === 'kill') return o.label || `${MOBS[Array.isArray(o.m) ? o.m[0] : o.m].name} slain`;
+  if (o.t === 'loot') return o.item;
+  if (o.t === 'gather') return GATHER[o.g].name;
+  return '';
+}
+
+function acceptQuest(p, qid) {
+  const q = QUESTS[qid];
+  if (questStatus(p, q) !== 'available') return;
+  p.quests[qid] = { prog: (q.obj || []).map(() => 0) };
+  UI.log(`Quest accepted: ${q.name}`, 'quest');
+  SFX.play('questaccept');
+  if (!q.obj) UI.toast(`Deliver to ${NPCS[q.to].name}`, 'info');
+  UI.dirty();
+  Game.save();
+}
+
+function abandonQuest(p, qid) {
+  delete p.quests[qid];
+  UI.log(`Quest abandoned: ${QUESTS[qid].name}`, 'quest');
+  UI.dirty();
+  Game.save();
+}
+
+function questProgress(p, matchFn, label) {
+  for (const qid in p.quests) {
+    const q = QUESTS[qid], st = p.quests[qid];
+    (q.obj || []).forEach((o, i) => {
+      if (!matchFn(o) || st.prog[i] >= o.n) return;
+      st.prog[i]++;
+      const name = objLabel(o);
+      UI.questMsg(`${name}: ${st.prog[i]}/${o.n}`);
+      if (questIsComplete(p, q)) { UI.toast(`${q.name} complete! Return to ${NPCS[questFinisher(q)].name}.`, 'gold'); SFX.play('questdone'); }
+      UI.dirty();
+    });
+  }
+}
+
+function questOnKill(p, mobId) {
+  questProgress(p, (o) => o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId));
+}
+
+// Which quest-loot can this creature drop for the player right now?
+function questLootFor(p, mobId) {
+  const out = [];
+  for (const qid in p.quests) {
+    const q = QUESTS[qid], st = p.quests[qid];
+    (q.obj || []).forEach((o, i) => { if (o.t === 'loot' && o.from.includes(mobId) && st.prog[i] < o.n) out.push(o); });
+  }
+  return out;
+}
+
+function questNeedsGather(p, g) {
+  for (const qid in p.quests) {
+    const q = QUESTS[qid], st = p.quests[qid];
+    if ((q.obj || []).some((o, i) => o.t === 'gather' && o.g === g && st.prog[i] < o.n)) return true;
+  }
+  return false;
+}
+
+function questNeedsMob(p, mobId) {
+  for (const qid in p.quests) {
+    const q = QUESTS[qid], st = p.quests[qid];
+    if ((q.obj || []).some((o, i) => st.prog[i] < o.n && ((o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId)) || (o.t === 'loot' && o.from.includes(mobId))))) return true;
+  }
+  return false;
+}
+
+// NPC dialog content
+function npcQuests(p, npcId) {
+  const turnin = [], available = [], active = [];
+  for (const q of Object.values(QUESTS)) {
+    const s = questStatus(p, q);
+    if (s === 'complete' && questFinisher(q) === npcId) turnin.push(q);
+    else if (s === 'active' && questFinisher(q) === npcId) active.push(q);
+    else if (s === 'available' && q.giver === npcId) available.push(q);
+  }
+  return { turnin, available, active };
+}
+
+function npcMarker(p, npcId) {
+  const n = npcQuests(p, npcId);
+  if (n.turnin.length) return 'turnin';
+  if (n.available.length) return 'available';
+  if (n.active.length) return 'active';
+  return null;
+}
+
+// Rewards are generated deterministically per character so the offer is stable.
+const _rewardCache = {};
+function questRewards(p, q) {
+  const key = p.ch.id + ':' + q.id + ':' + p.level;
+  if (_rewardCache[key]) return _rewardCache[key];
+  const r = { xp: questXP(q, p.level), money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
+  if (q.reward && q.reward.choice) {
+    const rng = makeRng(p.ch.id + q.id);
+    const used = new Set();
+    const cls = CLASSES[p.cls];
+    const slots = SLOTS.filter((s) => s !== 'offhand' || cls.offhand);
+    for (let i = 0; i < q.reward.choice; i++) {
+      // prefer slots that would be upgrades
+      const cand = slots.filter((s) => !used.has(s));
+      cand.sort((a, b) => (p.equip[a] ? itemScore(p.cls, p.equip[a]) : -1) - (p.equip[b] ? itemScore(p.cls, p.equip[b]) : -1) + rng.r(-6, 6));
+      const slot = cand[0];
+      used.add(slot);
+      r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl }));
+    }
+  }
+  _rewardCache[key] = r;
+  return r;
+}
+
+function completeQuest(p, qid, choice) {
+  const q = QUESTS[qid];
+  if (questStatus(p, q) !== 'complete') return false;
+  const r = questRewards(p, q);
+  const needSlots = (r.items.length ? 1 : 0) + r.potions.length;
+  if (freeSlots(p) < needSlots) { UI.error('Inventory is full'); return false; }
+  if (r.items.length && (choice == null || !r.items[choice])) { UI.error('Choose a reward first'); return false; }
+  delete p.quests[qid];
+  p.done.add(qid);
+  if (r.items.length) { const it = r.items[choice]; it.uid = uid(); addItem(p, it); UI.log(`You receive: ${it.name}`, 'loot'); }
+  for (const [pid, n] of r.potions) addItem(p, makePotion(pid, n));
+  p.money += r.money;
+  UI.log(`Quest complete: ${q.name}`, 'quest');
+  UI.log(`Received ${fmtMoney(r.money)}.`, 'money');
+  SFX.play('questdone');
+  spawnFx('quest', p.x, p.y, {});
+  giveXP(p, r.xp, null);
+  UI.toast(`Quest complete: ${q.name}  (+${r.xp} XP)`, 'gold');
+  UI.dirty();
+  Game.save();
+  return true;
+}

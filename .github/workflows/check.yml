@@ -1,0 +1,20 @@
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: World data integrity
+        run: node tests/data.mjs
+      - name: XP progression
+        run: node tools/balance.mjs --check
+      - name: A bot finishes the game
+        run: node tools/autoplay.mjs --race orc --class warrior --quiet --check
+      - name: Single-file build
+        run: node tools/build.mjs

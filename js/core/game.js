@@ -1,0 +1,338 @@
+'use strict';
+// World state: the current screen, its creatures, loot and objects; the update
+// loop; screen transitions; interaction; saving.
+
+const SAVE_KEY = 'embervale.v1';
+const RESPAWN = { normal: 32, elite: 90, boss: 150 };
+
+const Game = {
+  mode: 'title', t: 0, player: null, screen: null,
+  units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], timers: [],
+  screenState: {}, shake: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
+
+  // ------------------------------------------------------------- lifecycle
+  start(ch) {
+    this.mode = 'play';
+    this.t = 0;
+    this.screenState = {};
+    this.player = makePlayer(ch);
+    this.zoneId = null;
+    this.enterScreen(ch.screen in SCREENS ? ch.screen : FACTIONS[RACES[ch.race].faction].start, this.player.x);
+    if (this.player.petAlive && (this.player.cls === 'hunter' || this.player.cls === 'warlock') && this.player.level >= 3) summonPet(this.player, this.player.cls === 'hunter' ? 'wolf' : 'imp');
+    UI.enterWorld(this.player);
+    if (!ch.intro) { ch.intro = true; UI.intro(this.player); }
+  },
+
+  quit() {
+    this.save();
+    this.mode = 'title';
+    this.player = null;
+    this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = [];
+  },
+
+  // ------------------------------------------------------------- screens
+  goScreen(id, x, instant) {
+    if (this.transition) return;
+    if (instant) { this.enterScreen(id, x); this.transition = { t: 0, phase: 'in', dur: 0.35 }; return; }
+    this.transition = { t: 0, phase: 'out', dur: 0.22, to: id, x };
+    SFX.play('whoosh');
+  },
+
+  enterScreen(id, x) {
+    const p = this.player;
+    // pick up anything left on the ground of the old screen
+    for (const d of this.drops) collectDrop(p, d, true);
+    this.drops = [];
+    const sc = SCREENS[id];
+    this.screen = sc;
+    this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
+    const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
+    // creatures
+    this.units = [];
+    (sc.spawns || []).forEach(([mob, xs, [a, b]], si) => xs.forEach((mx, xi) => {
+      const key = si + ':' + xi;
+      if (ss.dead[key] && ss.dead[key] > this.t) return;
+      delete ss.dead[key];
+      this.units.push(makeMob(mob, randi(a, b), mx, key));
+    }));
+    // npcs and objects
+    this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > VW / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
+    this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o));
+    // player & companions
+    p.x = clamp(x, 20, VW - 20); p.y = GROUND; p.vx = 0; p.vy = 0;
+    p.target = null; p.autoAttack = false; p.cast = null;
+    if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, VW - 16); p.pet.y = GROUND; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
+    else if (p.pet && !p.pet.alive) p.pet = null;
+    // bookkeeping
+    p.ch.screen = id;
+    if (HUBS.includes(id)) {
+      if (!p.hubs.has(id)) { p.hubs.add(id); UI.toast(`Discovered ${sc.name}. You can now travel here.`, 'info'); }
+      p.lastHub = id;
+    }
+    if (sc.zone !== this.zoneId) {
+      const changed = this.zoneId !== null;
+      this.zoneId = sc.zone;
+      UI.zoneBanner(ZONES[sc.zone], sc.name, changed);
+    } else UI.screenBanner(sc.name);
+    Render.prepareScreen(sc);
+    UI.dirty();
+    this.save();
+  },
+
+  // ------------------------------------------------------------- update
+  update(dt) {
+    if (this.mode !== 'play' || this.paused) return;
+    this.t += dt;
+    this.playT += dt;
+    const p = this.player;
+
+    // transitions
+    if (this.transition) {
+      const tr = this.transition;
+      tr.t += dt;
+      if (tr.t >= tr.dur) {
+        if (tr.phase === 'out') { this.enterScreen(tr.to, tr.x); this.transition = { t: 0, phase: 'in', dur: 0.25 }; }
+        else this.transition = null;
+      }
+    }
+
+    updatePlayer(p, dt);
+    // screen edges
+    if (p.alive && !this.transition) {
+      const sc = this.screen;
+      if (p.x < 6) { if (sc.left) this.goScreen(sc.left, VW - 34); else p.x = 6; }
+      else if (p.x > VW - 6) { if (sc.right) this.goScreen(sc.right, 34); else p.x = VW - 6; }
+    }
+    p.x = clamp(p.x, 4, VW - 4);
+
+    for (const u of this.units) {
+      if (u.kind === 'mob') updateMob(u, dt);
+      else if (u.kind === 'pet') updatePet(u, dt);
+      else if (u.kind === 'totem') updateTotem(u, dt);
+    }
+    // remove gone units: old corpses, expired totems, dead pets
+    this.units = this.units.filter((u) => !(u.gone || (u.kind === 'mob' && !u.alive && u.deadT > 12) || (u.kind === 'pet' && !u.alive && u.deadT > 6)));
+    if (p.target && !this.units.includes(p.target)) p.target = null;
+
+    updateProjectiles(dt);
+    updateGround(dt);
+    for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); tm.fn(); }
+    this.updateDrops(dt);
+    this.updateRespawns();
+    this.updateFx(dt);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
+
+    this.saveT += dt;
+    if (this.saveT > 20) { this.saveT = 0; this.save(); }
+  },
+
+  updateFx(dt) {
+    for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; if (f.t >= f.life) this.fx.splice(i, 1); }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const q = this.particles[i];
+      q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g) q.vy += q.g * dt;
+      if (q.t >= q.life) this.particles.splice(i, 1);
+    }
+    if (this.particles.length > 500) this.particles.splice(0, this.particles.length - 500);
+    for (let i = this.texts.length - 1; i >= 0; i--) { const f = this.texts[i]; f.t += dt; f.y -= 42 * dt; f.x += f.vx * dt; if (f.t >= f.life) this.texts.splice(i, 1); }
+  },
+
+  updateRespawns() {
+    if (this.t - (this._respT || 0) < 1) return; // about once a second
+    this._respT = this.t;
+    const sc = this.screen, ss = this.screenState[sc.id], p = this.player;
+    (sc.spawns || []).forEach(([mob, xs, [a, b]], si) => xs.forEach((mx, xi) => {
+      const key = si + ':' + xi;
+      if (!ss.dead[key] || ss.dead[key] > this.t) return;
+      if (Math.abs(p.x - mx) < 230) return;
+      if (this.units.some((u) => u.spawnIdx === key && u.alive)) { delete ss.dead[key]; return; }
+      delete ss.dead[key];
+      this.units = this.units.filter((u) => u.spawnIdx !== key);
+      const m = makeMob(mob, randi(a, b), mx, key);
+      this.units.push(m);
+      spawnFx('summon', mx, GROUND, { color: '#ffffff' });
+    }));
+    for (const k in ss.gathered) if (ss.gathered[k] <= this.t) delete ss.gathered[k];
+  },
+
+  // ------------------------------------------------------------- loot on the ground
+  updateDrops(dt) {
+    const p = this.player;
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      d.t += dt;
+      if (!d.landed) {
+        d.vy += 1300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+        if (d.y >= GROUND - 6) { d.y = GROUND - 6; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
+        d.x = clamp(d.x, 12, VW - 12);
+      }
+      if (!p.alive || d.t < 0.35) continue;
+      const dx = p.x - d.x;
+      if (Math.abs(dx) < 80 && Math.abs(p.y - d.y) < 90 && d.t > 0.6 && !d.full) d.x += sign(dx) * Math.min(Math.abs(dx), 260 * dt);
+      if (Math.abs(dx) < 22 && Math.abs(p.y - 20 - d.y) < 60) {
+        if (collectDrop(p, d, false)) this.drops.splice(i, 1);
+      }
+    }
+  },
+
+  // ------------------------------------------------------------- interaction
+  nearestInteractable() {
+    const p = this.player;
+    let best = null, bd = 1e9;
+    const consider = (kind, o, x, r) => { const d = Math.abs(p.x - x); if (d < r && d < bd) { bd = d; best = { kind, o }; } };
+    for (const n of this.npcs) consider('npc', n, n.x, 56);
+    for (const o of this.objects) {
+      if (o.t === 'door') consider('door', o, o.x, 46);
+      else if (o.t === 'gather' && !this.screenState[this.screen.id].gathered[o.key] && questNeedsGather(p, o.g)) consider('gather', o, o.x, 40);
+      else if (o.t === 'sign') consider('sign', o, o.x, 40);
+    }
+    return best;
+  },
+
+  interact() {
+    const p = this.player;
+    if (!p.alive || this.transition || UI.blocking()) return;
+    const it = this.nearestInteractable();
+    if (!it) return;
+    if (it.kind === 'npc') { p.facing = sign(it.o.x - p.x) || p.facing; it.o.facing = -p.facing; UI.openNPC(it.o.npc); SFX.play('talk'); }
+    else if (it.kind === 'door') {
+      const o = it.o;
+      if (o.needs && !p.done.has(o.needs)) { UI.error('The gate is sealed. You need an Obsidian Key.'); return; }
+      if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You cannot do that while in combat'); return; }
+      SFX.play('door');
+      this.goScreen(o.to, o.tx);
+    } else if (it.kind === 'gather') {
+      if (p.cast) return;
+      if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You are in combat'); return; }
+      p.cast = { gather: true, obj: it.o, el: 0, total: 1.4, name: `${GATHER[it.o.g].verb}...` };
+      SFX.play('gather');
+    } else if (it.kind === 'sign') {
+      UI.toast(`${it.o.text}  →`, 'info');
+    }
+  },
+
+  // ------------------------------------------------------------- saving
+  save() {
+    const p = this.player;
+    if (!p || this.mode !== 'play') return;
+    const ch = p.ch;
+    Object.assign(ch, {
+      level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: Math.round(p.hp), res: Math.round(p.res),
+      equip: p.equip, bags: p.bags, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
+      petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
+    });
+    this.playT = 0;
+    if (!this.screen.cave) ch.screen = this.screen.id;
+    else {
+      // reload outside the cave, at its entrance
+      ch.screen = caveExit(this.screen);
+      const door = (SCREENS[ch.screen].objects || []).find((o) => o.t === 'door' && SCREENS[o.to] && SCREENS[o.to].cave);
+      ch.x = door ? door.x : 120;
+    }
+    const all = Store.get(SAVE_KEY, { chars: [] });
+    const i = all.chars.findIndex((c) => c.id === ch.id);
+    if (i >= 0) all.chars[i] = ch; else all.chars.push(ch);
+    Store.set(SAVE_KEY, all);
+  },
+};
+
+// Caves and dungeons save their entrance, so a reload starts outside.
+function caveExit(sc) {
+  const exit = (sc.objects || []).find((o) => o.t === 'door' && o.kind === 'exit');
+  if (exit) return exit.to;
+  if (sc.zone === 'citadel') return 'fs5';
+  return ZONES[sc.zone].hub;
+}
+
+function loadCharacters() { return Store.get(SAVE_KEY, { chars: [] }).chars; }
+function deleteCharacter(id) {
+  const all = Store.get(SAVE_KEY, { chars: [] });
+  all.chars = all.chars.filter((c) => c.id !== id);
+  Store.set(SAVE_KEY, all);
+}
+function storeCharacter(ch) {
+  const all = Store.get(SAVE_KEY, { chars: [] });
+  all.chars.push(ch);
+  Store.set(SAVE_KEY, all);
+}
+
+// ----------------------------------------------------------------- loot
+function finishGather(p, o) {
+  const ss = Game.screenState[Game.screen.id];
+  if (ss.gathered[o.key]) return;
+  ss.gathered[o.key] = Game.t + 25;
+  burstParticles(o.x, GROUND - 20, GATHER[o.g].color, 12);
+  SFX.play('loot');
+  questProgress(p, (ob) => ob.t === 'gather' && ob.g === o.g);
+  Game.save();
+}
+
+function dropAt(m, d) {
+  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.vx = rand(-110, 110); d.vy = rand(-420, -260); d.t = 0;
+  Game.drops.push(d);
+}
+
+function collectDrop(p, d, silent) {
+  if (d.money) { p.money += d.money; if (!silent) { UI.log(`You loot ${fmtMoney(d.money)}.`, 'money'); SFX.play('coin'); } return true; }
+  if (d.quest) {
+    const o = d.quest;
+    questProgress(p, (ob) => ob === o);
+    if (!silent) SFX.play('loot');
+    return true;
+  }
+  if (d.item) {
+    if (!addItem(p, d.item)) { if (!d.full) { UI.error('Inventory is full'); d.full = true; } return false; }
+    if (!silent) SFX.play('loot');
+    UI.log(`You receive loot: <span style="color:${QUALITY[d.item.q].color}">[${escapeHTML(d.item.name)}]</span>${d.item.count > 1 ? ' x' + d.item.count : ''}`, 'loot', true);
+    if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 4 ? 'epic' : 'rare');
+    return true;
+  }
+  return true;
+}
+
+function rollLoot(m, p) {
+  const tpl = m.tpl, L = m.level, rank = m.rank;
+  const out = [];
+  const beast = !tpl.money;
+  if (!beast && Math.random() < (rank === 'normal' ? 0.8 : 1)) out.push({ money: Math.round(randi(L * 3 + 2, L * 7 + 6) * (rank === 'boss' ? 8 : rank === 'elite' ? 3 : 1)) });
+  if (tpl.junk && Math.random() < 0.55) out.push({ item: makeJunk(tpl.junk[0], L * 4 + 3, tpl.junk[1]) });
+  if (beast && rank === 'normal' && Math.random() < 0.2) out.push({ money: randi(L, L * 3 + 2) });
+  const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
+  if (rank === 'normal') {
+    if (Math.random() < 0.09) {
+      const r = Math.random();
+      out.push({ item: genEquip({ ilvl: L, q: r < 0.04 ? 3 : r < 0.75 ? 2 : 1, cls: clsFor() }) });
+    } else if (Math.random() < 0.03) out.push({ item: genEquip({ ilvl: L, q: 0 }) });
+  } else if (rank === 'elite') {
+    out.push({ item: genEquip({ ilvl: L + 1, q: Math.random() < 0.35 ? 3 : 2, cls: p.cls }) });
+  } else if (rank === 'boss') {
+    out.push({ item: genEquip({ ilvl: L + 1, q: tpl.final ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix }) });
+    out.push({ item: genEquip({ ilvl: L + 1, q: tpl.final ? 3 : 2, cls: p.cls }) });
+  }
+  if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
+    const tier = L >= 16 ? 4 : L >= 11 ? 3 : L >= 6 ? 2 : 1;
+    out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
+  }
+  for (const o of questLootFor(p, tpl.id)) if (Math.random() < o.p) out.push({ quest: o, name: o.item });
+  return out;
+}
+
+function onMobDeath(m, killer) {
+  const p = Game.player;
+  m.deadT = 0;
+  SFX.play(m.rank === 'boss' ? 'bossdie' : 'die');
+  const credit = (killer && isPlayerSide(killer)) || m.threat.has(p) || (p.pet && m.threat.has(p.pet));
+  if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
+  if (!credit || !p.alive) return;
+  p.kills++;
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.summoned ? 0.3 : 1));
+  if (xp > 0) giveXP(p, xp);
+  questOnKill(p, m.tpl.id);
+  for (const d of rollLoot(m, p)) if (!m.summoned || d.quest || d.money) dropAt(m, d);
+  if (m.rank === 'boss') { UI.toast(`${m.name} has been defeated!`, 'epic'); shake(10); }
+  if (m.tpl.final) setTimeout0(2.5, () => UI.victory(p));
+  if (p.target === m) { p.autoAttack = false; }
+  // re-target the next attacker for convenience
+  const next = Game.units.find((u) => u.kind === 'mob' && u.alive && u.state === 'chase');
+  if (next && p.target === m) setTarget(p, next);
+}

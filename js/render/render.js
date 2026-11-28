@@ -1,0 +1,440 @@
+'use strict';
+// Frame rendering: backdrop, objects, creatures, player, effects, nameplates.
+
+const Render = {
+  canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
+
+  init(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+  },
+
+  resize() {
+    const stage = document.getElementById('stage');
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const s = Math.min(vw / VW, vh / VH);
+    stage.style.transform = `translate(${(vw - VW * s) / 2}px, ${(vh - VH * s) / 2}px) scale(${s})`;
+    this.scale = s;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.k = clamp(s * dpr, 0.75, 2.5);
+    this.canvas.width = Math.round(VW * this.k);
+    this.canvas.height = Math.round(VH * this.k);
+    if (Game.screen) this.prepareScreen(Game.screen, true);
+  },
+
+  prepareScreen(sc, force) {
+    if (!force && this.bgFor === sc.id) return;
+    this.bg = buildBackdrop(sc, this.k);
+    this.bgFor = sc.id;
+    const R = makeRng('clouds' + sc.id);
+    this.clouds = [];
+    const th = sceneTheme(sc);
+    if (th.clouds) for (let i = 0; i < 6; i++) this.clouds.push({ x: R.r(0, VW), y: R.r(30, 200), s: R.r(0.6, 1.4), v: R.r(4, 12) });
+    this.weather = [];
+  },
+
+  // Screen point (CSS pixels) -> game coordinates
+  toGame(cx, cy) {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: ((cx - r.left) / r.width) * VW, y: ((cy - r.top) / r.height) * VH };
+  },
+
+  pick(gx, gy) {
+    let best = null, bd = 1e9;
+    for (const u of Game.units) {
+      if (u.kind !== 'mob' || !u.alive) continue;
+      const top = u.y - u.h - (u.fly ? 30 : 0);
+      if (gx > u.x - u.w * 0.6 - 10 && gx < u.x + u.w * 0.6 + 10 && gy > top - 16 && gy < u.y + 10) { const d = Math.abs(gx - u.x); if (d < bd) { bd = d; best = { kind: 'mob', u }; } }
+    }
+    if (best) return best;
+    for (const n of Game.npcs) if (Math.abs(gx - n.x) < 26 && gy > n.y - n.h - 20 && gy < n.y + 6) return { kind: 'npc', n };
+    return null;
+  },
+
+  frame(dt) {
+    const ctx = this.ctx, k = this.k;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    if (Game.mode !== 'play' || !Game.screen) { this.drawTitleBackdrop(ctx, dt); return; }
+    const sc = Game.screen, th = sceneTheme(sc);
+    const sh = Game.shake;
+    ctx.save();
+    if (sh > 0) ctx.translate(rand(-sh, sh), rand(-sh, sh) * 0.6);
+    if (this.bg) ctx.drawImage(this.bg, 0, 0, VW, VH);
+    else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH); }
+    this.drawAmbient(ctx, sc, th, dt);
+    this.drawGroundFx(ctx);
+    this.drawObjects(ctx);
+
+    // units sorted so the player draws on top of creatures
+    const p = Game.player;
+    const list = Game.units.slice();
+    list.sort((a, b) => (a.alive ? 1 : 0) - (b.alive ? 1 : 0) || (a.kind === 'pet' ? 1 : 0) - (b.kind === 'pet' ? 1 : 0));
+    for (const n of Game.npcs) this.drawNpc(ctx, n);
+    if (p.target && p.target.alive) this.drawSelection(ctx, p.target);
+    for (const u of list) this.drawUnit(ctx, u);
+    this.drawPlayer(ctx, p);
+    this.drawDrops(ctx);
+    this.drawProjectiles(ctx);
+    this.drawFx(ctx);
+    this.drawParticles(ctx);
+    // nameplates, nudged upward when neighbours would overlap
+    const plates = list.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => a.x - b.x);
+    let prev = null;
+    for (const u of plates) { u.plateOff = prev && u.x - prev.x < 92 && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u; }
+    this.drawWeather(ctx, sc, th, dt);
+    this.drawTexts(ctx);
+    ctx.restore();
+    this.drawInteractHint(ctx);
+    // vignette / low health
+    if (p.alive && p.hp / p.st.maxHp < 0.25) { const a = 0.25 + Math.sin(Game.t * 6) * 0.1; const g = ctx.createRadialGradient(VW / 2, VH / 2, 200, VW / 2, VH / 2, 600); g.addColorStop(0, 'rgba(160,0,0,0)'); g.addColorStop(1, `rgba(160,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+    if (!p.alive) { ctx.fillStyle = 'rgba(40,40,60,0.45)'; ctx.fillRect(0, 0, VW, VH); }
+    const tr = Game.transition;
+    if (tr) { const a = tr.phase === 'out' ? tr.t / tr.dur : 1 - tr.t / tr.dur; ctx.fillStyle = `rgba(0,0,0,${clamp(a, 0, 1)})`; ctx.fillRect(0, 0, VW, VH); }
+  },
+
+  // ------------------------------------------------------------ ambient
+  drawAmbient(ctx, sc, th, dt) {
+    for (const c of this.clouds) {
+      c.x += c.v * dt; if (c.x > VW + 120) c.x = -120;
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (const [dx, dy, r] of [[0, 0, 22], [20, -8, 26], [44, 0, 20], [24, 6, 18]]) { ctx.beginPath(); ctx.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, TAU); ctx.fill(); }
+    }
+    if (sc.theme === 'beach') { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 6; i++) { const x = ((Game.t * 30 + i * 170) % (VW + 100)) - 50; ctx.fillRect(x, 300 + i * 22 + Math.sin(Game.t + i) * 3, 50, 2); } const y = GROUND - 8 + Math.sin(Game.t * 1.2) * 4; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, y - 2, VW, 3); }
+    if (th.lava || sc.lava || (sc.feat && sc.feat.includes('lava'))) { ctx.fillStyle = `rgba(255,120,30,${0.06 + Math.sin(Game.t * 2) * 0.03})`; ctx.fillRect(0, 0, VW, VH); }
+    if (th.inside) for (const x of interiorTorchXs()) this.drawFlame(ctx, x, 226, 1);
+    if (sc.feat && sc.feat.includes('camp')) this.drawFlame(ctx, 480, GROUND - 4, 1.4);
+    if (sc.town) { this.drawFlame(ctx, VW - 40, GROUND - 4, 1.1); }
+    if (th.fog) { ctx.fillStyle = th.fog; for (let i = 0; i < 3; i++) { const x = ((Game.t * (8 + i * 4) + i * 300) % (VW + 400)) - 200; ctx.beginPath(); ctx.ellipse(x, GROUND - 40 - i * 30, 260, 40, 0, 0, TAU); ctx.fill(); } }
+  },
+
+  drawFlame(ctx, x, y, s) {
+    const f = Math.sin(Game.t * 14 + x) * 2;
+    const g = ctx.createRadialGradient(x, y - 10 * s, 0, x, y - 10 * s, 30 * s);
+    g.addColorStop(0, 'rgba(255,220,120,0.55)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 10 * s, 30 * s, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff7a20'; ctx.beginPath(); ctx.moveTo(x - 7 * s, y); ctx.quadraticCurveTo(x - 6 * s, y - 14 * s, x + f, y - 24 * s); ctx.quadraticCurveTo(x + 7 * s, y - 12 * s, x + 7 * s, y); ctx.fill();
+    ctx.fillStyle = '#ffe070'; ctx.beginPath(); ctx.moveTo(x - 3 * s, y); ctx.quadraticCurveTo(x - 2 * s, y - 8 * s, x + f * 0.5, y - 14 * s); ctx.quadraticCurveTo(x + 3 * s, y - 6 * s, x + 3 * s, y); ctx.fill();
+  },
+
+  drawWeather(ctx, sc, th, dt) {
+    const w = this.weather;
+    const want = th.snow ? 70 : th.embers ? 45 : sc.theme === 'forest' || sc.theme === 'swamp' ? 18 : sc.theme === 'graveyard' ? 14 : 0;
+    while (w.length < want) w.push({ x: rand(0, VW), y: rand(-VH, VH), v: rand(20, 60), s: rand(1, 3), ph: rand(0, 6) });
+    for (const q of w) {
+      if (th.snow) { q.y += q.v * dt; q.x += Math.sin(Game.t + q.ph) * 12 * dt; if (q.y > VH) { q.y = -10; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s, 'rgba(255,255,255,0.9)'); }
+      else if (th.embers) { q.y -= q.v * dt; q.x += Math.sin(Game.t * 2 + q.ph) * 20 * dt; if (q.y < -10) { q.y = VH; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s * 0.8, q.ph > 3 ? '#ffb040' : '#ff5a20'); }
+      else { q.x += Math.sin(Game.t * 0.7 + q.ph) * 14 * dt; q.y += Math.cos(Game.t * 0.9 + q.ph) * 10 * dt; if (q.y < 0 || q.y > GROUND) q.y = rand(150, GROUND - 20); const a = 0.4 + Math.sin(Game.t * 3 + q.ph) * 0.4; circle(ctx, q.x, (q.y % GROUND) + 0, 1.8, sc.theme === 'graveyard' ? `rgba(160,200,255,${a})` : `rgba(220,255,140,${a})`); }
+    }
+  },
+
+  // ------------------------------------------------------------ objects
+  drawObjects(ctx) {
+    const p = Game.player, ss = Game.screenState[Game.screen.id];
+    for (const o of Game.objects) {
+      if (o.t === 'door') this.drawDoor(ctx, o);
+      else if (o.t === 'sign') this.drawSign(ctx, o);
+      else if (o.t === 'gather') {
+        if (ss.gathered[o.key]) continue;
+        const need = questNeedsGather(p, o.g);
+        this.drawGatherNode(ctx, o, need);
+      }
+    }
+  },
+
+  drawDoor(ctx, o) {
+    const x = o.x, y = GROUND;
+    ctx.save();
+    if (o.kind === 'exit') {
+      const g = ctx.createRadialGradient(x, y - 50, 0, x, y - 50, 70);
+      g.addColorStop(0, 'rgba(255,250,220,0.55)'); g.addColorStop(1, 'rgba(255,250,220,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - 70, y - 120, 140, 130);
+      ctx.fillStyle = '#f0e0b0'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', x, y - 50 + Math.sin(Game.t * 3) * 3);
+    } else if (o.kind === 'road') {
+      limb(ctx, x, y, x, y - 70, 5, '#5a4028');
+      rr(ctx, x - 40, y - 84, 80, 24, 4); ctx.fillStyle = '#8a6a40'; ctx.fill();
+      ctx.fillStyle = '#f0e0c0'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ROAD  ▼', x, y - 68);
+    } else if (o.kind === 'gate') {
+      ctx.fillStyle = '#121218'; rr(ctx, x - 50, y - 150, 100, 150, 46); ctx.fill();
+      ctx.fillStyle = Game.player.done.has(o.needs) ? '#3a1010' : '#26262e'; rr(ctx, x - 38, y - 132, 76, 132, 36); ctx.fill();
+      ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 2; ctx.stroke();
+    } else if (o.kind === 'crypt') {
+      ctx.fillStyle = '#5a5a66'; ctx.fillRect(x - 50, y - 110, 100, 110); ctx.beginPath(); ctx.moveTo(x - 60, y - 108); ctx.lineTo(x, y - 150); ctx.lineTo(x + 60, y - 108); ctx.fill();
+      ctx.fillStyle = '#101014'; rr(ctx, x - 26, y - 80, 52, 80, 22); ctx.fill();
+    } else if (o.kind === 'hatch') {
+      ctx.fillStyle = '#2a1a10'; ctx.fillRect(x - 34, y - 4, 68, 6); ctx.fillStyle = '#100a06'; ellipse(ctx, x, y - 2, 30, 6, '#100a06');
+      ctx.fillStyle = '#f0e0c0'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', x, y - 24 + Math.sin(Game.t * 3) * 3);
+    } else if (o.kind === 'temple') {
+      ctx.fillStyle = '#4a5a4a'; ctx.fillRect(x - 70, y - 130, 140, 130); ctx.fillStyle = '#5a6a5a'; ctx.fillRect(x - 80, y - 140, 160, 16);
+      for (const dx of [-60, 46]) { ctx.fillStyle = '#6a7a6a'; ctx.fillRect(x + dx, y - 124, 14, 124); }
+      ctx.fillStyle = '#0a1210'; rr(ctx, x - 30, y - 96, 60, 96, 26); ctx.fill();
+    } else {
+      // cave / burrow mouth
+      const w = o.kind === 'burrow' ? 46 : 64;
+      ctx.fillStyle = '#3a2e24'; ellipse(ctx, x, y - 4, w + 14, w * 0.95, '#4a3a2c');
+      ctx.fillStyle = '#0a0806'; ellipse(ctx, x, y + 2, w, w * 0.8, '#0a0806');
+      ctx.fillStyle = '#4a3a2c'; ctx.fillRect(x - w - 20, y, (w + 20) * 2, 12);
+    }
+    ctx.restore();
+    // label
+    const near = Math.abs(Game.player.x - x) < 120;
+    if (near) { ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(o.label, x, y - (o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104)); ctx.fillStyle = '#ffe9a8'; ctx.fillText(o.label, x, y - (o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104)); }
+  },
+
+  drawSign(ctx, o) {
+    const x = o.x, y = GROUND;
+    limb(ctx, x, y, x, y - 64, 5, '#5a4028');
+    ctx.fillStyle = '#9a7a48'; ctx.beginPath(); ctx.moveTo(x - 50, y - 78); ctx.lineTo(x + 40, y - 78); ctx.lineTo(x + 56, y - 66); ctx.lineTo(x + 40, y - 54); ctx.lineTo(x - 50, y - 54); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a1a0a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.text, x - 2, y - 62);
+  },
+
+  drawGatherNode(ctx, o, need) {
+    const x = o.x, y = GROUND, G = GATHER[o.g];
+    ctx.save();
+    if (o.g === 'grain') { ellipse(ctx, x, y - 12, 14, 14, '#d8b060'); ctx.fillStyle = '#a08040'; ctx.fillRect(x - 4, y - 28, 8, 6); }
+    else if (o.g === 'crate') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x - 15, y - 28, 30, 28); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3; ctx.strokeRect(x - 15, y - 28, 30, 28); ctx.beginPath(); ctx.moveTo(x - 15, y - 28); ctx.lineTo(x + 15, y); ctx.stroke(); }
+    else if (o.g === 'nightshade' || o.g === 'glowcap') {
+      for (let i = -1; i <= 1; i++) { limb(ctx, x + i * 6, y, x + i * 8, y - 18 - Math.abs(i) * -4, 2, '#3a6a2a'); circle(ctx, x + i * 8, y - 20 + Math.abs(i) * 4, o.g === 'glowcap' ? 7 : 5, G.color); }
+    }
+    else if (o.g === 'totem') { rr(ctx, x - 9, y - 54, 18, 54, 4); ctx.fillStyle = '#3a7a8a'; ctx.fill(); circle(ctx, x, y - 44, 5, '#a0f0ff'); ctx.fillStyle = '#e0f0f0'; ctx.fillRect(x - 12, y - 30, 24, 4); }
+    else if (o.g === 'ore') { ctx.fillStyle = '#3a2a28'; ctx.beginPath(); ctx.moveTo(x - 20, y); ctx.lineTo(x - 12, y - 22); ctx.lineTo(x + 8, y - 26); ctx.lineTo(x + 20, y); ctx.fill(); circle(ctx, x - 4, y - 14, 4, '#ff8030'); circle(ctx, x + 8, y - 10, 3, '#ffb040'); }
+    else if (o.g === 'banner') { limb(ctx, x, y, x, y - 90, 4, '#2a2a2a'); ctx.fillStyle = '#8a1010'; ctx.beginPath(); ctx.moveTo(x, y - 86); ctx.lineTo(x + 40, y - 80 + Math.sin(Game.t * 3) * 3); ctx.lineTo(x + 36, y - 50); ctx.lineTo(x, y - 54); ctx.fill(); circle(ctx, x + 18, y - 68, 6, '#101010'); }
+    ctx.restore();
+    if (need) {
+      const a = 0.5 + Math.sin(Game.t * 4 + o.x) * 0.35;
+      for (let i = 0; i < 3; i++) { const t = (Game.t * 0.8 + i / 3) % 1; circle(ctx, x + Math.sin(i * 2 + Game.t) * 12, y - 10 - t * 50, 2.2, `rgba(255,240,140,${(1 - t) * a})`); }
+    }
+  },
+
+  // ------------------------------------------------------------ units
+  poseFor(u) {
+    const ranged = u.kind === 'player' ? autoAttackInfo(u).ranged : !!(u.tpl && u.tpl.ranged);
+    let cast = !!u.cast && !u.cast.gather;
+    let castColor = '#ffffff';
+    if (u.kind === 'player' && u.cast && u.cast.ab) castColor = SCHOOL_COLOR[u.cast.ab.school] || '#fff';
+    if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
+    if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive };
+  },
+
+  drawUnit(ctx, u) {
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    let alpha = 1;
+    if (!u.alive) alpha = clamp(1 - (u.deadT - 9) / 3, 0, 1);
+    ctx.globalAlpha = alpha;
+    if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
+    shadowAt(ctx, u.w * (u.fly ? 0.6 : 1));
+    if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
+    ctx.scale(u.facing * US, US);
+    if (!u.alive) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
+    if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
+    if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
+    if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, u.w * 0.55, 8, 'rgba(160,220,255,0.6)'); }
+    drawCreature(ctx, u, this.poseFor(u));
+    ctx.filter = 'none';
+    ctx.restore();
+    // status effects
+    if (u.alive) {
+      if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - u.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
+      if (u.tele) { const k = 1 - u.tele.t / u.tele.total; ctx.strokeStyle = `rgba(255,${120 - k * 100},40,${0.5 + k * 0.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, u.y, u.tele.ab.r * k, 14 * k + 4, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(255,80,30,${0.12 + k * 0.15})`; ctx.fill(); }
+      if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
+    }
+  },
+
+  drawPlayer(ctx, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    shadowAt(ctx, p.w * 1.2);
+    if (p.y < GROUND) { ctx.restore(); ctx.save(); ctx.translate(p.x, GROUND); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
+    ctx.scale(p.facing * US, US);
+    if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
+    if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
+    if (hasFlag(p, 'immune')) { ellipse(ctx, 0, -p.h * 0.5 / US, p.h * 0.55 / US, p.h * 0.62 / US, 'rgba(255,240,150,0.25)'); }
+    if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
+    if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
+    const P = this.poseFor(p);
+    if (p.form === 'bear') {
+      const fake = { tpl: { arch: 'bear', col: shade(p.hair || '#6a4a30', -0.1), col2: '#5a3a20' }, size: 1.05 };
+      drawCreature(ctx, fake, P);
+    } else drawHumanoid(ctx, lookForPlayer(p), P);
+    ctx.filter = 'none';
+    ctx.restore();
+    if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
+    if (p.auras.some((a) => a.thorns)) { const n = p.auras.find((a) => a.thorns).charges; for (let i = 0; i < n; i++) { const a = Game.t * 3 + (i / 3) * TAU; circle(ctx, p.x + Math.cos(a) * 24, p.y - p.h * 0.5 + Math.sin(a) * 10, 3.5, '#a0e0ff'); } }
+    // gather progress / cast bar above head (the HUD has the full bar)
+    if (p.cast && p.cast.gather) { const k = p.cast.el / p.cast.total; rr(ctx, p.x - 24, p.y - p.h - 22, 48, 6, 3); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); rr(ctx, p.x - 24, p.y - p.h - 22, 48 * k, 6, 3); ctx.fillStyle = '#ffd040'; ctx.fill(); }
+  },
+
+  drawNpc(ctx, n) {
+    n.anim.t += 1 / 60;
+    ctx.save(); ctx.translate(n.x, n.y);
+    shadowAt(ctx, 34 * US);
+    ctx.scale(n.facing * US, US);
+    drawHumanoid(ctx, lookForNpc(n.npc), { t: n.anim.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false });
+    ctx.restore();
+    // name and marker
+    const top = n.y - n.h - 14;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    ctx.strokeText(n.npc.name, n.x, top); ctx.fillStyle = '#5fe35f'; ctx.fillText(n.npc.name, n.x, top);
+    const sub = n.npc.title ? `<${n.npc.title}>` : n.npc.vendor ? '<Merchant>' : '';
+    if (sub) { ctx.font = '11px "Trebuchet MS", sans-serif'; ctx.strokeText(sub, n.x, top + 13); ctx.fillStyle = '#b8f0b8'; ctx.fillText(sub, n.x, top + 13); }
+    const mk = npcMarker(Game.player, n.id);
+    const my = top - 18 + Math.sin(Game.t * 3) * 3;
+    if (mk) {
+      ctx.font = 'bold 28px Georgia, serif';
+      const ch = mk === 'available' ? '!' : '?';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#3a2400'; ctx.strokeText(ch, n.x, my);
+      ctx.fillStyle = mk === 'active' ? '#b0b0b0' : '#ffd21a'; ctx.fillText(ch, n.x, my);
+    } else if (n.npc.vendor || n.npc.stable) {
+      ctx.font = '16px sans-serif'; ctx.fillStyle = '#ffe9a8'; ctx.fillText(n.npc.vendor ? '¤' : '✈', n.x, my + 6);
+    }
+  },
+
+  drawSelection(ctx, u) {
+    const hostile = u.kind === 'mob';
+    ctx.strokeStyle = hostile ? 'rgba(255,60,40,0.9)' : 'rgba(80,255,80,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, u.w * 0.65 + 6, 7 + u.w * 0.06, 0, 0, TAU); ctx.stroke();
+  },
+
+  drawPlate(ctx, u) {
+    const p = Game.player;
+    const top = u.y - u.h - (u.fly ? 36 : 8) - (u.tpl.arch === 'drake' ? 20 : 0) - (u.plateOff || 0);
+    const col = conColor(u.level, p.level);
+    const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || Math.abs(p.x - u.x) < 220;
+    if (!show) return;
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${u.rank !== 'normal' ? 13 : 11}px "Trebuchet MS", sans-serif`;
+    const label = `${u.name}`;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.strokeText(label, u.x, top - 12);
+    ctx.fillStyle = u.tpl.neutral && u.state !== 'chase' ? '#ffff60' : '#ff5a4a';
+    ctx.fillText(label, u.x, top - 12);
+    // level badge
+    const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');
+    ctx.font = 'bold 11px sans-serif';
+    const w = 52;
+    rr(ctx, u.x - w / 2, top - 6, w, 6, 2); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fill();
+    rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * (u.hp / u.st.maxHp), 4, 2); ctx.fillStyle = '#e02a1a'; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(lv, u.x - w / 2 - 10, top + 1); ctx.fillStyle = col; ctx.fillText(lv, u.x - w / 2 - 10, top + 1);
+    if (u.rank !== 'normal') { ctx.fillStyle = '#ffd040'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(u.rank === 'boss' ? 'BOSS' : 'ELITE', u.x + w / 2 + 16, top + 1); }
+    // mob cast bar
+    if (u.cast && u.cast.kind !== 'bolt' || (u.cast && u.tpl.ranged && u.tpl.ranged.school !== 'physical')) {
+      const k = u.cast.el / u.cast.total;
+      rr(ctx, u.x - 30, top + 4, 60, 7, 2); ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fill();
+      rr(ctx, u.x - 29, top + 5, 58 * k, 5, 2); ctx.fillStyle = '#ffb020'; ctx.fill();
+      if (u.cast.name && u.cast.kind !== 'bolt') { ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe0a0'; ctx.fillText(u.cast.name, u.x, top + 22); }
+    }
+    if (questNeedsMob(p, u.tpl.id)) { ctx.fillStyle = '#ffd21a'; ctx.font = 'bold 14px Georgia, serif'; ctx.strokeStyle = '#3a2400'; ctx.strokeText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); ctx.fillText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); }
+  },
+
+  // ------------------------------------------------------------ fx
+  drawDrops(ctx) {
+    for (const d of Game.drops) {
+      const bob = d.landed ? Math.sin(Game.t * 4 + d.x) * 2 : 0;
+      const x = d.x, y = d.y - 4 + bob;
+      if (d.money) { circle(ctx, x, y, 6, '#c89a20'); circle(ctx, x - 1, y - 1, 4.5, '#ffd84a'); }
+      else if (d.quest) { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,220,80,0.9)'); g.addColorStop(1, 'rgba(255,220,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.fill(); rr(ctx, x - 6, y - 7, 12, 14, 3); ctx.fillStyle = '#f0e0a0'; ctx.fill(); }
+      else if (d.item) {
+        const qc = QUALITY[d.item.q || 0].color;
+        if (d.item.q >= 2) { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, rgba(qc, 0.7)); g.addColorStop(1, rgba(qc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); limb(ctx, x, y, x, y - 70, 3, rgba(qc, 0.35)); }
+        ellipse(ctx, x, y + 1, 8, 7, '#8a6a3a'); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 3, y - 8, 6, 3);
+      }
+    }
+  },
+
+  drawProjectiles(ctx) {
+    for (const p of Game.projectiles) {
+      const c = projColor(p.kind);
+      ctx.save(); ctx.translate(p.x, p.y);
+      if (p.kind === 'arrow' || p.kind === 'arrowg') { ctx.rotate(p.ang || 0); limb(ctx, -14, 0, 8, 0, 2, '#d8c8a0'); ctx.fillStyle = p.kind === 'arrowg' ? '#60ff40' : '#c0c0c0'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(6, -3); ctx.lineTo(6, 3); ctx.fill(); ctx.fillStyle = '#e0e0e0'; ctx.fillRect(-15, -2, 4, 4); }
+      else if (p.kind === 'hammer') { ctx.rotate(p.rot); ctx.fillStyle = '#ffe080'; ctx.fillRect(-3, -10, 6, 20); ctx.fillRect(-9, -12, 18, 8); }
+      else if (p.kind === 'web') { ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 1.5; for (let i = 0; i < 6; i++) { const a = i * 1.05 + p.rot * 0.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); ctx.stroke(); } }
+      else {
+        const r = p.kind === 'meteor' ? 16 : p.kind === 'fire' ? 8 : 6.5;
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, c); g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, TAU); ctx.fill();
+        if (p.kind === 'frost') { ctx.rotate(p.ang || 0); ctx.fillStyle = '#e0f8ff'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -4); ctx.lineTo(-6, 4); ctx.fill(); }
+      }
+      ctx.restore();
+    }
+  },
+
+  drawGroundFx(ctx) {
+    for (const g of Game.ground) {
+      const a = 0.25 + Math.sin(Game.t * 5) * 0.08;
+      const gr = ctx.createRadialGradient(g.x, GROUND, 0, g.x, GROUND, g.r);
+      gr.addColorStop(0, rgba(g.color, a + 0.15)); gr.addColorStop(1, rgba(g.color, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(g.x, GROUND, g.r, 20, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba(g.color, 0.6); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, GROUND, g.r, 20, 0, 0, TAU); ctx.stroke();
+    }
+  },
+
+  drawFx(ctx) {
+    for (const f of Game.fx) {
+      const k = f.t / f.life;
+      ctx.save();
+      switch (f.type) {
+        case 'slash': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(f.x, f.y, 22, -1.2 + k, 0.6 + k); ctx.stroke(); break; }
+        case 'impact': case 'burst': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const r1 = 6 + k * 18, r2 = 12 + k * 28; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); ctx.lineTo(f.x + Math.cos(a) * r2, f.y + Math.sin(a) * r2); ctx.stroke(); } break; }
+        case 'ring': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), 18 * (0.3 + k * 0.7) + 4, 0, 0, TAU); ctx.stroke(); break; }
+        case 'glow': case 'heal': { const c = f.type === 'heal' ? '#80ff80' : f.color || '#ffffff'; const g = ctx.createLinearGradient(0, f.y - 90, 0, f.y); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, 0.45 * (1 - k))); ctx.fillStyle = g; ctx.fillRect(f.x - 26, f.y - 90, 52, 90); break; }
+        case 'levelup': { const g = ctx.createLinearGradient(0, 0, 0, f.y); g.addColorStop(0, 'rgba(255,230,120,0)'); g.addColorStop(1, `rgba(255,230,120,${0.7 * (1 - k)})`); ctx.fillStyle = g; ctx.fillRect(f.x - 40, 0, 80, f.y); ctx.strokeStyle = `rgba(255,220,80,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y, 30 + k * 80, 8 + k * 14, 0, 0, TAU); ctx.stroke(); break; }
+        case 'lightning': { ctx.strokeStyle = `rgba(200,230,255,${1 - k})`; ctx.lineWidth = 3; ctx.shadowColor = '#80c0ff'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(f.x, f.y); const n = 7; for (let i = 1; i <= n; i++) { const t = i / n; ctx.lineTo(lerp(f.x, f.tx, t) + (i < n ? rand(-10, 10) : 0), lerp(f.y, f.ty, t) + (i < n ? rand(-12, 12) : 0)); } ctx.stroke(); break; }
+        case 'beam': { const g = ctx.createLinearGradient(0, 0, 0, f.y); g.addColorStop(0, rgba(f.color, 0)); g.addColorStop(1, rgba(f.color, 0.7 * (1 - k))); ctx.fillStyle = g; ctx.fillRect(f.x - 14, 0, 28, f.y); break; }
+        case 'drain': { for (let i = 0; i < 6; i++) { const t = (k + i / 6) % 1; circle(ctx, lerp(f.x, f.tx, t), lerp(f.y, f.ty, t) - Math.sin(t * Math.PI) * 30, 3, rgba(f.color, 1 - k * 0.5)); } break; }
+        case 'dash': { ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - k)})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(f.x, f.y - 15 - i * 15); ctx.lineTo(f.tx, f.y - 15 - i * 15); ctx.stroke(); } break; }
+        case 'blink': { for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; circle(ctx, f.x + Math.cos(a) * k * 30, f.y + Math.sin(a) * k * 30, 3 * (1 - k), '#d0a0ff'); } break; }
+        case 'summon': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y, 40 * k + 10, 8 * k + 3, 0, 0, TAU); ctx.stroke(); break; }
+        case 'quest': { ctx.fillStyle = `rgba(255,220,60,${1 - k})`; ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center'; ctx.fillText('★', f.x, f.y - 80 - k * 30); break; }
+      }
+      ctx.restore();
+    }
+  },
+
+  drawParticles(ctx) {
+    for (const q of Game.particles) { const a = 1 - q.t / q.life; ctx.globalAlpha = a; ctx.fillStyle = q.c; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
+    ctx.globalAlpha = 1;
+  },
+
+  drawTexts(ctx) {
+    ctx.textAlign = 'center';
+    for (const f of Game.texts) {
+      const k = f.t / f.life;
+      const pop = f.t < 0.12 ? 1 + (0.12 - f.t) * 4 : 1;
+      ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+      ctx.font = `bold ${Math.round(15 * f.size * pop)}px "Trebuchet MS", sans-serif`;
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+  },
+
+  drawInteractHint(ctx) {
+    const p = Game.player;
+    if (!p.alive || Game.transition) return;
+    const it = Game.nearestInteractable();
+    if (!it) return;
+    const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '') : 'Read';
+    const key = Input.touch ? '' : '[E] ';
+    const x = it.kind === 'npc' ? it.o.x : it.o.x, y = GROUND + 26;
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(key + label).width + 16;
+    rr(ctx, x - tw / 2, y - 13, tw, 20, 6); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fill();
+    ctx.fillStyle = '#ffe9a8'; ctx.fillText(key + label, x, y + 2);
+  },
+
+  // ------------------------------------------------------------ title backdrop
+  drawTitleBackdrop(ctx, dt) {
+    if (!this.titleBg) { this.titleBg = buildBackdrop({ id: 'title', theme: 'meadow', feat: ['flowers'] }, this.k); this.titleT = 0; }
+    this.titleT = (this.titleT || 0) + dt;
+    ctx.drawImage(this.titleBg, 0, 0, VW, VH);
+    ctx.fillStyle = 'rgba(10,8,20,0.45)'; ctx.fillRect(0, 0, VW, VH);
+    if (UI.preview) UI.drawPreview(ctx, this.titleT);
+  },
+};

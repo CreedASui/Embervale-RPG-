@@ -1,0 +1,434 @@
+'use strict';
+// The player character: creation, stats, abilities, auto-attack, regen, levels, bags.
+
+const BAG_SIZE = 24;
+
+function newCharacter(name, race, cls, skin, hair) {
+  const gear = starterGear(cls);
+  const bags = new Array(BAG_SIZE).fill(null);
+  bags[0] = makePotion('hp1', 3);
+  if (CLASSES[cls].res === 'mana') bags[1] = makePotion('mp1', 2);
+  return {
+    id: uid(), name, race, cls, skin, hair, level: 1, xp: 0, money: 0,
+    screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
+    equip: gear, bags, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
+    petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false,
+  };
+}
+
+function makePlayer(ch) {
+  const p = baseUnit('player', {
+    ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair,
+    level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
+    quests: ch.quests, done: new Set(ch.done), hubs: new Set(ch.hubs), lastHub: ch.lastHub,
+    petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,
+    autoAttack: false, potionCd: 0, lastSpendT: -99, kills: ch.kills || 0, deaths: ch.deaths || 0,
+  });
+  const look = RACES[ch.race].look;
+  p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
+  recalcPlayer(p);
+  p.hp = ch.hp == null ? p.st.maxHp : Math.min(ch.hp, p.st.maxHp);
+  p.res = p.resType === 'rage' ? 0 : ch.res == null ? p.st.maxRes : Math.min(ch.res, p.st.maxRes);
+  if (p.hp <= 0) p.hp = Math.round(p.st.maxHp * 0.5);
+  return p;
+}
+
+// Recompute stats after level/gear/form changes, keeping hp/res proportional.
+function recalcPlayer(p, keepPct) {
+  const old = p.st;
+  p.st = computeStats(p);
+  if (old && keepPct) {
+    p.hp = Math.max(1, Math.round((p.hp / old.maxHp) * p.st.maxHp));
+  }
+  if (old) { p.hp = Math.min(p.hp, p.st.maxHp); p.res = Math.min(p.res, p.st.maxRes); }
+}
+
+function playerAbilities(p) { return CLASSES[p.cls].abilities; }
+
+function resName(p) { return { mana: 'mana', rage: 'rage', energy: 'energy' }[p.resType]; }
+
+function validEnemy(p, t) { return t && t.alive && t.kind === 'mob' && Game.units.includes(t); }
+
+// Choose a target in front of the player (or nearest overall).
+function autoTarget(p, range) {
+  let best = null, bd = 1e9;
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive) continue;
+    const dx = u.x - p.x, d = Math.abs(dx);
+    if (range && d > range) continue;
+    const score = d + (sign(dx) === p.facing ? 0 : 260) - (u.state === 'chase' ? 120 : 0);
+    if (score < bd) { bd = score; best = u; }
+  }
+  return best;
+}
+
+function setTarget(p, t) {
+  if (p.target === t) return;
+  p.target = t;
+  if (t) SFX.play('target');
+}
+
+function cycleTarget(p) {
+  const list = Game.units.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+  if (!list.length) { setTarget(p, null); return; }
+  const i = list.indexOf(p.target);
+  setTarget(p, list[(i + 1) % list.length]);
+}
+
+function abilityRange(ab) { return ab.range === 'melee' ? 'melee' : ab.range || 0; }
+
+function checkRange(p, ab, t) {
+  const r = abilityRange(ab);
+  if (r === 'melee') return inMelee(p, t) ? null : 'Out of range';
+  if (r > 0 && Math.abs(t.x - p.x) > r) return 'Out of range';
+  if (ab.minRange && Math.abs(t.x - p.x) < ab.minRange) return 'Too close';
+  return null;
+}
+
+function useAbility(p, ab) {
+  if (!p.alive || Game.mode !== 'play' || Game.transition) return;
+  if (p.level < ab.lvl) return UI.error(`Learned at level ${ab.lvl}`);
+  if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned');
+  if (hasFlag(p, 'fear')) return UI.error('You are terrified');
+  if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
+  if ((p.cds[ab.id] || 0) > 0) return UI.error('That ability is not ready yet');
+  if (!ab.offGcd && p.gcd > 0) { p.queued = ab; return; }
+  const cost = abilityCost(ab, p.level);
+  if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
+  if (ab.outOfCombat && inCombat(p)) return UI.error('Cannot do that while in combat');
+
+  let t = p;
+  const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
+  if (needsEnemy) {
+    t = validEnemy(p, p.target) ? p.target : null;
+    if (!t) { t = autoTarget(p, abilityRange(ab) === 'melee' ? 140 : abilityRange(ab)); if (t) setTarget(p, t); }
+    if (!t) return UI.error('No target');
+    const err = checkRange(p, ab, t);
+    if (err) return UI.error(err);
+    p.facing = sign(t.x - p.x) || p.facing;
+  }
+  if (ab.can) { const err = ab.can(p, t); if (err) return UI.error(err); }
+  if (p.form && !ab.toggle) setForm(p, null);
+
+  if (ab.cast) {
+    p.cast = { ab, t, el: 0, total: ab.cast / aMod(p, 'haste') };
+    if (!ab.offGcd) p.gcd = 1;
+    SFX.play('channel');
+    return;
+  }
+  executeAbility(p, ab, t);
+}
+
+function executeAbility(p, ab, t) {
+  const cost = ab.toggle && p.form ? 0 : abilityCost(ab, p.level);
+  const ok = ab.run(p, t);
+  if (ok === false) return;
+  p.lastSchool = ab.school;
+  p.res = Math.max(0, p.res - cost);
+  if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
+  if (ab.cd) p.cds[ab.id] = ab.cd;
+  if (!ab.offGcd && !ab.cast) p.gcd = 1;
+  if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
+  if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
+  if (ab.cast) p.anim.castDone = 0.25;
+  else p.anim.atk = ab.range === 'melee' ? 0 : p.anim.atk;
+  if (ab.range !== 'melee' && !ab.cast) p.anim.castDone = 0.25;
+}
+
+function updateCast(p, dt) {
+  const c = p.cast;
+  if (!c) return;
+  if (c.gather) {
+    c.el += dt;
+    if (c.el >= c.total) { p.cast = null; finishGather(p, c.obj); }
+    return;
+  }
+  if (c.t !== p && !c.t.alive) { p.cast = null; UI.error('Target died'); return; }
+  c.el += dt;
+  if (c.el >= c.total) {
+    p.cast = null;
+    if (c.t !== p) {
+      const err = checkRange(p, Object.assign({}, c.ab, { range: c.ab.range === 'melee' ? 'melee' : (c.ab.range || 0) * 1.1 }), c.t);
+      if (err) return UI.error(err);
+    }
+    const cost = abilityCost(c.ab, p.level);
+    if (p.res < cost) return UI.error(`Not enough ${resName(p)}`);
+    executeAbility(p, c.ab, c.t);
+  }
+}
+
+function cancelCast(p, msg) {
+  if (!p.cast) return;
+  p.cast = null;
+  if (msg) UI.error(msg);
+}
+
+// Basic attack button: start attacking the current/nearest target.
+function startAttack(p) {
+  if (!p.alive) return;
+  let t = validEnemy(p, p.target) ? p.target : autoTarget(p, 460);
+  if (!t) return UI.error('No target');
+  setTarget(p, t);
+  p.autoAttack = true;
+  p.facing = sign(t.x - p.x) || p.facing;
+}
+
+function autoAttackInfo(p) {
+  const a = CLASSES[p.cls].auto;
+  if (p.form === 'bear') return { ranged: false };
+  return a;
+}
+
+function updateAutoAttack(p, dt) {
+  if (!p.autoAttack) return;
+  const t = p.target;
+  if (!validEnemy(p, t)) { p.autoAttack = false; return; }
+  if (p.cast || !canAct(p)) return;
+  const a = autoAttackInfo(p);
+  p.swing -= dt * aMod(p, 'haste');
+  if (p.swing > 0) return;
+  if (a.ranged) {
+    if (Math.abs(t.x - p.x) > a.range) return;
+    if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
+    p.swing = p.st.wspd;
+    p.anim.castDone = 0.2;
+    if (p.cls === 'hunter') fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, {}));
+    else {
+      const dmg = rand(p.st.wmin, p.st.wmax) * 0.8 + p.level * 0.5;
+      fireProjectile(p, t, a.proj, (tt) => dealDamage(p, tt, dmg, a.school, { crit: Math.random() < p.st.scrit }));
+    }
+    enterCombat(p);
+  } else {
+    if (!inMelee(p, t)) return;
+    if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
+    p.swing = p.st.wspd;
+    meleeStrike(p, t, { auto: true, mult: CLASSES[p.cls].dualWield ? 1.35 : 1 });
+    SFX.play('swing');
+    enterCombat(p);
+  }
+}
+
+function updateRegen(p, dt) {
+  const st = p.st;
+  const combat = inCombat(p);
+  const resting = !combat && Math.abs(p.vx) < 1;
+  if (!combat) {
+    p.hp = Math.min(st.maxHp, p.hp + (st.maxHp * 0.035 * st.regenOOC * st.regenHpCombat * (resting ? 1.4 : 1) + st.spi * 0.05) * dt);
+  } else {
+    p.hp = Math.min(st.maxHp, p.hp + st.spi * 0.03 * st.regenHpCombat * dt);
+  }
+  if (p.resType === 'mana') {
+    let r;
+    if (!combat) r = st.maxRes * 0.045 * st.regenOOC * (resting ? 1.4 : 1) + st.spi * 0.1;
+    else if (Game.t - p.lastSpendT > 5) r = st.spi * 0.12 + st.maxRes * 0.006;
+    else r = st.spi * 0.03;
+    p.res = Math.min(st.maxRes, p.res + r * dt);
+  } else if (p.resType === 'energy') {
+    p.res = Math.min(st.maxRes, p.res + 11 * dt);
+  } else if (p.resType === 'rage' && !combat) {
+    p.res = Math.max(0, p.res - 3 * dt);
+  }
+  if (!combat && p.cp > 0) { p.cpDecay = (p.cpDecay || 0) + dt; if (p.cpDecay > 10) { p.cp = 0; p.cpDecay = 0; } } else p.cpDecay = 0;
+}
+
+function updatePlayer(p, dt) {
+  p.anim.t += dt;
+  if (p.anim.atk >= 0) { p.anim.atk += dt * 4.5; if (p.anim.atk > 1) p.anim.atk = -1; }
+  if (p.anim.hurt > 0) p.anim.hurt -= dt;
+  if (p.anim.castDone > 0) p.anim.castDone -= dt;
+  if (!p.alive) return;
+  updateAuras(p, dt);
+  if (!p.alive) return;
+  if (p.gcd > 0) p.gcd = Math.max(0, p.gcd - dt);
+  for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] = Math.max(0, p.cds[k] - dt);
+  if (p.potionCd > 0) p.potionCd -= dt;
+  if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
+
+  const I = Input;
+  const stunned = hasFlag(p, 'stun');
+  const feared = hasFlag(p, 'fear');
+  const rooted = hasFlag(p, 'root');
+  let dir = 0;
+  if (!stunned && !feared && !Game.transition && !UI.blocking()) dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
+  if (feared) dir = p.facing;
+  if (rooted || stunned) dir = 0;
+  const speed = p.st.speed * aMod(p, 'speed');
+  p.vx = dir * speed;
+  if (dir !== 0) {
+    p.facing = dir;
+    if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
+  }
+  if (I.jumpPressed && !stunned && !rooted && !feared && p.y >= GROUND && !UI.blocking()) {
+    p.vy = -560; SFX.play('jump');
+    if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
+  }
+  I.jumpPressed = false;
+  p.x += p.vx * dt;
+  p.vy += 1700 * dt;
+  p.y += p.vy * dt;
+  if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; }
+  if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.055;
+
+  updateCast(p, dt);
+  updateAutoAttack(p, dt);
+  updateRegen(p, dt);
+  if (p.target && !p.target.alive && p.target.deadT > 0.6) { p.target = null; p.autoAttack = false; }
+}
+
+// ----------------------------------------------------------------- potions
+function usePotion(p, type) {
+  if (!p.alive) return;
+  if (p.potionCd > 0) return UI.error('Potions are not ready yet');
+  if (type === 'mp' && p.resType !== 'mana') return UI.error('You do not use mana');
+  let best = -1, bestAmt = -1;
+  p.bags.forEach((it, i) => {
+    if (it && it.kind === 'potion' && POTIONS[it.pid].type === type && POTIONS[it.pid].req <= p.level && POTIONS[it.pid].amount > bestAmt) { best = i; bestAmt = POTIONS[it.pid].amount; }
+  });
+  if (best < 0) return UI.error(`No ${type === 'hp' ? 'healing' : 'mana'} potions`);
+  useItem(p, best);
+}
+
+function useItem(p, i) {
+  const it = p.bags[i];
+  if (!it) return;
+  if (it.kind === 'potion') {
+    const pd = POTIONS[it.pid];
+    if (pd.req > p.level) return UI.error(`Requires level ${pd.req}`);
+    if (p.potionCd > 0) return UI.error('Potions are not ready yet');
+    if (pd.type === 'mp' && p.resType !== 'mana') return UI.error('You do not use mana');
+    if (pd.type === 'hp') healUnit(p, p, pd.amount, {});
+    else { p.res = Math.min(p.st.maxRes, p.res + pd.amount); ftext(p, '+' + pd.amount, '#60a0ff', 1); spawnFx('glow', p.x, p.y, { color: '#60a0ff' }); }
+    p.potionCd = POTION_CD;
+    SFX.play('potion');
+    it.count--;
+    if (it.count <= 0) p.bags[i] = null;
+    UI.dirty();
+  } else if (it.kind === 'equip') {
+    equipItem(p, i);
+  }
+}
+
+// ----------------------------------------------------------------- bags & gear
+function freeSlots(p) { return p.bags.filter((b) => !b).length; }
+
+function addItem(p, it) {
+  if (it.stack) {
+    for (const b of p.bags) if (b && b.kind === it.kind && b.name === it.name && b.count < b.stack) {
+      const n = Math.min(it.count, b.stack - b.count); b.count += n; it.count -= n;
+      if (it.count <= 0) { UI.dirty(); return true; }
+    }
+  }
+  const i = p.bags.indexOf(null);
+  if (i < 0) return false;
+  p.bags[i] = it;
+  UI.dirty();
+  return true;
+}
+
+function equipItem(p, i) {
+  const it = p.bags[i];
+  if (!it) return;
+  const err = canEquip(p, it);
+  if (err) return UI.error(err);
+  const old = p.equip[it.slot] || null;
+  p.equip[it.slot] = it;
+  p.bags[i] = old;
+  recalcPlayer(p, false);
+  SFX.play('equip');
+  UI.dirty();
+  Game.save();
+}
+
+function unequipItem(p, slot) {
+  const it = p.equip[slot];
+  if (!it) return;
+  const i = p.bags.indexOf(null);
+  if (i < 0) return UI.error('Inventory is full');
+  p.bags[i] = it; p.equip[slot] = null;
+  recalcPlayer(p, false);
+  SFX.play('equip');
+  UI.dirty();
+}
+
+function sellItem(p, i) {
+  const it = p.bags[i];
+  if (!it) return;
+  const v = itemPrice(it) * (it.count || 1);
+  p.money += v;
+  p.bags[i] = null;
+  p.buyback = it;
+  UI.log(`Sold ${it.name}${it.count > 1 ? ' x' + it.count : ''} for ${fmtMoney(v)}.`, 'money');
+  SFX.play('coin');
+  UI.dirty();
+}
+
+function sellJunk(p) {
+  let total = 0, n = 0;
+  p.bags.forEach((it, i) => { if (it && (it.kind === 'junk' || it.q === 0)) { total += itemPrice(it) * (it.count || 1); p.bags[i] = null; n++; } });
+  if (!n) return UI.error('No junk to sell');
+  p.money += total;
+  UI.log(`Sold ${n} junk item${n > 1 ? 's' : ''} for ${fmtMoney(total)}.`, 'money');
+  SFX.play('coin');
+  UI.dirty();
+}
+
+function buyItem(p, pid) {
+  const pd = POTIONS[pid];
+  if (p.money < pd.price) return UI.error('You cannot afford that');
+  if (!addItem(p, makePotion(pid, 1))) return UI.error('Inventory is full');
+  p.money -= pd.price;
+  SFX.play('coin');
+  UI.dirty();
+}
+
+function destroyItem(p, i) { p.bags[i] = null; UI.dirty(); }
+
+// ----------------------------------------------------------------- experience
+function giveXP(p, amt, why) {
+  if (p.level >= LEVEL_CAP || amt <= 0) return;
+  if (p.race === 'human') amt = Math.round(amt * 1.05);
+  p.xp += amt;
+  ftext(p, `+${amt} XP`, '#c080ff', 0.9);
+  if (why) UI.log(`${why}: +${amt} experience.`, 'xp');
+  while (p.level < LEVEL_CAP && p.xp >= xpToNext(p.level)) {
+    p.xp -= xpToNext(p.level);
+    levelUp(p);
+  }
+  if (p.level >= LEVEL_CAP) p.xp = 0;
+  UI.dirty();
+}
+
+function levelUp(p) {
+  const before = p.st;
+  p.level++;
+  recalcPlayer(p, false);
+  p.hp = p.st.maxHp;
+  if (p.resType === 'mana') p.res = p.st.maxRes;
+  spawnFx('levelup', p.x, p.y, {});
+  SFX.play('levelup');
+  const gains = ['str', 'agi', 'sta', 'int', 'spi'].map((k) => (p.st[k] - before[k] > 0 ? `+${p.st[k] - before[k]} ${STAT_NAMES[k]}` : null)).filter(Boolean).join(', ');
+  UI.levelUp(p.level, gains);
+  for (const ab of playerAbilities(p)) if (ab.lvl === p.level) UI.toast(`New ability: ${ab.name}`, 'gold');
+  if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
+  Game.save();
+}
+
+function onPlayerDeath(p) {
+  p.deaths++;
+  p.autoAttack = false; p.cast = null; p.form = null;
+  recalcPlayer(p, false); p.hp = 0;
+  for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase') evadeMob(u);
+  SFX.play('death');
+  UI.death();
+}
+
+function releaseSpirit(p) {
+  const hub = p.lastHub || FACTIONS[RACES[p.race].faction].start;
+  p.alive = true;
+  p.hp = Math.round(p.st.maxHp * 0.5);
+  if (p.resType === 'mana') p.res = Math.round(p.st.maxRes * 0.5);
+  p.auras = []; p.cds = {};
+  p.combatT = -99;
+  Game.goScreen(hub, 120, true);
+  UI.toast('You return to the world, weakened but alive.', 'info');
+}

@@ -1,0 +1,97 @@
+# Embervale Legends
+
+A side-scrolling fantasy RPG that plays in the browser, on desktop and on phones.
+You move from screen to screen across a world of zones, take quests from townsfolk,
+fight creatures, collect loot and gear, and level from 1 to 20 on the way to the
+fortress of Malgrath the Undying. It is in the spirit of the old Flash RPGs
+with MMO-style questing, built from scratch with original world, characters and art
+(everything is drawn in code, no image files).
+
+**Play:** open `index.html` in a browser, or enable GitHub Pages (below).
+Progress saves automatically in the browser.
+
+## Races and classes
+
+Eight races across two factions, and every race can be every class.
+
+| Dawn Concord | Ashen Pact |
+|---|---|
+| Human: +5% experience, +1 all stats | Orc: +5% damage |
+| Dwarf: +10% armor | Undead: +30% regeneration out of combat |
+| Elf: +4% dodge, +5% speed | Minotaur: +8% health |
+| Gnome: +10% mana | Troll: +40% health regen, +2% crit |
+
+Concord characters start in **Brightvale**, Pact characters in **Scorchfield**. Both roads meet in Greywood Forest.
+
+| Class | Resource | Armor | Plays like |
+|---|---|---|---|
+| Warrior | Rage | Plate | Charge in, bleed, slam, finish |
+| Paladin | Mana | Plate | Holy melee with heals and a stun |
+| Hunter | Mana | Mail | Bow from range, wolf companion |
+| Rogue | Energy | Leather | Combo points, stealth openers, stuns |
+| Priest | Mana | Cloth | Shields, damage over time, self-heals, fear |
+| Shaman | Mana | Mail | Lightning, flame totem, heals, shield |
+| Mage | Mana | Cloth | Fire and frost, roots, blink, meteor |
+| Warlock | Mana | Cloth | Curses, life drain, fire imp, fear |
+| Druid | Mana | Leather | Nature spells, heal over time, bear shape |
+
+Each class learns six abilities at levels 1, 3, 5, 8, 12 and 16.
+
+## The world
+
+| Zone | Levels | Hub |
+|---|---|---|
+| Brightvale (Concord start) | 1-5 | Abbey of Dawn |
+| Scorchfield (Pact start) | 1-5 | Thornhold |
+| Greywood Forest | 5-9 | Hollowmere |
+| Saltmarsh Coast | 9-12 | Port Gullwatch |
+| Duskfen Swamp | 12-15 | Rookmire |
+| Cinderpeak Foothills | 15-18 | Forgeholt |
+| Frostspire Heights | 18-20 | Frosthearth Lodge |
+| Obsidian Citadel | 20 | final dungeon |
+
+46 screens, 69 quests (kill, collect, gather and delivery quests, plus a boss at the end of
+every zone), 31 NPCs, vendors, and stable masters for fast travel between discovered towns.
+Bosses telegraph their big attacks: jump over slams, run out of glowing circles.
+
+Leveling is tuned so that doing a zone's quests brings you to the next zone's level.
+If you skip quests, hunting creatures fills the gap.
+
+## Controls
+
+**Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`6` abilities,
+`R` attack, `Tab` next target, `7`/`8` potions, `C` character, `B` bags, `L` quest log,
+`P` abilities, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
+
+**Touch:** on-screen pad to move and jump, a big attack button, a target button, and an
+interact button that appears near people, doors and herbs. Play in landscape.
+
+## Development
+
+No build step and no dependencies: every file in `js/` is a plain script loaded by `index.html`.
+
+```
+js/util.js          helpers
+js/data/            races, classes and abilities, items, creatures, world (zones, screens, NPCs, quests)
+js/core/            formulas, combat, creature AI, player, quests, game state and saving
+js/render/          procedural drawing: characters and creatures, scenery, icons, frame renderer
+js/audio.js         synthesized sound effects and music (WebAudio)
+js/input.js, ui.js  keyboard/touch input and the interface
+```
+
+Tools and tests (Node 18+):
+
+```
+node tests/data.mjs          world data integrity: every quest, NPC, door and link resolves
+node tools/balance.mjs       XP progression per zone using only quest kills
+node tools/fightsim.mjs      every class against same-level creatures and every boss
+node tools/autoplay.mjs --race orc --class hunter
+                             a bot plays the whole game with the real engine and reports levels per zone
+node tests/smoke.mjs         browser test (needs Playwright): plays, opens every window, visits every screen
+node tools/build.mjs         bundles everything into one file: dist/embervale.html
+```
+
+## Hosting on GitHub Pages
+
+In the repository settings, open **Pages**, choose **Deploy from a branch**, pick `main` and `/ (root)`.
+The game will be served at `https://<user>.github.io/<repo>/`.

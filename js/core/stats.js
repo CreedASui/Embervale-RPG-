@@ -1,0 +1,109 @@
+'use strict';
+// Pure formulas: experience curve, creature scaling, character stats.
+// No DOM access here, so tools/balance.mjs can load it in Node.
+
+const LEVEL_CAP = 20;
+const QUEST_XP_SCALE = 0.4;
+const KILL_XP_SCALE = 0.6;
+
+// Each level is worth roughly (11 + 2.5*L) same-level kills at full kill XP. Kills
+// are scaled down and quests carry most of the weight, so players who fight
+// everything on the road (tools/autoplay.mjs) and players who only do quest
+// kills (tools/balance.mjs) both stay close to each zone's level range.
+function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((mobXP(L) * (11 + 2.5 * L)) / 10) * 10; }
+function mobXP(L) { return 20 + 6 * L; }
+function grayGap(pL) { return pL < 10 ? 4 : 5; }
+function xpLevelMult(mobL, pL) {
+  const d = mobL - pL;
+  if (d >= 0) return 1 + 0.1 * Math.min(d, 4);
+  if (-d >= grayGap(pL)) return 0;
+  return Math.max(0, 1 + 0.18 * d);
+}
+function killXP(mobL, rank, pL) { return Math.round(mobXP(mobL) * KILL_XP_SCALE * RANK[rank || 'normal'].xp * xpLevelMult(mobL, pL)); }
+function questXP(q, pL) {
+  const base = Math.round((xpToNext(q.lvl) * (q.xpf || 0.35) * QUEST_XP_SCALE * (0.9 + 0.012 * q.lvl)) / 5) * 5;
+  const over = pL - q.lvl;
+  return over <= 2 ? base : Math.round(base * Math.max(0.2, 1 - 0.25 * (over - 2)));
+}
+function questMoney(q) { return (q.reward && q.reward.money) || Math.round(20 + q.lvl * q.lvl * 6 + q.lvl * 20); }
+
+// Difficulty colour of a creature relative to the player.
+function conColor(mobL, pL) {
+  const d = mobL - pL;
+  if (d >= 5) return '#ff2020';
+  if (d >= 3) return '#ff8020';
+  if (d >= -2) return '#ffff00';
+  if (-d < grayGap(pL)) return '#40ff40';
+  return '#9d9d9d';
+}
+
+// Creature stats at a level.
+function mobStats(tpl, L) {
+  const rank = RANK[tpl.rank || 'normal'];
+  const hpMul = (tpl.hpMul || 1) * rank.hp;
+  const atkSpeed = tpl.atkSpeed || 2.0;
+  const hit = mobBaseDps(L) * atkSpeed * rank.dmg * (tpl.dmgMul || 1);
+  return {
+    maxHp: Math.round(mobBaseHp(L) * hpMul),
+    hitMin: Math.max(1, Math.round(hit * 0.85)), hitMax: Math.max(2, Math.round(hit * 1.15)),
+    atkSpeed, armor: 0, dodge: 0.05, crit: 0.05, scrit: 0.05,
+    ap: 0, rap: 0, sp: L * 3, maxRes: 0, dmgMult: 1,
+    speed: 172 * (tpl.speed || 1),
+  };
+}
+
+const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
+
+// Full stat block for the player from race, class, level, gear and form.
+function computeStats(p) {
+  const race = RACES[p.race], cls = CLASSES[p.cls], L = p.level;
+  const s = {};
+  for (const k of ['str', 'agi', 'sta', 'int', 'spi']) {
+    s[k] = race.base[k] + cls.mod[k] + Math.floor(cls.growth[k] * (L - 1)) + (p.race === 'human' ? 1 : 0);
+  }
+  let armor = 0;
+  for (const slot of SLOTS) {
+    const it = p.equip[slot];
+    if (!it) continue;
+    for (const k in it.stats) s[k] += it.stats[k];
+    armor += it.armor || 0;
+  }
+  armor += s.agi * 2;
+  if (p.race === 'dwarf') armor *= 1.1;
+
+  let maxHp = cls.hp0 + cls.hpL * (L - 1) + s.sta * 4;
+  if (p.race === 'minotaur') maxHp *= 1.08;
+  let maxRes = 100;
+  if (cls.res === 'mana') { maxRes = cls.mana0 + cls.manaL * (L - 1) + s.int * 5; if (p.race === 'gnome') maxRes *= 1.1; }
+
+  let ap = (p.cls === 'rogue' || p.cls === 'hunter') ? s.str + s.agi : s.str * 2;
+  const rap = p.cls === 'hunter' ? s.agi * 2 : 0;
+  const w = p.equip.weapon || FIST;
+  let wmin = w.dmin, wmax = w.dmax, wspd = w.speed;
+
+  let dmgMult = 1;
+  if (p.race === 'orc') dmgMult *= 1.05;
+  if (p.race === 'gnome' && cls.res !== 'mana') dmgMult *= 1.05;
+
+  if (p.form === 'bear') {
+    armor *= 3; maxHp *= 1.3; ap = s.str * 2 + s.agi; dmgMult *= 1.1;
+    const dps = 3 + 1.5 * L;
+    wspd = 2.5; wmin = Math.round(dps * wspd * 0.85); wmax = Math.round(dps * wspd * 1.15);
+  }
+
+  return {
+    str: s.str, agi: s.agi, sta: s.sta, int: s.int, spi: s.spi,
+    armor: Math.round(armor), maxHp: Math.round(maxHp), maxRes: Math.round(maxRes),
+    ap: Math.round(ap), rap: Math.round(rap), sp: s.int,
+    crit: 0.05 + s.agi * 0.0005 + (p.race === 'troll' ? 0.02 : 0),
+    scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.02 : 0),
+    dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.04 : 0),
+    wmin, wmax, wspd, dmgMult,
+    speed: 205 * (p.race === 'elf' ? 1.05 : 1),
+    regenOOC: p.race === 'undead' ? 1.3 : 1,
+    regenHpCombat: (p.race === 'troll' ? 1.4 : 1),
+  };
+}
+
+// Physical damage reduction from armor against an attacker of a level.
+function armorDR(armor, attackerL) { return clamp(armor / (armor + 400 + 85 * attackerL), 0, 0.75); }

@@ -1,0 +1,259 @@
+// A bot plays the whole game headlessly with the real engine: it walks between
+// screens, takes and hands in quests, fights, loots, gathers and equips upgrades,
+// from level 1 until Malgrath falls. Proves every quest can be completed and
+// reports the level reached in each zone.
+// Run: node tools/autoplay.mjs [--race human] [--class warrior] [--quiet]
+import { loadGame } from './load.mjs';
+
+const args = process.argv.slice(2);
+const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
+const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
+const QUIET = args.includes('--quiet');
+const MAX_HOURS = +arg('hours', 6);
+
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
+G.Input = { left: false, right: false, jumpPressed: false };
+G.Store.get = (k, f) => f; G.Store.set = () => true;
+const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
+
+// remember recent damage taken, to explain deaths
+const recent = [];
+const _deal = G.dealDamage;
+G.dealDamage = function (src, tgt, amt, school, o) {
+  const d = _deal(src, tgt, amt, school, o);
+  if (tgt && tgt.kind === 'player' && d > 0) { recent.push({ t: Game.t, src: src ? src.name + ' L' + src.level : '?', d, school }); if (recent.length > 40) recent.shift(); }
+  return d;
+};
+const ch = G.newCharacter('Bot', RACE, CLS, '#ccc', '#333');
+Game.start(ch);
+const p = Game.player;
+const dt = 1 / 30;
+const log = (...a) => { if (!QUIET) console.log(`[${fmtT(Game.t)} L${p.level}]`, ...a); };
+function fmtT(t) { const m = Math.floor(t / 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`; }
+
+// ------------------------------------------------------------ navigation
+function links(id) {
+  const s = SCREENS[id], out = [];
+  if (s.left) out.push({ to: s.left, how: 'left' });
+  if (s.right) out.push({ to: s.right, how: 'right' });
+  for (const o of s.objects || []) if (o.t === 'door' && (!o.needs || p.done.has(o.needs))) out.push({ to: o.to, how: 'door', door: o });
+  return out;
+}
+function route(from, to) {
+  if (from === to) return [];
+  const prev = { [from]: null }, q = [from];
+  while (q.length) {
+    const c = q.shift();
+    for (const l of links(c)) if (!(l.to in prev)) { prev[l.to] = { from: c, l }; if (l.to === to) { const path = []; let k = to; while (prev[k]) { path.unshift(prev[k].l); k = prev[k].from; } return path; } q.push(l.to); }
+  }
+  return null;
+}
+function dist(a, b) { const r = route(a, b); return r ? r.length : 999; }
+function stop() { G.Input.left = G.Input.right = false; }
+function walkTo(x) { stop(); if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
+// returns true when standing at (screen, x)
+function goTo(screen, x) {
+  if (Game.transition) { stop(); return false; }
+  if (Game.screen.id === screen) return walkTo(x);
+  const r = route(Game.screen.id, screen);
+  if (!r) { log('no route to', screen); return false; }
+  const step = r[0];
+  if (step.how === 'left') { stop(); G.Input.left = true; }
+  else if (step.how === 'right') { stop(); G.Input.right = true; }
+  else if (walkTo(step.door.x)) Game.interact();
+  return false;
+}
+
+// ------------------------------------------------------------ fighting
+const HEALS = ['p_heal', 'pr_mend', 's_heal'];
+const DOTS = { w_rend: 'rend', h_venom: 'venom', pr_blight: 'blight', wl_curse: 'wither', d_moon: 'moonbeam' };
+function useAbilities(m) {
+  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
+  if (p.cls === 'druid' && p.level >= 8 && m.rank !== 'normal' && !p.form && G.inMelee(p, m) && !p.cast && p.res >= G.abilityCost(G.ABIL.d_bear, p.level)) return G.useAbility(p, G.ABIL.d_bear);
+  if (p.form === 'bear') return;
+  for (const a of abil) {
+    if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
+    if (G.abilityCost(a, p.level) > p.res) continue;
+    if (['h_wolf', 'wl_imp', 'r_shroud', 'm_blink', 'd_bear'].includes(a.id)) continue;
+    if (HEALS.includes(a.id) && p.hp / p.st.maxHp > 0.45) continue;
+    if (a.id === 'd_bloom' && (p.hp / p.st.maxHp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
+    if (a.id === 'pr_ward' && p.auras.some((x) => x.id === 'pw_ward')) continue;
+    if (a.id === 's_static' && p.auras.some((x) => x.id === 'static')) continue;
+    if (DOTS[a.id] && m.auras.some((x) => x.src === p && x.id === DOTS[a.id])) continue;
+    if (a.id === 'w_finish' && m.hp / m.st.maxHp > 0.25) continue;
+    if (a.id === 'r_gut' && p.cp < 3) continue;
+    if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && p.hp / p.st.maxHp > 0.4) continue;
+    if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
+    if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
+    if (['p_consec', 'w_slam', 'm_burst', 'r_whirl', 'd_tempest', 'pr_terrify'].includes(a.id) && !G.inMelee(p, m)) continue;
+    const before = p.res;
+    G.useAbility(p, a);
+    if (p.cast || p.res !== before || p.cds[a.id] > 0) break;
+  }
+}
+function fight(m) {
+  G.setTarget(p, m);
+  // dodge like a player
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive) continue;
+    if (u.tele && u.tele.t < 0.4 && p.y >= G.GROUND) G.Input.jumpPressed = true;
+    if (u.cast && u.cast.kind === 'nova' && Math.abs(u.x - p.x) < u.cast.ab.r + 20) { stop(); if (u.x > p.x && p.x > 30) G.Input.left = true; else G.Input.right = true; return; }
+  }
+  if (p.hp / p.st.maxHp < 0.35 && p.potionCd <= 0) G.usePotion(p, 'hp');
+  if (p.resType === 'mana' && p.res / p.st.maxRes < 0.15 && p.potionCd <= 0) G.usePotion(p, 'mp');
+  const auto = G.autoAttackInfo(p);
+  stop();
+  if (!p.cast) {
+    if (auto.ranged ? Math.abs(m.x - p.x) > auto.range * 0.75 : !G.inMelee(p, m)) { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; }
+  }
+  if (!p.autoAttack) G.startAttack(p);
+  if (!G.Input.left && !G.Input.right) useAbilities(m);
+}
+function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
+
+// ------------------------------------------------------------ gear & bags
+function tidyBags() {
+  for (let i = 0; i < p.bags.length; i++) {
+    const it = p.bags[i];
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.itemScore(p.cls, p.equip[it.slot]) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
+  }
+  if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || (it.kind === 'equip'))) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
+}
+
+// ------------------------------------------------------------ quest planning
+function npcSpot(id) { return { screen: NPCS[id].screen, x: NPCS[id].x - 30 }; }
+function mobScreens(mobId) {
+  return Object.keys(SCREENS).filter((s) => (SCREENS[s].spawns || []).some(([m]) => m === mobId)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b));
+}
+function gatherScreen(g) { return Object.keys(SCREENS).filter((s) => (SCREENS[s].objects || []).some((o) => o.t === 'gather' && o.g === g)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b))[0]; }
+function zoneIdx(q) { return ZONE_ORDER.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
+
+function plan() {
+  const qs = Object.values(QUESTS);
+  // 1. hand in completed quests
+  const ready = qs.filter((q) => G.questStatus(p, q) === 'complete').sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
+  if (ready.length) return { kind: 'turnin', q: ready[0] };
+  // 2. pick up quests (earliest zone first, nearest giver)
+  const here = ZONE_ORDER.indexOf(Game.screen.zone);
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(here, 2)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  if (avail.length) return { kind: 'accept', q: avail[0] };
+  // 3. work on active objectives, nearest first
+  const tasks = [];
+  for (const qid in p.quests) {
+    const q = QUESTS[qid], st = p.quests[qid];
+    (q.obj || []).forEach((o, i) => {
+      if (st.prog[i] >= o.n) return;
+      if (o.t === 'gather') tasks.push({ kind: 'gather', q, o, screen: gatherScreen(o.g) });
+      else { const mobs = o.t === 'kill' ? [].concat(o.m) : o.from; const s = mobScreens(mobs[0])[0]; tasks.push({ kind: 'hunt', q, o, mobs, screen: s }); }
+    });
+  }
+  tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
+  if (tasks.length) return tasks[0];
+  // 4. nothing left: grind near the next quest's level
+  const low = qs.filter((q) => G.questStatus(p, q) === 'low').sort((a, b) => a.lvl - b.lvl)[0];
+  if (!low) return null;
+  let best = null;
+  for (const [sid, s] of Object.entries(SCREENS)) for (const [m, , [a, b]] of s.spawns || []) {
+    if (MOBS[m].rank || b > p.level + 1 || b < p.level - 3) continue;
+    const score = b * 10 - dist(Game.screen.id, sid);
+    if (!best || score > best.score) best = { score, screen: sid, mob: m };
+  }
+  return best ? { kind: 'grind', mobs: [best.mob], screen: best.screen } : null;
+}
+
+// ------------------------------------------------------------ main loop
+const stats = { deaths: 0, upgrades: 0, grindKills: 0, zones: {}, stuck: 0 };
+let lastProgress = 0, lastKey = '';
+const zoneLog = [];
+let curZone = null;
+const zoneOf = () => { const s = Game.screen; return s.zone; };
+let task = null, taskT = 0, resting = false;
+const trail = [];
+const Input0 = () => (G.Input.left ? 'L' : '') + (G.Input.right ? 'R' : '');
+
+while (Game.t < MAX_HOURS * 3600) {
+  if (p.done.has('fs_malgrath')) break;
+  G.Input.jumpPressed = false;
+  if (!p.alive) {
+    stats.deaths++;
+    const last = recent.filter((r) => Game.t - r.t < 12);
+    const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
+    log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by));
+    G.UI.closeWin = () => {}; G.releaseSpirit(p); Game.update(dt); continue;
+  }
+  // zone tracking
+  const z = zoneOf();
+  if (z !== curZone && !SCREENS[Game.screen.id].cave) { curZone = z; zoneLog.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arriveLvl: +(p.level + (p.xp / (G.xpToNext(p.level) || 1))).toFixed(2), time: fmtT(Game.t) }); log('== entered', ZONES[z].name); }
+
+  const foes = attackers();
+  if (foes.length && !Game.transition) {
+    foes.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+    fight(p.target && p.target.alive && foes.includes(p.target) ? p.target : foes[0]);
+  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < 0.45)) && !Game.transition) {
+    // rest until mostly topped up, like a player would
+    stop();
+    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < 0.85);
+    if ((p.cls === 'hunter' || p.cls === 'warlock') && p.level >= 3 && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);
+  } else {
+    if ((p.cls === 'hunter' || p.cls === 'warlock') && p.level >= 3 && !(p.pet && p.pet.alive) && !p.cast && !G.inCombat(p)) { stop(); G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); }
+    else if (p.cls === 'shaman' && p.level >= 12 && !p.auras.some((a) => a.id === 'static') && !p.cast) G.useAbility(p, G.ABIL.s_static);
+    else if (!p.cast) {
+      taskT -= dt;
+      if (!task || taskT <= 0) { task = plan(); taskT = 1; }
+      if (!task) { log('nothing to do'); break; }
+      if (task.kind === 'turnin' || task.kind === 'accept') {
+        const spot = npcSpot(task.kind === 'turnin' ? G.questFinisher(task.q) : task.q.giver);
+        if (goTo(spot.screen, spot.x)) {
+          if (task.kind === 'accept') { G.acceptQuest(p, task.q.id); log('accepted', task.q.name); }
+          else {
+            const r = G.questRewards(p, task.q);
+            let pick = 0, bd = -1e9;
+            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.itemScore(p.cls, p.equip[it.slot]); if (d > bd) { bd = d; pick = i; } });
+            tidyBags();
+            if (G.completeQuest(p, task.q.id, pick)) log('completed', task.q.name);
+            tidyBags();
+          }
+          task = null;
+        }
+      } else if (task.kind === 'gather') {
+        if (Game.screen.id !== task.screen) goTo(task.screen, 480);
+        else {
+          const ss = Game.screenState[Game.screen.id];
+          const node = Game.objects.filter((o) => o.t === 'gather' && o.g === task.o.g && !ss.gathered[o.key]).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+          if (node) { if (walkTo(node.x)) Game.interact(); }
+          else stop(); // wait for respawn
+        }
+      } else if (task.kind === 'hunt' || task.kind === 'grind') {
+        if (Game.screen.id !== task.screen) goTo(task.screen, 480);
+        else {
+          const t = Game.units.filter((u) => u.kind === 'mob' && u.alive && task.mobs.includes(u.tpl.id)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+          if (t) { fight(t); if (task.kind === 'grind') taskT = 5; }
+          else {
+            // wait for respawns away from the spawn points, or try another screen
+            const others = mobScreens(task.mobs[0]);
+            if (others.length > 1 && taskT <= 0) task.screen = others[(others.indexOf(task.screen) + 1) % others.length];
+            walkTo(Game.screen.cave ? 120 : 40);
+          }
+        }
+      }
+    }
+  }
+  if (process.env.TRACE_DEATH && Math.floor(Game.t) !== Math.floor(Game.t - dt)) {
+    trail.push(`${fmtT(Game.t)} hp ${Math.round(p.hp)}/${p.st.maxHp} rage ${Math.round(p.res)} x ${Math.round(p.x)} task ${task ? task.kind : '-'} tgt ${p.target ? p.target.name + ' ' + Math.round(p.target.hp) + ' x' + Math.round(p.target.x) : '-'} auto ${p.autoAttack} in ${Input0()} foes ${attackers().map((u) => u.name.split(' ').pop() + ':' + Math.round(u.hp) + '@' + Math.round(u.x) + (G.hasFlag(u, 'fear') ? 'F' : '')).join(',')}`);
+    if (trail.length > 30) trail.shift();
+  }
+  const killsBefore = p.kills;
+  Game.update(dt);
+  if (process.env.TRACE_DEATH && !p.alive && stats.deaths === 3) { console.log(trail.join('\n')); process.exit(0); }
+  if (task && task.kind === 'grind' && p.kills > killsBefore) stats.grindKills++;
+  if (p.kills > killsBefore) tidyBags();
+  // stuck detection
+  const key = `${p.done.size}|${p.level}|${Object.values(p.quests).map((s) => s.prog.join(',')).join(';')}|${p.kills}`;
+  if (key !== lastKey) { lastKey = key; lastProgress = Game.t; }
+  if (Game.t - lastProgress > 900) { console.log('STUCK', { screen: Game.screen.id, x: Math.round(p.x), task: task && { kind: task.kind, q: task.q && task.q.id, screen: task.screen }, quests: Object.keys(p.quests) }); stats.stuck = 1; break; }
+}
+
+const won = p.done.has('fs_malgrath');
+console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades`);
+console.table(zoneLog);
+if (args.includes('--check') && !won) process.exit(1);

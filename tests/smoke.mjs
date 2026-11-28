@@ -1,0 +1,141 @@
+// Browser smoke test: create a character, play a little, visit every screen,
+// open every window, and fail on any console error.
+// Run: node tests/smoke.mjs [outdir]   (serves the repo on a local port)
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Playwright is resolved like require() so a globally installed copy works too.
+const { chromium } = createRequire(import.meta.url)('playwright');
+const OUT = process.argv[2] || path.join(ROOT, 'tests', 'shots');
+fs.mkdirSync(OUT, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]) === '/' ? 'index.html' : decodeURIComponent(req.url.split('?')[0]));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+}).listen(0);
+const port = server.address().port;
+const errors = [];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+const shot = (n) => page.screenshot({ path: path.join(OUT, n + '.png') });
+const wait = (ms) => page.waitForTimeout(ms);
+
+await page.goto(`http://127.0.0.1:${port}/`);
+await wait(500);
+await shot('01-create');
+await page.click('.races .pick[data-r="dwarf"]');
+await page.click('.classes .pick[data-c="paladin"]');
+await page.fill('#c-name', 'Testy');
+await wait(200);
+await shot('02-create-dwarf-paladin');
+await page.click('#c-ok');
+await wait(600);
+await shot('03-intro');
+await page.click('#i-ok');
+await wait(300);
+await shot('04-start');
+// talk to the first quest giver
+await page.evaluate(() => { const G = window.__game.Game; G.player.x = 300; G.interact(); });
+await wait(300);
+await shot('05-npc');
+await page.evaluate(() => { document.querySelector('.qopt[data-o]')?.click(); });
+await wait(200);
+await shot('06-quest-offer');
+await page.evaluate(() => { document.querySelector('#q-acc')?.click(); document.querySelector('#npc-bye')?.click(); });
+// walk right into the next screen
+await page.keyboard.down('d'); await wait(4200); await page.keyboard.up('d');
+await wait(600);
+await shot('07-meadow');
+// fight: target nearest wolf and attack
+await page.evaluate(() => { const G = window.__game.Game; const p = G.player; const m = G.units.find((u) => u.kind === 'mob' && u.alive); p.x = m.x - 60; });
+await page.keyboard.press('r');
+for (let i = 0; i < 12; i++) { await page.keyboard.press('1'); await wait(500); }
+await shot('08-fight');
+// open windows
+for (const k of ['c', 'b', 'l', 'p', 'm']) { await page.keyboard.press(k); await wait(250); await shot('09-win-' + k); await page.keyboard.press(k); }
+await page.evaluate(() => UI.openWin('menu')); await wait(200); await shot('10-menu'); await page.evaluate(() => UI.closeAll());
+// finish the first quest, hand it in, take a reward and equip it
+await page.evaluate(() => { const p = window.__game.Game.player; for (let i = 0; i < 5; i++) questOnKill(p, 'young_wolf'); });
+await page.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('bv1', 300); G.interact(); });
+await wait(300);
+await page.evaluate(() => document.querySelector('.qopt[data-t]').click());
+await wait(150);
+await page.evaluate(() => document.querySelector('[data-rw="0"]').click());
+await wait(150);
+await shot('11-turnin');
+await page.evaluate(() => document.querySelector('#q-done').click());
+await wait(200);
+const rewarded = await page.evaluate(() => { const p = window.__game.Game.player; const i = p.bags.findIndex((b) => b && b.kind === 'equip'); if (i >= 0) equipItem(p, i); return { done: [...p.done], lvl: p.level, xp: p.xp }; });
+console.log('after turn-in', rewarded);
+if (!rewarded.done.includes('bv_wolves')) throw new Error('quest was not completed');
+// vendor: sell junk and buy a potion
+await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.x = 640; G.interact(); });
+await wait(150);
+await page.evaluate(() => { const p = window.__game.Game.player; p.money = 500; addItem(p, makeJunk('Test Junk', 10)); document.querySelector('[data-v]').click(); });
+await wait(150);
+await page.evaluate(() => { document.querySelector('#v-junk').click(); document.querySelector('[data-buy="hp1"]').click(); });
+await wait(150);
+await shot('12-vendor');
+// travel to another town
+await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.hubs.add('gw3'); G.player.x = 790; G.interact(); document.querySelector('[data-s]').click(); });
+await wait(150);
+await shot('13-travel');
+await page.evaluate(() => document.querySelector('[data-go="gw3"]').click());
+await wait(900);
+await shot('14-hollowmere');
+const where = await page.evaluate(() => window.__game.Game.screen.id);
+if (where !== 'gw3') throw new Error('travel failed: ' + where);
+// die and release
+await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.transition = null; G.enterScreen('gw2', 300); const p = G.player; p.hp = 1; const m = G.units.find((u) => u.kind === 'mob'); m.x = p.x + 50; aggroMob(m, p); });
+await wait(3500);
+await shot('15-death');
+await page.evaluate(() => document.querySelector('#rel')?.click());
+await wait(900);
+await shot('16-released');
+const alive = await page.evaluate(() => window.__game.Game.player.alive);
+if (!alive) throw new Error('release spirit failed');
+// visit every screen
+const ids = await page.evaluate(() => Object.keys(SCREENS));
+for (const id of ids) {
+  await page.evaluate((id) => { const G = window.__game.Game; G.transition = null; G.enterScreen(id, 120); G.player.hp = G.player.st.maxHp; }, id);
+  await wait(350);
+  await shot('s-' + id);
+}
+// level a character to 20 and check the final citadel renders with abilities
+await page.evaluate(() => { const G = window.__game.Game; const p = G.player; while (p.level < 20) levelUp(p); G.enterScreen('oc3', 300); });
+await wait(300);
+for (const k of ['1', '2', '3', '4', '5', '6']) { await page.keyboard.press(k); await wait(400); }
+await wait(1500);
+await shot('z-final-boss');
+const state = await page.evaluate(() => ({ lvl: window.__game.Game.player.level, hp: window.__game.Game.player.hp, units: window.__game.Game.units.length }));
+console.log('state', state);
+// phone in landscape: touch controls and scaled HUD
+const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const pp = await phone.newPage();
+pp.on('pageerror', (e) => errors.push(String(e)));
+await pp.goto(`http://127.0.0.1:${port}/`);
+await pp.waitForTimeout(400);
+await pp.screenshot({ path: path.join(OUT, 'p1-create.png') });
+await pp.fill('#c-name', 'Pocket');
+await pp.tap('.races .pick[data-r="troll"]');
+await pp.tap('.classes .pick[data-c="hunter"]');
+await pp.tap('#c-ok');
+await pp.waitForTimeout(500);
+await pp.tap('#i-ok');
+await pp.waitForTimeout(300);
+await pp.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('sf2', 300); });
+await pp.waitForTimeout(400);
+await pp.screenshot({ path: path.join(OUT, 'p2-hud.png') });
+await phone.close();
+await browser.close();
+server.close();
+if (errors.length) { console.error('Console errors:\n' + [...new Set(errors)].join('\n')); process.exit(1); }
+console.log('smoke ok, screenshots in', OUT);

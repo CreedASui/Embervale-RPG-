@@ -1,0 +1,354 @@
+'use strict';
+// Units: creatures, pets and totems, and the AI that drives them.
+
+const ARCH_SIZE = {
+  wolf: [64, 40], boar: [62, 42], bear: [88, 60], spider: [66, 34], scorpion: [62, 34], crab: [58, 32], croc: [96, 30],
+  drake: [96, 66], bat: [46, 30], slime: [52, 40], elemental: [56, 84], treant: [52, 78], beetle: [58, 34], imp: [30, 46],
+  humanoid: [30, 62], totem: [18, 46],
+};
+
+function baseUnit(kind, o) {
+  return Object.assign({
+    id: uid(), kind, x: 0, y: GROUND, vx: 0, vy: 0, facing: 1, w: 30, h: 62, level: 1,
+    hp: 1, res: 0, auras: [], cds: {}, gcd: 0, swing: rand(0.2, 0.8), cast: null, target: null,
+    alive: true, combatT: -99, anim: { walk: 0, atk: -1, hurt: 0, t: Math.random() * 10 },
+  }, o);
+}
+
+function makeMob(id, level, x, spawnIdx) {
+  const tpl = MOBS[id];
+  const st = mobStats(tpl, level);
+  const [bw, bh] = ARCH_SIZE[tpl.arch] || [40, 50];
+  const sz = tpl.size || 1;
+  const lh = tpl.look ? (tpl.look.h || 1) : 1, lw = tpl.look ? (tpl.look.w || 1) : 1;
+  const m = baseUnit('mob', {
+    tpl, name: tpl.name, level, rank: tpl.rank || 'normal', st, hp: st.maxHp,
+    x, home: x, spawnIdx, w: bw * sz * lw * US, h: bh * sz * lh * US, size: sz,
+    state: 'idle', threat: new Map(), abT: {}, used: {}, wanderT: rand(1, 4), wanderX: x, castLock: 0,
+    facing: Math.random() < 0.5 ? -1 : 1, fly: !!tpl.fly,
+  });
+  if (tpl.ab) for (const a of tpl.ab) m.abT[a.t] = (a.cd || 0) * rand(0.3, 0.7);
+  return m;
+}
+
+// ----------------------------------------------------------------- pets & totems
+function petStats(owner, kind) {
+  const L = owner.level;
+  const imp = kind === 'imp';
+  const hit = mobBaseDps(L) * 2 * (imp ? 0.85 : 0.75);
+  return {
+    maxHp: Math.round(mobBaseHp(L) * (imp ? 0.6 : 1.0)), hitMin: Math.round(hit * 0.85), hitMax: Math.round(hit * 1.15), atkSpeed: 2,
+    armor: imp ? 20 * L : 45 * L, dodge: 0.05, crit: 0.05, scrit: 0.05, ap: 0, rap: 0, sp: owner.st.sp * 0.5, maxRes: 0, dmgMult: 1, speed: owner.st.speed * 1.05,
+    wmin: 1, wmax: 2, wspd: 2,
+  };
+}
+
+function summonPet(owner, kind) {
+  const id = kind === 'imp' ? 'pet_imp' : 'pet_wolf';
+  if (owner.pet && owner.pet.alive) {
+    owner.pet.st = petStats(owner, kind); owner.pet.level = owner.level;
+    healUnit(owner, owner.pet, owner.pet.st.maxHp);
+    return owner.pet;
+  }
+  const tpl = MOBS[id];
+  const [bw, bh] = ARCH_SIZE[tpl.arch];
+  const pet = baseUnit('pet', { tpl, owner, name: tpl.name, level: owner.level, x: owner.x - owner.facing * 40, w: bw * tpl.size * US, h: bh * tpl.size * US, size: tpl.size, petKind: kind });
+  pet.st = petStats(owner, kind); pet.hp = pet.st.maxHp;
+  owner.pet = pet; owner.petAlive = true; owner.petKind = kind;
+  Game.units = Game.units.filter((u) => u.kind !== 'pet');
+  Game.units.push(pet);
+  spawnFx('summon', pet.x, pet.y, { color: kind === 'imp' ? '#ff6020' : '#a08060' });
+  SFX.play('summon');
+  return pet;
+}
+
+function summonTotem(owner) {
+  Game.units = Game.units.filter((u) => !(u.kind === 'totem' && u.owner === owner));
+  const t = baseUnit('totem', { owner, name: 'Flame Totem', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, VW - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
+  t.st = { maxHp: 1, armor: 0, dodge: 0, crit: 0.05, scrit: owner.st.scrit, dmgMult: 1, sp: owner.st.sp };
+  t.hp = 1;
+  Game.units.push(t);
+  spawnFx('summon', t.x, t.y, { color: '#ff7030' });
+  SFX.play('summon');
+}
+
+function setForm(p, form) {
+  p.form = form;
+  recalcPlayer(p, true);
+  spawnFx('summon', p.x, p.y, { color: form ? '#a07040' : '#80ff60' });
+  SFX.play('shift');
+}
+
+// ----------------------------------------------------------------- mob AI
+function aggroMob(m, who) {
+  if (!m.alive || m.tpl.pet) return;
+  if (m.state === 'evade') return;
+  if (!m.threat.has(who)) m.threat.set(who, 1);
+  if (m.state !== 'chase') {
+    m.state = 'chase';
+    if (m.tpl.neutral || m.rank !== 'normal') SFX.play('aggro');
+    if (m.tpl.social) {
+      for (const o of Game.units) if (o !== m && o.kind === 'mob' && o.alive && o.state === 'idle' && o.tpl.id === m.tpl.id && Math.abs(o.x - m.x) < 125) {
+        o.threat.set(who, 1); o.state = 'chase';
+      }
+    }
+  }
+  enterCombat(m);
+}
+
+function mobTarget(m) {
+  let best = null, bv = -1;
+  for (const [u, v] of m.threat) {
+    if (!u.alive || (u.kind === 'pet' && !Game.units.includes(u))) { m.threat.delete(u); continue; }
+    if (v > bv) { bv = v; best = u; }
+  }
+  return best;
+}
+
+function evadeMob(m) {
+  m.state = 'evade'; m.threat.clear(); m.cast = null; m.tele = null;
+  m.auras = m.auras.filter((a) => !a.debuff);
+}
+
+function moveToward(u, tx, speed, dt) {
+  const dx = tx - u.x;
+  if (Math.abs(dx) < 2) { u.vx = 0; return true; }
+  const v = Math.min(Math.abs(dx) / dt, speed) * sign(dx);
+  u.vx = v; u.facing = sign(dx);
+  u.x = clamp(u.x + v * dt, 16, VW - 16);
+  u.anim.walk += Math.abs(v) * dt * 0.055;
+  return false;
+}
+
+function mobHit(m, t, mult) {
+  const st = m.st;
+  let dmg = rand(st.hitMin, st.hitMax) * (mult || 1) * aMod(m, 'dmg');
+  if (rollDodge(m, t)) return 0;
+  const crit = Math.random() < 0.05;
+  m.anim.atk = 0;
+  const done = dealDamage(m, t, dmg, 'physical', { melee: true, crit });
+  if (done && m.tpl.ab) for (const a of m.tpl.ab) if (a.t === 'poison' && Math.random() < a.chance && t.alive) {
+    addAura(t, { id: 'poison_' + m.tpl.id, name: a.name || 'Poison', dur: a.dur, tick: 3, debuff: 1, school: 'nature', perTick: (st.hitMin * a.mult) / (a.dur / 3), icon: ['drop', '#40b030', '#103010'] }, m);
+  }
+  return done;
+}
+
+function updateMob(m, dt) {
+  m.anim.t += dt;
+  if (m.anim.atk >= 0) { m.anim.atk += dt * 4; if (m.anim.atk > 1) m.anim.atk = -1; }
+  if (m.anim.hurt > 0) m.anim.hurt -= dt;
+  if (!m.alive) { m.deadT += dt; return; }
+  updateAuras(m, dt);
+  if (!m.alive) return;
+  if (m.castLock > 0) m.castLock -= dt;
+  for (const k in m.abT) m.abT[k] -= dt;
+  m.vx = 0;
+
+  const p = Game.player;
+  const spd = m.st.speed * aMod(m, 'speed') * (m.rank === 'boss' ? 0.95 : 1);
+
+  if (m.state === 'evade') {
+    if (moveToward(m, m.home, spd * 1.3, dt)) { m.state = 'idle'; m.hp = m.st.maxHp; m.used = {}; m.enraged = false; }
+    m.hp = Math.min(m.st.maxHp, m.hp + m.st.maxHp * dt * 0.5);
+    return;
+  }
+  if (hasFlag(m, 'stun')) { m.cast = null; return; }
+  if (hasFlag(m, 'fear')) {
+    const fa = m.auras.find((a) => a.flags && a.flags.fear);
+    const from = fa && fa.fearFrom ? fa.fearFrom.x : p.x;
+    moveToward(m, m.x + (m.x > from ? 1 : -1) * 120, spd * 0.75, dt);
+    return;
+  }
+  const rooted = hasFlag(m, 'root');
+
+  if (m.state === 'idle') {
+    // wander
+    m.wanderT -= dt;
+    if (m.wanderT <= 0) { m.wanderX = clamp(m.home + rand(-70, 70), 30, VW - 30); m.wanderT = rand(3, 7); }
+    if (Math.abs(m.wanderX - m.x) > 3 && !rooted) moveToward(m, m.wanderX, spd * 0.32, dt);
+    // aggro the player
+    if (!m.tpl.neutral && p && p.alive && !Game.transition) {
+      const d = Math.abs(p.x - m.x);
+      const stealth = hasFlag(p, 'stealth');
+      const r = stealth ? 34 : clamp(118 + 12 * (m.level - p.level), 60, 220) * (m.rank === 'boss' ? 1.4 : 1);
+      if (d < r && Math.abs(p.y - m.y) < 140) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); }
+    }
+    return;
+  }
+
+  // ---- chasing / fighting
+  const t = mobTarget(m);
+  if (!t) { evadeMob(m); return; }
+  enterCombat(m);
+  if (t.kind === 'player') enterCombat(t);
+  const d = Math.abs(t.x - m.x);
+  m.facing = sign(t.x - m.x) || m.facing;
+
+  // telegraphed slam in progress
+  if (m.tele) {
+    m.tele.t -= dt;
+    if (m.tele.t <= 0) {
+      const ab = m.tele.ab; m.tele = null;
+      shake(6); SFX.play('slam');
+      spawnFx('ring', m.x, m.y, { color: '#ffb060', r: ab.r });
+      for (const e of enemiesNear(m, m.x, ab.r)) {
+        if (e.kind === 'player' && e.y < GROUND - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
+        mobHit(m, e, ab.mult);
+      }
+    }
+    return;
+  }
+
+  // spell cast in progress
+  if (m.cast) {
+    m.cast.el += dt;
+    if (m.cast.el >= m.cast.total) {
+      const c = m.cast; m.cast = null;
+      finishMobCast(m, c, t);
+    }
+    return;
+  }
+
+  // phase triggers
+  const hpf = m.hp / m.st.maxHp;
+  if (m.tpl.ab) for (const a of m.tpl.ab) {
+    if (a.t === 'summon') {
+      for (const th of a.at) if (hpf <= th && !m.used['s' + th]) {
+        m.used['s' + th] = 1;
+        UI.yell(`${m.name} calls for help!`);
+        for (let i = 0; i < a.n; i++) {
+          const add = makeMob(a.mob, Math.max(1, m.level - 1), clamp(m.x + (i % 2 ? 90 : -90) + rand(-20, 20), 40, VW - 40), null);
+          // summoned minions are weaker than the real thing
+          add.summoned = true; add.state = 'chase'; add.threat.set(t, 5);
+          add.st.maxHp = Math.round(add.st.maxHp * 0.45); add.hp = add.st.maxHp;
+          add.st.hitMin = Math.max(1, Math.round(add.st.hitMin * 0.5)); add.st.hitMax = Math.max(2, Math.round(add.st.hitMax * 0.5));
+          add.size *= 0.9; add.w *= 0.9; add.h *= 0.9;
+          Game.units.push(add); spawnFx('summon', add.x, add.y, { color: '#a080ff' });
+        }
+      }
+    }
+    if (a.t === 'enrage' && hpf <= a.hp && !m.enraged) {
+      m.enraged = true;
+      addAura(m, { id: 'enrage', name: 'Enraged', dur: 999, mods: { dmg: 1.5, haste: 1.3 } }, m);
+      UI.yell(`${m.name} becomes enraged!`); SFX.play('roar');
+    }
+  }
+  if (m.tpl.flee && hpf < 0.15 && !m.used.flee && m.rank === 'normal') {
+    m.used.flee = 1;
+    UI.emote(`${m.name} attempts to run away in fear!`);
+    addAura(m, { id: 'fear', name: 'Fleeing', dur: 3.5, flags: { fear: 1 }, fearFrom: t }, m);
+    return;
+  }
+
+  // specials
+  if (m.tpl.ab && m.castLock <= 0) for (const a of m.tpl.ab) {
+    if (m.abT[a.t] > 0) continue;
+    if (a.t === 'charge' && d > 160 && d < 420 && !rooted) {
+      m.abT[a.t] = a.cd; dashTo(m, t); mobHit(m, t, 1.2); addAura(t, { id: 'stun', name: 'Charged', dur: 1, flags: { stun: 1 }, debuff: 1 }, m); return;
+    }
+    if (a.t === 'bash' && inMelee(m, t)) {
+      m.abT[a.t] = a.cd; if (mobHit(m, t, 0.6)) addAura(t, { id: 'stun', name: a.name || 'Bash', dur: a.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m); return;
+    }
+    if (a.t === 'stomp' && d < a.r * 0.8) {
+      m.abT[a.t] = a.cd; m.tele = { ab: a, t: 0.95, total: 0.95 };
+      UI.emote(`${m.name} prepares ${a.name || 'a slam'}! Jump!`);
+      return;
+    }
+    if (a.t === 'nova' && d < a.r + 120) {
+      m.abT[a.t] = a.cd; m.cast = { kind: 'nova', ab: a, el: 0, total: a.cast || 2, name: a.name };
+      UI.emote(`${m.name} begins to cast ${a.name}! Get away!`);
+      return;
+    }
+    if (a.t === 'heal' && hpf < 0.5) {
+      m.abT[a.t] = a.cd; m.cast = { kind: 'heal', ab: a, el: 0, total: a.cast || 2, name: 'Heal' }; return;
+    }
+    if (a.t === 'web' && d < 320 && d > 50) {
+      m.abT[a.t] = a.cd; fireProjectile(m, t, 'web', (tt) => addAura(tt, { id: 'root', name: a.name || 'Web', dur: a.dur, flags: { root: 1 }, debuff: 1, icon: ['web', '#e0e0e0', '#404040'] }, m)); return;
+    }
+  }
+
+  // ranged casters keep distance and cast bolts
+  const rg = m.tpl.ranged;
+  if (rg && !inMelee(m, t)) {
+    if (d > rg.range * 0.85) { if (!rooted) moveToward(m, t.x, spd, dt); return; }
+    m.swing -= dt * aMod(m, 'haste');
+    if (m.swing <= 0 && m.castLock <= 0) {
+      m.swing = m.st.atkSpeed * 1.1;
+      m.cast = { kind: 'bolt', el: 0, total: rg.school === 'physical' ? 0.6 : 1.6, name: rg.school === 'physical' ? 'Shoot' : 'Bolt' };
+    }
+    return;
+  }
+
+  // melee
+  if (!inMelee(m, t)) { if (!rooted) moveToward(m, t.x, spd, dt); return; }
+  m.swing -= dt * aMod(m, 'haste');
+  if (m.swing <= 0) { m.swing = m.st.atkSpeed; mobHit(m, t, 1); }
+}
+
+function finishMobCast(m, c, t) {
+  if (c.kind === 'bolt') {
+    const rg = m.tpl.ranged;
+    const dmg = rand(m.st.hitMin, m.st.hitMax) * (rg.school === 'physical' ? 0.85 : 1.05) * aMod(m, 'dmg');
+    if (rg.school === 'physical') fireProjectile(m, t, rg.proj, (tt) => { if (!rollDodge(m, tt)) dealDamage(m, tt, dmg, 'physical', {}); });
+    else fireProjectile(m, t, rg.proj, (tt) => dealDamage(m, tt, dmg, rg.school, { crit: Math.random() < 0.05 }));
+    m.anim.atk = 0;
+  } else if (c.kind === 'nova') {
+    shake(9); SFX.play('nova');
+    spawnFx('ring', m.x, m.y - 20, { color: SCHOOL_COLOR[c.ab.school] || '#ffffff', r: c.ab.r });
+    for (const e of enemiesNear(m, m.x, c.ab.r)) dealDamage(m, e, rand(m.st.hitMin, m.st.hitMax) * c.ab.mult * aMod(m, 'dmg'), c.ab.school, {});
+  } else if (c.kind === 'heal') {
+    healUnit(m, m, m.st.maxHp * c.ab.mult);
+  }
+}
+
+// ----------------------------------------------------------------- pets
+function updatePet(pet, dt) {
+  pet.anim.t += dt;
+  if (pet.anim.atk >= 0) { pet.anim.atk += dt * 4; if (pet.anim.atk > 1) pet.anim.atk = -1; }
+  if (pet.anim.hurt > 0) pet.anim.hurt -= dt;
+  if (!pet.alive) { pet.deadT += dt; return; }
+  updateAuras(pet, dt);
+  const o = pet.owner;
+  pet.vx = 0;
+  if (!inCombat(pet)) pet.hp = Math.min(pet.st.maxHp, pet.hp + pet.st.maxHp * 0.05 * dt);
+  if (hasFlag(pet, 'stun')) return;
+  // pick a target: owner's target, or whatever is attacking the owner or the pet
+  let t = null;
+  if (o.target && o.target.alive && isHostile(pet, o.target) && (o.autoAttack || inCombat(o.target))) t = o.target;
+  if (!t) for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase' && (u.threat.has(o) || u.threat.has(pet))) { t = u; break; }
+  if (!o.alive) t = null;
+  if (!t) {
+    const fx = o.x - o.facing * 46;
+    if (Math.abs(fx - pet.x) > 30) moveToward(pet, fx, pet.st.speed * (Math.abs(fx - pet.x) > 200 ? 1.4 : 1), dt);
+    else pet.facing = o.facing;
+    return;
+  }
+  pet.facing = sign(t.x - pet.x) || pet.facing;
+  if (pet.tpl.ranged) {
+    if (Math.abs(t.x - pet.x) > 280) { moveToward(pet, t.x, pet.st.speed, dt); return; }
+    pet.swing -= dt;
+    if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; const dmg = rand(pet.st.hitMin, pet.st.hitMax); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
+    return;
+  }
+  if (!inMelee(pet, t)) { moveToward(pet, t.x, pet.st.speed, dt); return; }
+  pet.swing -= dt;
+  if (pet.swing <= 0) {
+    pet.swing = 2.0; pet.anim.atk = 0;
+    if (!rollDodge(pet, t)) dealDamage(pet, t, rand(pet.st.hitMin, pet.st.hitMax), 'physical', { melee: true, crit: Math.random() < 0.05 });
+  }
+}
+
+function updateTotem(t, dt) {
+  t.anim.t += dt;
+  t.life -= dt;
+  if (t.life <= 0 || !t.owner.alive) { t.alive = false; t.gone = true; return; }
+  t.shotT -= dt;
+  if (t.shotT <= 0) {
+    t.shotT = 2;
+    const foes = enemiesNear(t, t.x, 320).filter((e) => e.kind === 'mob');
+    if (foes.length) {
+      const L = t.owner.level, sp = t.owner.st.sp;
+      fireProjectile(t, foes[0], 'fire', (tt) => spellDamage(t.owner, tt, 4 + 2.4 * L + sp * 0.15, 'fire', { canCrit: true }));
+    }
+  }
+}

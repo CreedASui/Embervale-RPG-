@@ -1,0 +1,103 @@
+'use strict';
+// Ability and item icons drawn once into small canvases and cached as data URLs.
+
+const Icons = {
+  cache: {},
+  get(kind, c1, c2) {
+    const key = kind + '|' + c1 + '|' + c2;
+    if (this.cache[key]) return this.cache[key];
+    const S = 56;
+    const cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    const ctx = cv.getContext('2d');
+    const item = kind.startsWith('i_') || ['potion_red', 'potion_blue', 'fang', 'hide', 'junk', 'sack', 'leafq', 'totemq', 'gem', 'scroll'].includes(kind);
+    // background
+    const g = ctx.createRadialGradient(S * 0.4, S * 0.35, 4, S / 2, S / 2, S * 0.75);
+    if (item) { g.addColorStop(0, '#3a3a46'); g.addColorStop(1, '#14141a'); }
+    else { g.addColorStop(0, shade(c1, 0.25)); g.addColorStop(1, c2); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    ctx.save(); ctx.translate(S / 2, S / 2); ctx.scale(S / 48, S / 48);
+    if (item) drawItemGlyph(ctx, kind, c1);
+    else drawGlyph(ctx, kind, shade(c1, 0.75), c1);
+    ctx.restore();
+    // bevel
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, S - 2, S - 2);
+    if (item && c2) { ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, S - 3, S - 3); }
+    return (this.cache[key] = cv.toDataURL());
+  },
+  ability(ab) { return this.get(ab.icon[0], ab.icon[1], ab.icon[2]); },
+};
+
+function glyphPath(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }
+
+function drawGlyph(ctx, k, light, mid) {
+  ctx.fillStyle = light; ctx.strokeStyle = light; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 3;
+  switch (k) {
+    case 'sword': glyphPath(ctx, [-3, 10, 3, 10, 3, -16, 0, -20, -3, -16]); ctx.fill(); ctx.fillRect(-10, 8, 20, 4); ctx.fillRect(-2, 12, 4, 8); break;
+    case 'dagger': ctx.rotate(0.6); glyphPath(ctx, [-3, 4, 3, 4, 2, -14, 0, -18, -2, -14]); ctx.fill(); ctx.fillRect(-8, 3, 16, 3); ctx.fillRect(-2, 6, 4, 8); ctx.rotate(-1.2); glyphPath(ctx, [-3, 4, 3, 4, 2, -14, 0, -18, -2, -14]); ctx.fill(); ctx.fillRect(-8, 3, 16, 3); break;
+    case 'shield': glyphPath(ctx, [-14, -16, 14, -16, 14, 0, 0, 18, -14, 0]); ctx.fill(); ctx.fillStyle = mid; glyphPath(ctx, [-8, -10, 8, -10, 8, 0, 0, 10, -8, 0]); ctx.fill(); break;
+    case 'flame': ctx.beginPath(); ctx.moveTo(0, -20); ctx.quadraticCurveTo(14, -4, 10, 8); ctx.quadraticCurveTo(6, 18, 0, 18); ctx.quadraticCurveTo(-12, 16, -11, 4); ctx.quadraticCurveTo(-10, -6, 0, -20); ctx.fill(); ctx.fillStyle = '#ffffa0'; ctx.beginPath(); ctx.arc(0, 8, 6, 0, TAU); ctx.fill(); break;
+    case 'frost': for (let i = 0; i < 3; i++) { ctx.save(); ctx.rotate((i * Math.PI) / 3); ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.moveTo(-5, -12); ctx.lineTo(0, -8); ctx.lineTo(5, -12); ctx.moveTo(-5, 12); ctx.lineTo(0, 8); ctx.lineTo(5, 12); ctx.stroke(); ctx.restore(); } break;
+    case 'bolt': glyphPath(ctx, [4, -20, -10, 2, -1, 2, -5, 20, 10, -4, 1, -4]); ctx.fill(); break;
+    case 'holy': ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); ctx.stroke(); } break;
+    case 'sun': ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 13, Math.sin(a) * 13); ctx.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); ctx.stroke(); } break;
+    case 'skull': ctx.beginPath(); ctx.arc(0, -4, 13, 0, TAU); ctx.fill(); ctx.fillRect(-8, 4, 16, 12); ctx.fillStyle = mid; ctx.beginPath(); ctx.arc(-5, -4, 4, 0, TAU); ctx.arc(5, -4, 4, 0, TAU); ctx.fill(); ctx.fillRect(-1, 3, 2, 5); break;
+    case 'leaf': ctx.beginPath(); ctx.moveTo(-14, 14); ctx.quadraticCurveTo(-16, -16, 16, -16); ctx.quadraticCurveTo(14, 14, -14, 14); ctx.fill(); ctx.strokeStyle = mid; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, 14); ctx.lineTo(10, -10); ctx.stroke(); break;
+    case 'vine': ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-16, 16); ctx.bezierCurveTo(-20, -4, 20, 4, 10, -18); ctx.stroke(); ctx.beginPath(); ctx.moveTo(16, 16); ctx.bezierCurveTo(20, 0, -16, -2, -8, -18); ctx.stroke(); break;
+    case 'arrow': ctx.rotate(-0.8); ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -12); ctx.stroke(); glyphPath(ctx, [0, -20, -6, -10, 6, -10]); ctx.fill(); ctx.fillRect(-5, 14, 10, 4); break;
+    case 'star': glyphPath(ctx, [0, -19, 5, -6, 19, -6, 8, 3, 12, 17, 0, 9, -12, 17, -8, 3, -19, -6, -5, -6]); ctx.fill(); break;
+    case 'swirl': ctx.lineWidth = 4; ctx.beginPath(); for (let t = 0; t < 14; t += 0.2) { const r = t * 1.3; ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r); } ctx.stroke(); break;
+    case 'paw': ctx.beginPath(); ctx.ellipse(0, 6, 10, 8, 0, 0, TAU); ctx.fill(); for (const [x, y] of [[-11, -6], [-4, -12], [4, -12], [11, -6]]) { ctx.beginPath(); ctx.arc(x, y, 4, 0, TAU); ctx.fill(); } break;
+    case 'wolf': glyphPath(ctx, [-16, 10, -10, -6, -14, -18, -4, -10, 6, -12, 14, -2, 18, 6, 6, 8, 0, 16]); ctx.fill(); ctx.fillStyle = mid; ctx.beginPath(); ctx.arc(4, -4, 2.5, 0, TAU); ctx.fill(); break;
+    case 'imp': ctx.beginPath(); ctx.arc(0, 2, 11, 0, TAU); ctx.fill(); glyphPath(ctx, [-9, -6, -12, -20, -3, -9]); ctx.fill(); glyphPath(ctx, [9, -6, 12, -20, 3, -9]); ctx.fill(); ctx.fillStyle = '#ffe040'; ctx.beginPath(); ctx.arc(-4, 0, 2.5, 0, TAU); ctx.arc(4, 0, 2.5, 0, TAU); ctx.fill(); break;
+    case 'totem': ctx.fillRect(-7, -12, 14, 30); ctx.fillStyle = mid; ctx.fillRect(-7, -2, 14, 3); ctx.fillRect(-7, 8, 14, 3); ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(0, -22); ctx.quadraticCurveTo(8, -14, 0, -12); ctx.quadraticCurveTo(-8, -14, 0, -22); ctx.fill(); break;
+    case 'eye': ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(0, -16, 18, 0); ctx.quadraticCurveTo(0, 16, -18, 0); ctx.fill(); ctx.fillStyle = mid; ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, TAU); ctx.fill(); break;
+    case 'fist': ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-12, -10, 24, 20, 6) : ctx.rect(-12, -10, 24, 20); ctx.fill(); ctx.fillRect(-8, 8, 12, 10); ctx.strokeStyle = mid; ctx.lineWidth = 2; for (let i = -6; i <= 6; i += 6) { ctx.beginPath(); ctx.moveTo(i, -10); ctx.lineTo(i, -2); ctx.stroke(); } break;
+    case 'heart': ctx.beginPath(); ctx.moveTo(0, 16); ctx.bezierCurveTo(-24, 0, -10, -20, 0, -8); ctx.bezierCurveTo(10, -20, 24, 0, 0, 16); ctx.fill(); break;
+    case 'cross': ctx.fillRect(-5, -18, 10, 36); ctx.fillRect(-16, -6, 32, 10); break;
+    case 'drop': ctx.beginPath(); ctx.moveTo(0, -20); ctx.quadraticCurveTo(16, 4, 0, 16); ctx.quadraticCurveTo(-16, 4, 0, -20); ctx.fill(); break;
+    case 'wind': ctx.lineWidth = 3.5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-18, -10 + i * 10); ctx.quadraticCurveTo(10, -16 + i * 10, 14, -6 + i * 10); ctx.stroke(); } break;
+    case 'hammer': ctx.rotate(-0.5); ctx.fillRect(-3, -6, 6, 26); ctx.fillRect(-14, -18, 28, 13); break;
+    case 'moon': ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.arc(8, -5, 13, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; break;
+    case 'web': ctx.lineWidth = 1.8; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 19, Math.sin(a) * 19); ctx.stroke(); } for (let r = 6; r < 20; r += 6) { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); } break;
+    case 'meteor': ctx.beginPath(); ctx.arc(6, 6, 10, 0, TAU); ctx.fill(); ctx.lineWidth = 4; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-2 - i * 4, -2 + i * 6); ctx.lineTo(-18 - i * 2, -18 + i * 4); ctx.stroke(); } break;
+    case 'burst': for (let i = 0; i < 3; i++) { ctx.save(); ctx.rotate(-0.4 + i * 0.4); ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(0, -14); ctx.stroke(); glyphPath(ctx, [0, -20, -4, -12, 4, -12]); ctx.fill(); ctx.restore(); } break;
+    case 'boot': glyphPath(ctx, [-8, -18, 4, -18, 4, 6, 16, 8, 16, 16, -8, 16]); ctx.fill(); break;
+    case 'blood': ctx.beginPath(); ctx.moveTo(-4, -20); ctx.quadraticCurveTo(10, 0, -4, 10); ctx.quadraticCurveTo(-18, 0, -4, -20); ctx.fill(); ctx.beginPath(); ctx.arc(10, 12, 5, 0, TAU); ctx.fill(); break;
+    default: ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill();
+  }
+}
+
+function drawItemGlyph(ctx, k, col) {
+  const c = col || '#a0a0a0', d = shade(c, -0.35), l = shade(c, 0.35);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 3;
+  const fill = (col2) => { ctx.fillStyle = col2; ctx.fill(); };
+  switch (k) {
+    case 'i_sword': ctx.rotate(0.78); glyphPath(ctx, [-3, 8, 3, 8, 3, -18, 0, -22, -3, -18]); fill('#d0d4dc'); ctx.fillStyle = '#c0a040'; ctx.fillRect(-9, 7, 18, 4); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-2, 11, 4, 9); break;
+    case 'i_axe': ctx.rotate(0.6); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-2, -18, 4, 38); ctx.beginPath(); ctx.moveTo(2, -16); ctx.quadraticCurveTo(18, -20, 16, -2); ctx.quadraticCurveTo(10, -6, 2, -4); fill(c); break;
+    case 'i_mace': ctx.rotate(0.6); ctx.fillStyle = '#6a4a2a'; ctx.fillRect(-2, -10, 4, 30); ctx.beginPath(); ctx.arc(0, -12, 9, 0, TAU); fill(c); ctx.fillStyle = d; for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; ctx.fillRect(Math.cos(a) * 10 - 2, -12 + Math.sin(a) * 10 - 2, 4, 4); } break;
+    case 'i_dagger': ctx.rotate(0.78); glyphPath(ctx, [-3, 4, 3, 4, 2, -14, 0, -18, -2, -14]); fill('#d0d4dc'); ctx.fillStyle = '#c0a040'; ctx.fillRect(-7, 3, 14, 3); ctx.fillStyle = '#4a3a2a'; ctx.fillRect(-2, 6, 4, 9); break;
+    case 'i_staff': ctx.rotate(0.6); ctx.fillStyle = c; ctx.fillRect(-2, -14, 4, 36); { const g = ctx.createRadialGradient(0, -16, 0, 0, -16, 9); g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, '#80c0ff'); g.addColorStop(1, 'rgba(128,192,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -16, 9, 0, TAU); ctx.fill(); } break;
+    case 'i_bow': ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(-6, 0, 18, -1.2, 1.2); ctx.stroke(); ctx.strokeStyle = '#e0e0d0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1, -17); ctx.lineTo(1, 17); ctx.stroke(); break;
+    case 'i_shield': glyphPath(ctx, [-14, -16, 14, -16, 14, 0, 0, 18, -14, 0]); fill(d); glyphPath(ctx, [-11, -13, 11, -13, 11, -1, 0, 14, -11, -1]); fill(c); ctx.beginPath(); ctx.arc(0, -2, 4, 0, TAU); fill('#e0c060'); break;
+    case 'i_orb': { const g = ctx.createRadialGradient(-4, -4, 1, 0, 0, 16); g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, c); g.addColorStop(1, d); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); } break;
+    case 'i_head': ctx.beginPath(); ctx.arc(0, 2, 15, Math.PI, 0); ctx.lineTo(15, 12); ctx.lineTo(-15, 12); ctx.closePath(); fill(c); ctx.fillStyle = d; ctx.fillRect(-15, 4, 30, 4); ctx.fillRect(-2, 4, 4, 12); break;
+    case 'i_chest': glyphPath(ctx, [-16, -12, -6, -16, 0, -10, 6, -16, 16, -12, 14, 0, 10, 0, 10, 18, -10, 18, -10, 0, -14, 0]); fill(c); ctx.fillStyle = d; ctx.fillRect(-10, 8, 20, 3); ctx.fillStyle = l; ctx.fillRect(-1, -9, 2, 16); break;
+    case 'i_legs': glyphPath(ctx, [-12, -16, 12, -16, 12, 18, 3, 18, 0, -4, -3, 18, -12, 18]); fill(c); ctx.fillStyle = d; ctx.fillRect(-12, -16, 24, 4); break;
+    case 'i_hands': glyphPath(ctx, [-10, 16, -10, -4, -14, -10, -10, -12, -6, -6, -6, -16, -2, -16, -2, -6, 2, -16, 6, -16, 6, -6, 10, -14, 13, -12, 10, 0, 10, 16]); fill(c); ctx.fillStyle = d; ctx.fillRect(-10, 10, 20, 6); break;
+    case 'i_feet': glyphPath(ctx, [-8, -18, 4, -18, 4, 6, 16, 8, 16, 16, -8, 16]); fill(c); ctx.fillStyle = d; ctx.fillRect(-8, 12, 24, 4); break;
+    case 'i_neck': ctx.strokeStyle = '#d0b050'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -4, 14, 0.3, Math.PI - 0.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(7, 14); ctx.lineTo(0, 22); ctx.lineTo(-7, 14); fill(c); break;
+    case 'i_ring': ctx.strokeStyle = '#d8b850'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 4, 11, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -8, 6, 0, TAU); fill(c); break;
+    case 'potion_red': case 'potion_blue': { const pc = k === 'potion_red' ? '#e02a2a' : '#2a6ae0'; ctx.fillStyle = '#c0c0d0'; ctx.fillRect(-4, -18, 8, 8); ctx.fillStyle = '#8a5a2a'; ctx.fillRect(-5, -20, 10, 4); ctx.beginPath(); ctx.arc(0, 4, 13, 0, TAU); ctx.fillStyle = 'rgba(220,230,255,0.4)'; ctx.fill(); ctx.beginPath(); ctx.arc(0, 6, 11, 0, Math.PI); ctx.lineTo(-11, 6); fill(pc); ctx.beginPath(); ctx.arc(0, 4, 11, Math.PI, TAU); ctx.fillStyle = rgba(pc, 0.6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-6, -2, 3, 8); } break;
+    case 'fang': ctx.beginPath(); ctx.moveTo(-8, -14); ctx.quadraticCurveTo(10, -10, 6, 18); ctx.quadraticCurveTo(-2, 2, -8, -14); fill('#e8e0c8'); break;
+    case 'hide': ctx.beginPath(); ctx.moveTo(-16, -10); ctx.quadraticCurveTo(0, -18, 16, -10); ctx.lineTo(12, 14); ctx.quadraticCurveTo(0, 8, -12, 14); ctx.closePath(); fill('#8a6a4a'); break;
+    case 'sack': ctx.beginPath(); ctx.ellipse(0, 4, 14, 13, 0, 0, TAU); fill('#c8a060'); ctx.fillStyle = '#8a6a3a'; ctx.fillRect(-4, -14, 8, 6); break;
+    case 'leafq': ctx.beginPath(); ctx.moveTo(-12, 14); ctx.quadraticCurveTo(-14, -14, 14, -14); ctx.quadraticCurveTo(12, 14, -12, 14); fill('#7a40c0'); break;
+    case 'totemq': ctx.fillStyle = '#3a8a9a'; ctx.fillRect(-7, -16, 14, 32); ctx.beginPath(); ctx.arc(0, -8, 4, 0, TAU); fill('#a0f0ff'); break;
+    case 'gem': glyphPath(ctx, [-12, -4, -6, -14, 6, -14, 12, -4, 0, 16]); fill('#ff7030'); break;
+    case 'scroll': ctx.fillStyle = '#f0e0b0'; ctx.fillRect(-12, -14, 24, 28); ctx.fillStyle = '#c0a060'; ctx.fillRect(-14, -16, 28, 5); ctx.fillRect(-14, 12, 28, 5); ctx.fillStyle = '#6a4a2a'; for (let y = -6; y < 10; y += 5) ctx.fillRect(-8, y, 16, 1.5); break;
+    default: ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); fill('#8a8070'); ctx.fillStyle = '#5a5048'; ctx.fillRect(-6, -4, 12, 3);
+  }
+}
