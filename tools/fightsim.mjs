@@ -9,6 +9,8 @@ G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, CLASSES, CLASS_ORDER, newCharacter, makePlayer, genEquip, makeMob, SLOTS, useAbility, startAttack, recalcPlayer, summonPet, abilityCost, inMelee } = G;
 
 const dt = 1 / 30;
+// TALENTS=none for no talents, 0/1/2 for a tree, default: each class's main tree
+const TAL = process.env.TALENTS || 'main';
 
 function gearUp(p, L) {
   for (const slot of SLOTS) {
@@ -26,6 +28,7 @@ function setup(cls, L, mobId, mobL) {
   Game.mode = 'play'; Game.t = 0; Game.units = []; Game.projectiles = []; Game.ground = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = [];
   Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
   const p = makePlayer(ch); Game.player = p;
+  if (TAL !== 'none') G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[cls] : +TAL);
   gearUp(p, L);
   p.x = 200;
   if ((cls === 'hunter' || cls === 'warlock') && L >= 3) summonPet(p, cls === 'hunter' ? 'wolf' : 'imp');
@@ -56,21 +59,22 @@ function botTurn(p, m) {
   if (!p.autoAttack) startAttack(p);
   // ranged classes back off a little while the creature approaches
   // druids tank bosses in bear shape once they have it
-  if (p.cls === 'druid' && p.level >= 8 && m.rank !== 'normal' && !p.form && inMelee(p, m) && !p.cast && p.res >= abilityCost(G.ABIL.d_bear, p.level)) { useAbility(p, G.ABIL.d_bear); return; }
+  if (p.cls === 'druid' && p.level >= 8 && (m.rank !== 'normal' || G.TALENT_MAIN.druid === 1 && TAL !== 'none') && !p.form && inMelee(p, m) && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) { useAbility(p, G.ABIL.d_bear); return; }
   if (p.form === 'bear') { if (p.hp / p.st.maxHp < 0.3 && p.potionCd <= 0) G.usePotion(p, 'hp'); return; }
   const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
     if ((G.Input.left || G.Input.right) && a.cast) continue;
-    if (abilityCost(a, p.level) > p.res) continue;
+    if (G.playerCost(p, a) > p.res) continue;
     if (['h_wolf', 'wl_imp'].includes(a.id) && p.pet && p.pet.alive) continue;
-    if (a.id === 'r_shroud' || a.id === 'm_blink' || a.id === 'd_bear') continue;
+    if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
+    if (a.id === 'm_blink' || a.id === 'd_bear') continue;
     if (['p_heal', 'pr_mend', 's_heal'].includes(a.id) && p.hp / p.st.maxHp > 0.45) continue;
     if (a.id === 'd_bloom' && (p.hp / p.st.maxHp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
     if (a.id === 'pr_ward' && p.auras.some((x) => x.id === 'pw_ward')) continue;
     if (a.id === 's_static' && p.auras.some((x) => x.id === 'static')) continue;
     if (['w_rend', 'h_venom', 'pr_blight', 'wl_curse', 'd_moon'].includes(a.id) && m.auras.some((x) => x.src === p && ['rend', 'venom', 'blight', 'wither', 'moonbeam'].includes(x.id))) continue;
-    if (a.id === 'w_finish' && m.hp / m.st.maxHp > 0.25) continue;
+    if (a.id === 'w_finish' && m.hp / m.st.maxHp > (G.tal(p, 'exec') ? 0.35 : 0.25)) continue;
     if (a.id === 'r_gut' && p.cp < 3) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && p.hp / p.st.maxHp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;

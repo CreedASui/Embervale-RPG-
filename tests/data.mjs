@@ -65,5 +65,28 @@ for (const start of ['bv1', 'sf1']) {
 for (const c of CLASS_ORDER) if (CLASSES[c].abilities.length !== 6) err(`${c}: expected 6 abilities`);
 if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8 races and 9 classes');
 
+// talents: 3 trees x 12 points per class, every description renders, every
+// ability-specific effect names a real ability, and each plan spends 19 points
+// on exactly one capstone
+const SCHOOLS = ['fire', 'frost', 'arcane', 'nature', 'shadow', 'holy', 'physical'];
+for (const c of CLASS_ORDER) {
+  const trees = G.TALENTS[c];
+  if (!trees || trees.length !== 3) { err(`${c}: expected 3 talent trees`); continue; }
+  for (const tr of trees) {
+    const pts = tr.talents.reduce((a, t) => a + t.max, 0);
+    if (pts !== 12) err(`${c}/${tr.id}: ${pts} points, expected 12`);
+    if (tr.talents.filter((t) => t.row === 2).length !== 1) err(`${c}/${tr.id}: expected one capstone`);
+    for (const t of tr.talents) {
+      for (let r = 1; r <= t.max; r++) { const d = t.desc(r); if (typeof d !== 'string' || /undefined|NaN/.test(d)) err(`${t.id}: bad description at rank ${r}`); }
+      for (const k in t.fx) { const m = k.match(/^(?:dmg|cd|cast|cost|dur|crit)_(.+)$/); if (m && !SCHOOLS.includes(m[1]) && !G.ABIL[m[1]]) err(`${t.id}: ${k} names no ability`); }
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const plan = G.talentPlan(c, i);
+    if (plan.length !== 19) err(`${c}: plan ${i} spends ${plan.length} points`);
+    if (plan.filter((id) => G.TALENT_BY_ID[id].cap).length !== 1) err(`${c}: plan ${i} must take one capstone`);
+  }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

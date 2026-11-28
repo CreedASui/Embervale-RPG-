@@ -197,7 +197,21 @@ function makeJunk(name, price, icon) {
   return { uid: uid(), kind: 'junk', name, q: 0, price: Math.max(1, Math.round(price)), icon: icon || 'junk', count: 1, stack: 20 };
 }
 
+// Painted icon for an item, or null to draw one.
+function itemArtKey(it) {
+  if (it.kind === 'potion') { const pd = POTIONS[it.pid]; return `pot_${pd.type}${pd.req >= 11 ? '2' : ''}`; }
+  if (it.kind === 'junk') return 'j_' + (it.icon || 'junk');
+  if (it.kind !== 'equip') return null;
+  const fine = (it.q || 0) >= 3 || (it.ilvl || 0) >= 12;
+  if (it.slot === 'weapon' || it.slot === 'offhand') return it.sub + (fine ? '2' : '');
+  if (it.slot === 'neck' || it.slot === 'ring') return it.slot + (fine ? '2' : '');
+  const two = fine && ['head', 'chest', 'legs'].includes(it.slot) ? '2' : '';
+  return `${it.slot}_${it.sub}${two}`;
+}
+
 function itemIcon(it) {
+  const art = typeof Icons.hasArt === 'function' ? itemArtKey(it) : null;
+  if (art && Icons.hasArt(art)) return Icons.getArt(art, it.kind === 'equip' ? QUALITY[it.q || 0].color : null);
   if (it.kind === 'potion') return Icons.get(POTIONS[it.pid].type === 'hp' ? 'potion_red' : 'potion_blue', '#303040', '#101018');
   if (it.kind === 'junk') return Icons.get(it.icon || 'junk', '#4a4038', '#1a1410');
   const sub = it.sub;

@@ -1,0 +1,105 @@
+'use strict';
+// Painted creature sprites (assets/mobs/<id>.webp, generated with SpriteCook).
+// Every sprite faces right and stands on its bottom edge. Frame animations
+// (assets/mobs/anim/<id>_<anim>.webp, frames left to right, metadata in
+// js/render/anims.js) play where they exist: walk cycles for every creature,
+// attack swings for bosses. Code motion (breathing, bob, lunge) covers the
+// rest. A creature without a sprite falls back to the procedural drawing in
+// units.js.
+
+// Display height in game units (before US) per body type, times the template size.
+const SPRITE_H = {
+  humanoid: 64, wolf: 48, boar: 46, bear: 70, spider: 46, scorpion: 42, crab: 36, croc: 34, drake: 78,
+  bat: 40, slime: 36, elemental: 82, treant: 66, beetle: 38, imp: 46,
+};
+// Body types whose loop plays while standing too (wings beat, ooze wobbles).
+const LOOP_ARCH = { bat: 1, slime: 1, elemental: 1 };
+
+const MobSprites = {
+  img: {}, anim: {},
+  load() {
+    if (typeof Image === 'undefined') return;
+    for (const id in MOBS) {
+      const im = new Image();
+      im.onload = () => { this.img[id] = im; };
+      im.src = 'assets/mobs/' + id + '.webp';
+    }
+    const A = typeof MOB_ANIMS === 'undefined' ? {} : MOB_ANIMS;
+    for (const id in A) for (const name in A[id]) {
+      const im = new Image();
+      im.onload = () => { (this.anim[id] = this.anim[id] || {})[name] = { im, m: A[id][name] }; };
+      im.src = `assets/mobs/anim/${id}_${name}.webp`;
+    }
+  },
+  has(id) { return !!this.img[id]; },
+};
+
+// Visual height of a unit: the sprite's when one is loaded, else the body box.
+function unitHeight(u) { return u.tpl && u.dh && MobSprites.has(u.tpl.id) ? Math.max(u.h * 0.8, u.dh) : u.h; }
+
+function spriteHeight(tpl) {
+  const base = SPRITE_H[tpl.arch] || 56;
+  const lh = tpl.look ? (tpl.look.h || 1) : 1;
+  return base * (tpl.size || 1) * lh * US * (tpl.rank === 'boss' ? 1.08 : 1);
+}
+
+// Pick the frame animation for a pose, or null for the still sprite.
+function pickAnim(u, P, H) {
+  const anims = MobSprites.anim[u.tpl.id];
+  if (!anims || P.dead) return null;
+  if (anims.attack && P.wind != null) return { a: anims.attack, f: Math.min(anims.attack.m.f - 1, Math.floor(P.wind * anims.attack.m.f)) };
+  const walk = anims.walk;
+  if (walk && P.moving) {
+    // one full cycle per ~1.3 body heights travelled, so feet roughly keep pace
+    const cyc = P.walk / (H * 1.3 * 0.055);
+    return { a: walk, f: Math.floor(cyc * walk.m.f) % walk.m.f };
+  }
+  if (anims.idle) return { a: anims.idle, f: Math.floor(P.t * 8) % anims.idle.m.f };
+  if (walk && (LOOP_ARCH[u.tpl.arch] || u.tpl.fly)) return { a: walk, f: Math.floor(P.t * 9) % walk.m.f };
+  return null;
+}
+
+// Draw a creature sprite with its feet at the current origin, facing +x.
+// P: pose from Render.poseFor (walk phase, moving, atk 0..1, wind, cast, dead...).
+function drawMobSprite(ctx, u, P) {
+  const im = MobSprites.img[u.tpl.id];
+  const H = u.dh || spriteHeight(u.tpl);
+  const pick = pickAnim(u, P, H);
+  ctx.save();
+  // code motion for still poses
+  const t = P.t;
+  if (!pick && !P.dead) {
+    if (P.moving) {
+      const ph = (P.walk || 0) * 1.4;
+      ctx.translate(0, -Math.abs(Math.sin(ph)) * H * 0.04);
+      ctx.rotate(Math.sin(ph) * 0.035);
+    } else {
+      const br = Math.sin(t * 2.2) * 0.018;
+      ctx.scale(1 - br * 0.5, 1 + br);
+    }
+  }
+  // lunge on hits unless an attack animation is playing
+  if (!P.dead && P.atk >= 0 && !(pick && pick.a === (MobSprites.anim[u.tpl.id] || {}).attack)) {
+    const k = Math.sin(Math.min(1, P.atk) * Math.PI);
+    ctx.translate(k * H * 0.14, 0);
+    ctx.rotate(k * 0.1);
+  }
+  if (P.cast && !P.dead) ctx.translate(0, -2 - Math.sin(t * 8) * 1.5);
+  if (P.cast) {
+    const c = P.castColor || '#ffffff';
+    const g = ctx.createRadialGradient(0, -H * 0.55, 0, 0, -H * 0.55, H * 0.7);
+    g.addColorStop(0, rgba(c, 0.35)); g.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -H * 0.55, H * 0.7, 0, TAU); ctx.fill();
+  }
+  if (pick) {
+    const { a, f } = pick, m = a.m;
+    const fw = a.im.naturalWidth / m.f, fh = a.im.naturalHeight;
+    const k = H / m.bh;
+    ctx.drawImage(a.im, f * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
+  } else {
+    const k = H / im.naturalHeight;
+    const W = im.naturalWidth * k;
+    ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, -W / 2, -H, W, H);
+  }
+  ctx.restore();
+}

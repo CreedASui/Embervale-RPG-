@@ -26,6 +26,7 @@ function makeMob(id, level, x, spawnIdx) {
     x, home: x, spawnIdx, w: bw * sz * lw * US, h: bh * sz * lh * US, size: sz,
     state: 'idle', threat: new Map(), abT: {}, used: {}, wanderT: rand(1, 4), wanderX: x, castLock: 0,
     facing: Math.random() < 0.5 ? -1 : 1, fly: !!tpl.fly,
+    dh: typeof spriteHeight === 'function' ? spriteHeight(tpl) : 0,
   });
   if (tpl.ab) for (const a of tpl.ab) m.abT[a.t] = (a.cd || 0) * rand(0.3, 0.7);
   return m;
@@ -37,7 +38,7 @@ function petStats(owner, kind) {
   const imp = kind === 'imp';
   const hit = mobBaseDps(L) * 2 * (imp ? 0.85 : 0.75);
   return {
-    maxHp: Math.round(mobBaseHp(L) * (imp ? 0.6 : 1.0)), hitMin: Math.round(hit * 0.85), hitMax: Math.round(hit * 1.15), atkSpeed: 2,
+    maxHp: Math.round(mobBaseHp(L) * (imp ? 0.6 : 1.0) * (1 + tal(owner, 'petHp'))), hitMin: Math.round(hit * 0.85), hitMax: Math.round(hit * 1.15), atkSpeed: 2,
     armor: imp ? 20 * L : 45 * L, dodge: 0.05, crit: 0.05, scrit: 0.05, ap: 0, rap: 0, sp: owner.st.sp * 0.5, maxRes: 0, dmgMult: 1, speed: owner.st.speed * 1.05,
     wmin: 1, wmax: 2, wspd: 2,
   };
@@ -54,6 +55,7 @@ function summonPet(owner, kind) {
   const [bw, bh] = ARCH_SIZE[tpl.arch];
   const pet = baseUnit('pet', { tpl, owner, name: tpl.name, level: owner.level, x: owner.x - owner.facing * 40, w: bw * tpl.size * US, h: bh * tpl.size * US, size: tpl.size, petKind: kind });
   pet.st = petStats(owner, kind); pet.hp = pet.st.maxHp;
+  pet.dh = typeof spriteHeight === 'function' ? spriteHeight(tpl) : 0;
   owner.pet = pet; owner.petAlive = true; owner.petKind = kind;
   Game.units = Game.units.filter((u) => u.kind !== 'pet');
   Game.units.push(pet);
@@ -136,6 +138,7 @@ function mobHit(m, t, mult) {
 function updateMob(m, dt) {
   m.anim.t += dt;
   if (m.anim.atk >= 0) { m.anim.atk += dt * 4; if (m.anim.atk > 1) m.anim.atk = -1; }
+  if (m.anim.wind != null) { m.anim.wind += dt / 0.7; if (m.anim.wind >= 1) m.anim.wind = null; }
   if (m.anim.hurt > 0) m.anim.hurt -= dt;
   if (!m.alive) { m.deadT += dt; return; }
   updateAuras(m, dt);
@@ -281,7 +284,9 @@ function updateMob(m, dt) {
 
   // melee
   if (!inMelee(m, t)) { if (!rooted) moveToward(m, t.x, spd, dt); return; }
+  const before = m.swing;
   m.swing -= dt * aMod(m, 'haste');
+  if (before > 0.32 && m.swing <= 0.32) m.anim.wind = 0; // wind-up for frame-animated attacks
   if (m.swing <= 0) { m.swing = m.st.atkSpeed; mobHit(m, t, 1); }
 }
 

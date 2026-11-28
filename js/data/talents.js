@@ -1,0 +1,263 @@
+'use strict';
+// Talent trees. Every class has three trees of five talents:
+//   row 0: two talents, open from the start
+//   row 1: two talents, need 5 points spent in that tree
+//   row 2: one capstone, needs 10 points in that tree
+// A character earns one point per level from 2 to 20 (19 points), enough to
+// finish one tree (12 points) and dig into a second one, but never to take two
+// capstones.
+//
+// `fx` maps an effect key to its value per rank; js/core/talents.js sums them
+// into p.T and the stat/combat code reads p.T. Keys:
+//   str agi sta int spi hp armor mana ap ....... percent (0.05 = +5%)
+//   crit scrit dodge ........................... added chance
+//   haste speed regen energy rage heal absorb .. percent
+//   taken ...................................... damage taken reduction
+//   cost ....................................... all ability costs reduced
+//   dmg dmg_<school> dmg_<abilityId> dot auto .. damage done
+//   cost_<id> cd_<id> (seconds) cast_<id> (seconds) dur_<id> (seconds) crit_<id>
+//   petDmg petHp ............................... companion damage/health
+//   bear thorns charges ........................ class specials
+// Capstones set a flag key (value 1, or a fraction) that combat code checks.
+
+const TALENT_REQ = [0, 5, 10];
+
+const TALENTS = {
+  warrior: [
+    { id: 'arms', name: 'Weaponmaster', icon: ['sword', '#c08040', '#301808'], desc: 'Precise, crushing weapon strikes.', talents: [
+      { id: 'w_edge', name: 'Honed Edge', row: 0, max: 3, icon: ['sword', '#d0a060', '#302010'], fx: { crit: 0.02 }, desc: (r) => `+${2 * r}% critical strike chance.` },
+      { id: 'w_hands', name: 'Heavy Hands', row: 0, max: 3, icon: ['fist', '#b0402a', '#401010'], fx: { dmg_w_blow: 0.12 }, desc: (r) => `Mighty Blow deals ${12 * r}% more damage.` },
+      { id: 'w_deep', name: 'Deep Wounds', row: 1, max: 3, icon: ['blood', '#c02020', '#300808'], fx: { dmg_w_rend: 0.2, dur_w_rend: 1 }, desc: (r) => `Rend deals ${20 * r}% more damage and lasts ${r} sec longer.` },
+      { id: 'w_lust', name: 'Bloodlust', row: 1, max: 2, icon: ['burst', '#e06030', '#401008'], fx: { haste: 0.06 }, desc: (r) => `+${6 * r}% attack speed.` },
+      { id: 'w_exec', name: 'Executioner', row: 2, max: 1, icon: ['skull', '#ff4020', '#200000'], fx: { exec: 1 }, cap: 1, desc: () => 'Finishing Blow can be used on enemies below 35% health, and refunds 20 Rage when it kills.' },
+    ] },
+    { id: 'fury', name: 'Berserker', icon: ['burst', '#e04020', '#300800'], desc: 'Rage, speed and relentless offence.', talents: [
+      { id: 'w_fury', name: 'Raw Fury', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { str: 0.04 }, desc: (r) => `+${4 * r}% Strength.` },
+      { id: 'w_wrath', name: 'Unbridled Wrath', row: 0, max: 3, icon: ['blood', '#ff6040', '#401000'], fx: { rage: 0.12 }, desc: (r) => `You generate ${12 * r}% more Rage.` },
+      { id: 'w_clap', name: 'Thunderclap', row: 1, max: 3, icon: ['hammer', '#6080d0', '#101830'], fx: { dmg_w_slam: 0.15, cd_w_slam: 1 }, desc: (r) => `Thunder Slam deals ${15 * r}% more damage and its cooldown is ${r} sec shorter.` },
+      { id: 'w_intercept', name: 'Intercept', row: 1, max: 2, icon: ['boot', '#d09030', '#402010'], fx: { cd_w_charge: 4 }, desc: (r) => `Charge cooldown reduced by ${4 * r} sec.` },
+      { id: 'w_rampage', name: 'Rampage', row: 2, max: 1, icon: ['star', '#ff3010', '#300000'], fx: { rampage: 1 }, cap: 1, desc: () => 'Killing an enemy sends you into a Rampage: +20% damage and +20% attack speed for 12 sec.' },
+    ] },
+    { id: 'prot', name: 'Bulwark', icon: ['shield', '#9090a0', '#202028'], desc: 'Stand firm and outlast anything.', talents: [
+      { id: 'w_tough', name: 'Toughness', row: 0, max: 3, icon: ['shield', '#a0a0b0', '#202028'], fx: { armor: 0.07 }, desc: (r) => `+${7 * r}% armor.` },
+      { id: 'w_const', name: 'Iron Constitution', row: 0, max: 3, icon: ['heart', '#c04040', '#300808'], fx: { hp: 0.04 }, desc: (r) => `+${4 * r}% maximum health.` },
+      { id: 'w_parry', name: 'Deflection', row: 1, max: 3, icon: ['sword', '#c0c0d0', '#202030'], fx: { dodge: 0.02 }, desc: (r) => `+${2 * r}% chance to dodge attacks.` },
+      { id: 'w_unyield', name: 'Unyielding', row: 1, max: 2, icon: ['shield', '#d0d0d0', '#303030'], fx: { cd_w_iron: 15, taken: 0.03 }, desc: (r) => `Iron Will cooldown reduced by ${15 * r} sec and you take ${3 * r}% less damage.` },
+      { id: 'w_second', name: 'Second Wind', row: 2, max: 1, icon: ['heart', '#ff6060', '#401010'], fx: { secondWind: 1 }, cap: 1, desc: () => 'When you drop below 30% health, you recover 30% of your maximum health over 6 sec. Can happen once every 45 sec.' },
+    ] },
+  ],
+
+  paladin: [
+    { id: 'holy', name: 'Radiance', icon: ['holy', '#ffe080', '#605020'], desc: 'Healing light and holy power.', talents: [
+      { id: 'p_intel', name: 'Divine Intellect', row: 0, max: 3, icon: ['star', '#ffe080', '#504010'], fx: { int: 0.05 }, desc: (r) => `+${5 * r}% Intellect.` },
+      { id: 'p_gentle', name: 'Gentle Light', row: 0, max: 3, icon: ['cross', '#ffe060', '#604010'], fx: { heal: 0.1, cast_p_heal: 0.2 }, desc: (r) => `Your heals are ${10 * r}% stronger and Healing Light casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'p_illum', name: 'Illumination', row: 1, max: 3, icon: ['sun', '#ffe0a0', '#605030'], fx: { cost: 0.08 }, desc: (r) => `Your abilities cost ${8 * r}% less mana.` },
+      { id: 'p_power', name: 'Holy Power', row: 1, max: 2, icon: ['holy', '#fff0c0', '#806020'], fx: { scrit: 0.03, crit: 0.02 }, desc: (r) => `+${3 * r}% spell critical chance and +${2 * r}% critical strike chance.` },
+      { id: 'p_beacon', name: 'Beacon of Dawn', row: 2, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
+    ] },
+    { id: 'protp', name: 'Bastion', icon: ['shield', '#f0d070', '#504020'], desc: 'An unbreakable holy shield.', talents: [
+      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07 }, desc: (r) => `+${7 * r}% armor.` },
+      { id: 'p_vigor', name: 'Blessed Vigor', row: 0, max: 3, icon: ['heart', '#ffd060', '#503010'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
+      { id: 'p_just', name: 'Hammer of the Just', row: 1, max: 3, icon: ['hammer', '#ffe080', '#403010'], fx: { cd_p_hammer: 3, dur_p_hammer: 0.5 }, desc: (r) => `Hurled Hammer cooldown reduced by ${3 * r} sec and its stun lasts ${(0.5 * r).toFixed(1)} sec longer.` },
+      { id: 'p_guard', name: 'Guarded by Light', row: 1, max: 2, icon: ['shield', '#fff0a0', '#806020'], fx: { cd_p_ward: 30, taken: 0.03 }, desc: (r) => `Sacred Ward cooldown reduced by ${30 * r} sec and you take ${3 * r}% less damage.` },
+      { id: 'p_ret', name: 'Aura of Retribution', row: 2, max: 1, icon: ['sun', '#ffb040', '#602000'], fx: { retAura: 1 }, cap: 1, desc: () => 'Enemies that strike you in melee take Holy damage in return.' },
+    ] },
+    { id: 'ret', name: 'Crusade', icon: ['hammer', '#ffb040', '#602000'], desc: 'Righteous fury on the front line.', talents: [
+      { id: 'p_conv', name: 'Conviction', row: 0, max: 3, icon: ['star', '#ffd040', '#603000'], fx: { crit: 0.02 }, desc: (r) => `+${2 * r}% critical strike chance.` },
+      { id: 'p_sanct', name: 'Sanctified Strikes', row: 0, max: 3, icon: ['holy', '#ffc040', '#603010'], fx: { dmg_p_strike: 0.12, cd_p_strike: 0.5 }, desc: (r) => `Radiant Strike deals ${12 * r}% more damage and its cooldown is ${(0.5 * r).toFixed(1)} sec shorter.` },
+      { id: 'p_veng', name: 'Vengeance', row: 1, max: 3, icon: ['burst', '#ffa020', '#602000'], fx: { dmg_holy: 0.06, auto: 0.04 }, desc: (r) => `Holy damage +${6 * r}% and weapon swings +${4 * r}%.` },
+      { id: 'p_fanat', name: 'Fanaticism', row: 1, max: 2, icon: ['star', '#ffe040', '#803000'], fx: { cd_p_zeal: 15, dmg_p_consec: 0.15 }, desc: (r) => `Zeal cooldown reduced by ${15 * r} sec and Consecrated Ground deals ${15 * r}% more damage.` },
+      { id: 'p_seal', name: 'Seal of Command', row: 2, max: 1, icon: ['hammer', '#fff060', '#806000'], fx: { sealCmd: 1 }, cap: 1, desc: () => 'Your weapon swings have a 30% chance to strike again with holy fire for 70% weapon damage as Holy.' },
+    ] },
+  ],
+
+  hunter: [
+    { id: 'beast', name: 'Beastbond', icon: ['wolf', '#a08060', '#302010'], desc: 'You and your wolf, as one.', talents: [
+      { id: 'h_endur', name: 'Endurance Training', row: 0, max: 3, icon: ['heart', '#a08060', '#302010'], fx: { petHp: 0.12, hp: 0.02 }, desc: (r) => `Your wolf has ${12 * r}% more health and you have ${2 * r}% more.` },
+      { id: 'h_unleash', name: 'Unleashed Fury', row: 0, max: 3, icon: ['paw', '#c06040', '#401010'], fx: { petDmg: 0.12 }, desc: (r) => `Your wolf deals ${12 * r}% more damage.` },
+      { id: 'h_pack', name: 'Pack Leader', row: 1, max: 3, icon: ['wolf', '#d0a060', '#402010'], fx: { dmg: 0.03, crit: 0.01 }, desc: (r) => `+${3 * r}% damage and +${r}% critical strike chance.` },
+      { id: 'h_recall', name: 'Swift Recall', row: 1, max: 2, icon: ['wind', '#c0a080', '#302010'], fx: { cast_h_wolf: 1, cost_h_wolf: 0.4 }, desc: (r) => `Call Wolf casts ${r} sec faster and costs ${40 * r}% less mana.` },
+      { id: 'h_bond', name: 'Spirit Bond', row: 2, max: 1, icon: ['heart', '#80ff80', '#104010'], fx: { spiritBond: 1 }, cap: 1, desc: () => 'You and your wolf regenerate 1.5% of maximum health every second, even in combat. Your wolf\'s bites heal you for 15% of their damage.' },
+    ] },
+    { id: 'mark', name: 'Marksman', icon: ['arrow', '#c0a040', '#302000'], desc: 'Every arrow finds its mark.', talents: [
+      { id: 'h_lethal', name: 'Lethal Shots', row: 0, max: 3, icon: ['arrow', '#e0c060', '#403000'], fx: { crit: 0.02 }, desc: (r) => `+${2 * r}% critical strike chance.` },
+      { id: 'h_mortal', name: 'Mortal Shots', row: 0, max: 3, icon: ['arrow', '#ff8040', '#401000'], fx: { dmg_h_quick: 0.15, cd_h_quick: 0.7 }, desc: (r) => `Quick Shot deals ${15 * r}% more damage and its cooldown is ${(0.7 * r).toFixed(1)} sec shorter.` },
+      { id: 'h_effic', name: 'Efficiency', row: 1, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { cost: 0.07, regen: 0.08 }, desc: (r) => `Your abilities cost ${7 * r}% less mana and mana regenerates ${8 * r}% faster.` },
+      { id: 'h_barrage', name: 'Barrage', row: 1, max: 2, icon: ['burst', '#e0c040', '#302000'], fx: { dmg_h_volley: 0.18, cd_h_volley: 1 }, desc: (r) => `Volley Burst deals ${18 * r}% more damage and its cooldown is ${r} sec shorter.` },
+      { id: 'h_deadeye', name: 'Deadeye', row: 2, max: 1, icon: ['eye', '#ffe060', '#403000'], fx: { doubleShot: 1 }, cap: 1, desc: () => 'Your auto shots have a 25% chance to loose a second arrow for 70% damage.' },
+    ] },
+    { id: 'surv', name: 'Survival', icon: ['boot', '#80a060', '#102010'], desc: 'Traps, venom and a hunter\'s instincts.', talents: [
+      { id: 'h_reflex', name: 'Lightning Reflexes', row: 0, max: 3, icon: ['wind', '#a0c080', '#102010'], fx: { agi: 0.05 }, desc: (r) => `+${5 * r}% Agility.` },
+      { id: 'h_survivalist', name: 'Survivalist', row: 0, max: 3, icon: ['heart', '#80c060', '#103010'], fx: { hp: 0.04 }, desc: (r) => `+${4 * r}% maximum health.` },
+      { id: 'h_toxic', name: 'Toxicology', row: 1, max: 3, icon: ['drop', '#40c030', '#103010'], fx: { dmg_h_venom: 0.2, dot: 0.05 }, desc: (r) => `Venom Arrow deals ${20 * r}% more damage, all your damage over time ${5 * r}% more.` },
+      { id: 'h_entrap', name: 'Entrapment', row: 1, max: 2, icon: ['web', '#a0a0c0', '#202030'], fx: { dur_h_hobble: 1.5, cd_h_hobble: 2 }, desc: (r) => `Hobbling Shot lasts ${(1.5 * r).toFixed(1)} sec longer and its cooldown is ${2 * r} sec shorter.` },
+      { id: 'h_instinct', name: 'Hunter\'s Instinct', row: 2, max: 1, icon: ['eye', '#c0ff80', '#204010'], fx: { dodge: 0.08, cd_h_focus: 30, speed: 0.05 }, cap: 1, desc: () => '+8% dodge, +5% movement speed and Hawk Focus has half the cooldown.' },
+    ] },
+  ],
+
+  rogue: [
+    { id: 'assa', name: 'Assassin', icon: ['dagger', '#80c040', '#102000'], desc: 'Combo points become killing blows.', talents: [
+      { id: 'r_malice', name: 'Malice', row: 0, max: 3, icon: ['dagger', '#a0d060', '#203000'], fx: { crit: 0.02 }, desc: (r) => `+${2 * r}% critical strike chance.` },
+      { id: 'r_ruth', name: 'Ruthlessness', row: 0, max: 3, icon: ['blood', '#e0c020', '#402000'], fx: { dmg_r_gut: 0.12 }, desc: (r) => `Gut deals ${12 * r}% more damage.` },
+      { id: 'r_lethal', name: 'Lethality', row: 1, max: 3, icon: ['dagger', '#ff6040', '#300800'], fx: { crit_r_gouge: 0.05, dmg_r_gouge: 0.05 }, desc: (r) => `Gouging Strike has +${5 * r}% critical chance and deals ${5 * r}% more damage.` },
+      { id: 'r_relent', name: 'Relentless Strikes', row: 1, max: 2, icon: ['wind', '#ffe060', '#403000'], fx: { relentless: 4 }, desc: (r) => `Finishers restore ${4 * r} Energy per combo point spent.` },
+      { id: 'r_seal', name: 'Seal Fate', row: 2, max: 1, icon: ['skull', '#c0ff40', '#204000'], fx: { sealFate: 1 }, cap: 1, desc: () => 'Critical hits with Gouging Strike award an extra combo point, and finishers at 5 combo points deal 20% more damage.' },
+    ] },
+    { id: 'combat', name: 'Duelist', icon: ['sword', '#d0d0d0', '#202020'], desc: 'A storm of blades.', talents: [
+      { id: 'r_dual', name: 'Blade Specialization', row: 0, max: 3, icon: ['sword', '#e0e0e0', '#202020'], fx: { auto: 0.08 }, desc: (r) => `Your weapon swings deal ${8 * r}% more damage.` },
+      { id: 'r_reflex', name: 'Lightning Reflexes', row: 0, max: 3, icon: ['wind', '#c0c0ff', '#101040'], fx: { dodge: 0.02 }, desc: (r) => `+${2 * r}% chance to dodge.` },
+      { id: 'r_whirlm', name: 'Whirlwind Mastery', row: 1, max: 3, icon: ['swirl', '#e0e0e0', '#202020'], fx: { dmg_r_whirl: 0.15, cd_r_whirl: 1 }, desc: (r) => `Whirling Blades deals ${15 * r}% more damage and its cooldown is ${r} sec shorter.` },
+      { id: 'r_vital', name: 'Vitality', row: 1, max: 2, icon: ['heart', '#ffe060', '#403000'], fx: { energy: 0.12, sta: 0.04 }, desc: (r) => `Energy regenerates ${12 * r}% faster and +${4 * r}% Stamina.` },
+      { id: 'r_adren', name: 'Adrenaline Rush', row: 2, max: 1, icon: ['burst', '#ffe040', '#402000'], fx: { adrenaline: 1, cd_r_blur: 20 }, cap: 1, desc: () => 'Blur also doubles your Energy regeneration and attack speed while it lasts, and its cooldown is 20 sec shorter.' },
+    ] },
+    { id: 'sub', name: 'Shadow', icon: ['moon', '#7060c0', '#100820'], desc: 'Strike from the dark, vanish again.', talents: [
+      { id: 'r_elus', name: 'Elusiveness', row: 0, max: 3, icon: ['moon', '#8070d0', '#100820'], fx: { cd_r_shroud: 2, speed: 0.03, dodge: 0.01 }, desc: (r) => `Shroud cooldown reduced by ${2 * r} sec, you move ${3 * r}% faster and dodge ${r}% more.` },
+      { id: 'r_opp', name: 'Opportunity', row: 0, max: 3, icon: ['dagger', '#a090e0', '#201040'], fx: { dmg_r_gouge: 0.08, crit: 0.015 }, desc: (r) => `Gouging Strike deals ${8 * r}% more damage and +${(1.5 * r).toFixed(1)}% critical strike chance.` },
+      { id: 'r_knee', name: 'Crippling Kneecap', row: 1, max: 3, icon: ['fist', '#c09060', '#301000'], fx: { dur_r_knee: 0.4, cd_r_knee: 1 }, desc: (r) => `Kneecap stuns ${(0.4 * r).toFixed(1)} sec longer and its cooldown is ${r} sec shorter.` },
+      { id: 'r_nerves', name: 'Deadened Nerves', row: 1, max: 2, icon: ['shield', '#8080a0', '#101020'], fx: { taken: 0.05 }, desc: (r) => `You take ${5 * r}% less damage.` },
+      { id: 'r_ambush', name: 'Shadowstep', row: 2, max: 1, icon: ['moon', '#c080ff', '#200040'], fx: { ambush: 1 }, cap: 1, desc: () => 'Once every 30 sec, Shroud can be used in combat and makes enemies lose track of you. Your first strike from Shroud is always a critical hit.' },
+    ] },
+  ],
+
+  priest: [
+    { id: 'disc', name: 'Discipline', icon: ['shield', '#fff8d0', '#706030'], desc: 'Shields, focus and endless mana.', talents: [
+      { id: 'pr_medit', name: 'Meditation', row: 0, max: 3, icon: ['drop', '#80a0ff', '#102040'], fx: { regen: 0.15 }, desc: (r) => `Mana regenerates ${15 * r}% faster.` },
+      { id: 'pr_ward', name: 'Improved Ward', row: 0, max: 3, icon: ['shield', '#fff0c0', '#706030'], fx: { absorb: 0.15 }, desc: (r) => `Your shields absorb ${15 * r}% more damage.` },
+      { id: 'pr_agile', name: 'Mental Agility', row: 1, max: 3, icon: ['star', '#e0e0ff', '#202040'], fx: { cost: 0.07 }, desc: (r) => `Your abilities cost ${7 * r}% less mana.` },
+      { id: 'pr_strength', name: 'Mental Strength', row: 1, max: 2, icon: ['eye', '#e0e0ff', '#303050'], fx: { int: 0.06, sta: 0.03 }, desc: (r) => `+${6 * r}% Intellect and +${3 * r}% Stamina.` },
+      { id: 'pr_tap', name: 'Spirit Tap', row: 2, max: 1, icon: ['heart', '#c0c0ff', '#202060'], fx: { spiritTap: 1, cd_pr_ward: 12 }, cap: 1, desc: () => 'Each enemy you kill restores 15% of your health and mana, and Ward of Faith has no cooldown.' },
+    ] },
+    { id: 'holyp', name: 'Holy', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
+      { id: 'pr_spec', name: 'Holy Specialization', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
+      { id: 'pr_fury', name: 'Divine Fury', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2 }, desc: (r) => `Holy Bolt casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'pr_sear', name: 'Searing Light', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08 }, desc: (r) => `Holy damage +${8 * r}%.` },
+      { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
+      { id: 'pr_radiant', name: 'Radiant Soul', row: 2, max: 1, icon: ['sun', '#ffffc0', '#806000'], fx: { leech_holy: 0.3, holyNova: 1 }, cap: 1, desc: () => 'Holy damage you deal heals you for 30% of the damage, and each Holy Bolt sends out a nova that burns nearby enemies.' },
+    ] },
+    { id: 'shadow', name: 'Shadow', icon: ['skull', '#8040c0', '#200830'], desc: 'Curses that feed on the living.', talents: [
+      { id: 'pr_dark', name: 'Darkness', row: 0, max: 3, icon: ['skull', '#9050d0', '#200830'], fx: { dmg_shadow: 0.06 }, desc: (r) => `Shadow damage +${6 * r}%.` },
+      { id: 'pr_blight', name: 'Improved Blight', row: 0, max: 3, icon: ['eye', '#a060e0', '#200030'], fx: { dmg_pr_blight: 0.15, leech_shadow: 0.03 }, desc: (r) => `Shadow Blight deals ${15 * r}% more damage and your Shadow damage heals you for ${3 * r}% of it.` },
+      { id: 'pr_flay', name: 'Mind Flay', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { cd_pr_spike: 1.5, dmg_shadow: 0.03 }, desc: (r) => `Mind Spike cooldown reduced by ${(1.5 * r).toFixed(1)} sec and Shadow damage +${3 * r}%.` },
+      { id: 'pr_terror', name: 'Dark Veil', row: 1, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Terrify recharges ${5 * r} sec faster.` },
+      { id: 'pr_vamp', name: 'Vampiric Embrace', row: 2, max: 1, icon: ['blood', '#c040ff', '#300040'], fx: { leech_shadow: 0.25, dmg_shadow: 0.05 }, cap: 1, desc: () => 'Shadow damage you deal heals you for 25% of the damage, and Shadow damage +5%.' },
+    ] },
+  ],
+
+  shaman: [
+    { id: 'ele', name: 'Stormcaller', icon: ['bolt', '#80c0ff', '#102040'], desc: 'Lightning and thunder.', talents: [
+      { id: 's_conc', name: 'Concussion', row: 0, max: 3, icon: ['bolt', '#a0d0ff', '#102040'], fx: { dmg_s_bolt: 0.08, dmg_s_jolt: 0.08 }, desc: (r) => `Lightning Bolt and Earthen Jolt deal ${8 * r}% more damage.` },
+      { id: 's_thunder', name: 'Call of Thunder', row: 0, max: 3, icon: ['bolt', '#ffffff', '#304060'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
+      { id: 's_mastery', name: 'Lightning Mastery', row: 1, max: 3, icon: ['bolt', '#c0e0ff', '#203060'], fx: { cast_s_bolt: 0.2, cast_s_fork: 0.2 }, desc: (r) => `Lightning Bolt and Forked Lightning cast ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 's_reach', name: 'Storm Reach', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { dmg_s_fork: 0.15, cd_s_fork: 1 }, desc: (r) => `Forked Lightning deals ${15 * r}% more damage and its cooldown is ${r} sec shorter.` },
+      { id: 's_overload', name: 'Elemental Overload', row: 2, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, cap: 1, desc: () => 'Your Lightning Bolts have a 35% chance to strike a second time for 60% damage.' },
+    ] },
+    { id: 'enh', name: 'Earthshaper', icon: ['fist', '#a08040', '#302010'], desc: 'Storm-charged melee.', talents: [
+      { id: 's_ancestral', name: 'Ancestral Knowledge', row: 0, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { mana: 0.05, int: 0.03 }, desc: (r) => `+${5 * r}% maximum mana and +${3 * r}% Intellect.` },
+      { id: 's_shield', name: 'Mail Mastery', row: 0, max: 3, icon: ['shield', '#80a0c0', '#102030'], fx: { armor: 0.07, hp: 0.02 }, desc: (r) => `+${7 * r}% armor and +${2 * r}% maximum health.` },
+      { id: 's_flurry', name: 'Flurry', row: 1, max: 3, icon: ['wind', '#a0c0ff', '#102040'], fx: { haste: 0.05, auto: 0.04 }, desc: (r) => `+${5 * r}% attack speed and weapon swings deal ${4 * r}% more damage.` },
+      { id: 's_static', name: 'Improved Static Shield', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { thorns: 0.25, charges: 1 }, desc: (r) => `Static Shield deals ${25 * r}% more damage and has ${r} more orb${r > 1 ? 's' : ''}.` },
+      { id: 's_storm', name: 'Stormstrike', row: 2, max: 1, icon: ['fist', '#80e0ff', '#203060'], fx: { stormstrike: 1 }, cap: 1, desc: () => 'Your weapon swings have a 30% chance to discharge lightning into the target for extra Nature damage.' },
+    ] },
+    { id: 'resto', name: 'Tidekeeper', icon: ['drop', '#40a0ff', '#082040'], desc: 'Tides, totems and healing waters.', talents: [
+      { id: 's_tidal', name: 'Tidal Focus', row: 0, max: 3, icon: ['drop', '#60c0ff', '#082040'], fx: { cost: 0.06, regen: 0.06 }, desc: (r) => `Abilities cost ${6 * r}% less mana and mana regenerates ${6 * r}% faster.` },
+      { id: 's_heal', name: 'Healing Way', row: 0, max: 3, icon: ['heart', '#60c0ff', '#082040'], fx: { heal: 0.1, cast_s_heal: 0.3 }, desc: (r) => `Heals ${10 * r}% stronger and Tidal Mending casts ${(0.3 * r).toFixed(1)} sec faster.` },
+      { id: 's_totem', name: 'Totemic Mastery', row: 1, max: 3, icon: ['totem', '#ff8040', '#401000'], fx: { dmg_s_totem: 0.18, cd_s_totem: 2 }, desc: (r) => `Flame Totem deals ${18 * r}% more damage and its cooldown is ${2 * r} sec shorter.` },
+      { id: 's_guard', name: 'Nature\'s Guardian', row: 1, max: 2, icon: ['leaf', '#60c060', '#103010'], fx: { hp: 0.05 }, desc: (r) => `+${5 * r}% maximum health.` },
+      { id: 's_earth', name: 'Earth Shield', row: 2, max: 1, icon: ['shield', '#a08040', '#302010'], fx: { earthShield: 1 }, cap: 1, desc: () => 'Tidal Mending also wraps you in stone that absorbs damage equal to 50% of the amount healed.' },
+    ] },
+  ],
+
+  mage: [
+    { id: 'fire', name: 'Pyromancy', icon: ['flame', '#ff8020', '#501000'], desc: 'Fire, and more fire.', talents: [
+      { id: 'm_impfire', name: 'Improved Fireball', row: 0, max: 3, icon: ['flame', '#ffa040', '#501000'], fx: { cast_m_fire: 0.2 }, desc: (r) => `Fireball casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'm_power', name: 'Fire Power', row: 0, max: 3, icon: ['flame', '#ff6020', '#400800'], fx: { dmg_fire: 0.06 }, desc: (r) => `Fire damage +${6 * r}%.` },
+      { id: 'm_mass', name: 'Critical Mass', row: 1, max: 3, icon: ['burst', '#ff8040', '#401000'], fx: { scrit: 0.025 }, desc: (r) => `+${(2.5 * r).toFixed(1)}% spell critical chance.` },
+      { id: 'm_impact', name: 'Impact', row: 1, max: 2, icon: ['meteor', '#ff6020', '#300000'], fx: { cd_m_meteor: 2, cast_m_meteor: 0.5 }, desc: (r) => `Meteor cooldown reduced by ${2 * r} sec and it casts ${(0.5 * r).toFixed(1)} sec faster.` },
+      { id: 'm_ignite', name: 'Ignite', row: 2, max: 1, icon: ['flame', '#ffe040', '#602000'], fx: { ignite: 1 }, cap: 1, desc: () => 'Fire critical strikes set the target ablaze, burning it for 50% of the damage over 4 sec.' },
+    ] },
+    { id: 'frost', name: 'Cryomancy', icon: ['frost', '#80d0ff', '#102050'], desc: 'Slow, freeze, shatter.', talents: [
+      { id: 'm_shards', name: 'Ice Shards', row: 0, max: 3, icon: ['frost', '#a0e0ff', '#102050'], fx: { dmg_m_frost: 0.1, crit_m_frost: 0.03 }, desc: (r) => `Frost Lance deals ${10 * r}% more damage and has +${3 * r}% critical chance.` },
+      { id: 'm_ward', name: 'Frost Warding', row: 0, max: 3, icon: ['shield', '#c0f0ff', '#2060a0'], fx: { absorb: 0.2, hp: 0.02 }, desc: (r) => `Ice Barrier absorbs ${20 * r}% more and +${2 * r}% maximum health.` },
+      { id: 'm_perma', name: 'Permafrost', row: 1, max: 3, icon: ['frost', '#e0ffff', '#2060a0'], fx: { dur_m_ring: 1, dur_m_frost: 1, dmg_frost: 0.04 }, desc: (r) => `Ice Ring freezes and Frost Lance slows for ${r} sec longer, and Frost damage +${4 * r}%.` },
+      { id: 'm_ring', name: 'Improved Ice Ring', row: 1, max: 2, icon: ['swirl', '#c0f0ff', '#2060a0'], fx: { cd_m_ring: 3 }, desc: (r) => `Ice Ring cooldown reduced by ${3 * r} sec.` },
+      { id: 'm_shatter', name: 'Shatter', row: 2, max: 1, icon: ['frost', '#ffffff', '#4080c0'], fx: { shatter: 1, cast_m_frost: 0.5 }, cap: 1, desc: () => 'Your spells deal 50% more damage to frozen or rooted enemies and 25% more to chilled or slowed ones, and Frost Lance casts 0.5 sec faster.' },
+    ] },
+    { id: 'arcane', name: 'Arcanist', icon: ['star', '#ff80ff', '#400040'], desc: 'Raw arcane power and tricks.', talents: [
+      { id: 'm_mind', name: 'Arcane Mind', row: 0, max: 3, icon: ['star', '#ff90ff', '#400040'], fx: { int: 0.05 }, desc: (r) => `+${5 * r}% Intellect.` },
+      { id: 'm_clear', name: 'Clearcasting', row: 0, max: 3, icon: ['drop', '#c080ff', '#300040'], fx: { cost: 0.06, regen: 0.06 }, desc: (r) => `Abilities cost ${6 * r}% less mana and mana regenerates ${6 * r}% faster.` },
+      { id: 'm_burst', name: 'Improved Burst', row: 1, max: 3, icon: ['burst', '#ff80ff', '#400040'], fx: { dmg_m_burst: 0.12, dmg_arcane: 0.04 }, desc: (r) => `Arcane Burst deals ${12 * r}% more damage and Arcane damage +${4 * r}%.` },
+      { id: 'm_blink', name: 'Improved Blink', row: 1, max: 2, icon: ['wind', '#e0b0ff', '#300050'], fx: { cd_m_blink: 4, speed: 0.03 }, desc: (r) => `Blink cooldown reduced by ${4 * r} sec and you move ${3 * r}% faster.` },
+      { id: 'm_pom', name: 'Presence of Mind', row: 2, max: 1, icon: ['eye', '#ffc0ff', '#600060'], fx: { pom: 1 }, cap: 1, desc: () => 'Every 20 sec, your next spell with a cast time is cast instantly.' },
+    ] },
+  ],
+
+  warlock: [
+    { id: 'aff', name: 'Affliction', icon: ['eye', '#60a020', '#102000'], desc: 'Curses that never stop eating.', talents: [
+      { id: 'wl_curse', name: 'Improved Curse', row: 0, max: 3, icon: ['eye', '#80c040', '#102000'], fx: { dmg_wl_curse: 0.12 }, desc: (r) => `Withering Curse deals ${12 * r}% more damage.` },
+      { id: 'wl_conc', name: 'Fel Concentration', row: 0, max: 3, icon: ['drop', '#60a040', '#102010'], fx: { cost: 0.06, regen: 0.06 }, desc: (r) => `Abilities cost ${6 * r}% less mana and mana regenerates ${6 * r}% faster.` },
+      { id: 'wl_siphon', name: 'Improved Siphon', row: 1, max: 3, icon: ['blood', '#e04080', '#300010'], fx: { dmg_wl_siphon: 0.15, cd_wl_siphon: 1 }, desc: (r) => `Siphon Life drains ${15 * r}% more and its cooldown is ${r} sec shorter.` },
+      { id: 'wl_dread', name: 'Improved Dread', row: 1, max: 2, icon: ['eye', '#e060e0', '#300030'], fx: { cd_wl_dread: 5, dot: 0.05 }, desc: (r) => `Dread cooldown reduced by ${5 * r} sec and your damage over time is ${5 * r}% stronger.` },
+      { id: 'wl_night', name: 'Nightfall', row: 2, max: 1, icon: ['moon', '#a060ff', '#200040'], fx: { nightfall: 1 }, cap: 1, desc: () => 'Each tick of your Shadow damage over time has a 15% chance to make your next Umbral Bolt instant.' },
+    ] },
+    { id: 'demo', name: 'Demonology', icon: ['imp', '#ff6020', '#400800'], desc: 'Bind and empower your imp.', talents: [
+      { id: 'wl_embrace', name: 'Demonic Embrace', row: 0, max: 3, icon: ['heart', '#c04080', '#300020'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
+      { id: 'wl_impdmg', name: 'Improved Imp', row: 0, max: 3, icon: ['imp', '#ff8040', '#400800'], fx: { petDmg: 0.15 }, desc: (r) => `Your imp deals ${15 * r}% more damage.` },
+      { id: 'wl_felsta', name: 'Fel Stamina', row: 1, max: 3, icon: ['imp', '#c06030', '#300800'], fx: { petHp: 0.2, hp: 0.02 }, desc: (r) => `Your imp has ${20 * r}% more health and you have ${2 * r}% more.` },
+      { id: 'wl_dom', name: 'Fel Domination', row: 1, max: 2, icon: ['wind', '#c080ff', '#300040'], fx: { cast_wl_imp: 1, cost_wl_imp: 0.4 }, desc: (r) => `Bind Imp casts ${r} sec faster and costs ${40 * r}% less mana.` },
+      { id: 'wl_link', name: 'Soul Link', row: 2, max: 1, icon: ['blood', '#ff4060', '#300010'], fx: { soulLink: 1, dmg: 0.05 }, cap: 1, desc: () => '25% of the damage you take is taken by your imp instead, and you deal 5% more damage.' },
+    ] },
+    { id: 'destro', name: 'Destruction', icon: ['meteor', '#ff4000', '#200000'], desc: 'Fire and shadow, as hard as it gets.', talents: [
+      { id: 'wl_bane', name: 'Bane', row: 0, max: 3, icon: ['skull', '#a060ff', '#200040'], fx: { cast_wl_bolt: 0.2 }, desc: (r) => `Umbral Bolt casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'wl_devast', name: 'Devastation', row: 0, max: 3, icon: ['burst', '#ff6040', '#300800'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
+      { id: 'wl_ember', name: 'Emberstorm', row: 1, max: 3, icon: ['flame', '#ff6020', '#400800'], fx: { dmg_fire: 0.1 }, desc: (r) => `Fire damage +${10 * r}% (Rain of Embers and your imp's firebolts).` },
+      { id: 'wl_mastery', name: 'Shadow Mastery', row: 1, max: 2, icon: ['skull', '#8040c0', '#200830'], fx: { dmg_shadow: 0.06 }, desc: (r) => `Shadow damage +${6 * r}%.` },
+      { id: 'wl_ruin', name: 'Ruin', row: 2, max: 1, icon: ['meteor', '#ffa040', '#400000'], fx: { ruin: 1 }, cap: 1, desc: () => 'Your spell critical strikes deal double damage instead of 50% extra.' },
+    ] },
+  ],
+
+  druid: [
+    { id: 'balance', name: 'Starweaver', icon: ['moon', '#c0a0ff', '#201040'], desc: 'Moon and thorn from afar.', talents: [
+      { id: 'd_impthorn', name: 'Improved Thornbolt', row: 0, max: 3, icon: ['leaf', '#80d060', '#103000'], fx: { cast_d_thorn: 0.2 }, desc: (r) => `Thornbolt casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'd_moonfury', name: 'Moonfury', row: 0, max: 3, icon: ['moon', '#d0b0ff', '#201040'], fx: { dmg_arcane: 0.05, dmg_nature: 0.05 }, desc: (r) => `Arcane and Nature damage +${5 * r}%.` },
+      { id: 'd_veng', name: 'Vengeance', row: 1, max: 3, icon: ['star', '#e0c0ff', '#302050'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
+      { id: 'd_vines', name: 'Improved Vines', row: 1, max: 2, icon: ['vine', '#60c030', '#102000'], fx: { cd_d_vines: 3, dur_d_vines: 1 }, desc: (r) => `Grasping Vines cooldown reduced by ${3 * r} sec and it holds ${r} sec longer.` },
+      { id: 'd_eclipse', name: 'Eclipse', row: 2, max: 1, icon: ['sun', '#ffe0a0', '#403060'], fx: { eclipse: 1 }, cap: 1, desc: () => 'Thornbolt has a 35% chance to also call a free Moonbeam on the target.' },
+    ] },
+    { id: 'feral', name: 'Wildheart', icon: ['paw', '#8a5a30', '#201008'], desc: 'The bear within.', talents: [
+      { id: 'd_hide', name: 'Thick Hide', row: 0, max: 3, icon: ['shield', '#a07040', '#201008'], fx: { armor: 0.1, hp: 0.01 }, desc: (r) => `+${10 * r}% armor and +${r}% maximum health.` },
+      { id: 'd_savage', name: 'Savage Fury', row: 0, max: 3, icon: ['paw', '#c07040', '#301008'], fx: { bear: 0.08 }, desc: (r) => `Your bear deals ${8 * r}% more damage.` },
+      { id: 'd_heart', name: 'Heart of the Wild', row: 1, max: 3, icon: ['heart', '#c08040', '#301008'], fx: { sta: 0.05, str: 0.03 }, desc: (r) => `+${5 * r}% Stamina and +${3 * r}% Strength.` },
+      { id: 'd_furor', name: 'Furor', row: 1, max: 2, icon: ['paw', '#ffa040', '#402008'], fx: { cost_d_bear: 0.5, speed: 0.03 }, desc: (r) => `Bear Shape costs ${50 * r}% less mana and you move ${3 * r}% faster.` },
+      { id: 'd_primal', name: 'Primal Fury', row: 2, max: 1, icon: ['paw', '#ff6020', '#401000'], fx: { primal: 1 }, cap: 1, desc: () => 'In Bear Shape you gain +6% critical strike chance and every critical claw heals you for 5% of your maximum health.' },
+    ] },
+    { id: 'restod', name: 'Grovewarden', icon: ['leaf', '#a0ff80', '#205010'], desc: 'The patience of the forest.', talents: [
+      { id: 'd_intensity', name: 'Intensity', row: 0, max: 3, icon: ['drop', '#80c0ff', '#102040'], fx: { regen: 0.15 }, desc: (r) => `Mana regenerates ${15 * r}% faster.` },
+      { id: 'd_gift', name: 'Gift of Nature', row: 0, max: 3, icon: ['leaf', '#a0ff80', '#205010'], fx: { heal: 0.1 }, desc: (r) => `Heals ${10 * r}% stronger.` },
+      { id: 'd_natural', name: 'Naturalist', row: 1, max: 3, icon: ['heart', '#80e060', '#204010'], fx: { hp: 0.04, armor: 0.04 }, desc: (r) => `+${4 * r}% maximum health and +${4 * r}% armor.` },
+      { id: 'd_tranq', name: 'Tranquil Spirit', row: 1, max: 2, icon: ['leaf', '#c0ffa0', '#305020'], fx: { cost: 0.07, dur_d_bloom: 2 }, desc: (r) => `Abilities cost ${7 * r}% less mana and Bloom lasts ${2 * r} sec longer.` },
+      { id: 'd_swift', name: 'Swiftmend', row: 2, max: 1, icon: ['heart', '#c0ff80', '#306010'], fx: { swiftmend: 1 }, cap: 1, desc: () => 'Bloom also heals 50% of its total instantly, and Tempest heals you for 20% of the damage it deals.' },
+    ] },
+  ],
+};
+
+// Lookups
+const TALENT_BY_ID = {};
+for (const cls in TALENTS) for (const tree of TALENTS[cls]) for (const t of tree.talents) { t.tree = tree.id; t.cls = cls; TALENT_BY_ID[t.id] = t; }
+
+// The tree the "Suggest" button and the bots fill first.
+const TALENT_MAIN = { warrior: 0, paladin: 2, hunter: 1, rogue: 1, priest: 0, shaman: 0, mage: 2, warlock: 0, druid: 1 };
+
+// Default builds for the bots and for "Suggest": talent ids in order, each
+// entry spends one point (repeat an id for more ranks).
+function talentPlan(cls, treeIdx) {
+  const trees = TALENTS[cls];
+  const main = trees[treeIdx];
+  const other = trees[(treeIdx + 1) % 3];
+  const order = [];
+  const fill = (tree, rows, cap) => {
+    for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row)) for (let i = 0; i < t.max; i++) if (order.length < cap) order.push(t.id);
+  };
+  fill(main, [0, 1, 2], 12);
+  fill(other, [0, 1], 19);
+  return order;
+}

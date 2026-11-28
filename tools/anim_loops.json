@@ -1,0 +1,11 @@
+{
+ "spore_shambler_walk": {"keep": [2, 7]},
+ "redk_bandit_walk": {"keep": [2, 7]},
+ "thornling_walk": {"keep": [2, 7]},
+ "greywood_spider_walk": {"keep": [2, 6]},
+ "hollow_brigand_walk": {"keep": [2, 6]},
+ "mossback_bear_walk": {"frames": 12},
+ "drowned_sailor_walk": {"frames": 10},
+ "blackscale_walk": {"frames": 10},
+ "sandscale_seer_walk": {"frames": 10}
+}

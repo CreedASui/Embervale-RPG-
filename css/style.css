@@ -285,3 +285,51 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 #rotate div { font-size: 64px; color: var(--edge-hi); animation: spin 2.4s infinite ease-in-out; }
 @keyframes spin { 50% { transform: rotate(90deg); } }
 @media (orientation: portrait) and (max-width: 760px) { #rotate { display: flex; } }
+
+/* ---------------- talents ---------------- */
+#w-talents { left: 50%; top: 14px; transform: translateX(-50%); width: 760px; max-height: 512px; }
+#w-talents .wb { padding: 6px 10px 8px; }
+.mbtn.pts { color: var(--gold); border-color: var(--gold); box-shadow: 0 0 9px rgba(255, 210, 90, 0.75); animation: ptsGlow 1.4s ease-in-out infinite; }
+.mbtn.pts { position: relative; }
+.mbtn.pts::after { content: attr(data-n); position: absolute; top: -6px; right: -6px; min-width: 14px; height: 14px; border-radius: 7px; background: #c02818; color: #fff; font-size: 10px; font-weight: bold; line-height: 14px; text-align: center; }
+@keyframes ptsGlow { 50% { box-shadow: 0 0 2px rgba(255, 210, 90, 0.3); } }
+.tal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+.tal-top .big-n { font-size: 18px; }
+.tal-trees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tal-tree { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(212, 176, 106, 0.3); border-radius: 8px; padding: 6px; }
+.tt-h { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; min-height: 40px; }
+.tt-h img { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--edge); }
+.tt-h .small { font-size: 10.5px; line-height: 1.2; }
+.tal-row { display: flex; justify-content: center; align-items: center; gap: 14px; padding: 5px 0; position: relative; border-top: 1px dashed rgba(212, 176, 106, 0.18); }
+.tal-row .req { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--dim); }
+.tal-row.locked .tn { filter: grayscale(0.9) brightness(0.6); }
+.tn { position: relative; width: 46px; height: 46px; border-radius: 8px; border: 2px solid #4a4058; cursor: pointer; background: #111; }
+.tn img { width: 100%; height: 100%; border-radius: 6px; display: block; }
+.tn .rk { position: absolute; right: -6px; bottom: -6px; background: #151018; border: 1px solid #4a4058; border-radius: 6px; font-size: 10px; padding: 0 3px; color: var(--dim); font-weight: bold; }
+.tn.can { border-color: #5aa040; }
+.tn.can .rk { color: #8aff6a; border-color: #5aa040; }
+.tn.has { border-color: var(--edge-hi); }
+.tn.has .rk { color: var(--gold); border-color: var(--edge-hi); }
+.tn.max { border-color: var(--gold); box-shadow: 0 0 7px rgba(255, 210, 90, 0.6); }
+.tn.off img { filter: grayscale(1) brightness(0.55); }
+.tn.cap { width: 52px; height: 52px; border-radius: 50%; }
+.tn.cap img { border-radius: 50%; }
+.tn.sel { outline: 2px solid #fff; outline-offset: 2px; }
+.tal-info { display: flex; gap: 10px; align-items: center; margin-top: 8px; padding: 6px 8px; background: var(--panel-2); border: 1px solid rgba(212, 176, 106, 0.35); border-radius: 8px; min-height: 64px; }
+.tal-info img { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--edge); }
+.tal-info .ti-b { flex: 1; font-size: 12.5px; line-height: 1.35; }
+.tal-info .btn { min-width: 92px; }
+.is-touch #w-talents { top: 4px; max-height: 532px; }
+.is-touch .tn { width: 50px; height: 50px; }
+.is-touch .tn.cap { width: 56px; height: 56px; }
+
+/* quest reward preview */
+.rw { align-items: flex-start; padding: 5px 6px; border: 1px solid rgba(212, 176, 106, 0.22); background: rgba(255, 255, 255, 0.025); }
+.rw .slot { flex: none; }
+.rw-b { flex: 1; min-width: 0; line-height: 1.35; }
+.rw-n { font-weight: bold; }
+.rw-best { color: #1a1206; background: var(--gold); border-radius: 4px; padding: 0 5px; font-size: 10.5px; font-weight: bold; white-space: nowrap; }
+.rw-st { font-size: 11.5px; color: #e8dcc0; }
+.rw-cmp, .rw-sheet { font-size: 11px; }
+.rw-cmp span, .rw-sheet span { margin-right: 4px; white-space: nowrap; }
+#w-npc { width: 470px; }

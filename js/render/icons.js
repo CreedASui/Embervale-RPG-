@@ -26,7 +26,51 @@ const Icons = {
     return (this.cache[key] = cv.toDataURL());
   },
   ability(ab) { return this.get(ab.icon[0], ab.icon[1], ab.icon[2]); },
+
+  // Painted item icons (assets/icons/<key>.webp), framed like the drawn ones.
+  art: {},
+  loadArt(onDone) {
+    if (typeof Image === 'undefined') return;
+    let left = ITEM_ART.length;
+    const done = () => { if (--left === 0) { this.cache = {}; if (onDone) onDone(); } };
+    for (const key of ITEM_ART) {
+      const im = new Image();
+      im.onload = () => { this.art[key] = im; done(); };
+      im.onerror = done;
+      im.src = 'assets/icons/' + key + '.webp';
+    }
+  },
+  hasArt(key) { return !!this.art[key]; },
+  getArt(key, border) {
+    const ck = 'art|' + key + '|' + border;
+    if (this.cache[ck]) return this.cache[ck];
+    const S = 96;
+    const cv = document.createElement('canvas');
+    cv.width = S; cv.height = S;
+    const ctx = cv.getContext('2d');
+    const g = ctx.createRadialGradient(S * 0.4, S * 0.35, 6, S / 2, S / 2, S * 0.75);
+    g.addColorStop(0, '#3c3a48'); g.addColorStop(1, '#121218');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    const im = this.art[key];
+    const k = Math.min((S - 12) / im.naturalWidth, (S - 12) / im.naturalHeight);
+    const w = im.naturalWidth * k, h = im.naturalHeight * k;
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+    ctx.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, S - 3, S - 3);
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, S - 5, S - 5); }
+    return (this.cache[ck] = cv.toDataURL());
+  },
 };
+
+// Keys of the painted item icons; see itemArtKey in js/data/items.js.
+const ITEM_ART = [
+  ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}`)),
+  ...['head', 'chest', 'legs'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}2`)),
+  ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb'].flatMap((w) => [w, w + '2']),
+  'neck', 'neck2', 'ring', 'ring2', 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
+  'j_fang', 'j_hide', 'j_junk', 'j_sack', 'j_gem', 'j_scroll', 'j_leafq', 'j_totemq',
+];
 
 function glyphPath(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }
 

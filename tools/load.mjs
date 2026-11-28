@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const DATA_FILES = [
-  'js/util.js', 'js/data/races.js', 'js/data/classes.js', 'js/data/items.js',
-  'js/data/mobs.js', 'js/data/world.js', 'js/core/stats.js',
+  'js/util.js', 'js/data/races.js', 'js/data/classes.js', 'js/data/talents.js', 'js/data/items.js',
+  'js/data/mobs.js', 'js/data/world.js', 'js/core/stats.js', 'js/core/talents.js',
 ];
 
 export function loadGame(extra = []) {

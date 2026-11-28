@@ -37,12 +37,16 @@ function conColor(mobL, pL) {
   return '#9d9d9d';
 }
 
-// Creature stats at a level.
+// Creature stats at a level. Creatures grow a little tougher with level to
+// answer the talent points a player has by then (about half of what a full
+// talent build adds), so talents stay a clear gain without trivialising fights.
+function talentEraHp(L) { return 1 + 0.012 * (L - 1); }
+function talentEraDmg(L) { return 1 + 0.006 * (L - 1); }
 function mobStats(tpl, L) {
   const rank = RANK[tpl.rank || 'normal'];
-  const hpMul = (tpl.hpMul || 1) * rank.hp;
+  const hpMul = (tpl.hpMul || 1) * rank.hp * talentEraHp(L);
   const atkSpeed = tpl.atkSpeed || 2.0;
-  const hit = mobBaseDps(L) * atkSpeed * rank.dmg * (tpl.dmgMul || 1);
+  const hit = mobBaseDps(L) * atkSpeed * rank.dmg * (tpl.dmgMul || 1) * (tpl.rank === 'boss' ? 1 : talentEraDmg(L));
   return {
     maxHp: Math.round(mobBaseHp(L) * hpMul),
     hitMin: Math.max(1, Math.round(hit * 0.85)), hitMax: Math.max(2, Math.round(hit * 1.15)),
@@ -61,6 +65,7 @@ function computeStats(p) {
   for (const k of ['str', 'agi', 'sta', 'int', 'spi']) {
     s[k] = race.base[k] + cls.mod[k] + Math.floor(cls.growth[k] * (L - 1)) + (p.race === 'human' ? 1 : 0);
   }
+  const T = p.T || {};
   let armor = 0;
   for (const slot of SLOTS) {
     const it = p.equip[slot];
@@ -68,13 +73,16 @@ function computeStats(p) {
     for (const k in it.stats) s[k] += it.stats[k];
     armor += it.armor || 0;
   }
+  for (const k of ['str', 'agi', 'sta', 'int', 'spi']) if (T[k]) s[k] = Math.round(s[k] * (1 + T[k]));
   armor += s.agi * 2;
+  armor *= 1 + (T.armor || 0);
   if (p.race === 'dwarf') armor *= 1.1;
 
   let maxHp = cls.hp0 + cls.hpL * (L - 1) + s.sta * 4;
   if (p.race === 'minotaur') maxHp *= 1.08;
+  maxHp *= 1 + (T.hp || 0);
   let maxRes = 100;
-  if (cls.res === 'mana') { maxRes = cls.mana0 + cls.manaL * (L - 1) + s.int * 5; if (p.race === 'gnome') maxRes *= 1.1; }
+  if (cls.res === 'mana') { maxRes = cls.mana0 + cls.manaL * (L - 1) + s.int * 5; if (p.race === 'gnome') maxRes *= 1.1; maxRes *= 1 + (T.mana || 0); }
 
   let ap = (p.cls === 'rogue' || p.cls === 'hunter') ? s.str + s.agi : s.str * 2;
   const rap = p.cls === 'hunter' ? s.agi * 2 : 0;
@@ -86,7 +94,7 @@ function computeStats(p) {
   if (p.race === 'gnome' && cls.res !== 'mana') dmgMult *= 1.05;
 
   if (p.form === 'bear') {
-    armor *= 3; maxHp *= 1.3; ap = s.str * 2 + s.agi; dmgMult *= 1.1;
+    armor *= 3; maxHp *= 1.3; ap = s.str * 2 + s.agi; dmgMult *= 1.1 * (1 + (T.bear || 0));
     const dps = 3 + 1.5 * L;
     wspd = 2.5; wmin = Math.round(dps * wspd * 0.85); wmax = Math.round(dps * wspd * 1.15);
   }
@@ -95,11 +103,11 @@ function computeStats(p) {
     str: s.str, agi: s.agi, sta: s.sta, int: s.int, spi: s.spi,
     armor: Math.round(armor), maxHp: Math.round(maxHp), maxRes: Math.round(maxRes),
     ap: Math.round(ap), rap: Math.round(rap), sp: s.int,
-    crit: 0.05 + s.agi * 0.0005 + (p.race === 'troll' ? 0.02 : 0),
-    scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.02 : 0),
-    dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.04 : 0),
+    crit: 0.05 + s.agi * 0.0005 + (p.race === 'troll' ? 0.02 : 0) + (T.crit || 0) + (p.form === 'bear' && T.primal ? 0.06 : 0),
+    scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.02 : 0) + (T.scrit || 0),
+    dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.04 : 0) + (T.dodge || 0),
     wmin, wmax, wspd, dmgMult,
-    speed: 205 * (p.race === 'elf' ? 1.05 : 1),
+    speed: 205 * (p.race === 'elf' ? 1.05 : 1) * (1 + (T.speed || 0)),
     regenOOC: p.race === 'undead' ? 1.3 : 1,
     regenHpCombat: (p.race === 'troll' ? 1.4 : 1),
   };

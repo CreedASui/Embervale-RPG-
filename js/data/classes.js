@@ -54,8 +54,8 @@ const CLASSES = {
       },
       {
         id: 'w_finish', name: 'Finishing Blow', icon: ['skull', '#c02020', '#200000'], lvl: 12, cost: 15, cd: 0, range: 'melee', school: 'physical',
-        desc: (c) => `Only on enemies below 25% health. Deals ${R(30 + 10 * c.level)} plus weapon damage and converts extra Rage into more damage.`,
-        can: (c, t) => (t.hp / t.st.maxHp > 0.25 ? 'Target must be below 25% health' : null),
+        desc: (c) => `Only on enemies below ${tal(c, 'exec') ? 35 : 25}% health. Deals ${R(30 + 10 * c.level)} plus weapon damage and converts extra Rage into more damage.`,
+        can: (c, t) => { const th = tal(c, 'exec') ? 0.35 : 0.25; return t.hp / t.st.maxHp > th ? `Target must be below ${th * 100}% health` : null; },
         run: (c, t) => { const extra = Math.min(30, c.res); c.res -= extra; meleeStrike(c, t, { bonus: 30 + 10 * c.level + extra * 3, noRage: true }); shake(4); return true; },
       },
       {

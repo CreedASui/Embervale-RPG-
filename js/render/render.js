@@ -5,16 +5,20 @@ const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
   init(canvas) {
+    MobSprites.load();
+    Icons.loadArt(() => { if (typeof UI !== 'undefined' && UI.dirty) UI.dirty(); });
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     // swap in painted backdrops as they finish loading
-    loadPaintedBackdrops((theme) => {
+    const onArt = (theme) => {
       if (theme === 'meadow') this.titleBg = null;
-      if (Game.screen && Game.screen.theme === theme) this.prepareScreen(Game.screen, true);
-    });
+      if (Game.screen && (theme === '*' || Game.screen.theme === theme || Game.screen.town === theme)) this.prepareScreen(Game.screen, true);
+    };
+    loadPaintedBackdrops(onArt);
+    loadBuildings(onArt);
   },
 
   resize() {
@@ -51,7 +55,7 @@ const Render = {
     let best = null, bd = 1e9;
     for (const u of Game.units) {
       if (u.kind !== 'mob' || !u.alive) continue;
-      const top = u.y - u.h - (u.fly ? 30 : 0);
+      const top = u.y - unitHeight(u) - (u.fly ? 30 : 0);
       if (gx > u.x - u.w * 0.6 - 10 && gx < u.x + u.w * 0.6 + 10 && gy > top - 16 && gy < u.y + 10) { const d = Math.abs(gx - u.x); if (d < bd) { bd = d; best = { kind: 'mob', u }; } }
     }
     if (best) return best;
@@ -153,7 +157,14 @@ const Render = {
   drawDoor(ctx, o) {
     const x = o.x, y = GROUND;
     ctx.save();
-    if (o.kind === 'exit') {
+    // painted entrances
+    const art = { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280] }[o.kind];
+    let artH = 0;
+    if (art && BLD[art[0]]) {
+      artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);
+      if (o.kind === 'gate' && !Game.player.done.has(o.needs)) { ctx.fillStyle = 'rgba(10,10,20,0.45)'; rr(ctx, x - 34, y - artH * 0.62, 68, artH * 0.62, 30); ctx.fill(); }
+    }
+    if (artH) { /* drawn */ } else if (o.kind === 'exit') {
       const g = ctx.createRadialGradient(x, y - 50, 0, x, y - 50, 70);
       g.addColorStop(0, 'rgba(255,250,220,0.55)'); g.addColorStop(1, 'rgba(255,250,220,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 70, y - 120, 140, 130);
@@ -186,7 +197,8 @@ const Render = {
     ctx.restore();
     // label
     const near = Math.abs(Game.player.x - x) < 120;
-    if (near) { ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(o.label, x, y - (o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104)); ctx.fillStyle = '#ffe9a8'; ctx.fillText(o.label, x, y - (o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104)); }
+    const ly = y - (artH ? artH + 6 : o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104);
+    if (near) { ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(o.label, x, ly); ctx.fillStyle = '#ffe9a8'; ctx.fillText(o.label, x, ly); }
   },
 
   drawSign(ctx, o) {
@@ -222,7 +234,7 @@ const Render = {
     if (u.kind === 'player' && u.cast && u.cast.ab) castColor = SCHOOL_COLOR[u.cast.ab.school] || '#fff';
     if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive };
   },
 
   drawUnit(ctx, u) {
@@ -234,17 +246,18 @@ const Render = {
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
     shadowAt(ctx, u.w * (u.fly ? 0.6 : 1));
     if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
-    ctx.scale(u.facing * US, US);
+    const sprite = u.tpl && MobSprites.has(u.tpl.id);
+    ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
     if (!u.alive) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
     if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
     if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, u.w * 0.55, 8, 'rgba(160,220,255,0.6)'); }
-    drawCreature(ctx, u, this.poseFor(u));
+    if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
     ctx.filter = 'none';
     ctx.restore();
     // status effects
     if (u.alive) {
-      if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - u.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
+      if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
       if (u.tele) { const k = 1 - u.tele.t / u.tele.total; ctx.strokeStyle = `rgba(255,${120 - k * 100},40,${0.5 + k * 0.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, u.y, u.tele.ab.r * k, 14 * k + 4, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(255,80,30,${0.12 + k * 0.15})`; ctx.fill(); }
       if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
     }
@@ -309,7 +322,7 @@ const Render = {
 
   drawPlate(ctx, u) {
     const p = Game.player;
-    const top = u.y - u.h - (u.fly ? 36 : 8) - (u.tpl.arch === 'drake' ? 20 : 0) - (u.plateOff || 0);
+    const top = u.y - unitHeight(u) - (u.fly ? 36 : 8) - (u.tpl.arch === 'drake' && !u.dh ? 20 : 0) - (u.plateOff || 0);
     const col = conColor(u.level, p.level);
     const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || Math.abs(p.x - u.x) < 220;
     if (!show) return;

@@ -116,7 +116,7 @@ const Game = {
 
     updateProjectiles(dt);
     updateGround(dt);
-    for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); tm.fn(); }
+    for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); withAbCtx(tm.ab || null, tm.fn); }
     this.updateDrops(dt);
     this.updateRespawns();
     this.updateFx(dt);
@@ -218,7 +218,7 @@ const Game = {
     const ch = p.ch;
     Object.assign(ch, {
       level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: Math.round(p.hp), res: Math.round(p.res),
-      equip: p.equip, bags: p.bags, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
+      equip: p.equip, bags: p.bags, talents: p.talents, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
     });
     this.playT = 0;
@@ -322,6 +322,8 @@ function onMobDeath(m, killer) {
   m.deadT = 0;
   SFX.play(m.rank === 'boss' ? 'bossdie' : 'die');
   const credit = (killer && isPlayerSide(killer)) || m.threat.has(p) || (p.pet && m.threat.has(p.pet));
+  const kp = talentOwner(killer);
+  if (kp && kp.alive) talentOnKill(kp);
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
   if (!credit || !p.alive) return;
   p.kills++;

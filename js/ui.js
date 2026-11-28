@@ -188,8 +188,8 @@ const UI = {
     this.hud = hud;
     // menu buttons
     const mb = $('#menubar', hud);
-    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
-      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
+    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
+      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
     }
@@ -205,7 +205,7 @@ const UI = {
     });
     for (const [type, key] of [['hp', '7'], ['mp', '8']]) {
       if (type === 'mp' && p.resType !== 'mana') continue;
-      const b = h(`<div class="ab pot" data-pot="${type}" data-tip="pot:${type}"><img src="${Icons.get(type === 'hp' ? 'potion_red' : 'potion_blue', '#303040', '#101018')}"><div class="cd"></div><span class="kb">${key}</span><span class="cnt"></span></div>`);
+      const b = h(`<div class="ab pot" data-pot="${type}" data-tip="pot:${type}"><img src="${itemIcon(makePotion(type === 'hp' ? 'hp1' : 'mp1', 1))}"><div class="cd"></div><span class="kb">${key}</span><span class="cnt"></span></div>`);
       b.onclick = () => usePotion(Game.player, type);
       bar.appendChild(b);
     }
@@ -267,6 +267,8 @@ const UI = {
     const setBar = (el, cur, max, text) => { el.firstElementChild.style.width = (max > 0 ? clamp(cur / max, 0, 1) * 100 : 0) + '%'; el.lastElementChild.textContent = text; };
     $('#pf .nm', hud).textContent = p.name;
     $('#pf .lv', hud).textContent = p.level;
+    const tb = $('#menubar [data-w="talents"]', hud);
+    if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); } }
     setBar($('#pf .hp', hud), p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     setBar($('#pf .res', hud), p.res, p.st.maxRes, `${Math.floor(p.res)} / ${p.st.maxRes}`);
     const cps = $('#pf .cps', hud);
@@ -296,9 +298,9 @@ const UI = {
       const locked = p.level < ab.lvl;
       b.classList.toggle('locked', locked);
       const cd = Math.max(p.cds[ab.id] || 0, ab.offGcd ? 0 : p.gcd);
-      const tot = (p.cds[ab.id] || 0) > 0 ? ab.cd : 1;
+      const tot = (p.cds[ab.id] || 0) > 0 ? playerCd(p, ab) : 1;
       b.querySelector('.cd').style.height = (cd > 0 ? (cd / tot) * 100 : 0) + '%';
-      b.classList.toggle('nores', !locked && p.res < abilityCost(ab, p.level) && !(ab.toggle && p.form));
+      b.classList.toggle('nores', !locked && p.res < playerCost(p, ab) && !(ab.toggle && p.form));
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
       const far = !locked && p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
       b.classList.toggle('far', !!far);
@@ -427,14 +429,14 @@ const UI = {
   toggle(name) { if (this.wins[name]) this.closeWin(name); else this.openWin(name); },
   openWin(name) {
     if (Game.mode !== 'play') return;
-    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'map', 'menu'].includes(name)) { for (const k of ['quests', 'spells', 'map']) if (k !== name) this.closeWin(k); }
+    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map']) if (k !== name) this.closeWin(k); }
     if (this.wins[name]) { this.wins[name].remove(); }
     const el = h(`<div class="win panel" id="w-${name}"><div class="wh"><span class="wt"></span><button class="x">✕</button></div><div class="wb"></div></div>`);
     $('.x', el).onclick = () => { SFX.play('close'); this.closeWin(name); };
     this.root.appendChild(el);
     this.wins[name] = el;
     SFX.play('open');
-    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), map: () => this.renderMap(), menu: () => this.renderMenu() }[name];
+    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu() }[name];
     if (r) r();
     return el;
   },
@@ -542,6 +544,7 @@ const UI = {
     let html = '';
     if (k === 'attack') html = `<div class="tt-name">Attack</div><div>Start attacking your target with your ${CLASSES[p.cls].auto.ranged ? 'ranged weapon' : 'weapon'}.</div><div class="tt-dim">Key: R</div>`;
     else if (k.startsWith('ab:')) html = abilityTooltip(p, ABIL[k.slice(3)]);
+    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null); }
     else if (k.startsWith('eq:')) { const it = p.equip[k.slice(3)]; if (it) html = itemTooltipHTML(it, p, null); }
@@ -591,6 +594,67 @@ const UI = {
     $('.wt', w).textContent = `${CLASSES[p.cls].name} Abilities`;
     $('.wb', w).innerHTML = `<div class="spells">${playerAbilities(p).map((ab, i) => `<div class="sp-row ${p.level < ab.lvl ? 'locked' : ''}"><img src="${Icons.ability(ab)}"><div><div class="sp-n">${i + 1}. ${ab.name} <span class="dim small">${p.level < ab.lvl ? '· learned at level ' + ab.lvl : ''}</span></div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${ab.desc(p)}</div></div></div>`).join('')}</div>
       <div class="small dim pad-t">${classTips(p)}</div>`;
+  },
+
+  // ---------------------------------------------------------------- talents
+  renderTalents() {
+    const p = Game.player, w = this.wins.talents;
+    if (!w) return;
+    const trees = TALENTS[p.cls];
+    const free = talentsUnspent(p);
+    $('.wt', w).textContent = `${CLASSES[p.cls].name} Talents`;
+    if (!this.tsel || !TALENT_BY_ID[this.tsel] || TALENT_BY_ID[this.tsel].cls !== p.cls) this.tsel = trees[0].talents[0].id;
+    const node = (t) => {
+      const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
+      const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
+      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.get(t.icon[0], t.icon[1], t.icon[2])}"><span class="rk">${r}/${t.max}</span></div>`;
+    };
+    const tree = (tr) => {
+      const spent = treeSpent(p, tr.id);
+      const rows = [0, 1, 2].map((row) => {
+        const locked = spent < TALENT_REQ[row];
+        return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${tr.talents.filter((t) => t.row === row).map(node).join('')}</div>`;
+      }).join('');
+      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.get(tr.icon[0], tr.icon[1], tr.icon[2])}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div></div></div>${rows}</div>`;
+    };
+    const t = TALENT_BY_ID[this.tsel];
+    const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
+    const trName = trees.find((x) => x.id === t.tree).name;
+    $('.wb', w).innerHTML = `<div class="tal">
+      <div class="tal-top"><span>Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent · one point per level from 2 to ${LEVEL_CAP}</span></span>
+        <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
+      <div class="tal-trees">${trees.map(tree).join('')}</div>
+      <div class="tal-info"><img src="${Icons.get(t.icon[0], t.icon[1], t.icon[2])}"><div class="ti-b">
+        <div><b class="${t.cap ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${t.cap ? ' · capstone' : ''}</span></div>
+        ${r ? `<div>${t.desc(r)}</div>` : ''}
+        ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
+        ${blk && blk !== 'Fully learned' ? `<div class="tt-bad small">${blk}</div>` : ''}
+      </div><button class="btn gold" id="tal-learn" ${blk ? 'disabled' : ''}>${r >= t.max ? 'Learned' : 'Learn'}</button></div>
+    </div>`;
+    w.querySelectorAll('[data-tal]').forEach((el) => {
+      el.onclick = () => { if (this.tsel === el.dataset.tal && !Input.touch) this.learnSel(); else { this.tsel = el.dataset.tal; SFX.play('click'); this.renderTalents(); } };
+    });
+    $('#tal-learn', w).onclick = () => this.learnSel();
+    $('#tal-reset', w).onclick = () => {
+      if (inCombat(p)) return this.error('Cannot reset talents in combat');
+      this.confirm('Unlearn all talents and get your points back?', () => { resetTalents(p); Game.save(); SFX.play('close'); this.renderTalents(); this.dirty(); });
+    };
+    $('#tal-sug', w).onclick = () => {
+      const main = trees.reduce((b, tr, i) => (treeSpent(p, tr.id) > treeSpent(p, trees[b].id) ? i : b), talentSpent(p) ? 0 : TALENT_MAIN[p.cls]);
+      autoTalents(p, main); Game.save(); SFX.play('levelup'); this.renderTalents(); this.dirty();
+    };
+  },
+  learnSel() {
+    const p = Game.player;
+    const err = learnTalent(p, this.tsel);
+    if (err) { this.error(err); return; }
+    SFX.play('quest');
+    spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
+    Game.save();
+    this.renderTalents();
+    if (this.wins.char) this.renderChar();
+    if (this.wins.spells) this.renderSpells();
+    this.dirty();
   },
 
   // ---------------------------------------------------------------- map
@@ -698,7 +762,7 @@ const UI = {
     const p = Game.player, w = this.wins.vendor, npc = this.vendorNpc;
     if (!w) return;
     $('.wt', w).textContent = `${npc.name} - Goods`;
-    $('.wb', w).innerHTML = `<div class="vend">${npc.vendor.map((pid) => { const pd = POTIONS[pid]; return `<div class="v-row ${pd.req > p.level ? 'locked' : ''}" data-buy="${pid}" data-tip="buy:${pid}"><img src="${Icons.get(pd.type === 'hp' ? 'potion_red' : 'potion_blue', '#303040', '#101018')}"><div><div>${pd.name}</div><div class="small">${fmtMoneyHTML(pd.price)} ${pd.req > 1 ? `· req. level ${pd.req}` : ''}</div></div></div>`; }).join('')}</div>
+    $('.wb', w).innerHTML = `<div class="vend">${npc.vendor.map((pid) => { const pd = POTIONS[pid]; return `<div class="v-row ${pd.req > p.level ? 'locked' : ''}" data-buy="${pid}" data-tip="buy:${pid}"><img src="${itemIcon(makePotion(pid, 1))}"><div><div>${pd.name}</div><div class="small">${fmtMoneyHTML(pd.price)} ${pd.req > 1 ? `· req. level ${pd.req}` : ''}</div></div></div>`; }).join('')}</div>
       <div class="row"><button class="btn sm" id="v-junk">Sell all junk</button>${p.buyback ? `<button class="btn sm" id="v-bb">Buy back ${escapeHTML(p.buyback.name)}</button>` : ''}</div>
       <div class="small dim">Click a potion to buy one. ${Input.touch ? 'Tap items in your bags to sell them.' : 'Right-click items in your bags to sell them.'}</div>`;
     w.querySelectorAll('[data-buy]').forEach((el) => (el.onclick = () => buyItem(p, el.dataset.buy)));
@@ -789,11 +853,12 @@ function isUpgrade(p, it) {
 }
 
 function abilityMeta(p, ab) {
-  const cost = abilityCost(ab, p.level);
+  const cost = playerCost(p, ab);
   const parts = [];
   if (cost) parts.push(`${cost} ${resName(p)}`);
-  parts.push(ab.cast ? `${ab.cast} sec cast` : 'Instant');
-  if (ab.cd) parts.push(`${ab.cd} sec cooldown`);
+  const cast = playerCast(p, ab), cd = playerCd(p, ab);
+  parts.push(cast ? `${+cast.toFixed(2)} sec cast` : 'Instant');
+  if (cd) parts.push(`${+cd.toFixed(1)} sec cooldown`);
   if (ab.range === 'melee') parts.push('Melee range'); else if (ab.range) parts.push(`${ab.range} range`);
   return parts.join(' · ');
 }
@@ -825,13 +890,61 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const text = mode === 'turnin' ? q.done : q.text;
   const where = !q.obj ? '' : `<div class="small dim">Quest giver: ${escapeHTML(NPCS[q.giver].name)}, ${escapeHTML(SCREENS[NPCS[q.giver].screen].name)}</div>`;
   const rewards = `<div class="ph sm">Rewards</div>
-    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}</div><div class="rwlist">${r.items.map((it, i) => `<div class="rw ${choice === i ? 'sel' : ''}" data-rw="${i}" data-tip="rw:${i}"><div class="slot q${it.q}"><img src="${itemIcon(it)}"></div><div><div style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</div><div class="small dim">${SLOT_NAME[it.slot]} · ${cap(it.sub)}${p.equip[it.slot] && itemScore(p.cls, it) > itemScore(p.cls, p.equip[it.slot]) ? ' · <span class="up">upgrade</span>' : !p.equip[it.slot] ? ' · <span class="up">new slot</span>' : ''}</div></div></div>`).join('')}</div>` : ''}
+    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one (tap to select, every stat is shown against what you wear):' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
   return `<div class="ph" style="color:${conColor(q.lvl, p.level)}">${escapeHTML(q.name)} <span class="small dim">level ${q.lvl}</span></div>
     <div class="qtext">${escapeHTML(text)}</div>
     ${mode === 'turnin' ? '' : `<div class="ph sm">Objectives</div>${objHTML}${where}`}
     ${rewards}`;
+}
+
+// Quest reward rows: full stats of each item, the change against the equipped
+// item, and what it does to the character sheet (health, attack power...).
+function rewardRowsHTML(p, items, choice) {
+  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
+  const best = gain.indexOf(Math.max(...gain));
+  return items.map((it, i) => {
+    const eq = p.equip[it.slot];
+    const err = canEquip(p, it);
+    const st = [];
+    if (it.dmin) st.push(`${it.dmin}-${it.dmax} Dmg`, `${it.speed.toFixed(1)} spd`, `<b>${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} DPS</b>`);
+    if (it.armor) st.push(`${it.armor} Armor`);
+    for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) st.push(`<span class="up">+${it.stats[s]} ${STAT_NAMES[s]}</span>`);
+    const cmp = eq ? itemScoreDiff(p, it, eq) : [];
+    const sheet = statPreview(p, it);
+    return `<div class="rw ${choice === i ? 'sel' : ''}" data-rw="${i}" data-tip="rw:${i}">
+      <div class="slot q${it.q}"><img src="${itemIcon(it)}"></div>
+      <div class="rw-b">
+        <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span>${i === best && gain[i] > 0 && items.length > 1 ? ' <span class="rw-best">★ Best for you</span>' : ''}</div>
+        <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
+        <div class="rw-st">${st.join(' · ')}</div>
+        <div class="rw-cmp">${eq ? `<span class="dim">vs ${escapeHTML(eq.name)}:</span> ${cmp.length ? cmp.join(' ') : '<span class="dim">same</span>'}` : '<span class="up">Empty slot: pure upgrade</span>'}</div>
+        ${sheet.length ? `<div class="rw-sheet"><span class="dim">Your stats:</span> ${sheet.join(' ')}</div>` : ''}
+      </div></div>`;
+  }).join('');
+}
+
+// What equipping an item would change on the character sheet.
+function statPreview(p, it) {
+  if (it.kind !== 'equip' || !p.st) return [];
+  const a = computeStats(p);
+  const b = computeStats(Object.assign({}, p, { equip: Object.assign({}, p.equip, { [it.slot]: it }) }));
+  const out = [];
+  const f = (v, label, pct) => {
+    if (pct ? Math.abs(v) < 0.0005 : Math.abs(v) < 0.5) return;
+    const s = pct ? (v * 100).toFixed(1) + '%' : Math.round(v);
+    out.push(`<span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${s} ${label}</span>`);
+  };
+  f(b.maxHp - a.maxHp, 'Health');
+  if (p.resType === 'mana') f(b.maxRes - a.maxRes, 'Mana');
+  if (CLASSES[p.cls].res !== 'mana' || ['paladin', 'shaman', 'druid'].includes(p.cls)) f((p.cls === 'hunter' ? b.rap - a.rap : b.ap - a.ap), 'Attack Power');
+  if (CLASSES[p.cls].res === 'mana' && p.cls !== 'hunter') f(b.sp - a.sp, 'Spell Power');
+  f(b.armor - a.armor, 'Armor');
+  f(b.crit - a.crit, 'Crit', true);
+  if (CLASSES[p.cls].res === 'mana' && p.cls !== 'hunter') f(b.scrit - a.scrit, 'Spell Crit', true);
+  f(b.dodge - a.dodge, 'Dodge', true);
+  return out;
 }
 
 function randomName(race) {

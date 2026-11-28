@@ -23,9 +23,11 @@ function makePlayer(ch) {
     quests: ch.quests, done: new Set(ch.done), hubs: new Set(ch.hubs), lastHub: ch.lastHub,
     petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,
     autoAttack: false, potionCd: 0, lastSpendT: -99, kills: ch.kills || 0, deaths: ch.deaths || 0,
+    talents: Object.assign({}, ch.talents || {}),
   });
   const look = RACES[ch.race].look;
   p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
+  applyTalents(p);
   recalcPlayer(p);
   p.hp = ch.hp == null ? p.st.maxHp : Math.min(ch.hp, p.st.maxHp);
   p.res = p.resType === 'rage' ? 0 : ch.res == null ? p.st.maxRes : Math.min(ch.res, p.st.maxRes);
@@ -93,9 +95,9 @@ function useAbility(p, ab) {
   if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
   if ((p.cds[ab.id] || 0) > 0) return UI.error('That ability is not ready yet');
   if (!ab.offGcd && p.gcd > 0) { p.queued = ab; return; }
-  const cost = abilityCost(ab, p.level);
+  const cost = playerCost(p, ab);
   if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
-  if (ab.outOfCombat && inCombat(p)) return UI.error('Cannot do that while in combat');
+  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Shadowstep is not ready yet' : 'Cannot do that while in combat');
 
   let t = p;
   const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
@@ -111,7 +113,15 @@ function useAbility(p, ab) {
   if (p.form && !ab.toggle) setForm(p, null);
 
   if (ab.cast) {
-    p.cast = { ab, t, el: 0, total: ab.cast / aMod(p, 'haste') };
+    const inst = instantAura(p, ab);
+    if (inst) {
+      removeAura(p, inst.id);
+      if (inst.id === 'pom') p.pomReady = Game.t + 20;
+      if (!ab.offGcd) p.gcd = 1;
+      executeAbility(p, ab, t);
+      return;
+    }
+    p.cast = { ab, t, el: 0, total: playerCast(p, ab) / aMod(p, 'haste') };
     if (!ab.offGcd) p.gcd = 1;
     SFX.play('channel');
     return;
@@ -120,13 +130,18 @@ function useAbility(p, ab) {
 }
 
 function executeAbility(p, ab, t) {
-  const cost = ab.toggle && p.form ? 0 : abilityCost(ab, p.level);
-  const ok = ab.run(p, t);
+  const cost = ab.toggle && p.form ? 0 : playerCost(p, ab);
+  const cp0 = p.cp || 0;
+  p.finisherCp = ab.finisher ? cp0 : 0;
+  const ok = withAbCtx(ab.id, () => ab.run(p, t));
+  p.finisherCp = 0;
   if (ok === false) return;
   p.lastSchool = ab.school;
   p.res = Math.max(0, p.res - cost);
+  if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);
+  if (ab.id === 'r_shroud' && tal(p, 'ambush') && inCombat(p)) { talentVanish(p); p.vanishReady = Game.t + 30; }
   if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
-  if (ab.cd) p.cds[ab.id] = ab.cd;
+  if (ab.cd) p.cds[ab.id] = playerCd(p, ab);
   if (!ab.offGcd && !ab.cast) p.gcd = 1;
   if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
   if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
@@ -151,7 +166,7 @@ function updateCast(p, dt) {
       const err = checkRange(p, Object.assign({}, c.ab, { range: c.ab.range === 'melee' ? 'melee' : (c.ab.range || 0) * 1.1 }), c.t);
       if (err) return UI.error(err);
     }
-    const cost = abilityCost(c.ab, p.level);
+    const cost = playerCost(p, c.ab);
     if (p.res < cost) return UI.error(`Not enough ${resName(p)}`);
     executeAbility(p, c.ab, c.t);
   }
@@ -185,14 +200,17 @@ function updateAutoAttack(p, dt) {
   if (!validEnemy(p, t)) { p.autoAttack = false; return; }
   if (p.cast || !canAct(p)) return;
   const a = autoAttackInfo(p);
-  p.swing -= dt * aMod(p, 'haste');
+  p.swing -= dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
   if (p.swing > 0) return;
   if (a.ranged) {
     if (Math.abs(t.x - p.x) > a.range) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
     p.anim.castDone = 0.2;
-    if (p.cls === 'hunter') fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, {}));
+    if (p.cls === 'hunter') {
+      fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true }));
+      if (tal(p, 'doubleShot') && Math.random() < 0.25) setTimeout0(0.15, () => { if (validEnemy(p, t)) fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true, mult: 0.7 })); });
+    }
     else {
       const dmg = rand(p.st.wmin, p.st.wmax) * 0.8 + p.level * 0.5;
       fireProjectile(p, t, a.proj, (tt) => dealDamage(p, tt, dmg, a.school, { crit: Math.random() < p.st.scrit }));
@@ -203,6 +221,7 @@ function updateAutoAttack(p, dt) {
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
     meleeStrike(p, t, { auto: true, mult: CLASSES[p.cls].dualWield ? 1.35 : 1 });
+    talentSwingProc(p, t);
     SFX.play('swing');
     enterCombat(p);
   }
@@ -222,11 +241,15 @@ function updateRegen(p, dt) {
     if (!combat) r = st.maxRes * 0.045 * st.regenOOC * (resting ? 1.4 : 1) + st.spi * 0.1;
     else if (Game.t - p.lastSpendT > 5) r = st.spi * 0.12 + st.maxRes * 0.006;
     else r = st.spi * 0.03;
-    p.res = Math.min(st.maxRes, p.res + r * dt);
+    p.res = Math.min(st.maxRes, p.res + r * (1 + tal(p, 'regen')) * dt);
   } else if (p.resType === 'energy') {
-    p.res = Math.min(st.maxRes, p.res + 11 * dt);
+    p.res = Math.min(st.maxRes, p.res + 11 * (1 + tal(p, 'energy')) * (p.auras.some((a) => a.energyX) ? 2 : 1) * dt);
   } else if (p.resType === 'rage' && !combat) {
     p.res = Math.max(0, p.res - 3 * dt);
+  }
+  if (tal(p, 'spiritBond')) {
+    p.hp = Math.min(st.maxHp, p.hp + st.maxHp * 0.015 * dt);
+    if (p.pet && p.pet.alive) p.pet.hp = Math.min(p.pet.st.maxHp, p.pet.hp + p.pet.st.maxHp * 0.015 * dt);
   }
   if (!combat && p.cp > 0) { p.cpDecay = (p.cpDecay || 0) + dt; if (p.cpDecay > 10) { p.cp = 0; p.cpDecay = 0; } } else p.cpDecay = 0;
 }
@@ -242,6 +265,7 @@ function updatePlayer(p, dt) {
   if (p.gcd > 0) p.gcd = Math.max(0, p.gcd - dt);
   for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] = Math.max(0, p.cds[k] - dt);
   if (p.potionCd > 0) p.potionCd -= dt;
+  if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Presence of Mind', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
   if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
 
   const I = Input;
@@ -409,6 +433,7 @@ function levelUp(p) {
   const gains = ['str', 'agi', 'sta', 'int', 'spi'].map((k) => (p.st[k] - before[k] > 0 ? `+${p.st[k] - before[k]} ${STAT_NAMES[k]}` : null)).filter(Boolean).join(', ');
   UI.levelUp(p.level, gains);
   for (const ab of playerAbilities(p)) if (ab.lvl === p.level) UI.toast(`New ability: ${ab.name}`, 'gold');
+  if (talentsUnspent(p) > 0) { UI.toast('Talent point available (T)', 'gold'); UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp'); }
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();
 }

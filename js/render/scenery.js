@@ -29,6 +29,9 @@ const PAINTED_BG = {
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93,
 };
 const BG_IMAGES = {};
+// Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
+const PAINTED_TOWN = { abbey: 0.84, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88 };
+const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
   if (typeof Image === 'undefined') return;
@@ -37,6 +40,58 @@ function loadPaintedBackdrops(onLoad) {
     img.onload = () => { BG_IMAGES[theme] = img; onLoad(theme); };
     img.src = 'assets/bg/' + theme + '.webp';
   }
+  for (const kind in PAINTED_TOWN) {
+    const img = new Image();
+    img.onload = () => { TOWN_IMAGES[kind] = img; onLoad(kind); };
+    img.src = 'assets/bg/town_' + kind + '.webp';
+  }
+}
+
+// Painted buildings and landmarks (assets/buildings/<id>.webp, SpriteCook), each
+// standing on the bottom edge of its image. Landmark features and cave, crypt,
+// temple and gate entrances use them; without the image the drawn version stays.
+const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow'];
+const BLD = {};
+const BLD_TINT = {};
+function loadBuildings(onLoad) {
+  if (typeof Image === 'undefined') return;
+  for (const id of BUILDING_ART) {
+    const img = new Image();
+    img.onload = () => { BLD[id] = img; onLoad('*'); };
+    img.src = 'assets/buildings/' + id + '.webp';
+  }
+}
+// The image for a building, recoloured once per filter (e.g. a cave mouth in red rock).
+function buildingImage(id, filter) {
+  const img = BLD[id];
+  if (!img || !filter) return img;
+  const key = id + '|' + filter;
+  if (BLD_TINT[key]) return BLD_TINT[key];
+  const cv = document.createElement('canvas');
+  cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+  const c = cv.getContext('2d');
+  c.filter = filter; c.drawImage(img, 0, 0);
+  return (BLD_TINT[key] = cv);
+}
+// Draw building `id` centred on x, `w` units wide, its base sunk `sink` units into the ground.
+// Returns its height, or 0 when the image is not loaded.
+function drawBuildingArt(ctx, id, x, w, sink, filter) {
+  const img = buildingImage(id, filter);
+  if (!img) return 0;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const h = (w * ih) / iw;
+  ctx.drawImage(img, x - w / 2, GROUND + (sink || 0) - h, w, h);
+  return h;
+}
+const THEME_ROCK = { savanna: 'sepia(0.55) saturate(1.4) hue-rotate(-12deg)', volcanic: 'brightness(0.55) sepia(0.7) saturate(1.6) hue-rotate(-25deg)', beach: 'sepia(0.35) saturate(1.1) brightness(1.05)', snow: 'saturate(0.3) brightness(1.15)' };
+// Landmark feature -> [building, x, width] (null: nothing painted for it)
+function featureBuildings(f, sc) {
+  if (f === 'farm') return [['farm', 720, 340]];
+  if (f === 'camp') return [[sc.theme === 'savanna' ? 'camp_raider' : sc.theme === 'volcanic' ? 'camp_ogre' : 'camp_bandit', 660, sc.theme === 'meadow' ? 300 : 330]];
+  if (f === 'hut') return [['hut', 760, 240]];
+  if (f === 'ruins') return sc.theme === 'snow' ? [['ruins_fort', 330, 340]] : (sc.objects || []).some((o) => o.kind === 'temple') ? [] : [['ruins_temple', 300, 300]];
+  if (f === 'wreck') return [['wreck', 560, 430]];
+  return null;
 }
 
 function buildBackdrop(sc, k) {
@@ -46,7 +101,8 @@ function buildBackdrop(sc, k) {
   ctx.scale(k, k);
   const th = sceneTheme(sc);
   const R = makeRng('bg-' + sc.id);
-  if (BG_IMAGES[sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.theme], PAINTED_BG[sc.theme]);
+  if (sc.town && TOWN_IMAGES[sc.town]) drawPainted(ctx, sc, th, R, TOWN_IMAGES[sc.town], PAINTED_TOWN[sc.town], true);
+  else if (BG_IMAGES[sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.theme], PAINTED_BG[sc.theme]);
   else if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
   return cv;
 }
@@ -54,7 +110,7 @@ function buildBackdrop(sc, k) {
 // Landmarks drawn on top of a painting; the rest (sky, hills, trees) comes from the image.
 const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'ice', 'canyon', 'bones', 'citadel', 'flowers'];
 
-function drawPainted(ctx, sc, th, R, img, feet) {
+function drawPainted(ctx, sc, th, R, img, feet, townPainted) {
   const W = img.naturalWidth, H = img.naturalHeight, fy = feet * H;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, W, fy, 0, 0, VW, GROUND);
@@ -62,7 +118,7 @@ function drawPainted(ctx, sc, th, R, img, feet) {
   if (sc.tint) { ctx.fillStyle = rgba(sc.tint, 0.32); ctx.fillRect(0, 0, VW, VH); }
   if (sc.lava) { const g = ctx.createLinearGradient(0, GROUND - 120, 0, VH); g.addColorStop(0, 'rgba(255,90,20,0)'); g.addColorStop(1, 'rgba(255,90,20,0.35)'); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 120, VW, VH); }
   if (sc.feat && sc.feat.includes('withered')) { ctx.fillStyle = 'rgba(80,40,90,0.22)'; ctx.fillRect(0, 0, VW, VH); }
-  if (sc.town) drawTown(ctx, sc, th, R);
+  if (sc.town && !townPainted) drawTown(ctx, sc, th, R);
   if (sc.feat) for (const f of sc.feat) if (PAINTED_FEATURES.includes(f)) drawFeature(ctx, f, sc, th, R);
   if (sc.throne) { ctx.fillStyle = '#0c0c12'; ctx.fillRect(760, GROUND - 160, 120, 160); ctx.beginPath(); ctx.moveTo(760, GROUND - 160); ctx.lineTo(820, GROUND - 260); ctx.lineTo(880, GROUND - 160); ctx.fill(); circle(ctx, 820, GROUND - 200, 8, '#6080ff'); }
 }
@@ -183,6 +239,8 @@ function drawTree(ctx, kind, x, y, s, th, R) {
 }
 
 function drawFeature(ctx, f, sc, th, R) {
+  const bl = featureBuildings(f, sc);
+  if (bl && bl.every(([id]) => BLD[id])) { for (const [id, x, w] of bl) drawBuildingArt(ctx, id, x, w, 8); return; }
   if (f === 'flowers') for (let i = 0; i < 60; i++) circle(ctx, R.r(0, VW), GROUND - R.r(0, 6), 2.2, R.pick(['#ffe060', '#ff80c0', '#ffffff', '#c080ff']));
   if (f === 'farm') {
     ctx.strokeStyle = '#8a6a40'; ctx.lineWidth = 4;

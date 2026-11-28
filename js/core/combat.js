@@ -36,7 +36,7 @@ function enemiesNear(c, x, r, max) {
   return max ? out.slice(0, max) : out;
 }
 
-function setTimeout0(delay, fn) { Game.timers.push({ at: Game.t + delay, fn }); }
+function setTimeout0(delay, fn) { Game.timers.push({ at: Game.t + delay, fn, ab: AB_CTX }); }
 function shake(amt) { Game.shake = Math.max(Game.shake, amt); }
 
 // ----------------------------------------------------------------- damage
@@ -51,14 +51,18 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (!tgt || !tgt.alive) return 0;
   if (tgt.kind === 'mob' && tgt.state === 'evade') { ftext(tgt, 'Evade', '#ffffff'); return 0; }
   if (hasFlag(tgt, 'immune')) { ftext(tgt, 'Immune', '#ffffff'); return 0; }
+  const raw = amt;
   if (src) {
     amt *= (src.st.dmgMult || 1) * aMod(src, 'dmg');
+    const op = talentOwner(src);
+    if (op && op.T) amt *= talentDamageMult(op, src, tgt, school, o);
     amt *= levelScale(src, tgt);
     if (src.kind === 'player' && hasFlag(src, 'stealth') && !o.dot) removeAura(src, 'stealth');
   }
   if (school === 'physical') amt *= 1 - armorDR(tgt.st.armor || 0, src ? src.level : 1);
   amt *= aMod(tgt, 'taken');
-  if (o.crit) amt *= school === 'physical' || o.melee ? 2 : 1.5;
+  if (tgt.T && tgt.T.taken) amt *= 1 - Math.min(0.3, tgt.T.taken);
+  if (o.crit) amt *= school === 'physical' || o.melee ? 2 : tal(talentOwner(src), 'ruin') ? 2 : 1.5;
   amt = Math.max(1, Math.round(amt));
 
   // absorb shields
@@ -67,6 +71,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
     if (a.absorb > 0 && amt > 0) { const take = Math.min(a.absorb, amt); a.absorb -= take; amt -= take; absorbed += take; if (a.absorb <= 0) a.dur = 0; }
   }
   if (amt <= 0) { ftext(tgt, 'Absorb', '#ffffff'); return 0; }
+  if (tgt.kind === 'player' && tgt.T) amt = talentOnHurt(tgt, src, amt, o);
 
   tgt.hp -= amt;
   tgt.anim.hurt = 0.18;
@@ -80,7 +85,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
     if (tgt.state === 'idle') aggroMob(tgt, k);
   }
   // rage from taking damage
-  if (tgt.kind === 'player' && tgt.resType === 'rage') tgt.res = Math.min(tgt.st.maxRes, tgt.res + (amt / tgt.st.maxHp) * 55);
+  if (tgt.kind === 'player' && tgt.resType === 'rage') tgt.res = Math.min(tgt.st.maxRes, tgt.res + (amt / tgt.st.maxHp) * 55 * (1 + tal(tgt, 'rage')));
   // breakable crowd control
   for (const a of tgt.auras) if (a.breakDmg) { a.dmgTaken = (a.dmgTaken || 0) + amt; if (a.dmgTaken > a.breakDmg * tgt.st.maxHp) a.dur = 0; }
   if (tgt.kind === 'player' && hasFlag(tgt, 'stealth')) removeAura(tgt, 'stealth');
@@ -103,6 +108,8 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (school === 'physical' && !o.dot) burstParticles(tgt.x, tgt.y - tgt.h * 0.5, tgt.kind === 'mob' ? bloodColor(tgt) : '#c03030', 5);
 
   if (tgt.hp <= 0) killUnit(tgt, src);
+  else if (tgt.kind === 'player' && tgt.T) talentAfterHurt(tgt, src, o);
+  if (src) talentAfterHit(src, tgt, amt, raw, school, o);
   return amt;
 }
 
@@ -127,9 +134,9 @@ function meleeStrike(c, t, o = {}) {
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
   dmg = dmg * (o.mult || 1) + (o.bonus || 0);
-  const crit = Math.random() < st.crit;
-  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit });
-  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9));
+  const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
+  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto });
+  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (1 + tal(c, 'rage')));
   spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing });
   return done;
 }
@@ -140,19 +147,23 @@ function rangedStrike(c, t, o = {}) {
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.rap / 14) * st.wspd;
   dmg = dmg * (o.mult || 1) + (o.bonus || 0);
-  return dealDamage(c, t, dmg, 'physical', { crit: Math.random() < st.crit });
+  return dealDamage(c, t, dmg, 'physical', { crit: Math.random() < st.crit + talentCrit(c), auto: o.auto });
 }
 
 function spellDamage(c, t, amt, school, o = {}) {
   if (!t || !t.alive) return 0;
-  const crit = o.canCrit && Math.random() < (o.melee || school === 'physical' ? c.st.crit : c.st.scrit);
+  const crit = o.canCrit && Math.random() < (o.melee || school === 'physical' ? c.st.crit : c.st.scrit) + talentCrit(c);
   return dealDamage(c, t, amt, school, { crit, melee: o.melee, dot: o.dot });
 }
 
 function healUnit(c, t, amt, o = {}) {
   if (!t || !t.alive) return 0;
   const crit = !o.hot && Math.random() < (c.st.scrit || 0.05);
+  if (c.kind === 'player' && c.T && c.T.heal) amt *= 1 + c.T.heal;
   amt = Math.round(amt * (crit ? 1.5 : 1));
+  if (c.kind === 'player' && tal(c, 'earthShield') && AB_CTX === 's_heal' && !o.hot) {
+    addAura(c, { id: 'earthshield', name: 'Earth Shield', dur: 20, absorb: amt * 0.5, icon: ['shield', '#a08040', '#302010'] }, c);
+  }
   const before = t.hp;
   t.hp = Math.min(t.st.maxHp, t.hp + amt);
   ftext(t, '+' + amt + (crit ? '!' : ''), '#40ff60', crit ? 1.3 : o.hot ? 0.85 : 1.05);
@@ -180,6 +191,8 @@ function addAura(t, def, src) {
   a.mods = def.mods ? Object.assign({}, def.mods) : null;
   a.flags = def.flags ? Object.assign({}, def.flags) : null;
   a.src = src; a.el = 0; a.tickT = 0; a.max = def.dur;
+  if (a.ab === undefined) a.ab = AB_CTX;
+  if (src && src.kind === 'player' && src.T) talentAuraHook(t, a, src);
   if (isBoss && a.flags) {
     if (a.flags.fear) { ftext(t, 'Immune', '#ffffff'); return null; }
     if (a.flags.stun || a.flags.root) { a.dur *= 0.5; a.max = a.dur; }
@@ -193,6 +206,7 @@ function addAura(t, def, src) {
   if (a.flags && a.flags.fear) ftext(t, 'Feared', '#c080ff', 0.9);
   if (a.flags && a.flags.root) ftext(t, 'Rooted', '#80d0ff', 0.9);
   if (src && src.kind !== 'mob' && t.kind === 'mob' && a.debuff) { enterCombat(t); if (t.state === 'idle') aggroMob(t, ownerOf(src)); }
+  if (src && src.kind === 'player' && src.T) talentAfterAura(t, a, src);
   return a;
 }
 
@@ -211,8 +225,10 @@ function updateAuras(u, dt) {
       while (a.tickT >= a.tick && u.alive) {
         a.tickT -= a.tick;
         const src = a.src && (a.src.alive || a.src.kind === 'player') ? a.src : null;
-        if (a.perTick) dealDamage(src, u, a.perTick, a.school || 'physical', { dot: true });
-        if (a.perTickHeal) healUnit(a.src || u, u, a.perTickHeal, { hot: true });
+        withAbCtx(a.ab || null, () => {
+          if (a.perTick) dealDamage(src, u, a.perTick, a.school || 'physical', { dot: true });
+          if (a.perTickHeal) healUnit(a.src || u, u, a.perTickHeal, { hot: true });
+        });
       }
     }
   }
@@ -253,7 +269,7 @@ const PROJ_SPEED = { arrow: 720, arrowg: 720, holy: 520, fire: 480, frost: 540, 
 function fireProjectile(src, tgt, kind, onHit, o = {}) {
   if (!tgt) return;
   const y0 = src.y - src.h * 0.62;
-  const p = { src, tgt, kind, onHit, x: src.x + src.facing * 16, y: y0, t: 0, rot: 0 };
+  const p = { src, tgt, kind, onHit, x: src.x + src.facing * 16, y: y0, t: 0, rot: 0, ab: AB_CTX };
   if (o.fromSky) { p.x = tgt.x - 160; p.y = -40; }
   p.speed = PROJ_SPEED[kind] || 500;
   Game.projectiles.push(p);
@@ -272,7 +288,7 @@ function updateProjectiles(dt) {
     if (d <= step + 10 || p.t > 3) {
       Game.projectiles.splice(i, 1);
       if (t.alive) {
-        p.onHit(t);
+        withAbCtx(p.ab || null, () => p.onHit(t));
         spawnFx('impact', tx, ty, { color: projColor(p.kind) });
       }
       continue;
@@ -289,7 +305,7 @@ function projColor(kind) {
 
 // ----------------------------------------------------------------- ground effects
 function addGroundEffect(src, x, o) {
-  Game.ground.push(Object.assign({ src, x, el: 0, tickT: 0 }, o));
+  Game.ground.push(Object.assign({ src, x, el: 0, tickT: 0, ab: AB_CTX }, o));
 }
 
 function updateGround(dt) {
@@ -298,7 +314,7 @@ function updateGround(dt) {
     g.el += dt; g.tickT += dt;
     if (g.tickT >= g.tick) {
       g.tickT -= g.tick;
-      for (const e of enemiesNear(g.src, g.x, g.r)) g.fn(e);
+      withAbCtx(g.ab || null, () => { for (const e of enemiesNear(g.src, g.x, g.r)) g.fn(e); });
       if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: GROUND - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });
     }
     if (g.el >= g.dur) Game.ground.splice(i, 1);
