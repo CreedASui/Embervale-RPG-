@@ -333,3 +333,6 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .rw-cmp, .rw-sheet { font-size: 11px; }
 .rw-cmp span, .rw-sheet span { margin-right: 4px; white-space: nowrap; }
 #w-npc { width: 470px; }
+
+/* painted item icons: the image file on a dark framed backdrop */
+img[src^="assets/icons/"] { background: radial-gradient(circle at 40% 35%, #3c3a48 0%, #121218 78%); object-fit: contain; padding: 3px; box-sizing: border-box; }

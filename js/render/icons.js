@@ -41,26 +41,10 @@ const Icons = {
     }
   },
   hasArt(key) { return !!this.art[key]; },
-  getArt(key, border) {
-    const ck = 'art|' + key + '|' + border;
-    if (this.cache[ck]) return this.cache[ck];
-    const S = 96;
-    const cv = document.createElement('canvas');
-    cv.width = S; cv.height = S;
-    const ctx = cv.getContext('2d');
-    const g = ctx.createRadialGradient(S * 0.4, S * 0.35, 6, S / 2, S / 2, S * 0.75);
-    g.addColorStop(0, '#3c3a48'); g.addColorStop(1, '#121218');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
-    const im = this.art[key];
-    const k = Math.min((S - 12) / im.naturalWidth, (S - 12) / im.naturalHeight);
-    const w = im.naturalWidth * k, h = im.naturalHeight * k;
-    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
-    ctx.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, S - 3, S - 3);
-    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, S - 5, S - 5); }
-    return (this.cache[ck] = cv.toDataURL());
-  },
+  // The image file itself, framed by CSS (img.art-icon in style.css). Icons are
+  // not copied through a canvas: the Android app runs from file://, where any
+  // canvas that has drawn an image can no longer be read back.
+  getArt(key) { return 'assets/icons/' + key + '.webp'; },
 };
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.

@@ -173,6 +173,33 @@ checks.windowsScrollByTouch = await pp.evaluate(() => { UI.openWin('map'); const
 console.log('phone taps', checks);
 for (const [k, v] of Object.entries(checks)) if (!v) errors.push('phone tap check failed: ' + k);
 await phone.close();
+
+// The Android app loads the game from file://, where a canvas that drew an image
+// can no longer be read back. Play the same steps from file:// with touch, as the
+// app does: the touch controls must appear and nothing may throw.
+const app = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const ap = await app.newPage();
+ap.on('pageerror', (e) => errors.push('file:// ' + String(e)));
+ap.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('file:// ' + m.text()); });
+await ap.goto('file://' + path.join(ROOT, 'index.html'));
+await ap.waitForTimeout(1200);
+await ap.evaluate(() => { const ch = newCharacter('Appy', 'dwarf', 'paladin', '#e8b08c', '#b5562a'); ch.level = 12; ch.intro = true; storeCharacter(ch); UI.sel = ch.id; UI.play(); });
+await ap.waitForTimeout(1200);
+const appChecks = await ap.evaluate(() => {
+  const r = { touchControls: document.querySelectorAll('.touch .tb').length === 6, actionBar: document.querySelectorAll('#bar .ab').length >= 8 };
+  for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
+  const p = window.__game.Game.player;
+  const q = Object.values(QUESTS).find((x) => x.lvl >= 10 && questRewards(p, x).items.length >= 2);
+  p.quests[q.id] = { prog: (q.obj || []).map((o) => o.n) };
+  UI.openNPC(NPCS[q.to || q.giver]); UI.detail = { qid: q.id, mode: 'turnin' }; UI.choice = 0; UI.renderNPC();
+  r.rewardIcons = document.querySelectorAll('#w-npc .rw img').length >= 2;
+  UI.closeAll();
+  return r;
+});
+await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });
+console.log('app (file://)', appChecks);
+for (const [k, v] of Object.entries(appChecks)) if (!v) errors.push('file:// check failed: ' + k);
+await app.close();
 await browser.close();
 server.close();
 if (errors.length) { console.error('Console errors:\n' + [...new Set(errors)].join('\n')); process.exit(1); }

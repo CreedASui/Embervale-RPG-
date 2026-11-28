@@ -211,7 +211,7 @@ function itemArtKey(it) {
 
 function itemIcon(it) {
   const art = typeof Icons.hasArt === 'function' ? itemArtKey(it) : null;
-  if (art && Icons.hasArt(art)) return Icons.getArt(art, it.kind === 'equip' ? QUALITY[it.q || 0].color : null);
+  if (art && Icons.hasArt(art)) return Icons.getArt(art);
   if (it.kind === 'potion') return Icons.get(POTIONS[it.pid].type === 'hp' ? 'potion_red' : 'potion_blue', '#303040', '#101018');
   if (it.kind === 'junk') return Icons.get(it.icon || 'junk', '#4a4038', '#1a1410');
   const sub = it.sub;
