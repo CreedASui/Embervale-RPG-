@@ -17,3 +17,15 @@ fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
 const out = path.join(ROOT, 'dist', 'embervale.html');
 fs.writeFileSync(out, html);
 console.log(`wrote ${path.relative(ROOT, out)} (${(html.length / 1024).toFixed(0)} KB, ${files.length} scripts)`);
+
+// --artifact: page content only (title, style, body markup, script), for hosts
+// that wrap the page in their own document skeleton.
+if (process.argv.includes('--artifact')) {
+  const title = html.match(/<title>[\s\S]*?<\/title>/)[0];
+  const style = html.match(/<style>[\s\S]*?<\/style>/)[0];
+  const body = html.match(/<body>([\s\S]*)<\/body>/)[1];
+  const page = `${title}\n${style}\n${body.trim()}\n`;
+  const aout = path.join(ROOT, 'dist', 'embervale-page.html');
+  fs.writeFileSync(aout, page);
+  console.log(`wrote ${path.relative(ROOT, aout)} (${(page.length / 1024).toFixed(0)} KB)`);
+}

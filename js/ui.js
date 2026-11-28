@@ -628,7 +628,12 @@ const UI = {
     const sfx = $('#m-sfx', w), mus = $('#m-mus', w);
     sfx.checked = SFX.enabled; mus.checked = SFX.musicOn;
     sfx.onchange = () => SFX.setSfx(sfx.checked); mus.onchange = () => SFX.setMusic(mus.checked);
-    $('#m-fs', w).onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* ignore */ } };
+    $('#m-fs', w).onclick = () => {
+      try {
+        const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        if (r && r.catch) r.catch(() => this.error('Fullscreen is not available here'));
+      } catch (e) { this.error('Fullscreen is not available here'); }
+    };
     $('#m-unstuck', w).onclick = () => { const p = Game.player; if (inCombat(p)) return this.error('Cannot do that while in combat'); this.closeWin('menu'); Game.goScreen(p.lastHub, 120); };
     $('#m-quit', w).onclick = () => { Game.quit(); this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove()); this.wins = {}; this.hud = null; this.showTitle(); };
   },

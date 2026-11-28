@@ -17,10 +17,8 @@
   --energy: #e8d02a;
   --xp: #9a4ad8;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
-  color-scheme: dark;
+  color-scheme: dark; /* the game commits to one dark look in every theme */
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e0c14; } }
-:root[data-theme="dark"] { --bg: #0e0c14; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
