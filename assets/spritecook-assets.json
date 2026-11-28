@@ -523,6 +523,22 @@
     {
       "asset_id": "ffaf4ed7-1e3d-4dc9-9c3a-d9ccc65d6c97",
       "label": "World props (bank chest, ore veins, herbs, anvil)"
+    },
+    {
+      "asset_id": "a12e3b9e-873f-4627-a3b6-22c0ddc109aa",
+      "label": "Shield back (round wooden)"
+    },
+    {
+      "asset_id": "a790c771-4869-4b1e-8f65-a81df8449778",
+      "label": "Shield back (blue kite)"
+    },
+    {
+      "asset_id": "99d680d9-2591-4cbf-a2a7-13667c9f7de9",
+      "label": "Shield back (epic dragon kite)"
+    },
+    {
+      "asset_id": "70987a93-f7ec-48fd-bd9e-d109c4db7d22",
+      "label": "Shield back (legendary sun)"
     }
   ]
 }

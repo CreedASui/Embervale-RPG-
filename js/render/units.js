@@ -197,7 +197,7 @@ function drawHumanoidClassic(ctx, L, P) {
   drawHead(ctx, L, hx, hy, hr, H, P);
 
   // ---- front arm with weapon
-  if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.45 + hunch, shY + (hipY - shY) * 0.45, H);
+  if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.45 + hunch, shY + (hipY - shY) * 0.45, H, P.back);
   const fh = arm(true);
   if (g.weapon) drawWeapon(ctx, g.weapon, fh, H, P, false);
   if (P.cast) {

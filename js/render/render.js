@@ -265,7 +265,8 @@ const Render = {
     if (u.kind === 'player' && u.cast && u.cast.ab) castColor = SCHOOL_COLOR[u.cast.ab.school] || '#fff';
     if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive };
+    // back: facing left, so a shield shows its inside (straps and grip)
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
   },
 
   drawUnit(ctx, u) {
@@ -313,7 +314,7 @@ const Render = {
       const L = lookForPlayer(p);
       if (p.alive && !P.moving && P.atk < 0 && !P.cast && !P.air) {
         const fr = idleFrame(P.t);
-        drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), 'pl:' + JSON.stringify(L) + ':' + fr.f);
+        drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), 'pl:' + JSON.stringify(L) + ':' + fr.f + (P.back ? ':b' : ''));
       } else drawHumanoid(ctx, L, P);
     }
     ctx.filter = 'none';
@@ -330,7 +331,7 @@ const Render = {
     shadowAt(ctx, 34 * US);
     ctx.scale(n.facing * US, US);
     const fr = idleFrame(n.anim.t + (n.npc.id.length % 5) * 0.37);
-    drawHumanoidCached(ctx, lookForNpc(n.npc), { t: fr.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false }, 'npc:' + n.npc.id + ':' + fr.f);
+    drawHumanoidCached(ctx, lookForNpc(n.npc), { t: fr.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false, back: n.facing < 0 }, 'npc:' + n.npc.id + ':' + fr.f + (n.facing < 0 ? ':b' : ''));
     ctx.restore();
     // name and marker
     const top = n.y - n.h - 14;

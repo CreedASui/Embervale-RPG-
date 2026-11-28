@@ -367,7 +367,7 @@ function drawHumanoid(ctx, L, P) {
   }
 
   // ---- shield, front arm, weapon, pauldron
-  if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.5 + hunch, shY + th * 0.48, H);
+  if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.5 + hunch, shY + th * 0.48, H, P.back);
   const fh = arm(true);
   if (g.weapon) drawWeapon(ctx, g.weapon, fh, H, P, false);
   fist(fh);
@@ -676,8 +676,13 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   ctx.restore();
 }
 
-function drawShield(ctx, sh, x, y, H) {
-  const img = typeof Icons !== 'undefined' && Icons.art ? Icons.art[sh.art || 'shield'] : null;
+// back: the character faces left, so we see the inside of the shield (its
+// painted back: lining, arm straps and grip) instead of its face. The canvas
+// is already mirrored then, which turns the outline the right way round.
+function drawShield(ctx, sh, x, y, H, back) {
+  const art = typeof Icons !== 'undefined' && Icons.art ? Icons.art : null;
+  const key = sh.art || 'shield';
+  const img = art ? (back && art[key + '_back']) || art[key] : null;
   if (!img) { drawShieldClassic(ctx, sh, x, y, H); return; }
   const h = H * 0.4, w = (h * img.naturalWidth) / img.naturalHeight;
   ctx.save();
