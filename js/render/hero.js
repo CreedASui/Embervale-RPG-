@@ -124,17 +124,38 @@ function drawHumanoid(ctx, L, P) {
   const lean = moving ? 0.05 : 0;
 
   ctx.save();
-  // ---- cape behind everything
+  // ---- cape: hangs from the shoulders, close along the back, down to the calves
+  const capeFlow = moving ? 4.5 + Math.sin(t * 9) * 1.6 : air ? 7 : Math.sin(t * 1.6) * 0.8;
   if (L.cape && !P.dead) {
-    const flow = moving ? 7 + Math.sin(t * 9) * 2.5 : air ? 9 : Math.sin(t * 1.6) * 1.5;
-    const top = shY + 3, x0 = -tw * 0.32 + hunch;
+    const cx = hunch * 0.6, flow = capeFlow;
+    const top = shY + 1, back = cx - tw * 0.47;
+    const hem = -H * 0.17 + bob * 0.4 - (air ? H * 0.05 : 0);
     ctx.beginPath();
-    ctx.moveTo(x0 + tw * 0.3, top - 1);
-    ctx.quadraticCurveTo(x0 - tw * 0.35, top + 4, x0 - tw * 0.55 - flow, -H * 0.14 + bob);
-    ctx.quadraticCurveTo(x0 - tw * 0.1 - flow * 0.6, -H * 0.1 + bob, x0 + tw * 0.1 - flow * 0.3, -H * 0.13 + bob);
-    ctx.quadraticCurveTo(x0 + tw * 0.15, -H * 0.45, x0 + tw * 0.3, top - 1);
-    ctx.fillStyle = band(ctx, x0 + tw * 0.3, top, x0 - tw * 0.6, -H * 0.1, tint(L.cape, -0.1), 0.18, -0.4);
-    ctx.fill(); ink(ctx);
+    ctx.moveTo(cx + tw * 0.08, top);
+    ctx.quadraticCurveTo(cx - tw * 0.25, top - 4, back, top + 3);
+    // back edge: falls along the back, then lifts away with the motion
+    ctx.bezierCurveTo(back - tw * 0.12, shY + H * 0.14, back - tw * 0.06 - flow * 0.5, hipY, back - tw * 0.16 - flow, hem);
+    // hem with a soft wave
+    ctx.quadraticCurveTo(back + tw * 0.1 - flow * 0.6, hem + 3, cx - tw * 0.05 - flow * 0.35, hem - 0.5);
+    // inner edge, hidden behind the body and legs
+    ctx.quadraticCurveTo(cx + tw * 0.08, hipY, cx + tw * 0.08, top);
+    ctx.closePath();
+    ctx.fillStyle = band(ctx, cx, top, back - tw * 0.2 - flow, hem, tint(L.cape, -0.05), 0.16, -0.38);
+    ctx.fill();
+    // a few folds
+    ctx.strokeStyle = tintA(tint(L.cape, -0.5), 0.5); ctx.lineWidth = 1;
+    for (const k of [0.35, 0.7]) {
+      ctx.beginPath();
+      ctx.moveTo(back + tw * 0.05, shY + H * 0.06 + k * 4);
+      ctx.quadraticCurveTo(back - tw * 0.04 - flow * 0.3 * k, hipY, back - tw * 0.1 * k - flow * k, hem - 1.5);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx + tw * 0.08, top);
+    ctx.quadraticCurveTo(cx - tw * 0.25, top - 4, back, top + 3);
+    ctx.bezierCurveTo(back - tw * 0.12, shY + H * 0.14, back - tw * 0.06 - flow * 0.5, hipY, back - tw * 0.16 - flow, hem);
+    ctx.quadraticCurveTo(back + tw * 0.1 - flow * 0.6, hem + 3, cx - tw * 0.05 - flow * 0.35, hem - 0.5);
+    ink(ctx);
   }
   // long hair hangs behind the body
   if (L.longHair && !L.helm && !L.hood && !L.hat) {
@@ -330,6 +351,21 @@ function drawHumanoid(ctx, L, P) {
     ctx.fillStyle = metal(ctx, 0, shY - 3, 0, shY + 4, chestCol); ctx.fill(); ink(ctx, 1);
   }
 
+  // the cape folds over the back of the shoulders and ties at the collar
+  if (L.cape && !P.dead) {
+    const cx = hunch * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - tw * 0.52, shY + 7);
+    ctx.quadraticCurveTo(cx - tw * 0.52, shY - 3.5, cx - tw * 0.12, shY - 3);
+    ctx.quadraticCurveTo(cx + tw * 0.02, shY - 1, cx - tw * 0.06, shY + 2.5);
+    ctx.quadraticCurveTo(cx - tw * 0.3, shY + 1.5, cx - tw * 0.52, shY + 7);
+    ctx.closePath();
+    ctx.fillStyle = band(ctx, cx, shY - 3, cx - tw * 0.5, shY + 7, tint(L.cape, 0.08), 0.2, -0.3);
+    ctx.fill(); ink(ctx, 0.9);
+    ctx.strokeStyle = tint(L.cape, -0.35); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - tw * 0.08, shY + 1); ctx.quadraticCurveTo(cx + tw * 0.08, shY + 3.5, cx + tw * 0.2, shY + 4.5); ctx.stroke();
+  }
+
   // ---- shield, front arm, weapon, pauldron
   if (g.offhand && g.offhand.sub === 'shield') drawShield(ctx, g.offhand, tw * 0.5 + hunch, shY + th * 0.48, H);
   const fh = arm(true);
@@ -344,6 +380,12 @@ function drawHumanoid(ctx, L, P) {
       ctx.fillStyle = metal(ctx, px - tw * 0.3, py - 6, px + tw * 0.3, py + 6, tint(chestCol, k ? -0.1 : 0.05));
       ctx.fill(); ink(ctx, 1);
     }
+  }
+  // cape clasp, pinned in front of the shoulder
+  if (L.cape && !P.dead) {
+    const bx = hunch * 0.6 + tw * 0.2, by = shY + 4.5;
+    ctx.beginPath(); ctx.arc(bx, by, 2.3, 0, TAU);
+    ctx.fillStyle = metal(ctx, bx - 2, by - 2, bx + 2, by + 2, '#d8b860'); ctx.fill(); ink(ctx, 0.8);
   }
   if (P.cast) {
     const c = P.castColor || '#ffffff';
