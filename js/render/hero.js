@@ -532,11 +532,7 @@ function drawHumanoid(ctx, L, P) {
       ctx.beginPath(); ctx.ellipse(px + tw * 0.07, py - H * 0.035, tw * 0.1, H * 0.011, -0.25, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
       return;
     }
-    if (cls === 'warlock') { // dark mantle with bone spikes
-      for (const k of [-0.12, 0.1]) {
-        ctx.beginPath(); ctx.moveTo(px + tw * k - 2.5, py - 2); ctx.lineTo(px + tw * k - 1, py - H * 0.09); ctx.lineTo(px + tw * k + 2.5, py - 2); ctx.closePath();
-        ctx.fillStyle = band(ctx, 0, py - H * 0.09, 0, py, '#e8dcc0'); ctx.fill(); ink(ctx, 0.8);
-      }
+    if (cls === 'warlock') { // a dark mantle over the shoulder
       ctx.beginPath(); ctx.ellipse(px, py, tw * 0.3, H * 0.05, -0.25, Math.PI * 0.98, Math.PI * 2.08); ctx.closePath();
       ctx.fillStyle = band(ctx, px, py - 6, px, py + 5, tint('#2a1a36', dim)); ctx.fill(); ink(ctx, 1);
       return;
@@ -572,47 +568,50 @@ function drawHumanoid(ctx, L, P) {
   // The skirt's top edge and the bodice's bottom edge both sit under the
   // sash, so the robe reads as one garment with no seam showing.
   const robeSkirt = (front) => {
-    const sw = moving ? swing * 5 : 0, top = hipY - 1 - 1.2 * (H / 62);
+    // in the air the skirt lifts and trails back a little over the tucked legs
+    const sw = air ? -3.5 : moving ? swing * 5 : 0, top = hipY - 1 - 1.2 * (H / 62), hm = hem - (air ? H * 0.08 : 0);
+    ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean); // the bodice's own frame
     const outline = () => {
       ctx.beginPath();
       ctx.moveTo(-tw * 0.41, top);
       ctx.lineTo(tw * 0.4, top);
-      ctx.quadraticCurveTo(tw * 0.62 + sw, hipY + H * 0.2, tw * 0.74 + sw * 1.2, hem);
-      ctx.quadraticCurveTo(0, hem + 3.5, -tw * 0.78 + sw * 0.5, hem);
+      ctx.quadraticCurveTo(tw * 0.62 + sw, hipY + H * 0.2, tw * 0.74 + sw * 1.2, hm);
+      ctx.quadraticCurveTo(0, hm + 3.5, -tw * 0.78 + sw * 0.5, hm);
       ctx.quadraticCurveTo(-tw * 0.6, hipY + H * 0.2, -tw * 0.41, top);
       ctx.closePath();
     };
     const c = front ? chestCol : tint(chestCol, -0.2);
     outline();
-    ctx.fillStyle = band(ctx, tw * 0.6, hipY, -tw * 0.7, hem, c, 0.16, -0.35); ctx.fill();
+    ctx.fillStyle = band(ctx, tw * 0.6, hipY, -tw * 0.7, hm, c, 0.16, -0.35); ctx.fill();
     if (front) {
       ctx.save(); ctx.clip();
       if (cls !== 'priest') { // the opening at the front shows the under-robe, trimmed on both edges (a priest's stole covers the front instead)
-        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY - 2); ctx.lineTo(tw * 0.3, hipY - 2); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.closePath();
-        ctx.fillStyle = band(ctx, tw * 0.5, hipY, tw * 0.2, hem, inner); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY - 2); ctx.lineTo(tw * 0.3, hipY - 2); ctx.lineTo(tw * 0.58 + sw * 1.1, hm + 2); ctx.lineTo(tw * 0.16 + sw * 0.8, hm + 2); ctx.closePath();
+        ctx.fillStyle = band(ctx, tw * 0.5, hipY, tw * 0.2, hm, inner); ctx.fill();
         ctx.strokeStyle = trim; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.moveTo(tw * 0.3, hipY); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY); ctx.lineTo(tw * 0.16 + sw * 0.8, hm + 2); ctx.moveTo(tw * 0.3, hipY); ctx.lineTo(tw * 0.58 + sw * 1.1, hm + 2); ctx.stroke();
       }
       // folds
       ctx.strokeStyle = tintA(tint(c, -0.45), 0.55); ctx.lineWidth = 1;
-      for (const k of [-0.5, -0.2, 0.05]) { ctx.beginPath(); ctx.moveTo(tw * k, hipY + 6); ctx.quadraticCurveTo(tw * (k + 0.05) + sw * 0.3, hipY + H * 0.2, tw * (k * 1.5) + sw * 0.8, hem - 2); ctx.stroke(); }
-      // embroidered hem
-      ctx.beginPath(); ctx.moveTo(-tw * 0.76 + sw * 0.5, hem - 2.6); ctx.quadraticCurveTo(0, hem + 0.8, tw * 0.72 + sw * 1.2, hem - 2.6);
+      for (const k of [-0.5, -0.2, 0.05]) { ctx.beginPath(); ctx.moveTo(tw * k, hipY + 6); ctx.quadraticCurveTo(tw * (k + 0.05) + sw * 0.3, hipY + H * 0.2, tw * (k * 1.5) + sw * 0.8, hm - 2); ctx.stroke(); }
+      // embroidered hm
+      ctx.beginPath(); ctx.moveTo(-tw * 0.76 + sw * 0.5, hm - 2.6); ctx.quadraticCurveTo(0, hm + 0.8, tw * 0.72 + sw * 1.2, hm - 2.6);
       ctx.strokeStyle = trim; ctx.lineWidth = 2.6; ctx.stroke();
       ctx.setLineDash([1.2, 2.4]); ctx.strokeStyle = tint(trim, -0.45); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
-      if (cls === 'mage') for (const k of [-0.45, -0.1, 0.45]) emblem(ctx, 'star', tw * k + sw * 0.6, hem - H * 0.07, 1.6, tint(trim, 0.25));
+      if (cls === 'mage') for (const k of [-0.45, -0.1, 0.45]) emblem(ctx, 'star', tw * k + sw * 0.6, hm - H * 0.07, 1.6, tint(trim, 0.25));
       if (cls === 'warlock') { // runes that glow fel green
         ctx.save(); ctx.shadowColor = '#7aff5a'; ctx.shadowBlur = 4; ctx.strokeStyle = '#9aff7a'; ctx.lineWidth = 0.9;
-        for (const k of [-0.5, -0.15]) { const x = tw * k + sw * 0.6, y = hem - H * 0.07; ctx.beginPath(); ctx.moveTo(x - 1.5, y - 2); ctx.lineTo(x, y + 2); ctx.lineTo(x + 1.5, y - 2); ctx.moveTo(x - 1.2, y); ctx.lineTo(x + 1.2, y); ctx.stroke(); }
+        for (const k of [-0.5, -0.15]) { const x = tw * k + sw * 0.6, y = hm - H * 0.07; ctx.beginPath(); ctx.moveTo(x - 1.5, y - 2); ctx.lineTo(x, y + 2); ctx.lineTo(x + 1.5, y - 2); ctx.moveTo(x - 1.2, y); ctx.lineTo(x + 1.2, y); ctx.stroke(); }
         ctx.restore();
       }
       ctx.restore();
     }
     outline(); ink(ctx, front ? 1.3 : 1);
+    ctx.restore();
   };
-  if (robe && !air) robeSkirt(false);
+  if (robe) robeSkirt(false);
   leg(1);
-  if (robe && !air) robeSkirt(true);
+  if (robe) robeSkirt(true);
 
   // ---- torso: chest, waist and hips in one outline
   ctx.save();
