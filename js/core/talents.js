@@ -278,7 +278,7 @@ function talentAfterAura(t, a, src) {
   if (T.swiftmend && a.ab === 'd_bloom' && a.perTickHeal) healUnit(src, t, a.perTickHeal * (a.dur / a.tick) * 0.5, {});
 }
 
-// Shadowstep: Shroud in combat makes every creature fighting you lose track of you.
+// Shadowstep: Smoke Veil in combat makes every creature fighting you lose track of you.
 function talentVanish(p) {
   for (const m of Game.units) {
     if (m.kind !== 'mob' || !m.alive || !m.threat || !m.threat.has(p)) continue;

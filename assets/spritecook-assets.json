@@ -1,937 +1,1084 @@
 {
-  "project": "Embervale Legends",
-  "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json). Spell icons: gpt-image-2.5-flare full-bleed tile sheets cut with tools/slice_tiles.py into assets/spells/ and talent icons into assets/talents/.",
-  "assets": [
-    {
-      "asset_id": "dc2b50b2-84e0-4cb7-ac15-83ebe7b39f85",
-      "sha12": "e8c1f4d00591",
-      "label": "Embervale backdrop: meadow",
-      "file": "assets/bg/meadow.webp"
-    },
-    {
-      "asset_id": "914ffe6f-6825-4927-8a7e-155228892102",
-      "sha12": "2cf551e0196a",
-      "label": "Embervale backdrop: savanna",
-      "file": "assets/bg/savanna.webp"
-    },
-    {
-      "asset_id": "cae4365e-3cdd-4613-bda8-b8386ac0ab19",
-      "sha12": "d5e27d50e870",
-      "label": "Embervale backdrop: forest",
-      "file": "assets/bg/forest.webp"
-    },
-    {
-      "asset_id": "95ec9cdd-6a26-4bec-8d49-fb5eb4ba18d4",
-      "sha12": "0dba03648478",
-      "label": "Embervale backdrop: graveyard",
-      "file": "assets/bg/graveyard.webp"
-    },
-    {
-      "asset_id": "682b2367-ee38-414e-b3e3-9511c8f67cfa",
-      "sha12": "432528bed3c9",
-      "label": "Embervale backdrop: beach",
-      "file": "assets/bg/beach.webp"
-    },
-    {
-      "asset_id": "c5bd407e-d797-48b7-aa0a-ef105b425796",
-      "sha12": "5c761bfa333a",
-      "label": "Embervale backdrop: swamp",
-      "file": "assets/bg/swamp.webp"
-    },
-    {
-      "asset_id": "03e69315-e4bd-4a46-85de-fb461ee56c70",
-      "sha12": "c4361954534d",
-      "label": "Embervale backdrop: volcanic",
-      "file": "assets/bg/volcanic.webp"
-    },
-    {
-      "asset_id": "1ef31080-029f-4a1b-b2ac-c8fddd66cb99",
-      "sha12": "9189ca35b1f7",
-      "label": "Embervale backdrop: snow",
-      "file": "assets/bg/snow.webp"
-    },
-    {
-      "asset_id": "ce04c61c-edc2-423f-9854-6a8a0f2a32cd",
-      "sha12": "7397f6f19398",
-      "label": "Embervale backdrop: cave",
-      "file": "assets/bg/cave.webp"
-    },
-    {
-      "asset_id": "20a441ef-4790-4227-b6ea-81ef58d30636",
-      "sha12": "3f7e65d937f8",
-      "label": "Embervale backdrop: crypt",
-      "file": "assets/bg/crypt.webp"
-    },
-    {
-      "asset_id": "843b0c3c-a78f-41c1-acc3-c1b0a8de25a6",
-      "sha12": "5386ed720c93",
-      "label": "Embervale backdrop: hold",
-      "file": "assets/bg/hold.webp"
-    },
-    {
-      "asset_id": "9ecd3f8b-fd9b-46c7-ae38-1572f65ecefe",
-      "sha12": "13f5c9e08a28",
-      "label": "Embervale backdrop: temple",
-      "file": "assets/bg/temple.webp"
-    },
-    {
-      "asset_id": "50076abb-7a13-4de1-afcc-68c641cd5cdf",
-      "sha12": "a1dad995523a",
-      "label": "Embervale backdrop: citadel",
-      "file": "assets/bg/citadel.webp"
-    },
-    {
-      "asset_id": "72ebfdf5-1a79-4c46-954b-3d0b0c5e4c33",
-      "sha12": "58e92c74ba28",
-      "label": "Embervale backdrop: town_abbey",
-      "file": "assets/bg/town_abbey.webp"
-    },
-    {
-      "asset_id": "a199b859-8389-4ef5-a589-3de216a7b917",
-      "sha12": "6914a1c7aa68",
-      "label": "Embervale backdrop: town_tents",
-      "file": "assets/bg/town_tents.webp"
-    },
-    {
-      "asset_id": "1d9710fa-2093-4bfa-b9aa-29fd04db01f7",
-      "sha12": "a38530d56c4c",
-      "label": "Embervale backdrop: town_village",
-      "file": "assets/bg/town_village.webp"
-    },
-    {
-      "asset_id": "50b40b93-0756-462c-a728-0faad88921e8",
-      "sha12": "bc19d599034d",
-      "label": "Embervale backdrop: town_port",
-      "file": "assets/bg/town_port.webp"
-    },
-    {
-      "asset_id": "0eee5ccf-f755-402c-a722-424a60ca2938",
-      "sha12": "af6e09ebee94",
-      "label": "Embervale backdrop: town_stilts",
-      "file": "assets/bg/town_stilts.webp"
-    },
-    {
-      "asset_id": "fdaca579-6d23-410f-ad15-7c60ea7f9471",
-      "sha12": "2743e1d31283",
-      "label": "Embervale backdrop: town_forge",
-      "file": "assets/bg/town_forge.webp"
-    },
-    {
-      "asset_id": "8b30a434-e03a-47d5-a81f-3904d1d5cf67",
-      "sha12": "b2b823a281b7",
-      "label": "Embervale backdrop: town_lodge",
-      "file": "assets/bg/town_lodge.webp"
-    },
-    {
-      "asset_id": "6d2af176-2bae-411f-911e-16b06f17078e",
-      "sha12": "d6cfb735ef18",
-      "label": "Creature: ash_hound",
-      "file": "assets/mobs/ash_hound.webp"
-    },
-    {
-      "asset_id": "5a47aafe-1ee1-45bf-b0e4-8c12352e185c",
-      "sha12": "e8f234b022c6",
-      "label": "Creature: blackscale",
-      "file": "assets/mobs/blackscale.webp"
-    },
-    {
-      "asset_id": "5793ecc8-dd96-4c5c-bf86-4ed4afc87914",
-      "sha12": "19c5fc37b2b3",
-      "label": "Creature: bog_lurker",
-      "file": "assets/mobs/bog_lurker.webp"
-    },
-    {
-      "asset_id": "613c64f0-1a7f-4738-8819-bb90d9b7dcd2",
-      "sha12": "6a7edc6d2a40",
-      "label": "Creature: bog_witch",
-      "file": "assets/mobs/bog_witch.webp"
-    },
-    {
-      "asset_id": "bcfe1e8a-6ff8-4b04-94de-ba6bfda1e0f2",
-      "sha12": "900d15de7485",
-      "label": "Creature: bone_colossus",
-      "file": "assets/mobs/bone_colossus.webp"
-    },
-    {
-      "asset_id": "a3e8ddb6-4b0c-4a2e-96d7-19a02d38fef5",
-      "sha12": "143cc46efcce",
-      "label": "Creature: bramm",
-      "file": "assets/mobs/bramm.webp"
-    },
-    {
-      "asset_id": "bfa73fdd-7149-47b2-9f74-da4c4d4fce78",
-      "sha12": "d1860d1c9e8b",
-      "label": "Creature: brinescale",
-      "file": "assets/mobs/brinescale.webp"
-    },
-    {
-      "asset_id": "4140cff9-cdd5-49ab-add1-87e0dd63384a",
-      "sha12": "d6202ca27944",
-      "label": "Creature: cinder_imp",
-      "file": "assets/mobs/cinder_imp.webp"
-    },
-    {
-      "asset_id": "fb090e27-443c-4877-9422-b9870968e5e5",
-      "sha12": "3cedcae21149",
-      "label": "Creature: cinder_ogre",
-      "file": "assets/mobs/cinder_ogre.webp"
-    },
-    {
-      "asset_id": "5db91557-9fdc-4fb3-a30d-10ed5c0fbfab",
-      "sha12": "65fe5f71fb77",
-      "label": "Creature: citadel_guard",
-      "file": "assets/mobs/citadel_guard.webp"
-    },
-    {
-      "asset_id": "ef0ff936-a8c8-41a5-a9ba-eb5f1130e741",
-      "sha12": "6e15d35ac92c",
-      "label": "Creature: drowned_sailor",
-      "file": "assets/mobs/drowned_sailor.webp"
-    },
-    {
-      "asset_id": "afe8dfb9-ee5a-44bc-9fa5-6a15ba3009a7",
-      "sha12": "c830cb3c9b8d",
-      "label": "Creature: dune_hyena",
-      "file": "assets/mobs/dune_hyena.webp"
-    },
-    {
-      "asset_id": "4bb7c1c5-e983-451a-8869-577a1ef3db51",
-      "sha12": "22ce27a4ff7b",
-      "label": "Creature: dust_devil",
-      "file": "assets/mobs/dust_devil.webp"
-    },
-    {
-      "asset_id": "407169ae-80d7-446a-b62c-3b949a20cb5c",
-      "sha12": "545369dae217",
-      "label": "Creature: fen_ooze",
-      "file": "assets/mobs/fen_ooze.webp"
-    },
-    {
-      "asset_id": "10441986-bbbc-41b4-b642-197ee2b070ac",
-      "sha12": "37fa4b53d05c",
-      "label": "Creature: fire_beetle",
-      "file": "assets/mobs/fire_beetle.webp"
-    },
-    {
-      "asset_id": "6009bb5b-5fa7-4c53-82a2-d37201efc896",
-      "sha12": "7188168ff54c",
-      "label": "Creature: flamescale_drake",
-      "file": "assets/mobs/flamescale_drake.webp"
-    },
-    {
-      "asset_id": "a46d223c-66c0-40f9-980b-f0729f533f2c",
-      "sha12": "1758f235f89b",
-      "label": "Creature: frost_skeleton",
-      "file": "assets/mobs/frost_skeleton.webp"
-    },
-    {
-      "asset_id": "ac6ff1f2-d7c5-4db5-92fc-43068cc1302e",
-      "sha12": "2eaedc81663f",
-      "label": "Creature: frost_wolf",
-      "file": "assets/mobs/frost_wolf.webp"
-    },
-    {
-      "asset_id": "c175984b-e014-420e-b298-2eba3b375ca9",
-      "sha12": "5c7121308330",
-      "label": "Creature: ghoul",
-      "file": "assets/mobs/ghoul.webp"
-    },
-    {
-      "asset_id": "234a4296-da78-4b59-bcc6-2fa3d703ac4f",
-      "sha12": "75aac8066c22",
-      "label": "Creature: gloom_bat",
-      "file": "assets/mobs/gloom_bat.webp"
-    },
-    {
-      "asset_id": "71506bfb-72a6-45a6-ac13-ffb9d24dfdda",
-      "sha12": "9866331e6e51",
-      "label": "Creature: gnawbone",
-      "file": "assets/mobs/gnawbone.webp"
-    },
-    {
-      "asset_id": "5d14f4ca-89b9-4ab3-bb8a-7ed496e59930",
-      "sha12": "70b6701e38c1",
-      "label": "Creature: greywood_spider",
-      "file": "assets/mobs/greywood_spider.webp"
-    },
-    {
-      "asset_id": "f7f87033-4bdb-4336-8f19-c01b7fc89e1c",
-      "sha12": "b04b861f4ec7",
-      "label": "Creature: harpy",
-      "file": "assets/mobs/harpy.webp"
-    },
-    {
-      "asset_id": "b8bc5e77-d7c3-4d75-8a39-dcf7c30a1d9b",
-      "sha12": "ef979b0ecc0c",
-      "label": "Creature: hollow_brigand",
-      "file": "assets/mobs/hollow_brigand.webp"
-    },
-    {
-      "asset_id": "9a6c2fbb-62ca-4f1c-b901-82e6df10506f",
-      "sha12": "c7825e9d96ec",
-      "label": "Creature: hydrax",
-      "file": "assets/mobs/hydrax.webp"
-    },
-    {
-      "asset_id": "4a87467e-47ff-4dc0-a9c7-978bfed4bd32",
-      "sha12": "cb7238c1405a",
-      "label": "Creature: ice_elemental",
-      "file": "assets/mobs/ice_elemental.webp"
-    },
-    {
-      "asset_id": "b36ef850-a4e7-4775-ab04-85f9c40ab152",
-      "sha12": "be177e61d6c3",
-      "label": "Creature: ignaroth",
-      "file": "assets/mobs/ignaroth.webp"
-    },
-    {
-      "asset_id": "5dda796a-3018-42d5-abd8-08eb4bf14783",
-      "sha12": "7f5abfab1961",
-      "label": "Creature: magma_elemental",
-      "file": "assets/mobs/magma_elemental.webp"
-    },
-    {
-      "asset_id": "4069823d-ac75-443c-8f8e-e2c326bb436b",
-      "sha12": "e7cfd92c138c",
-      "label": "Creature: malgrath",
-      "file": "assets/mobs/malgrath.webp"
-    },
-    {
-      "asset_id": "e543031e-3d41-438f-bbfb-a4b3e2a584a2",
-      "sha12": "c0f4384f8542",
-      "label": "Creature: meadow_boar",
-      "file": "assets/mobs/meadow_boar.webp"
-    },
-    {
-      "asset_id": "979fbfec-ed8a-495e-ad1c-067e53ad820d",
-      "sha12": "567cd4ebbd41",
-      "label": "Creature: mireling",
-      "file": "assets/mobs/mireling.webp"
-    },
-    {
-      "asset_id": "9025814e-4428-40a8-8725-59c1cd4dba43",
-      "sha12": "bf20b9cd2e98",
-      "label": "Creature: morvane",
-      "file": "assets/mobs/morvane.webp"
-    },
-    {
-      "asset_id": "ecfb7123-c22d-4850-b96c-bff62a4ee128",
-      "sha12": "72529dec8bb2",
-      "label": "Creature: mossback_bear",
-      "file": "assets/mobs/mossback_bear.webp"
-    },
-    {
-      "asset_id": "6bf15f72-d5f1-421f-a5bb-98da2b46a2b6",
-      "sha12": "27fd45e1543a",
-      "label": "Creature: obsidian_acolyte",
-      "file": "assets/mobs/obsidian_acolyte.webp"
-    },
-    {
-      "asset_id": "cb14f274-630c-4c40-82e5-41edbcd77484",
-      "sha12": "051fa2c4f568",
-      "label": "Creature: obsidian_knight",
-      "file": "assets/mobs/obsidian_knight.webp"
-    },
-    {
-      "asset_id": "1c1b1486-af29-4f7f-b04c-47289248e08d",
-      "sha12": "f2ee1f7b488f",
-      "label": "Creature: ogre_mystic",
-      "file": "assets/mobs/ogre_mystic.webp"
-    },
-    {
-      "asset_id": "e94ea584-413c-4859-b83c-12cc3f1393a6",
-      "sha12": "00dc1bea5608",
-      "label": "Creature: pet_imp",
-      "file": "assets/mobs/pet_imp.webp"
-    },
-    {
-      "asset_id": "b9337ce7-9065-44a6-ba97-ea82c271d64e",
-      "sha12": "5ce50f38f066",
-      "label": "Creature: pet_wolf",
-      "file": "assets/mobs/pet_wolf.webp"
-    },
-    {
-      "asset_id": "1506a722-3768-4650-a77e-e46faad7c35e",
-      "sha12": "91a9f1f1b53b",
-      "label": "Creature: ratkin_digger",
-      "file": "assets/mobs/ratkin_digger.webp"
-    },
-    {
-      "asset_id": "5299186b-c5a4-494a-bd4d-c1fac42071b2",
-      "sha12": "cfbab4fde29f",
-      "label": "Creature: ratkin_scav",
-      "file": "assets/mobs/ratkin_scav.webp"
-    },
-    {
-      "asset_id": "99b25370-4821-42e6-9375-5076e18959c1",
-      "sha12": "4502d42ed2f1",
-      "label": "Creature: razorback",
-      "file": "assets/mobs/razorback.webp"
-    },
-    {
-      "asset_id": "83657d72-fdf7-4c9e-9193-8f3e084d1a31",
-      "sha12": "29e70e096d5d",
-      "label": "Creature: redk_bandit",
-      "file": "assets/mobs/redk_bandit.webp"
-    },
-    {
-      "asset_id": "e3fd0512-2df5-4236-a4aa-07f7462bdaba",
-      "sha12": "689788a93786",
-      "label": "Creature: redk_lookout",
-      "file": "assets/mobs/redk_lookout.webp"
-    },
-    {
-      "asset_id": "5a0b9440-ccb2-4327-92c7-ebf15512442c",
-      "sha12": "3fff9b5058c2",
-      "label": "Creature: restless_skeleton",
-      "file": "assets/mobs/restless_skeleton.webp"
-    },
-    {
-      "asset_id": "ffd0b1b7-538b-4af4-983b-b5bcaf55e3a1",
-      "sha12": "408bd2f8be1d",
-      "label": "Creature: ridge_wolf",
-      "file": "assets/mobs/ridge_wolf.webp"
-    },
-    {
-      "asset_id": "01761190-f6f2-4c6a-b535-2ea57e9a811f",
-      "sha12": "45f4dd2cba44",
-      "label": "Creature: sandscale_raider",
-      "file": "assets/mobs/sandscale_raider.webp"
-    },
-    {
-      "asset_id": "ade26d85-8e07-408d-b0a2-4611189f452f",
-      "sha12": "fbfbf3c81064",
-      "label": "Creature: sandscale_seer",
-      "file": "assets/mobs/sandscale_seer.webp"
-    },
-    {
-      "asset_id": "a897feb4-cd59-4359-ae0b-6ad0cecbc8dc",
-      "sha12": "b7a209238894",
-      "label": "Creature: scrub_scorpion",
-      "file": "assets/mobs/scrub_scorpion.webp"
-    },
-    {
-      "asset_id": "97dc84e1-e7ef-432f-8385-a84fff020b64",
-      "sha12": "a1c3e55e3358",
-      "label": "Creature: shore_crab",
-      "file": "assets/mobs/shore_crab.webp"
-    },
-    {
-      "asset_id": "a0aa6454-647a-4cb9-998c-0ff22f77ba75",
-      "sha12": "b574645a476a",
-      "label": "Creature: sizzrak",
-      "file": "assets/mobs/sizzrak.webp"
-    },
-    {
-      "asset_id": "219e51d2-fbc0-451f-9c8e-0426559626a5",
-      "sha12": "7d0be74d9a70",
-      "label": "Creature: spore_shambler",
-      "file": "assets/mobs/spore_shambler.webp"
-    },
-    {
-      "asset_id": "d6268063-1362-4e47-b0fa-12a40f5fc575",
-      "sha12": "3d2e189ea80d",
-      "label": "Creature: thornling",
-      "file": "assets/mobs/thornling.webp"
-    },
-    {
-      "asset_id": "82fc80da-73be-4d68-ab49-ce022d19e0f8",
-      "sha12": "51c842de9703",
-      "label": "Creature: tidecaller",
-      "file": "assets/mobs/tidecaller.webp"
-    },
-    {
-      "asset_id": "7e67b088-c830-4cfb-98c4-7b1ceb28a499",
-      "sha12": "d234c8ca65b7",
-      "label": "Creature: timber_wolf",
-      "file": "assets/mobs/timber_wolf.webp"
-    },
-    {
-      "asset_id": "a2a95dd1-0aab-4b78-81f0-80cf09db1b21",
-      "sha12": "26fa53258645",
-      "label": "Creature: vexa",
-      "file": "assets/mobs/vexa.webp"
-    },
-    {
-      "asset_id": "896d1133-60c2-456f-a36c-69a34631e31d",
-      "sha12": "223a43ea7cf3",
-      "label": "Creature: withered_cultist",
-      "file": "assets/mobs/withered_cultist.webp"
-    },
-    {
-      "asset_id": "2d2a0f2b-33a0-4a86-8c9c-0e872883bd07",
-      "sha12": "06f343164c6b",
-      "label": "Creature: yeti",
-      "file": "assets/mobs/yeti.webp"
-    },
-    {
-      "asset_id": "ff99219d-b722-43b9-b8a0-fd88904b259a",
-      "sha12": "05d99870f297",
-      "label": "Creature: young_wolf",
-      "file": "assets/mobs/young_wolf.webp"
-    }
-  ],
-  "sheets": [
-    {
-      "asset_id": "8c825a94-08f0-48e6-bf83-56bef2b45d0f",
-      "label": "Item icon sheet A (cloth, leather, mail)"
-    },
-    {
-      "asset_id": "6b60b709-7b5c-42e6-88d4-b8f1f6da8023",
-      "label": "Item icon sheet B (plate, weapons, jewelry, potions)"
-    },
-    {
-      "asset_id": "08263ff3-227e-4a88-a30d-6dd5fc8a5da4",
-      "label": "Item icon sheet C (fine weapons, junk)"
-    },
-    {
-      "asset_id": "ba8cb050-5005-474a-b60d-0a408f2913bc",
-      "label": "Item icon sheet D (fine armor, quest items)"
-    },
-    {
-      "asset_id": "a8cf0b7b-090d-4e6f-bb1f-dce229fea299",
-      "label": "Buildings and landmarks sheet"
-    },
-    {
-      "asset_id": "49816ec8-01bc-480d-9900-612e995a81f2",
-      "label": "Item icon sheet E (epic weapons, jewelry, helms, robes)"
-    },
-    {
-      "asset_id": "e1f93b44-a11b-4e18-853c-205e49aa1d45",
-      "label": "Item icon sheet F (epic armor, legendary jewelry)"
-    },
-    {
-      "asset_id": "d8744bef-12a4-4ea7-ba34-85875601bdf9",
-      "label": "Item icon sheet G (legendary weapons, helms, chests)"
-    },
-    {
-      "asset_id": "e3734cf1-b595-4b20-a8d5-70182b8e0b5b",
-      "label": "Item icon sheet H (legendary legs, hands, feet)"
-    },
-    {
-      "asset_id": "9b14ed40-8816-417d-b865-46cd0df54f4b",
-      "label": "Icon sheet I (bags, tools, ores, gems)"
-    },
-    {
-      "asset_id": "fdd4aee0-3578-45dd-89a4-eb9fe96b0d1f",
-      "label": "Icon sheet J (gem, herbs, hides, cloth)"
-    },
-    {
-      "asset_id": "886980d1-cd5a-4ec8-bc20-bc5657f49e4b",
-      "label": "Icon sheet K (elixirs, profession emblems)"
-    },
-    {
-      "asset_id": "ffaf4ed7-1e3d-4dc9-9c3a-d9ccc65d6c97",
-      "label": "World props (bank chest, ore veins, herbs, anvil)"
-    },
-    {
-      "asset_id": "a12e3b9e-873f-4627-a3b6-22c0ddc109aa",
-      "label": "Shield back (round wooden)"
-    },
-    {
-      "asset_id": "a790c771-4869-4b1e-8f65-a81df8449778",
-      "label": "Shield back (blue kite)"
-    },
-    {
-      "asset_id": "99d680d9-2591-4cbf-a2a7-13667c9f7de9",
-      "label": "Shield back (epic dragon kite)"
-    },
-    {
-      "asset_id": "70987a93-f7ec-48fd-bd9e-d109c4db7d22",
-      "label": "Shield back (legendary sun)"
-    },
-    {
-      "asset_id": "c5f74fd6-21ed-4a0d-b35f-8e3ea763dcdc",
-      "label": "Spell icon sheet A (warrior, paladin, hunter)"
-    },
-    {
-      "asset_id": "8fd02a5f-01ea-4dc7-9233-ba8dfdcc8f0d",
-      "label": "Spell icon sheet B (hunter, rogue, priest, shaman)"
-    },
-    {
-      "asset_id": "ea62ee14-571b-4dc1-9828-15b24fc7adfd",
-      "label": "Spell icon sheet C (shaman, mage, warlock)"
-    },
-    {
-      "asset_id": "0ea27220-be33-4ed4-9ef5-6bdc18bed66a",
-      "label": "Spell icon sheet D (druid, auto attacks)"
-    },
-    {
-      "asset_id": "a24e5e3f-d009-4ae3-ae3e-836d80463548",
-      "label": "Talent icon sheet 1 (tree_warrior_arms to w_rampage)"
-    },
-    {
-      "asset_id": "4cad2295-650c-4c36-a4cd-7d576af01790",
-      "label": "Talent icon sheet 2 (tree_warrior_prot to p_beacon)"
-    },
-    {
-      "asset_id": "f816ee09-00c5-4bc0-9fac-6e070e96f566",
-      "label": "Talent icon sheet 3 (tree_paladin_protp to p_seal)"
-    },
-    {
-      "asset_id": "ce48e756-3a1e-4427-9daa-519c714b5f7e",
-      "label": "Talent icon sheet 4 (tree_hunter_beast to h_deadeye)"
-    },
-    {
-      "asset_id": "b5a996b7-b45a-4c7a-b1fc-f92cf1e3948f",
-      "label": "Talent icon sheet 5 (tree_hunter_surv to r_seal)"
-    },
-    {
-      "asset_id": "9a0b80bf-c1ba-43ad-80d5-40f43e4acacd",
-      "label": "Talent icon sheet 6 (tree_rogue_combat to r_ambush)"
-    },
-    {
-      "asset_id": "27728dee-42e1-47b4-be3a-2629dc90c562",
-      "label": "Talent icon sheet 7 (tree_priest_disc to pr_radiant)"
-    },
-    {
-      "asset_id": "694eb6b5-ae6f-4e7b-9916-4050ffd5b580",
-      "label": "Talent icon sheet 8 (tree_priest_shadow to s_overload)"
-    },
-    {
-      "asset_id": "592eba30-482f-416a-be27-9cf497963182",
-      "label": "Talent icon sheet 9 (tree_shaman_enh to s_earth)"
-    },
-    {
-      "asset_id": "38c88cbf-9ee7-4bac-a335-85e0d17a5688",
-      "label": "Talent icon sheet 10 (tree_mage_fire to m_shatter)"
-    },
-    {
-      "asset_id": "c7ec8834-5054-4b96-8333-8ff573f1c4ba",
-      "label": "Talent icon sheet 11 (tree_mage_arcane to wl_night)"
-    },
-    {
-      "asset_id": "60f7c5cb-c835-4d7e-b554-2c4c1072606a",
-      "label": "Talent icon sheet 12 (tree_warlock_demo to wl_ruin)"
-    },
-    {
-      "asset_id": "e9e8a5a6-f435-4170-af35-752c9e5dc87b",
-      "label": "Talent icon sheet 13 (tree_druid_balance to d_primal)"
-    },
-    {
-      "asset_id": "786de9ab-18a4-4296-8e51-6bf06bec16e4",
-      "label": "Talent icon sheet 14 (tree_druid_restod to d_swift)"
-    }
-  ],
-  "ui_kit": {
-    "ui_kit_id": "f42c999f-ba73-4659-a19a-c8fe43bfd759",
-    "concept_asset_id": "bfe6c29a-5dd8-4417-9b2f-be3205b6aed7",
-    "component_sheet_asset_id": "2b72f734-0916-4825-93cb-c65726b491fa",
-    "note": "Window frame, buttons, tabs, quality slots, bars, rows, checkboxes, ribbon, touch buttons and title panel cut from the component sheet into assets/ui/*.webp (css/style.css \"painted UI skin\").",
-    "files": [
-      "assets/ui/bar_hp.webp",
-      "assets/ui/bar_mp.webp",
-      "assets/ui/bar_track.webp",
-      "assets/ui/bar_track2.webp",
-      "assets/ui/big.webp",
-      "assets/ui/big_gem.webp",
-      "assets/ui/btn.webp",
-      "assets/ui/btn_gold.webp",
-      "assets/ui/btn_gold_hover.webp",
-      "assets/ui/btn_off.webp",
-      "assets/ui/card.webp",
-      "assets/ui/cast_fill.webp",
-      "assets/ui/check_off.webp",
-      "assets/ui/check_on.webp",
-      "assets/ui/close.webp",
-      "assets/ui/ribbon.webp",
-      "assets/ui/ring.webp",
-      "assets/ui/row.webp",
-      "assets/ui/row_sel.webp",
-      "assets/ui/scroll_thumb.webp",
-      "assets/ui/scroll_track.webp",
-      "assets/ui/slot.webp",
-      "assets/ui/slot_bad.webp",
-      "assets/ui/slot_gem.webp",
-      "assets/ui/slot_q2.webp",
-      "assets/ui/slot_q3.webp",
-      "assets/ui/slot_q4.webp",
-      "assets/ui/slot_q5.webp",
-      "assets/ui/tab.webp",
-      "assets/ui/tab_hover.webp",
-      "assets/ui/tab_on.webp",
-      "assets/ui/tb.webp",
-      "assets/ui/tb_attack.webp",
-      "assets/ui/tb_attack_down.webp",
-      "assets/ui/tb_down.webp",
-      "assets/ui/tb_use.webp",
-      "assets/ui/tb_use_down.webp",
-      "assets/ui/win.webp",
-      "assets/ui/win_gem.webp",
-      "assets/ui/xp_fill.webp",
-      "assets/ui/xp_track.webp"
-    ]
+ "project": "Embervale Legends",
+ "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json). Spell icons: gpt-image-2.5-flare full-bleed tile sheets cut with tools/slice_tiles.py into assets/spells/ and talent icons into assets/talents/.",
+ "assets": [
+  {
+   "asset_id": "dc2b50b2-84e0-4cb7-ac15-83ebe7b39f85",
+   "sha12": "e8c1f4d00591",
+   "label": "Embervale backdrop: meadow",
+   "file": "assets/bg/meadow.webp"
   },
-  "app_icon": {
-    "asset_id": "ae153938-cf9b-4bd6-9bb5-baf4ab55dc34",
-    "label": "App icon: crest, sword and shield",
-    "files": [
-      "assets/ui/app_icon.png",
-      "android/app/src/main/res/mipmap-*/ic_launcher*.png"
-    ]
+  {
+   "asset_id": "914ffe6f-6825-4927-8a7e-155228892102",
+   "sha12": "2cf551e0196a",
+   "label": "Embervale backdrop: savanna",
+   "file": "assets/bg/savanna.webp"
   },
-  "death_animations": {
-    "ash_hound": {
-      "job_id": "bc61a86a-055a-48cb-ad3b-5b4905728c45",
-      "file": "assets/mobs/anim/ash_hound_death.webp"
-    },
-    "blackscale": {
-      "job_id": "c8df92b0-a7b9-4005-ba45-ba149935e782",
-      "file": "assets/mobs/anim/blackscale_death.webp"
-    },
-    "bog_lurker": {
-      "job_id": "a8cfca63-b3bb-4825-a270-353e438cd3fe",
-      "file": "assets/mobs/anim/bog_lurker_death.webp"
-    },
-    "bog_witch": {
-      "job_id": "7be52567-ee7f-49bb-90a7-2f5a7c0a4073",
-      "file": "assets/mobs/anim/bog_witch_death.webp"
-    },
-    "bone_colossus": {
-      "job_id": "e77dc662-2a1c-44c8-91a4-f6ba2669e0a9",
-      "file": "assets/mobs/anim/bone_colossus_death.webp"
-    },
-    "bramm": {
-      "job_id": "7c3f8f71-4876-4cc6-afd7-13bb011553ee",
-      "file": "assets/mobs/anim/bramm_death.webp"
-    },
-    "brinescale": {
-      "job_id": "9d1d63a1-a443-4fae-bc49-766fe8eae8eb",
-      "file": "assets/mobs/anim/brinescale_death.webp"
-    },
-    "cinder_imp": {
-      "job_id": "73dab68c-5b7b-4be5-91fc-a902b648e45d",
-      "file": "assets/mobs/anim/cinder_imp_death.webp"
-    },
-    "cinder_ogre": {
-      "job_id": "24671d7e-70e1-410e-9948-fb0e03394a7e",
-      "file": "assets/mobs/anim/cinder_ogre_death.webp"
-    },
-    "citadel_guard": {
-      "job_id": "3a2a604b-9e7b-4a15-be7b-6e934a862856",
-      "file": "assets/mobs/anim/citadel_guard_death.webp"
-    },
-    "drowned_sailor": {
-      "job_id": "785ee980-33f6-4616-9963-8f6ff920f48f",
-      "file": "assets/mobs/anim/drowned_sailor_death.webp"
-    },
-    "dune_hyena": {
-      "job_id": "723babfb-5cc8-4907-b42d-559f1cffb737",
-      "file": "assets/mobs/anim/dune_hyena_death.webp"
-    },
-    "dust_devil": {
-      "job_id": "b7622518-932a-44bd-81f2-93ae8319fc43",
-      "file": "assets/mobs/anim/dust_devil_death.webp"
-    },
-    "fen_ooze": {
-      "job_id": "6fd385d0-efb3-411d-93a8-d8b14b2af9be",
-      "file": "assets/mobs/anim/fen_ooze_death.webp"
-    },
-    "fire_beetle": {
-      "job_id": "8b3f8020-1abd-4ecc-bad1-fe89cd6dd55f",
-      "file": "assets/mobs/anim/fire_beetle_death.webp"
-    },
-    "flamescale_drake": {
-      "job_id": "3ecfe810-4ac3-4193-8097-634091bdbf94",
-      "file": "assets/mobs/anim/flamescale_drake_death.webp"
-    },
-    "frost_skeleton": {
-      "job_id": "fed450dc-58b3-4eb3-b47c-4ab32e8c6bb0",
-      "file": "assets/mobs/anim/frost_skeleton_death.webp"
-    },
-    "frost_wolf": {
-      "job_id": "85a4d511-e5c2-473f-ba48-cc9327b30418",
-      "file": "assets/mobs/anim/frost_wolf_death.webp"
-    },
-    "ghoul": {
-      "job_id": "7d669e76-e23c-4b4a-af22-0aa9b107bd24",
-      "file": "assets/mobs/anim/ghoul_death.webp"
-    },
-    "gloom_bat": {
-      "job_id": "7f439f62-bcbe-44c6-a8b2-1eb3652f2ec6",
-      "file": "assets/mobs/anim/gloom_bat_death.webp"
-    },
-    "gnawbone": {
-      "job_id": "9b473014-b7ed-4488-a446-2aa686ab59b5",
-      "file": "assets/mobs/anim/gnawbone_death.webp"
-    },
-    "greywood_spider": {
-      "job_id": "cc1429b7-569a-4e9f-b55d-3103ad3bda28",
-      "file": "assets/mobs/anim/greywood_spider_death.webp"
-    },
-    "harpy": {
-      "job_id": "fbcb7d7d-30ba-4743-a4fb-a000c11aafee",
-      "file": "assets/mobs/anim/harpy_death.webp"
-    },
-    "hollow_brigand": {
-      "job_id": "c871e4a7-c51d-45a1-ad60-55668a2076b9",
-      "file": "assets/mobs/anim/hollow_brigand_death.webp"
-    },
-    "hydrax": {
-      "job_id": "3539a335-4a9b-4704-9089-0341d8c5e247",
-      "file": "assets/mobs/anim/hydrax_death.webp"
-    },
-    "ice_elemental": {
-      "job_id": "9a4b8893-09d6-45e7-b4c2-5a95e9a8b37c",
-      "file": "assets/mobs/anim/ice_elemental_death.webp"
-    },
-    "ignaroth": {
-      "job_id": "f95b3ef8-3194-4c1c-880a-a36599b81d10",
-      "asset_id": "fce7b1c9-d729-4d7e-99e9-b6f05993a14d",
-      "file": "assets/mobs/anim/ignaroth_death.webp"
-    },
-    "magma_elemental": {
-      "job_id": "c779ef8f-0756-4e9e-9e98-a745ac70b01f",
-      "file": "assets/mobs/anim/magma_elemental_death.webp"
-    },
-    "malgrath": {
-      "job_id": "7010867c-5740-478b-98a6-dbd95aa2d4d8",
-      "asset_id": "ba70fd83-377c-4e3e-b485-e56689c2d14d",
-      "file": "assets/mobs/anim/malgrath_death.webp"
-    },
-    "meadow_boar": {
-      "job_id": "41bb8ccc-fc85-4ec4-b9be-7523681fb124",
-      "asset_id": "cc0bb9c8-2d95-4a51-8458-11a6a6330320",
-      "file": "assets/mobs/anim/meadow_boar_death.webp"
-    },
-    "mireling": {
-      "job_id": "f8cab7f3-d9d3-4ed4-ace4-cbe788d9cd81",
-      "asset_id": "1be140cc-7dd1-4b48-994d-3ca5069fb5f5",
-      "file": "assets/mobs/anim/mireling_death.webp"
-    },
-    "morvane": {
-      "job_id": "3045da34-225e-451b-98fe-c1f9505ea46a",
-      "asset_id": "6c28fd69-56d5-49a6-ac8c-cc5b1ecb47a7",
-      "file": "assets/mobs/anim/morvane_death.webp"
-    },
-    "mossback_bear": {
-      "job_id": "b99f724e-a028-4775-90f6-2d06a7596e06",
-      "asset_id": "7f6d6cef-1d80-46aa-b730-b70a909f8015",
-      "file": "assets/mobs/anim/mossback_bear_death.webp"
-    },
-    "obsidian_acolyte": {
-      "job_id": "598c80a2-5ebe-4f21-a071-2013e6bd008e",
-      "asset_id": "399cefc2-3bcb-4359-bc34-0413565e0bb2",
-      "file": "assets/mobs/anim/obsidian_acolyte_death.webp"
-    },
-    "obsidian_knight": {
-      "job_id": "80ee7efb-ab74-4ed7-9927-c26ba20f78d8",
-      "asset_id": "447a8b70-2bce-4cd6-87b3-8bc01ccd2f2c",
-      "file": "assets/mobs/anim/obsidian_knight_death.webp"
-    },
-    "ogre_mystic": {
-      "job_id": "c3c736d6-5d16-463a-b330-ce4cc1e38c26",
-      "asset_id": "3e1c8dbb-ab0b-442b-ab6b-e431a8705429",
-      "file": "assets/mobs/anim/ogre_mystic_death.webp"
-    },
-    "pet_imp": {
-      "job_id": "73bcfa32-d9b0-4569-a25d-49b263ea33b6",
-      "asset_id": "8261faaa-ceb9-4cd7-9bb3-9aee30720d01",
-      "file": "assets/mobs/anim/pet_imp_death.webp"
-    },
-    "pet_wolf": {
-      "job_id": "9bfbbc94-c9ef-45cc-9736-b6c9b96f008e",
-      "asset_id": "e5fb169a-2749-4f0d-a4c9-b604b7a4e907",
-      "file": "assets/mobs/anim/pet_wolf_death.webp"
-    },
-    "ratkin_digger": {
-      "job_id": "3b6b36d0-ab38-4e26-b6e7-96c0bd279733",
-      "asset_id": "5904949b-bac6-48d5-864a-6ed87833ef77",
-      "file": "assets/mobs/anim/ratkin_digger_death.webp"
-    },
-    "ratkin_scav": {
-      "job_id": "90a225aa-0077-41d1-9ee7-8c1d0560131d",
-      "asset_id": "a64e2063-24c0-456b-81fe-70fb3b37cf2c",
-      "file": "assets/mobs/anim/ratkin_scav_death.webp"
-    },
-    "razorback": {
-      "job_id": "6f362d5a-df70-413b-ade2-cbdf6cb83e56",
-      "asset_id": "1e07b8da-b8e3-4376-8f30-5d7df669faee",
-      "file": "assets/mobs/anim/razorback_death.webp"
-    },
-    "redk_bandit": {
-      "job_id": "15245f24-68ba-4420-8344-ead2dbcc6e42",
-      "asset_id": "83d731cf-630f-4c8c-85bc-90b2c1eac2d3",
-      "file": "assets/mobs/anim/redk_bandit_death.webp"
-    },
-    "redk_lookout": {
-      "job_id": "e417b9a0-2533-42ec-a539-84abe26cd6c6",
-      "asset_id": "7b67e61f-57d9-4ceb-bb50-8767e3a15cad",
-      "file": "assets/mobs/anim/redk_lookout_death.webp"
-    },
-    "restless_skeleton": {
-      "job_id": "89cd5427-cded-4334-8e3f-e7bfed995647",
-      "asset_id": "8ac9aa7d-bc9c-4eba-b499-0d839612d576",
-      "file": "assets/mobs/anim/restless_skeleton_death.webp"
-    },
-    "ridge_wolf": {
-      "job_id": "cdf2200b-dacc-4d14-9843-1fcab331d674",
-      "asset_id": "28fd7942-d046-4f2f-ae14-89a88a5a1a1b",
-      "file": "assets/mobs/anim/ridge_wolf_death.webp"
-    },
-    "sandscale_raider": {
-      "job_id": "54c582a6-5756-431c-8c41-f046698a0bbd",
-      "asset_id": "6165c975-62b7-4cda-a2e9-2e244b53c08a",
-      "file": "assets/mobs/anim/sandscale_raider_death.webp"
-    },
-    "sandscale_seer": {
-      "job_id": "906aa51c-fb3b-477a-b361-e22424233cb1",
-      "asset_id": "29ca3d0d-7b10-4e70-ab6e-7e5e1c4ba3db",
-      "file": "assets/mobs/anim/sandscale_seer_death.webp"
-    },
-    "scrub_scorpion": {
-      "job_id": "d33ea3d2-8636-4024-ae3b-3a67c9a90e26",
-      "asset_id": "edd05638-bf1d-4f4b-a9b3-217d1036b5ca",
-      "file": "assets/mobs/anim/scrub_scorpion_death.webp"
-    },
-    "shore_crab": {
-      "job_id": "4849524f-a394-4b75-aabf-832c4956ba48",
-      "asset_id": "5161f18d-ac3b-42af-a3b8-541ae34365b0",
-      "file": "assets/mobs/anim/shore_crab_death.webp"
-    },
-    "sizzrak": {
-      "job_id": "c8f2c912-9050-4609-b385-0060e37314f8",
-      "asset_id": "db6619e1-4771-47b0-b957-22cd870cdcc1",
-      "file": "assets/mobs/anim/sizzrak_death.webp"
-    },
-    "spore_shambler": {
-      "job_id": "cd084817-09d0-47a4-8bac-7ef6672b8b27",
-      "asset_id": "294cf9f0-38eb-4b7c-ac22-4c79d4ba6cba",
-      "file": "assets/mobs/anim/spore_shambler_death.webp"
-    },
-    "thornling": {
-      "job_id": "67fad086-c530-4cef-b2ba-667bdf62fe8c",
-      "asset_id": "67c903df-7110-43bc-a208-18fc653ba978",
-      "file": "assets/mobs/anim/thornling_death.webp"
-    },
-    "tidecaller": {
-      "job_id": "ae4a0768-aa47-4256-a6bd-f9d12b4ec6b2",
-      "asset_id": "31f1cc10-9fed-419e-991e-6e6153fa3451",
-      "file": "assets/mobs/anim/tidecaller_death.webp"
-    },
-    "timber_wolf": {
-      "job_id": "cfe584b4-dff4-4fb8-a3ea-83ccaa93fa9f",
-      "asset_id": "66dd2de8-012d-427f-b2d3-47adde5c95a9",
-      "file": "assets/mobs/anim/timber_wolf_death.webp"
-    },
-    "vexa": {
-      "job_id": "c8a0e8b0-f98f-4986-a820-329b25db1ed4",
-      "asset_id": "e216be1e-bb41-48d8-8ef6-7834496cbcc2",
-      "file": "assets/mobs/anim/vexa_death.webp"
-    },
-    "withered_cultist": {
-      "job_id": "4409030e-0400-4bc6-9bd6-96b306d0f9cc",
-      "asset_id": "26d5e6ce-8b6f-4a37-a2cc-4c00884d8f20",
-      "file": "assets/mobs/anim/withered_cultist_death.webp"
-    },
-    "yeti": {
-      "job_id": "587f10fd-d5ed-4369-a264-d3cdf3a922d1",
-      "asset_id": "7ecb7e03-f09e-438e-8b7c-e179479f5db1",
-      "file": "assets/mobs/anim/yeti_death.webp"
-    },
-    "young_wolf": {
-      "job_id": "93cb9f67-992f-47f6-b5ff-d808d86debe1",
-      "file": "assets/mobs/anim/young_wolf_death.webp"
-    }
+  {
+   "asset_id": "cae4365e-3cdd-4613-bda8-b8386ac0ab19",
+   "sha12": "d5e27d50e870",
+   "label": "Embervale backdrop: forest",
+   "file": "assets/bg/forest.webp"
+  },
+  {
+   "asset_id": "95ec9cdd-6a26-4bec-8d49-fb5eb4ba18d4",
+   "sha12": "0dba03648478",
+   "label": "Embervale backdrop: graveyard",
+   "file": "assets/bg/graveyard.webp"
+  },
+  {
+   "asset_id": "682b2367-ee38-414e-b3e3-9511c8f67cfa",
+   "sha12": "432528bed3c9",
+   "label": "Embervale backdrop: beach",
+   "file": "assets/bg/beach.webp"
+  },
+  {
+   "asset_id": "c5bd407e-d797-48b7-aa0a-ef105b425796",
+   "sha12": "5c761bfa333a",
+   "label": "Embervale backdrop: swamp",
+   "file": "assets/bg/swamp.webp"
+  },
+  {
+   "asset_id": "03e69315-e4bd-4a46-85de-fb461ee56c70",
+   "sha12": "c4361954534d",
+   "label": "Embervale backdrop: volcanic",
+   "file": "assets/bg/volcanic.webp"
+  },
+  {
+   "asset_id": "1ef31080-029f-4a1b-b2ac-c8fddd66cb99",
+   "sha12": "9189ca35b1f7",
+   "label": "Embervale backdrop: snow",
+   "file": "assets/bg/snow.webp"
+  },
+  {
+   "asset_id": "ce04c61c-edc2-423f-9854-6a8a0f2a32cd",
+   "sha12": "7397f6f19398",
+   "label": "Embervale backdrop: cave",
+   "file": "assets/bg/cave.webp"
+  },
+  {
+   "asset_id": "20a441ef-4790-4227-b6ea-81ef58d30636",
+   "sha12": "3f7e65d937f8",
+   "label": "Embervale backdrop: crypt",
+   "file": "assets/bg/crypt.webp"
+  },
+  {
+   "asset_id": "843b0c3c-a78f-41c1-acc3-c1b0a8de25a6",
+   "sha12": "5386ed720c93",
+   "label": "Embervale backdrop: hold",
+   "file": "assets/bg/hold.webp"
+  },
+  {
+   "asset_id": "9ecd3f8b-fd9b-46c7-ae38-1572f65ecefe",
+   "sha12": "13f5c9e08a28",
+   "label": "Embervale backdrop: temple",
+   "file": "assets/bg/temple.webp"
+  },
+  {
+   "asset_id": "50076abb-7a13-4de1-afcc-68c641cd5cdf",
+   "sha12": "a1dad995523a",
+   "label": "Embervale backdrop: citadel",
+   "file": "assets/bg/citadel.webp"
+  },
+  {
+   "asset_id": "72ebfdf5-1a79-4c46-954b-3d0b0c5e4c33",
+   "sha12": "58e92c74ba28",
+   "label": "Embervale backdrop: town_abbey",
+   "file": "assets/bg/town_abbey.webp"
+  },
+  {
+   "asset_id": "a199b859-8389-4ef5-a589-3de216a7b917",
+   "sha12": "6914a1c7aa68",
+   "label": "Embervale backdrop: town_tents",
+   "file": "assets/bg/town_tents.webp"
+  },
+  {
+   "asset_id": "1d9710fa-2093-4bfa-b9aa-29fd04db01f7",
+   "sha12": "a38530d56c4c",
+   "label": "Embervale backdrop: town_village",
+   "file": "assets/bg/town_village.webp"
+  },
+  {
+   "asset_id": "50b40b93-0756-462c-a728-0faad88921e8",
+   "sha12": "bc19d599034d",
+   "label": "Embervale backdrop: town_port",
+   "file": "assets/bg/town_port.webp"
+  },
+  {
+   "asset_id": "0eee5ccf-f755-402c-a722-424a60ca2938",
+   "sha12": "af6e09ebee94",
+   "label": "Embervale backdrop: town_stilts",
+   "file": "assets/bg/town_stilts.webp"
+  },
+  {
+   "asset_id": "fdaca579-6d23-410f-ad15-7c60ea7f9471",
+   "sha12": "2743e1d31283",
+   "label": "Embervale backdrop: town_forge",
+   "file": "assets/bg/town_forge.webp"
+  },
+  {
+   "asset_id": "8b30a434-e03a-47d5-a81f-3904d1d5cf67",
+   "sha12": "b2b823a281b7",
+   "label": "Embervale backdrop: town_lodge",
+   "file": "assets/bg/town_lodge.webp"
+  },
+  {
+   "asset_id": "6d2af176-2bae-411f-911e-16b06f17078e",
+   "sha12": "d6cfb735ef18",
+   "label": "Creature: ash_hound",
+   "file": "assets/mobs/ash_hound.webp"
+  },
+  {
+   "asset_id": "5a47aafe-1ee1-45bf-b0e4-8c12352e185c",
+   "sha12": "e8f234b022c6",
+   "label": "Creature: blackscale",
+   "file": "assets/mobs/blackscale.webp"
+  },
+  {
+   "asset_id": "5793ecc8-dd96-4c5c-bf86-4ed4afc87914",
+   "sha12": "19c5fc37b2b3",
+   "label": "Creature: bog_lurker",
+   "file": "assets/mobs/bog_lurker.webp"
+  },
+  {
+   "asset_id": "613c64f0-1a7f-4738-8819-bb90d9b7dcd2",
+   "sha12": "6a7edc6d2a40",
+   "label": "Creature: bog_witch",
+   "file": "assets/mobs/bog_witch.webp"
+  },
+  {
+   "asset_id": "bcfe1e8a-6ff8-4b04-94de-ba6bfda1e0f2",
+   "sha12": "900d15de7485",
+   "label": "Creature: bone_colossus",
+   "file": "assets/mobs/bone_colossus.webp"
+  },
+  {
+   "asset_id": "a3e8ddb6-4b0c-4a2e-96d7-19a02d38fef5",
+   "sha12": "143cc46efcce",
+   "label": "Creature: bramm",
+   "file": "assets/mobs/bramm.webp"
+  },
+  {
+   "asset_id": "bfa73fdd-7149-47b2-9f74-da4c4d4fce78",
+   "sha12": "d1860d1c9e8b",
+   "label": "Creature: brinescale",
+   "file": "assets/mobs/brinescale.webp"
+  },
+  {
+   "asset_id": "4140cff9-cdd5-49ab-add1-87e0dd63384a",
+   "sha12": "d6202ca27944",
+   "label": "Creature: cinder_imp",
+   "file": "assets/mobs/cinder_imp.webp"
+  },
+  {
+   "asset_id": "fb090e27-443c-4877-9422-b9870968e5e5",
+   "sha12": "3cedcae21149",
+   "label": "Creature: cinder_ogre",
+   "file": "assets/mobs/cinder_ogre.webp"
+  },
+  {
+   "asset_id": "5db91557-9fdc-4fb3-a30d-10ed5c0fbfab",
+   "sha12": "65fe5f71fb77",
+   "label": "Creature: citadel_guard",
+   "file": "assets/mobs/citadel_guard.webp"
+  },
+  {
+   "asset_id": "ef0ff936-a8c8-41a5-a9ba-eb5f1130e741",
+   "sha12": "6e15d35ac92c",
+   "label": "Creature: drowned_sailor",
+   "file": "assets/mobs/drowned_sailor.webp"
+  },
+  {
+   "asset_id": "afe8dfb9-ee5a-44bc-9fa5-6a15ba3009a7",
+   "sha12": "c830cb3c9b8d",
+   "label": "Creature: dune_hyena",
+   "file": "assets/mobs/dune_hyena.webp"
+  },
+  {
+   "asset_id": "4bb7c1c5-e983-451a-8869-577a1ef3db51",
+   "sha12": "22ce27a4ff7b",
+   "label": "Creature: dust_devil",
+   "file": "assets/mobs/dust_devil.webp"
+  },
+  {
+   "asset_id": "407169ae-80d7-446a-b62c-3b949a20cb5c",
+   "sha12": "545369dae217",
+   "label": "Creature: fen_ooze",
+   "file": "assets/mobs/fen_ooze.webp"
+  },
+  {
+   "asset_id": "10441986-bbbc-41b4-b642-197ee2b070ac",
+   "sha12": "37fa4b53d05c",
+   "label": "Creature: fire_beetle",
+   "file": "assets/mobs/fire_beetle.webp"
+  },
+  {
+   "asset_id": "6009bb5b-5fa7-4c53-82a2-d37201efc896",
+   "sha12": "7188168ff54c",
+   "label": "Creature: flamescale_drake",
+   "file": "assets/mobs/flamescale_drake.webp"
+  },
+  {
+   "asset_id": "a46d223c-66c0-40f9-980b-f0729f533f2c",
+   "sha12": "1758f235f89b",
+   "label": "Creature: frost_skeleton",
+   "file": "assets/mobs/frost_skeleton.webp"
+  },
+  {
+   "asset_id": "ac6ff1f2-d7c5-4db5-92fc-43068cc1302e",
+   "sha12": "2eaedc81663f",
+   "label": "Creature: frost_wolf",
+   "file": "assets/mobs/frost_wolf.webp"
+  },
+  {
+   "asset_id": "c175984b-e014-420e-b298-2eba3b375ca9",
+   "sha12": "5c7121308330",
+   "label": "Creature: ghoul",
+   "file": "assets/mobs/ghoul.webp"
+  },
+  {
+   "asset_id": "234a4296-da78-4b59-bcc6-2fa3d703ac4f",
+   "sha12": "75aac8066c22",
+   "label": "Creature: gloom_bat",
+   "file": "assets/mobs/gloom_bat.webp"
+  },
+  {
+   "asset_id": "71506bfb-72a6-45a6-ac13-ffb9d24dfdda",
+   "sha12": "9866331e6e51",
+   "label": "Creature: gnawbone",
+   "file": "assets/mobs/gnawbone.webp"
+  },
+  {
+   "asset_id": "5d14f4ca-89b9-4ab3-bb8a-7ed496e59930",
+   "sha12": "70b6701e38c1",
+   "label": "Creature: greywood_spider",
+   "file": "assets/mobs/greywood_spider.webp"
+  },
+  {
+   "asset_id": "f7f87033-4bdb-4336-8f19-c01b7fc89e1c",
+   "sha12": "b04b861f4ec7",
+   "label": "Creature: harpy",
+   "file": "assets/mobs/harpy.webp"
+  },
+  {
+   "asset_id": "b8bc5e77-d7c3-4d75-8a39-dcf7c30a1d9b",
+   "sha12": "ef979b0ecc0c",
+   "label": "Creature: hollow_brigand",
+   "file": "assets/mobs/hollow_brigand.webp"
+  },
+  {
+   "asset_id": "9a6c2fbb-62ca-4f1c-b901-82e6df10506f",
+   "sha12": "c7825e9d96ec",
+   "label": "Creature: hydrax",
+   "file": "assets/mobs/hydrax.webp"
+  },
+  {
+   "asset_id": "4a87467e-47ff-4dc0-a9c7-978bfed4bd32",
+   "sha12": "cb7238c1405a",
+   "label": "Creature: ice_elemental",
+   "file": "assets/mobs/ice_elemental.webp"
+  },
+  {
+   "asset_id": "b36ef850-a4e7-4775-ab04-85f9c40ab152",
+   "sha12": "be177e61d6c3",
+   "label": "Creature: ignaroth",
+   "file": "assets/mobs/ignaroth.webp"
+  },
+  {
+   "asset_id": "5dda796a-3018-42d5-abd8-08eb4bf14783",
+   "sha12": "7f5abfab1961",
+   "label": "Creature: magma_elemental",
+   "file": "assets/mobs/magma_elemental.webp"
+  },
+  {
+   "asset_id": "4069823d-ac75-443c-8f8e-e2c326bb436b",
+   "sha12": "e7cfd92c138c",
+   "label": "Creature: malgrath",
+   "file": "assets/mobs/malgrath.webp"
+  },
+  {
+   "asset_id": "e543031e-3d41-438f-bbfb-a4b3e2a584a2",
+   "sha12": "c0f4384f8542",
+   "label": "Creature: meadow_boar",
+   "file": "assets/mobs/meadow_boar.webp"
+  },
+  {
+   "asset_id": "979fbfec-ed8a-495e-ad1c-067e53ad820d",
+   "sha12": "567cd4ebbd41",
+   "label": "Creature: mireling",
+   "file": "assets/mobs/mireling.webp"
+  },
+  {
+   "asset_id": "9025814e-4428-40a8-8725-59c1cd4dba43",
+   "sha12": "bf20b9cd2e98",
+   "label": "Creature: morvane",
+   "file": "assets/mobs/morvane.webp"
+  },
+  {
+   "asset_id": "ecfb7123-c22d-4850-b96c-bff62a4ee128",
+   "sha12": "72529dec8bb2",
+   "label": "Creature: mossback_bear",
+   "file": "assets/mobs/mossback_bear.webp"
+  },
+  {
+   "asset_id": "6bf15f72-d5f1-421f-a5bb-98da2b46a2b6",
+   "sha12": "27fd45e1543a",
+   "label": "Creature: obsidian_acolyte",
+   "file": "assets/mobs/obsidian_acolyte.webp"
+  },
+  {
+   "asset_id": "cb14f274-630c-4c40-82e5-41edbcd77484",
+   "sha12": "051fa2c4f568",
+   "label": "Creature: obsidian_knight",
+   "file": "assets/mobs/obsidian_knight.webp"
+  },
+  {
+   "asset_id": "1c1b1486-af29-4f7f-b04c-47289248e08d",
+   "sha12": "f2ee1f7b488f",
+   "label": "Creature: ogre_mystic",
+   "file": "assets/mobs/ogre_mystic.webp"
+  },
+  {
+   "asset_id": "e94ea584-413c-4859-b83c-12cc3f1393a6",
+   "sha12": "00dc1bea5608",
+   "label": "Creature: pet_imp",
+   "file": "assets/mobs/pet_imp.webp"
+  },
+  {
+   "asset_id": "b9337ce7-9065-44a6-ba97-ea82c271d64e",
+   "sha12": "5ce50f38f066",
+   "label": "Creature: pet_wolf",
+   "file": "assets/mobs/pet_wolf.webp"
+  },
+  {
+   "asset_id": "1506a722-3768-4650-a77e-e46faad7c35e",
+   "sha12": "91a9f1f1b53b",
+   "label": "Creature: ratkin_digger",
+   "file": "assets/mobs/ratkin_digger.webp"
+  },
+  {
+   "asset_id": "5299186b-c5a4-494a-bd4d-c1fac42071b2",
+   "sha12": "cfbab4fde29f",
+   "label": "Creature: ratkin_scav",
+   "file": "assets/mobs/ratkin_scav.webp"
+  },
+  {
+   "asset_id": "99b25370-4821-42e6-9375-5076e18959c1",
+   "sha12": "4502d42ed2f1",
+   "label": "Creature: razorback",
+   "file": "assets/mobs/razorback.webp"
+  },
+  {
+   "asset_id": "83657d72-fdf7-4c9e-9193-8f3e084d1a31",
+   "sha12": "29e70e096d5d",
+   "label": "Creature: redk_bandit",
+   "file": "assets/mobs/redk_bandit.webp"
+  },
+  {
+   "asset_id": "e3fd0512-2df5-4236-a4aa-07f7462bdaba",
+   "sha12": "689788a93786",
+   "label": "Creature: redk_lookout",
+   "file": "assets/mobs/redk_lookout.webp"
+  },
+  {
+   "asset_id": "5a0b9440-ccb2-4327-92c7-ebf15512442c",
+   "sha12": "3fff9b5058c2",
+   "label": "Creature: restless_skeleton",
+   "file": "assets/mobs/restless_skeleton.webp"
+  },
+  {
+   "asset_id": "ffd0b1b7-538b-4af4-983b-b5bcaf55e3a1",
+   "sha12": "408bd2f8be1d",
+   "label": "Creature: ridge_wolf",
+   "file": "assets/mobs/ridge_wolf.webp"
+  },
+  {
+   "asset_id": "01761190-f6f2-4c6a-b535-2ea57e9a811f",
+   "sha12": "45f4dd2cba44",
+   "label": "Creature: sandscale_raider",
+   "file": "assets/mobs/sandscale_raider.webp"
+  },
+  {
+   "asset_id": "ade26d85-8e07-408d-b0a2-4611189f452f",
+   "sha12": "fbfbf3c81064",
+   "label": "Creature: sandscale_seer",
+   "file": "assets/mobs/sandscale_seer.webp"
+  },
+  {
+   "asset_id": "a897feb4-cd59-4359-ae0b-6ad0cecbc8dc",
+   "sha12": "b7a209238894",
+   "label": "Creature: scrub_scorpion",
+   "file": "assets/mobs/scrub_scorpion.webp"
+  },
+  {
+   "asset_id": "97dc84e1-e7ef-432f-8385-a84fff020b64",
+   "sha12": "a1c3e55e3358",
+   "label": "Creature: shore_crab",
+   "file": "assets/mobs/shore_crab.webp"
+  },
+  {
+   "asset_id": "a0aa6454-647a-4cb9-998c-0ff22f77ba75",
+   "sha12": "b574645a476a",
+   "label": "Creature: sizzrak",
+   "file": "assets/mobs/sizzrak.webp"
+  },
+  {
+   "asset_id": "219e51d2-fbc0-451f-9c8e-0426559626a5",
+   "sha12": "7d0be74d9a70",
+   "label": "Creature: spore_shambler",
+   "file": "assets/mobs/spore_shambler.webp"
+  },
+  {
+   "asset_id": "d6268063-1362-4e47-b0fa-12a40f5fc575",
+   "sha12": "3d2e189ea80d",
+   "label": "Creature: thornling",
+   "file": "assets/mobs/thornling.webp"
+  },
+  {
+   "asset_id": "82fc80da-73be-4d68-ab49-ce022d19e0f8",
+   "sha12": "51c842de9703",
+   "label": "Creature: tidecaller",
+   "file": "assets/mobs/tidecaller.webp"
+  },
+  {
+   "asset_id": "7e67b088-c830-4cfb-98c4-7b1ceb28a499",
+   "sha12": "d234c8ca65b7",
+   "label": "Creature: timber_wolf",
+   "file": "assets/mobs/timber_wolf.webp"
+  },
+  {
+   "asset_id": "a2a95dd1-0aab-4b78-81f0-80cf09db1b21",
+   "sha12": "26fa53258645",
+   "label": "Creature: vexa",
+   "file": "assets/mobs/vexa.webp"
+  },
+  {
+   "asset_id": "896d1133-60c2-456f-a36c-69a34631e31d",
+   "sha12": "223a43ea7cf3",
+   "label": "Creature: withered_cultist",
+   "file": "assets/mobs/withered_cultist.webp"
+  },
+  {
+   "asset_id": "2d2a0f2b-33a0-4a86-8c9c-0e872883bd07",
+   "sha12": "06f343164c6b",
+   "label": "Creature: yeti",
+   "file": "assets/mobs/yeti.webp"
+  },
+  {
+   "asset_id": "ff99219d-b722-43b9-b8a0-fd88904b259a",
+   "sha12": "05d99870f297",
+   "label": "Creature: young_wolf",
+   "file": "assets/mobs/young_wolf.webp"
+  },
+  {
+   "asset_id": "cb01d6cd-edd2-4ddc-b2e3-ec152fa0d62d",
+   "label": "Wildwarden Ironbark Form treant",
+   "file": "assets/mobs/ironbark.webp"
   }
+ ],
+ "sheets": [
+  {
+   "asset_id": "8c825a94-08f0-48e6-bf83-56bef2b45d0f",
+   "label": "Item icon sheet A (cloth, leather, mail)"
+  },
+  {
+   "asset_id": "6b60b709-7b5c-42e6-88d4-b8f1f6da8023",
+   "label": "Item icon sheet B (plate, weapons, jewelry, potions)"
+  },
+  {
+   "asset_id": "08263ff3-227e-4a88-a30d-6dd5fc8a5da4",
+   "label": "Item icon sheet C (fine weapons, junk)"
+  },
+  {
+   "asset_id": "ba8cb050-5005-474a-b60d-0a408f2913bc",
+   "label": "Item icon sheet D (fine armor, quest items)"
+  },
+  {
+   "asset_id": "a8cf0b7b-090d-4e6f-bb1f-dce229fea299",
+   "label": "Buildings and landmarks sheet"
+  },
+  {
+   "asset_id": "49816ec8-01bc-480d-9900-612e995a81f2",
+   "label": "Item icon sheet E (epic weapons, jewelry, helms, robes)"
+  },
+  {
+   "asset_id": "e1f93b44-a11b-4e18-853c-205e49aa1d45",
+   "label": "Item icon sheet F (epic armor, legendary jewelry)"
+  },
+  {
+   "asset_id": "d8744bef-12a4-4ea7-ba34-85875601bdf9",
+   "label": "Item icon sheet G (legendary weapons, helms, chests)"
+  },
+  {
+   "asset_id": "e3734cf1-b595-4b20-a8d5-70182b8e0b5b",
+   "label": "Item icon sheet H (legendary legs, hands, feet)"
+  },
+  {
+   "asset_id": "9b14ed40-8816-417d-b865-46cd0df54f4b",
+   "label": "Icon sheet I (bags, tools, ores, gems)"
+  },
+  {
+   "asset_id": "fdd4aee0-3578-45dd-89a4-eb9fe96b0d1f",
+   "label": "Icon sheet J (gem, herbs, hides, cloth)"
+  },
+  {
+   "asset_id": "886980d1-cd5a-4ec8-bc20-bc5657f49e4b",
+   "label": "Icon sheet K (elixirs, profession emblems)"
+  },
+  {
+   "asset_id": "ffaf4ed7-1e3d-4dc9-9c3a-d9ccc65d6c97",
+   "label": "World props (bank chest, ore veins, herbs, anvil)"
+  },
+  {
+   "asset_id": "a12e3b9e-873f-4627-a3b6-22c0ddc109aa",
+   "label": "Shield back (round wooden)"
+  },
+  {
+   "asset_id": "a790c771-4869-4b1e-8f65-a81df8449778",
+   "label": "Shield back (blue kite)"
+  },
+  {
+   "asset_id": "99d680d9-2591-4cbf-a2a7-13667c9f7de9",
+   "label": "Shield back (epic dragon kite)"
+  },
+  {
+   "asset_id": "70987a93-f7ec-48fd-bd9e-d109c4db7d22",
+   "label": "Shield back (legendary sun)"
+  },
+  {
+   "asset_id": "c5f74fd6-21ed-4a0d-b35f-8e3ea763dcdc",
+   "label": "Spell icon sheet A (warrior, paladin, hunter)"
+  },
+  {
+   "asset_id": "8fd02a5f-01ea-4dc7-9233-ba8dfdcc8f0d",
+   "label": "Spell icon sheet B (hunter, rogue, priest, shaman)"
+  },
+  {
+   "asset_id": "ea62ee14-571b-4dc1-9828-15b24fc7adfd",
+   "label": "Spell icon sheet C (shaman, mage, warlock)"
+  },
+  {
+   "asset_id": "0ea27220-be33-4ed4-9ef5-6bdc18bed66a",
+   "label": "Spell icon sheet D (druid, auto attacks)"
+  },
+  {
+   "asset_id": "a24e5e3f-d009-4ae3-ae3e-836d80463548",
+   "label": "Talent icon sheet 1 (tree_warrior_arms to w_rampage)"
+  },
+  {
+   "asset_id": "4cad2295-650c-4c36-a4cd-7d576af01790",
+   "label": "Talent icon sheet 2 (tree_warrior_prot to p_beacon)"
+  },
+  {
+   "asset_id": "f816ee09-00c5-4bc0-9fac-6e070e96f566",
+   "label": "Talent icon sheet 3 (tree_paladin_protp to p_seal)"
+  },
+  {
+   "asset_id": "ce48e756-3a1e-4427-9daa-519c714b5f7e",
+   "label": "Talent icon sheet 4 (tree_hunter_beast to h_deadeye)"
+  },
+  {
+   "asset_id": "b5a996b7-b45a-4c7a-b1fc-f92cf1e3948f",
+   "label": "Talent icon sheet 5 (tree_hunter_surv to r_seal)"
+  },
+  {
+   "asset_id": "9a0b80bf-c1ba-43ad-80d5-40f43e4acacd",
+   "label": "Talent icon sheet 6 (tree_rogue_combat to r_ambush)"
+  },
+  {
+   "asset_id": "27728dee-42e1-47b4-be3a-2629dc90c562",
+   "label": "Talent icon sheet 7 (tree_priest_disc to pr_radiant)"
+  },
+  {
+   "asset_id": "694eb6b5-ae6f-4e7b-9916-4050ffd5b580",
+   "label": "Talent icon sheet 8 (tree_priest_shadow to s_overload)"
+  },
+  {
+   "asset_id": "592eba30-482f-416a-be27-9cf497963182",
+   "label": "Talent icon sheet 9 (tree_shaman_enh to s_earth)"
+  },
+  {
+   "asset_id": "38c88cbf-9ee7-4bac-a335-85e0d17a5688",
+   "label": "Talent icon sheet 10 (tree_mage_fire to m_shatter)"
+  },
+  {
+   "asset_id": "c7ec8834-5054-4b96-8333-8ff573f1c4ba",
+   "label": "Talent icon sheet 11 (tree_mage_arcane to wl_night)"
+  },
+  {
+   "asset_id": "60f7c5cb-c835-4d7e-b554-2c4c1072606a",
+   "label": "Talent icon sheet 12 (tree_warlock_demo to wl_ruin)"
+  },
+  {
+   "asset_id": "e9e8a5a6-f435-4170-af35-752c9e5dc87b",
+   "label": "Talent icon sheet 13 (tree_druid_balance to d_primal)"
+  },
+  {
+   "asset_id": "786de9ab-18a4-4296-8e51-6bf06bec16e4",
+   "label": "Talent icon sheet 14 (tree_druid_restod to d_swift)"
+  },
+  {
+   "asset_id": "769eb218-bc1b-4f9e-8ad9-50c0462392b3",
+   "label": "Class rework spell icons 1 (Dawnknight, Stormcaller, Necromancer)"
+  },
+  {
+   "asset_id": "a1ef42e4-9906-42f3-9a6b-1ea6d08874ab",
+   "label": "Class rework spell icons 2 (Necromancer, Wildwarden, swapped skills, tree crests)"
+  },
+  {
+   "asset_id": "29f6cf51-82f8-47f6-92c0-15492b83cf80",
+   "label": "Class rework talent icons (Bonecraft, Ironbark, Dawnknight, Deathcaller)"
+  }
+ ],
+ "ui_kit": {
+  "ui_kit_id": "f42c999f-ba73-4659-a19a-c8fe43bfd759",
+  "concept_asset_id": "bfe6c29a-5dd8-4417-9b2f-be3205b6aed7",
+  "component_sheet_asset_id": "2b72f734-0916-4825-93cb-c65726b491fa",
+  "note": "Window frame, buttons, tabs, quality slots, bars, rows, checkboxes, ribbon, touch buttons and title panel cut from the component sheet into assets/ui/*.webp (css/style.css \"painted UI skin\").",
+  "files": [
+   "assets/ui/bar_hp.webp",
+   "assets/ui/bar_mp.webp",
+   "assets/ui/bar_track.webp",
+   "assets/ui/bar_track2.webp",
+   "assets/ui/big.webp",
+   "assets/ui/big_gem.webp",
+   "assets/ui/btn.webp",
+   "assets/ui/btn_gold.webp",
+   "assets/ui/btn_gold_hover.webp",
+   "assets/ui/btn_off.webp",
+   "assets/ui/card.webp",
+   "assets/ui/cast_fill.webp",
+   "assets/ui/check_off.webp",
+   "assets/ui/check_on.webp",
+   "assets/ui/close.webp",
+   "assets/ui/ribbon.webp",
+   "assets/ui/ring.webp",
+   "assets/ui/row.webp",
+   "assets/ui/row_sel.webp",
+   "assets/ui/scroll_thumb.webp",
+   "assets/ui/scroll_track.webp",
+   "assets/ui/slot.webp",
+   "assets/ui/slot_bad.webp",
+   "assets/ui/slot_gem.webp",
+   "assets/ui/slot_q2.webp",
+   "assets/ui/slot_q3.webp",
+   "assets/ui/slot_q4.webp",
+   "assets/ui/slot_q5.webp",
+   "assets/ui/tab.webp",
+   "assets/ui/tab_hover.webp",
+   "assets/ui/tab_on.webp",
+   "assets/ui/tb.webp",
+   "assets/ui/tb_attack.webp",
+   "assets/ui/tb_attack_down.webp",
+   "assets/ui/tb_down.webp",
+   "assets/ui/tb_use.webp",
+   "assets/ui/tb_use_down.webp",
+   "assets/ui/win.webp",
+   "assets/ui/win_gem.webp",
+   "assets/ui/xp_fill.webp",
+   "assets/ui/xp_track.webp"
+  ]
+ },
+ "app_icon": {
+  "asset_id": "ae153938-cf9b-4bd6-9bb5-baf4ab55dc34",
+  "label": "App icon: crest, sword and shield",
+  "files": [
+   "assets/ui/app_icon.png",
+   "android/app/src/main/res/mipmap-*/ic_launcher*.png"
+  ]
+ },
+ "death_animations": {
+  "ash_hound": {
+   "job_id": "bc61a86a-055a-48cb-ad3b-5b4905728c45",
+   "file": "assets/mobs/anim/ash_hound_death.webp"
+  },
+  "blackscale": {
+   "job_id": "c8df92b0-a7b9-4005-ba45-ba149935e782",
+   "file": "assets/mobs/anim/blackscale_death.webp"
+  },
+  "bog_lurker": {
+   "job_id": "a8cfca63-b3bb-4825-a270-353e438cd3fe",
+   "file": "assets/mobs/anim/bog_lurker_death.webp"
+  },
+  "bog_witch": {
+   "job_id": "7be52567-ee7f-49bb-90a7-2f5a7c0a4073",
+   "file": "assets/mobs/anim/bog_witch_death.webp"
+  },
+  "bone_colossus": {
+   "job_id": "e77dc662-2a1c-44c8-91a4-f6ba2669e0a9",
+   "file": "assets/mobs/anim/bone_colossus_death.webp"
+  },
+  "bramm": {
+   "job_id": "7c3f8f71-4876-4cc6-afd7-13bb011553ee",
+   "file": "assets/mobs/anim/bramm_death.webp"
+  },
+  "brinescale": {
+   "job_id": "9d1d63a1-a443-4fae-bc49-766fe8eae8eb",
+   "file": "assets/mobs/anim/brinescale_death.webp"
+  },
+  "cinder_imp": {
+   "job_id": "73dab68c-5b7b-4be5-91fc-a902b648e45d",
+   "file": "assets/mobs/anim/cinder_imp_death.webp"
+  },
+  "cinder_ogre": {
+   "job_id": "24671d7e-70e1-410e-9948-fb0e03394a7e",
+   "file": "assets/mobs/anim/cinder_ogre_death.webp"
+  },
+  "citadel_guard": {
+   "job_id": "3a2a604b-9e7b-4a15-be7b-6e934a862856",
+   "file": "assets/mobs/anim/citadel_guard_death.webp"
+  },
+  "drowned_sailor": {
+   "job_id": "785ee980-33f6-4616-9963-8f6ff920f48f",
+   "file": "assets/mobs/anim/drowned_sailor_death.webp"
+  },
+  "dune_hyena": {
+   "job_id": "723babfb-5cc8-4907-b42d-559f1cffb737",
+   "file": "assets/mobs/anim/dune_hyena_death.webp"
+  },
+  "dust_devil": {
+   "job_id": "b7622518-932a-44bd-81f2-93ae8319fc43",
+   "file": "assets/mobs/anim/dust_devil_death.webp"
+  },
+  "fen_ooze": {
+   "job_id": "6fd385d0-efb3-411d-93a8-d8b14b2af9be",
+   "file": "assets/mobs/anim/fen_ooze_death.webp"
+  },
+  "fire_beetle": {
+   "job_id": "8b3f8020-1abd-4ecc-bad1-fe89cd6dd55f",
+   "file": "assets/mobs/anim/fire_beetle_death.webp"
+  },
+  "flamescale_drake": {
+   "job_id": "3ecfe810-4ac3-4193-8097-634091bdbf94",
+   "file": "assets/mobs/anim/flamescale_drake_death.webp"
+  },
+  "frost_skeleton": {
+   "job_id": "fed450dc-58b3-4eb3-b47c-4ab32e8c6bb0",
+   "file": "assets/mobs/anim/frost_skeleton_death.webp"
+  },
+  "frost_wolf": {
+   "job_id": "85a4d511-e5c2-473f-ba48-cc9327b30418",
+   "file": "assets/mobs/anim/frost_wolf_death.webp"
+  },
+  "ghoul": {
+   "job_id": "7d669e76-e23c-4b4a-af22-0aa9b107bd24",
+   "file": "assets/mobs/anim/ghoul_death.webp"
+  },
+  "gloom_bat": {
+   "job_id": "7f439f62-bcbe-44c6-a8b2-1eb3652f2ec6",
+   "file": "assets/mobs/anim/gloom_bat_death.webp"
+  },
+  "gnawbone": {
+   "job_id": "9b473014-b7ed-4488-a446-2aa686ab59b5",
+   "file": "assets/mobs/anim/gnawbone_death.webp"
+  },
+  "greywood_spider": {
+   "job_id": "cc1429b7-569a-4e9f-b55d-3103ad3bda28",
+   "file": "assets/mobs/anim/greywood_spider_death.webp"
+  },
+  "harpy": {
+   "job_id": "fbcb7d7d-30ba-4743-a4fb-a000c11aafee",
+   "file": "assets/mobs/anim/harpy_death.webp"
+  },
+  "hollow_brigand": {
+   "job_id": "c871e4a7-c51d-45a1-ad60-55668a2076b9",
+   "file": "assets/mobs/anim/hollow_brigand_death.webp"
+  },
+  "hydrax": {
+   "job_id": "3539a335-4a9b-4704-9089-0341d8c5e247",
+   "file": "assets/mobs/anim/hydrax_death.webp"
+  },
+  "ice_elemental": {
+   "job_id": "9a4b8893-09d6-45e7-b4c2-5a95e9a8b37c",
+   "file": "assets/mobs/anim/ice_elemental_death.webp"
+  },
+  "ignaroth": {
+   "job_id": "f95b3ef8-3194-4c1c-880a-a36599b81d10",
+   "asset_id": "fce7b1c9-d729-4d7e-99e9-b6f05993a14d",
+   "file": "assets/mobs/anim/ignaroth_death.webp"
+  },
+  "magma_elemental": {
+   "job_id": "c779ef8f-0756-4e9e-9e98-a745ac70b01f",
+   "file": "assets/mobs/anim/magma_elemental_death.webp"
+  },
+  "malgrath": {
+   "job_id": "7010867c-5740-478b-98a6-dbd95aa2d4d8",
+   "asset_id": "ba70fd83-377c-4e3e-b485-e56689c2d14d",
+   "file": "assets/mobs/anim/malgrath_death.webp"
+  },
+  "meadow_boar": {
+   "job_id": "41bb8ccc-fc85-4ec4-b9be-7523681fb124",
+   "asset_id": "cc0bb9c8-2d95-4a51-8458-11a6a6330320",
+   "file": "assets/mobs/anim/meadow_boar_death.webp"
+  },
+  "mireling": {
+   "job_id": "f8cab7f3-d9d3-4ed4-ace4-cbe788d9cd81",
+   "asset_id": "1be140cc-7dd1-4b48-994d-3ca5069fb5f5",
+   "file": "assets/mobs/anim/mireling_death.webp"
+  },
+  "morvane": {
+   "job_id": "3045da34-225e-451b-98fe-c1f9505ea46a",
+   "asset_id": "6c28fd69-56d5-49a6-ac8c-cc5b1ecb47a7",
+   "file": "assets/mobs/anim/morvane_death.webp"
+  },
+  "mossback_bear": {
+   "job_id": "b99f724e-a028-4775-90f6-2d06a7596e06",
+   "asset_id": "7f6d6cef-1d80-46aa-b730-b70a909f8015",
+   "file": "assets/mobs/anim/mossback_bear_death.webp"
+  },
+  "obsidian_acolyte": {
+   "job_id": "598c80a2-5ebe-4f21-a071-2013e6bd008e",
+   "asset_id": "399cefc2-3bcb-4359-bc34-0413565e0bb2",
+   "file": "assets/mobs/anim/obsidian_acolyte_death.webp"
+  },
+  "obsidian_knight": {
+   "job_id": "80ee7efb-ab74-4ed7-9927-c26ba20f78d8",
+   "asset_id": "447a8b70-2bce-4cd6-87b3-8bc01ccd2f2c",
+   "file": "assets/mobs/anim/obsidian_knight_death.webp"
+  },
+  "ogre_mystic": {
+   "job_id": "c3c736d6-5d16-463a-b330-ce4cc1e38c26",
+   "asset_id": "3e1c8dbb-ab0b-442b-ab6b-e431a8705429",
+   "file": "assets/mobs/anim/ogre_mystic_death.webp"
+  },
+  "pet_imp": {
+   "job_id": "73bcfa32-d9b0-4569-a25d-49b263ea33b6",
+   "asset_id": "8261faaa-ceb9-4cd7-9bb3-9aee30720d01",
+   "file": "assets/mobs/anim/pet_imp_death.webp"
+  },
+  "pet_wolf": {
+   "job_id": "9bfbbc94-c9ef-45cc-9736-b6c9b96f008e",
+   "asset_id": "e5fb169a-2749-4f0d-a4c9-b604b7a4e907",
+   "file": "assets/mobs/anim/pet_wolf_death.webp"
+  },
+  "ratkin_digger": {
+   "job_id": "3b6b36d0-ab38-4e26-b6e7-96c0bd279733",
+   "asset_id": "5904949b-bac6-48d5-864a-6ed87833ef77",
+   "file": "assets/mobs/anim/ratkin_digger_death.webp"
+  },
+  "ratkin_scav": {
+   "job_id": "90a225aa-0077-41d1-9ee7-8c1d0560131d",
+   "asset_id": "a64e2063-24c0-456b-81fe-70fb3b37cf2c",
+   "file": "assets/mobs/anim/ratkin_scav_death.webp"
+  },
+  "razorback": {
+   "job_id": "6f362d5a-df70-413b-ade2-cbdf6cb83e56",
+   "asset_id": "1e07b8da-b8e3-4376-8f30-5d7df669faee",
+   "file": "assets/mobs/anim/razorback_death.webp"
+  },
+  "redk_bandit": {
+   "job_id": "15245f24-68ba-4420-8344-ead2dbcc6e42",
+   "asset_id": "83d731cf-630f-4c8c-85bc-90b2c1eac2d3",
+   "file": "assets/mobs/anim/redk_bandit_death.webp"
+  },
+  "redk_lookout": {
+   "job_id": "e417b9a0-2533-42ec-a539-84abe26cd6c6",
+   "asset_id": "7b67e61f-57d9-4ceb-bb50-8767e3a15cad",
+   "file": "assets/mobs/anim/redk_lookout_death.webp"
+  },
+  "restless_skeleton": {
+   "job_id": "89cd5427-cded-4334-8e3f-e7bfed995647",
+   "asset_id": "8ac9aa7d-bc9c-4eba-b499-0d839612d576",
+   "file": "assets/mobs/anim/restless_skeleton_death.webp"
+  },
+  "ridge_wolf": {
+   "job_id": "cdf2200b-dacc-4d14-9843-1fcab331d674",
+   "asset_id": "28fd7942-d046-4f2f-ae14-89a88a5a1a1b",
+   "file": "assets/mobs/anim/ridge_wolf_death.webp"
+  },
+  "sandscale_raider": {
+   "job_id": "54c582a6-5756-431c-8c41-f046698a0bbd",
+   "asset_id": "6165c975-62b7-4cda-a2e9-2e244b53c08a",
+   "file": "assets/mobs/anim/sandscale_raider_death.webp"
+  },
+  "sandscale_seer": {
+   "job_id": "906aa51c-fb3b-477a-b361-e22424233cb1",
+   "asset_id": "29ca3d0d-7b10-4e70-ab6e-7e5e1c4ba3db",
+   "file": "assets/mobs/anim/sandscale_seer_death.webp"
+  },
+  "scrub_scorpion": {
+   "job_id": "d33ea3d2-8636-4024-ae3b-3a67c9a90e26",
+   "asset_id": "edd05638-bf1d-4f4b-a9b3-217d1036b5ca",
+   "file": "assets/mobs/anim/scrub_scorpion_death.webp"
+  },
+  "shore_crab": {
+   "job_id": "4849524f-a394-4b75-aabf-832c4956ba48",
+   "asset_id": "5161f18d-ac3b-42af-a3b8-541ae34365b0",
+   "file": "assets/mobs/anim/shore_crab_death.webp"
+  },
+  "sizzrak": {
+   "job_id": "c8f2c912-9050-4609-b385-0060e37314f8",
+   "asset_id": "db6619e1-4771-47b0-b957-22cd870cdcc1",
+   "file": "assets/mobs/anim/sizzrak_death.webp"
+  },
+  "spore_shambler": {
+   "job_id": "cd084817-09d0-47a4-8bac-7ef6672b8b27",
+   "asset_id": "294cf9f0-38eb-4b7c-ac22-4c79d4ba6cba",
+   "file": "assets/mobs/anim/spore_shambler_death.webp"
+  },
+  "thornling": {
+   "job_id": "67fad086-c530-4cef-b2ba-667bdf62fe8c",
+   "asset_id": "67c903df-7110-43bc-a208-18fc653ba978",
+   "file": "assets/mobs/anim/thornling_death.webp"
+  },
+  "tidecaller": {
+   "job_id": "ae4a0768-aa47-4256-a6bd-f9d12b4ec6b2",
+   "asset_id": "31f1cc10-9fed-419e-991e-6e6153fa3451",
+   "file": "assets/mobs/anim/tidecaller_death.webp"
+  },
+  "timber_wolf": {
+   "job_id": "cfe584b4-dff4-4fb8-a3ea-83ccaa93fa9f",
+   "asset_id": "66dd2de8-012d-427f-b2d3-47adde5c95a9",
+   "file": "assets/mobs/anim/timber_wolf_death.webp"
+  },
+  "vexa": {
+   "job_id": "c8a0e8b0-f98f-4986-a820-329b25db1ed4",
+   "asset_id": "e216be1e-bb41-48d8-8ef6-7834496cbcc2",
+   "file": "assets/mobs/anim/vexa_death.webp"
+  },
+  "withered_cultist": {
+   "job_id": "4409030e-0400-4bc6-9bd6-96b306d0f9cc",
+   "asset_id": "26d5e6ce-8b6f-4a37-a2cc-4c00884d8f20",
+   "file": "assets/mobs/anim/withered_cultist_death.webp"
+  },
+  "yeti": {
+   "job_id": "587f10fd-d5ed-4369-a264-d3cdf3a922d1",
+   "asset_id": "7ecb7e03-f09e-438e-8b7c-e179479f5db1",
+   "file": "assets/mobs/anim/yeti_death.webp"
+  },
+  "young_wolf": {
+   "job_id": "93cb9f67-992f-47f6-b5ff-d808d86debe1",
+   "file": "assets/mobs/anim/young_wolf_death.webp"
+  }
+ },
+ "attack_animations": {
+  "young_wolf": {
+   "job_id": "594900d3-e79b-4620-8f85-9443f097b3a1",
+   "file": "assets/mobs/anim/young_wolf_attack.webp"
+  },
+  "ash_hound": {
+   "job_id": "d2c6eb8a-7ba0-4fad-ad5c-831dff3267a6",
+   "file": "assets/mobs/anim/ash_hound_attack.webp"
+  },
+  "blackscale": {
+   "job_id": "6969e803-be8a-4ff5-b1cb-d63ab7570f5c",
+   "file": "assets/mobs/anim/blackscale_attack.webp"
+  },
+  "bog_witch": {
+   "job_id": "0417cee1-21a8-4396-91b0-0401b5971371",
+   "file": "assets/mobs/anim/bog_witch_attack.webp"
+  },
+  "bone_colossus": {
+   "job_id": "4ac06e82-1976-4685-8ba3-248b692c4d45",
+   "file": "assets/mobs/anim/bone_colossus_attack.webp"
+  },
+  "cinder_imp": {
+   "job_id": "5a7f0863-b05a-4305-9c70-5b5442cbff16",
+   "file": "assets/mobs/anim/cinder_imp_attack.webp"
+  },
+  "cinder_ogre": {
+   "job_id": "7288e8fb-cd27-43ad-a635-855a9b1d56fe",
+   "file": "assets/mobs/anim/cinder_ogre_attack.webp"
+  },
+  "citadel_guard": {
+   "job_id": "cb04f9b9-280b-45b6-a644-228cd98107e7",
+   "file": "assets/mobs/anim/citadel_guard_attack.webp"
+  },
+  "bog_lurker": {
+   "job_id": "16771d0a-04eb-44e0-8fbe-4b5caa3d2778",
+   "file": "assets/mobs/anim/bog_lurker_attack.webp"
+  },
+  "drowned_sailor": {
+   "job_id": "4e0f269e-eec7-4653-adf0-25684cda2d66",
+   "file": "assets/mobs/anim/drowned_sailor_attack.webp"
+  },
+  "dune_hyena": {
+   "job_id": "0b27c792-a398-4b14-abc5-96a6219757ca",
+   "file": "assets/mobs/anim/dune_hyena_attack.webp"
+  },
+  "dust_devil": {
+   "job_id": "3ad3827f-5879-410f-b3d8-488c4f516602",
+   "file": "assets/mobs/anim/dust_devil_attack.webp"
+  },
+  "fen_ooze": {
+   "job_id": "09858206-3290-494a-94c1-a0433f8b7efc",
+   "file": "assets/mobs/anim/fen_ooze_attack.webp"
+  },
+  "fire_beetle": {
+   "job_id": "92caa7ed-3360-4beb-a020-f954cba5b672",
+   "file": "assets/mobs/anim/fire_beetle_attack.webp"
+  },
+  "flamescale_drake": {
+   "job_id": "bc25da9a-e184-45a7-868b-92df3414c992",
+   "file": "assets/mobs/anim/flamescale_drake_attack.webp"
+  },
+  "frost_skeleton": {
+   "job_id": "8d9f790c-9d0a-4603-ae6b-f6028ebbbfcc",
+   "file": "assets/mobs/anim/frost_skeleton_attack.webp"
+  },
+  "frost_wolf": {
+   "job_id": "fc862d90-76c9-4865-b5df-7b293bc6c63f",
+   "file": "assets/mobs/anim/frost_wolf_attack.webp"
+  },
+  "ghoul": {
+   "job_id": "30e16d56-d245-4e2f-90fa-ab98a451b8b9",
+   "file": "assets/mobs/anim/ghoul_attack.webp"
+  },
+  "gloom_bat": {
+   "job_id": "43f76716-f636-4c11-8cfc-2f4f3a9b0d79",
+   "file": "assets/mobs/anim/gloom_bat_attack.webp"
+  },
+  "greywood_spider": {
+   "job_id": "0e787377-8d28-4d3d-90d4-d242cef7f3f3",
+   "file": "assets/mobs/anim/greywood_spider_attack.webp"
+  },
+  "harpy": {
+   "job_id": "551c3af6-f993-4f65-9570-0ec9e12606fb",
+   "file": "assets/mobs/anim/harpy_attack.webp"
+  },
+  "hollow_brigand": {
+   "job_id": "3f32f009-0abf-470a-a6b2-edc7be7229d3",
+   "file": "assets/mobs/anim/hollow_brigand_attack.webp"
+  },
+  "ice_elemental": {
+   "job_id": "516af544-5f9c-4346-b2be-21f9b7abc05e",
+   "file": "assets/mobs/anim/ice_elemental_attack.webp"
+  },
+  "magma_elemental": {
+   "job_id": "e86632a0-149d-4927-bd7d-45fc621c6cac",
+   "file": "assets/mobs/anim/magma_elemental_attack.webp"
+  },
+  "meadow_boar": {
+   "job_id": "31fa29d4-d96e-4880-a034-1e5b6829a20d",
+   "file": "assets/mobs/anim/meadow_boar_attack.webp"
+  },
+  "mireling": {
+   "job_id": "671bdf77-ead9-4d20-88f1-1291bb87705a",
+   "file": "assets/mobs/anim/mireling_attack.webp"
+  },
+  "mossback_bear": {
+   "job_id": "ae20a163-777d-413c-bca6-bcbf095f72f2",
+   "file": "assets/mobs/anim/mossback_bear_attack.webp"
+  },
+  "obsidian_acolyte": {
+   "job_id": "1c374002-ab6c-4d19-91c3-a41b1ba4d1a3",
+   "file": "assets/mobs/anim/obsidian_acolyte_attack.webp"
+  },
+  "obsidian_knight": {
+   "job_id": "e5155008-2af7-453f-88d6-225bf031a87c",
+   "file": "assets/mobs/anim/obsidian_knight_attack.webp"
+  },
+  "ogre_mystic": {
+   "job_id": "0e2f353d-1e58-414c-b5e0-ada8a06fb9a1",
+   "file": "assets/mobs/anim/ogre_mystic_attack.webp"
+  },
+  "pet_wolf": {
+   "job_id": "fd3d36a5-e2f3-4a7e-9567-fb7e91b8ead5",
+   "file": "assets/mobs/anim/pet_wolf_attack.webp"
+  },
+  "ratkin_digger": {
+   "job_id": "78bcef93-1a87-4bbc-9f30-03024c82e47a",
+   "file": "assets/mobs/anim/ratkin_digger_attack.webp"
+  }
+ }
 }

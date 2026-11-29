@@ -630,13 +630,28 @@ function drawImp(ctx, s, c1, c2, P) {
   for (let i = 0; i < 3; i++) circle(ctx, -6 + i * 4, -H * 0.79 - hr * 2.3 - i * 3 + f, 2.5, i % 2 ? '#ffd040' : '#ff6020');
 }
 
+// The Stormcaller's Storm Pylon: a carved standing stone with a storm crackling at its crown.
 function drawTotemUnit(ctx, t) {
-  const H = 46;
-  rr(ctx, -8, -H, 16, H, 3); ctx.fillStyle = '#7a4a2a'; ctx.fill();
-  ctx.fillStyle = '#4a2a1a'; ctx.fillRect(-8, -H * 0.66, 16, 3); ctx.fillRect(-8, -H * 0.33, 16, 3);
-  circle(ctx, 3, -H * 0.82, 2.2, '#ffd040'); circle(ctx, -3, -H * 0.82, 2.2, '#ffd040');
-  const fl = 6 + Math.sin(t.anim.t * 12) * 2;
-  const g = ctx.createRadialGradient(0, -H - 6, 0, 0, -H - 6, fl * 1.6);
-  g.addColorStop(0, '#ffffa0'); g.addColorStop(0.4, '#ff8020'); g.addColorStop(1, 'rgba(255,60,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -H - 6, fl * 1.6, 0, TAU); ctx.fill();
+  const H = 50, k = t.anim.t;
+  // the stone: tapering, with glowing carved runes
+  ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-7, -H); ctx.lineTo(7, -H); ctx.lineTo(10, 0); ctx.closePath();
+  const g = ctx.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, '#8a94a0'); g.addColorStop(0.55, '#5c6470'); g.addColorStop(1, '#3a404a');
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#1d1511'; ctx.lineWidth = 1.4; ctx.stroke();
+  const glow = 0.55 + 0.45 * Math.sin(k * 7);
+  ctx.strokeStyle = `rgba(140,220,255,${glow})`; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-2, -H * 0.25); ctx.lineTo(2, -H * 0.33); ctx.lineTo(-2, -H * 0.41); ctx.lineTo(2, -H * 0.49); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -H * 0.62); ctx.lineTo(3, -H * 0.62); ctx.moveTo(0, -H * 0.56); ctx.lineTo(0, -H * 0.7); ctx.stroke();
+  // the cap stone and the storm orb above it
+  ctx.beginPath(); ctx.ellipse(0, -H, 10, 3.5, 0, 0, TAU); ctx.fillStyle = '#4a515c'; ctx.fill(); ctx.strokeStyle = '#1d1511'; ctx.lineWidth = 1.2; ctx.stroke();
+  const r = 5 + Math.sin(k * 11) * 1;
+  const og = ctx.createRadialGradient(0, -H - 8, 0, 0, -H - 8, r * 2.6);
+  og.addColorStop(0, '#ffffff'); og.addColorStop(0.35, '#a8e4ff'); og.addColorStop(1, 'rgba(80,160,255,0)');
+  ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, -H - 8, r * 2.6, 0, TAU); ctx.fill();
+  // little arcs of lightning around the orb
+  ctx.strokeStyle = 'rgba(220,245,255,0.9)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 2; i++) {
+    const a = k * 5 + i * Math.PI;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4, -H - 8 + Math.sin(a) * 4);
+    ctx.lineTo(Math.cos(a + 0.4) * 9, -H - 8 + Math.sin(a + 0.4) * 9 + 2); ctx.lineTo(Math.cos(a + 0.7) * 13, -H - 8 + Math.sin(a + 0.7) * 13); ctx.stroke();
+  }
 }

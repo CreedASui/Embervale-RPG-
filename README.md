@@ -15,15 +15,15 @@ and ore veins, herbs and the town bank chest (`assets/props/`).
 On phones wider than 16:9 the game fills the whole width (it trims a little sky instead of
 showing black bars). The interface (windows, buttons, item slots, bars, the skill wheel and the touch controls) is
 a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every creature has a
-painted death animation. Player characters and effects are drawn in code, and the game
+painted death animation, and most also have a painted attack animation (swings, lunges, and spell casts that charge up while they cast). Player characters and effects are drawn in code, and the game
 falls back to drawn art wherever an image is missing.
 
 The hero (`js/render/hero.js`) is built from shaded, rim-lit shapes: tapered limbs with
 muscle, a shaped torso, hands that open to cast, and armor that reads by type (plate with
 domed pauldrons, faulds and a ridged breastplate; mail with a tabard and class emblem;
 stitched, strapped leather; robes with a sash, a trimmed A-line skirt and bell sleeves).
-Each class adds its own touches (a paladin's sun, a hunter's quiver, a rogue's scarf, a
-mage's high collar, a warlock's glowing runes, a shaman's fur mantle, a druid's leaves),
+Each class adds its own touches (a Dawnknight's sun, a hunter's quiver, a rogue's scarf, a
+mage's high collar, a Necromancer's glowing runes, a Stormcaller's fur mantle, a Wildwarden's leaves),
 trim takes the colour of the gear's quality, and epic and legendary gear shimmers. Standing
 and walking frames are cached, so the detail costs nothing per frame.
 
@@ -59,15 +59,21 @@ Concord characters start in **Brightvale**, Pact characters in **Scorchfield**. 
 
 | Class | Resource | Armor | Plays like |
 |---|---|---|---|
-| Warrior | Rage | Plate | Charge in, bleed, slam, finish |
-| Paladin | Mana | Plate | Holy melee with heals and a stun |
+| Warrior | Rage | Plate | Leap in, bleed, slam, finish |
+| Dawnknight | Mana | Plate | Sun-branded melee, a lance of light, healing dawn |
 | Hunter | Mana | Mail | Bow from range, wolf companion |
 | Rogue | Energy | Leather | Combo points, stealth openers, stuns |
-| Priest | Mana | Cloth | Shields, damage over time, self-heals, fear |
-| Shaman | Mana | Mail | Lightning, flame totem, heals, shield |
-| Mage | Mana | Cloth | Fire and frost, roots, blink, meteor |
-| Warlock | Mana | Cloth | Curses, life drain, fire imp, fear |
-| Druid | Mana | Leather | Nature spells, heal over time, bear shape |
+| Priest | Mana | Cloth | Shields, damage over time, self-heals, a stunning bell |
+| Stormcaller | Mana | Mail | Thunder spears, a storm pylon, rain heals, thunder mantle |
+| Mage | Mana | Cloth | Fire and frost, roots, rift step, meteor |
+| Necromancer | Mana | Cloth | Rot, soul drain, a skeleton minion, a bone storm |
+| Wildwarden | Mana | Leather | Thorns and starlight, living bloom, ironbark treant form |
+
+Four classes are Embervale's own: the **Dawnknight** (a knight of the first light), the
+**Stormcaller** (wind, rain and thunder), the **Necromancer** (bone, rot and a skeleton minion)
+and the **Wildwarden** (thorns, starlight and an ironbark treant form). The other five keep their
+familiar roles with a few original skills (Skyward Leap, Bola Shot, Pinning Shuriken, Sanctuary
+Bell, Rift Step).
 
 Each class has six abilities, opening at levels 1, 3, 5, 8, 12 and 16. They are taught by the
 **Class Trainer** in every town (a gold ✦ over the trainer means something is ready to learn),
@@ -78,7 +84,7 @@ the next one. Training every rank to level 20 costs about two gold. Characters f
 trainers keep every ability their level had opened, at the best rank that level allows.
 
 Direct damage and heals roll within a range (about 15% either side, so a 24-damage spell hits
-for 20 to 28), and descriptions show that range. Casters (priest, mage, warlock, druid) have a
+for 20 to 28), and descriptions show that range. Casters (priest, mage, necromancer, wildwarden) have a
 spell-damage bonus that grows with level, the way weapons grow for fighters.
 
 Four abilities sit on the **skill wheel**, bottom right, around the big attack button; choose
@@ -101,8 +107,8 @@ player has by then. A saved build that no longer fits the trees is refunded on l
 
 Gear comes in six qualities: poor (grey), common (white), uncommon (green), rare (blue),
 epic (purple) and legendary (orange). Rare and better gear carries **equip effects** that
-help one of your abilities (Fireball deals 15% more damage, Hurled Hammer's cooldown is
-5 sec shorter, Bloom lasts 3 sec longer, your wolf hits harder...): rare gear has one,
+help one of your abilities (Fireball deals 15% more damage, Solar Lance's cooldown is
+5 sec shorter, Verdant Bloom lasts 3 sec longer, your wolf hits harder...): rare gear has one,
 epic two, and legendary gear two plus a proc of its own (a 15% chance on a direct hit to
 call down lightning, engulf the target in flame, drain life, and so on). Effects stack
 with talents; gear can at most halve a cooldown or cast time.

@@ -2,8 +2,8 @@
 // Painted creature sprites (assets/mobs/<id>.webp, generated with SpriteCook).
 // Every sprite faces right and stands on its bottom edge. Frame animations
 // (assets/mobs/anim/<id>_<anim>.webp, frames left to right, metadata in
-// js/render/anims.js) play where they exist: walk cycles for every creature,
-// attack swings for bosses. Code motion (breathing, bob, lunge) covers the
+// js/render/anims.js) play where they exist: walk cycles, attack swings and
+// spell casts, and deaths for every creature. Code motion (breathing, bob, lunge) covers the
 // rest. A creature without a sprite falls back to the procedural drawing in
 // units.js.
 
@@ -19,16 +19,21 @@ const MobSprites = {
   img: {}, anim: {},
   load() {
     if (typeof Image === 'undefined') return;
+    // a creature may wear another's sprite and animations (tpl.sprite), like the necromancer's skeleton
+    const src = (id) => (MOBS[id] && MOBS[id].sprite) || id;
     for (const id in MOBS) {
       const im = new Image();
       im.onload = () => { this.img[id] = im; };
-      im.src = 'assets/mobs/' + id + '.webp';
+      im.src = 'assets/mobs/' + src(id) + '.webp';
     }
     const A = typeof MOB_ANIMS === 'undefined' ? {} : MOB_ANIMS;
-    for (const id in A) for (const name in A[id]) {
-      const im = new Image();
-      im.onload = () => { (this.anim[id] = this.anim[id] || {})[name] = { im, m: A[id][name] }; };
-      im.src = `assets/mobs/anim/${id}_${name}.webp`;
+    for (const id in MOBS) {
+      const s = src(id);
+      if (A[s]) for (const name in A[s]) {
+        const im = new Image();
+        im.onload = () => { (this.anim[id] = this.anim[id] || {})[name] = { im, m: A[s][name] }; };
+        im.src = `assets/mobs/anim/${s}_${name}.webp`;
+      }
     }
   },
   has(id) { return !!this.img[id]; },
@@ -53,6 +58,8 @@ function pickAnim(u, P, H) {
   }
   if (!anims) return null;
   if (anims.attack && P.wind != null) return { a: anims.attack, f: Math.min(anims.attack.m.f - 1, Math.floor(P.wind * anims.attack.m.f)) };
+  // casting: the first half of the attack animation (the wind-up) plays across the cast, holding its last frame
+  if (anims.attack && P.castK != null) return { a: anims.attack, f: Math.min(Math.floor(anims.attack.m.f / 2) - 1, Math.floor(P.castK * anims.attack.m.f * 0.6)) };
   const walk = anims.walk;
   if (walk && P.moving) {
     // one full cycle per ~1.3 body heights travelled, so feet roughly keep pace

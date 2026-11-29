@@ -82,7 +82,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   // threat & aggro
   if (tgt.kind === 'mob' && src) {
     const k = src.kind === 'totem' ? src.owner : src;
-    const mult = src.kind === 'pet' ? (src.tpl.id === 'pet_wolf' ? 2.2 : 0.6) : 1;
+    const mult = src.kind === 'pet' ? (src.tpl.id === 'pet_wolf' ? 2.2 : src.tpl.id === 'pet_skeleton' ? 1.8 : 0.6) : 1;
     tgt.threat.set(k, (tgt.threat.get(k) || 0) + amt * mult);
     if (tgt.state === 'idle') aggroMob(tgt, k);
   }
@@ -91,7 +91,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   // breakable crowd control
   for (const a of tgt.auras) if (a.breakDmg) { a.dmgTaken = (a.dmgTaken || 0) + amt; if (a.dmgTaken > a.breakDmg * tgt.st.maxHp) a.dur = 0; }
   if (tgt.kind === 'player' && hasFlag(tgt, 'stealth')) removeAura(tgt, 'stealth');
-  // thorns (Static Shield)
+  // thorns (Thundermantle)
   if (o.melee && src && src.alive) {
     const sh = tgt.auras.find((a) => a.thorns && a.charges > 0);
     if (sh) { sh.charges--; if (sh.charges <= 0) sh.dur = 0; spawnFx('lightning', tgt.x, tgt.y - 40, { tx: src.x, ty: src.y - src.h * 0.5 }); dealDamage(tgt, src, sh.thorns, 'nature', {}); }

@@ -31,7 +31,7 @@ function setup(cls, L, mobId, mobL) {
   if (TAL !== 'none') G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[cls] : +TAL);
   gearUp(p, L);
   p.x = 200;
-  if ((cls === 'hunter' || cls === 'warlock') && L >= 3) summonPet(p, cls === 'hunter' ? 'wolf' : 'imp');
+  if ((cls === 'hunter' || cls === 'warlock') && L >= 3) summonPet(p, cls === 'hunter' ? 'wolf' : 'skeleton');
   const m = makeMob(mobId, mobL, 560, null);
   Game.units.push(m);
   return { p, m };

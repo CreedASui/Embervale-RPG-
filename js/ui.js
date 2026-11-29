@@ -1114,15 +1114,15 @@ function abilityTooltip(p, ab) {
 
 function classTips(p) {
   return {
-    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Charge, keep Rend up, finish with Finishing Blow.',
-    paladin: 'Mana-based melee. Radiant Strike on cooldown, heal yourself between fights, and stun dangerous casters with Hurled Hammer.',
-    hunter: 'Your wolf holds enemies while you shoot. Keep distance, use Hobbling Shot to slow anything that reaches you.',
-    rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Kneecap. Open from Shroud for double damage.',
-    priest: 'Shield up before a fight, dot with Shadow Blight, then Holy Bolt. Heal yourself with Mend, and Terrify if overwhelmed.',
-    shaman: 'Plant a Flame Totem, throw Lightning Bolts, interrupt healers with Earthen Jolt, and fight in melee with a shield.',
+    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Rend up, finish with Finishing Blow.',
+    paladin: 'Mana-based melee. Sunbrand Strike on cooldown, heal yourself between fights, and stun dangerous casters with Solar Lance.',
+    hunter: 'Your wolf holds enemies while you shoot. Keep distance, and Bola Shot anything that reaches you to root it.',
+    rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Pinning Shuriken. Open from Smoke Veil for double damage.',
+    priest: 'Shield up before a fight, dot with Shadow Blight, then Holy Bolt. Heal yourself with Mend, and Sanctuary Bell if overwhelmed.',
+    shaman: 'Raise a Storm Pylon, throw Thunder Spears, break healers\' spells with Gale Snap, and fight in melee with a shield.',
     mage: 'Fireball from range. When enemies get close, Ice Ring freezes them and shields you; step away and keep casting.',
-    warlock: 'Curse, then let your imp and the curse work. Siphon Life heals you. Dread sends a dangerous enemy running.',
-    druid: 'Cast from range in caster form, heal with Bloom. For tough fights, take Bear Shape to tank with high armor.',
+    warlock: 'Raise your skeleton to hold enemies, set Grave Rot, then Bone Lance. Soul Siphon heals you. Wail of the Dead sends a dangerous enemy running.',
+    druid: 'Cast from range in your own shape, heal with Verdant Bloom. For tough fights, take Ironbark Form to tank with high armor.',
   }[p.cls];
 }
 

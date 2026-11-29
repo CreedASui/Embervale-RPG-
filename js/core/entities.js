@@ -35,17 +35,17 @@ function makeMob(id, level, x, spawnIdx) {
 // ----------------------------------------------------------------- pets & totems
 function petStats(owner, kind) {
   const L = owner.level;
-  const imp = kind === 'imp';
-  const hit = mobBaseDps(L) * 2 * (imp ? 0.85 : 0.75);
+  const imp = kind === 'imp', bones = kind === 'skeleton';
+  const hit = mobBaseDps(L) * 2 * (imp ? 0.85 : bones ? 0.8 : 0.75);
   return {
-    maxHp: Math.round(mobBaseHp(L) * (imp ? 0.6 : 1.0) * (1 + tal(owner, 'petHp'))), hitMin: Math.round(hit * 0.85), hitMax: Math.round(hit * 1.15), atkSpeed: 2,
-    armor: imp ? 20 * L : 45 * L, dodge: 0.05, crit: 0.05, scrit: 0.05, ap: 0, rap: 0, sp: owner.st.sp * 0.5, maxRes: 0, dmgMult: 1, speed: owner.st.speed * 1.05,
+    maxHp: Math.round(mobBaseHp(L) * (imp ? 0.6 : bones ? 0.9 : 1.0) * (1 + tal(owner, 'petHp'))), hitMin: Math.round(hit * 0.85), hitMax: Math.round(hit * 1.15), atkSpeed: 2,
+    armor: imp ? 20 * L : bones ? 40 * L : 45 * L, dodge: 0.05, crit: 0.05, scrit: 0.05, ap: 0, rap: 0, sp: owner.st.sp * 0.5, maxRes: 0, dmgMult: 1, speed: owner.st.speed * 1.05,
     wmin: 1, wmax: 2, wspd: 2,
   };
 }
 
 function summonPet(owner, kind) {
-  const id = kind === 'imp' ? 'pet_imp' : 'pet_wolf';
+  const id = { imp: 'pet_imp', skeleton: 'pet_skeleton' }[kind] || 'pet_wolf';
   if (owner.pet && owner.pet.alive) {
     owner.pet.st = petStats(owner, kind); owner.pet.level = owner.level;
     healUnit(owner, owner.pet, owner.pet.st.maxHp);
@@ -59,18 +59,18 @@ function summonPet(owner, kind) {
   owner.pet = pet; owner.petAlive = true; owner.petKind = kind;
   Game.units = Game.units.filter((u) => u.kind !== 'pet');
   Game.units.push(pet);
-  spawnFx('summon', pet.x, pet.y, { color: kind === 'imp' ? '#ff6020' : '#a08060' });
+  spawnFx('summon', pet.x, pet.y, { color: kind === 'imp' ? '#ff6020' : kind === 'skeleton' ? '#b090ff' : '#a08060' });
   SFX.play('summon');
   return pet;
 }
 
 function summonTotem(owner) {
   Game.units = Game.units.filter((u) => !(u.kind === 'totem' && u.owner === owner));
-  const t = baseUnit('totem', { owner, name: 'Flame Totem', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, VW - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
+  const t = baseUnit('totem', { owner, name: 'Storm Pylon', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, VW - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
   t.st = { maxHp: 1, armor: 0, dodge: 0, crit: 0.05, scrit: owner.st.scrit, dmgMult: 1, sp: owner.st.sp };
   t.hp = 1;
   Game.units.push(t);
-  spawnFx('summon', t.x, t.y, { color: '#ff7030' });
+  spawnFx('summon', t.x, t.y, { color: '#80d0ff' });
   SFX.play('summon');
 }
 
@@ -296,7 +296,7 @@ function finishMobCast(m, c, t) {
     const dmg = rand(m.st.hitMin, m.st.hitMax) * (rg.school === 'physical' ? 0.85 : 1.05) * aMod(m, 'dmg');
     if (rg.school === 'physical') fireProjectile(m, t, rg.proj, (tt) => { if (!rollDodge(m, tt)) dealDamage(m, tt, dmg, 'physical', {}); });
     else fireProjectile(m, t, rg.proj, (tt) => dealDamage(m, tt, dmg, rg.school, { crit: Math.random() < 0.05 }));
-    m.anim.atk = 0;
+    m.anim.atk = 0; m.anim.wind = 0.5; // the attack animation's second half: the throw
   } else if (c.kind === 'nova') {
     shake(9); SFX.play('nova');
     spawnFx('ring', m.x, m.y - 20, { color: SCHOOL_COLOR[c.ab.school] || '#ffffff', r: c.ab.r });
@@ -310,6 +310,7 @@ function finishMobCast(m, c, t) {
 function updatePet(pet, dt) {
   pet.anim.t += dt;
   if (pet.anim.atk >= 0) { pet.anim.atk += dt * 4; if (pet.anim.atk > 1) pet.anim.atk = -1; }
+  if (pet.anim.wind != null) { pet.anim.wind += dt / 0.7; if (pet.anim.wind >= 1) pet.anim.wind = null; }
   if (pet.anim.hurt > 0) pet.anim.hurt -= dt;
   if (!pet.alive) { pet.deadT += dt; return; }
   updateAuras(pet, dt);
@@ -332,11 +333,13 @@ function updatePet(pet, dt) {
   if (pet.tpl.ranged) {
     if (Math.abs(t.x - pet.x) > 280) { moveToward(pet, t.x, pet.st.speed, dt); return; }
     pet.swing -= dt;
-    if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; const dmg = rand(pet.st.hitMin, pet.st.hitMax); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
+    if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = rand(pet.st.hitMin, pet.st.hitMax); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
     return;
   }
   if (!inMelee(pet, t)) { moveToward(pet, t.x, pet.st.speed, dt); return; }
+  const before = pet.swing;
   pet.swing -= dt;
+  if (before > 0.32 && pet.swing <= 0.32) pet.anim.wind = 0;
   if (pet.swing <= 0) {
     pet.swing = 2.0; pet.anim.atk = 0;
     if (!rollDodge(pet, t)) dealDamage(pet, t, rand(pet.st.hitMin, pet.st.hitMax), 'physical', { melee: true, crit: Math.random() < 0.05 });
@@ -353,7 +356,9 @@ function updateTotem(t, dt) {
     const foes = enemiesNear(t, t.x, 320).filter((e) => e.kind === 'mob');
     if (foes.length) {
       const L = t.owner.level, sp = t.owner.st.sp;
-      fireProjectile(t, foes[0], 'fire', (tt) => spellDamage(t.owner, tt, 4 + 2.4 * L + sp * 0.15, 'fire', { canCrit: true }));
+      const f = foes[0]; // a bolt of lightning from the pylon's crown
+      spawnFx('lightning', t.x, t.y - t.h * 0.9, { tx: f.x, ty: f.y - f.h * 0.5 });
+      spellDamage(t.owner, f, 4 + 2.4 * L + sp * 0.15, 'nature', { canCrit: true });
     }
   }
 }

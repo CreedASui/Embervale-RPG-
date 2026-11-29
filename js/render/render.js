@@ -276,7 +276,8 @@ const Render = {
     if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
+    const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
   },
 
   drawUnit(ctx, u) {
@@ -319,9 +320,10 @@ const Render = {
     if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
     if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
     const P = this.poseFor(p);
-    if (p.form === 'bear') {
-      const fake = { tpl: { arch: 'bear', col: shade(p.hair || '#6a4a30', -0.1), col2: '#5a3a20' }, size: 1.05 };
-      drawCreature(ctx, fake, P);
+    if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
+      const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
+      fake.anim.t = p.anim.t;
+      if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, P); } else drawCreature(ctx, fake, P);
     } else {
       const L = lookForPlayer(p);
       if (p.alive && P.atk < 0 && !P.cast && !P.air) {
