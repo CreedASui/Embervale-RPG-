@@ -517,16 +517,16 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-sk.s2 { right: 79px; bottom: 137px; }
 .wh-sk.s3 { right: 7px; bottom: 144px; }
 .wh-pot { width: 42px; height: 42px; }
-.wh-pot.hp { right: 227px; bottom: 11px; }
-.wh-pot.mp { right: 275px; bottom: 11px; }
+.wh-pot.hp { right: 227px; bottom: 26px; }
+.wh-pot.mp { right: 275px; bottom: 26px; }
 .wh-pot .cnt { position: absolute; right: -3px; top: -4px; font-size: 11px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 /* the touch-only buttons sit on an outer ring of the wheel */
 .tj { right: 149px; bottom: 198px; width: 54px; height: 54px; font-size: 20px; }
 .tint { right: 227px; bottom: 104px; width: 60px; height: 60px; }
 .ttgt { right: 24px; bottom: 236px; width: 46px; height: 46px; font-size: 18px; }
-/* the experience bar and purse move left, out of the wheel's way */
-#xpbar, .is-touch #xpbar { left: 150px; transform: none; width: 360px; bottom: 3px; }
-#money, .is-touch #money { left: 152px; right: auto; bottom: 24px; }
+/* the experience bar stays centred along the bottom; the purse sits above its left end */
+#xpbar, .is-touch #xpbar { left: 50%; transform: translateX(-50%); width: 400px; bottom: 3px; }
+#money, .is-touch #money { left: calc(50% - 198px); right: auto; bottom: 24px; }
 
 /* ---------------- spells: the wheel row and slot buttons ---------------- */
 .sw-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
@@ -551,3 +551,38 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .tr-row.level, .tr-row.max { opacity: 0.62; }
 .tr-lvl, .tr-done { font-size: 11.5px; color: var(--dim); }
 .tr-foot { justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
+
+/* ---------------- top of the HUD ----------------
+   The zone's name sits at the top centre; the menu buttons, larger, take the
+   top-right corner with the quest tracker under them. The portrait has a
+   plain gold ring (the old ornate ring was cut off at its right and covered
+   the first letter of the name), and both unit frames are a little larger. */
+#zone { left: 50%; right: auto; transform: translateX(-50%); top: 4px; width: 340px; text-align: center; }
+#zone .zn { font-size: 18px; }
+#zone .sn { font-size: 13px; }
+#zone .strip { justify-content: center; }
+#menubar, .is-touch #menubar { right: 8px; top: 8px; gap: 4px; }
+.mbtn, .is-touch .mbtn { width: 46px; height: 46px; font-size: 19px; }
+.mbtn small { font-size: 8.5px; margin-top: 3px; }
+#tracker, .is-touch #tracker { top: 64px; }
+#pf::before { display: none; }
+.portrait { width: 60px; height: 60px; margin: 1px 0 0 1px; border: 3px solid #d4b06a; box-shadow: 0 0 0 2px #2a1a0a, 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 0 6px rgba(0, 0, 0, 0.6); }
+.uf-name { padding-left: 3px; }
+#pf { transform: scale(1.12); transform-origin: 0 0; }
+#pbuffs { top: 92px; }
+/* the target frame hangs under the zone name, centred, with its auras below */
+#tf { left: 50%; top: 58px; transform: translateX(-50%) scale(1.12); transform-origin: 50% 0; }
+#tbuffs { left: 50%; top: 140px; width: 260px; transform: translateX(-50%); justify-content: center; }
+#errors { top: 150px; }
+#toasts { top: 176px; }
+
+/* On a short (wide-phone) stage, windows start near the top and never run
+   past its bottom edge; their bodies scroll. */
+#stage.short .win { top: 6px !important; max-height: calc(var(--sh) - 12px) !important; }
+#stage.short #w-bags, #stage.short #w-bank { top: 62px !important; max-height: calc(var(--sh) - 68px) !important; }
+#stage.short #w-death { top: 90px !important; }
+#stage.short .win .wb { overflow-y: auto; min-height: 0; }
+/* Menus keep a 16:9 stage; on a wider screen the same meadow, blurred and
+   darkened, fills the sides instead of plain black. */
+body:not(.playing) { background: #1a2418 url(../assets/bg/meadow.webp) center / cover no-repeat; }
+body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-filter: blur(6px) brightness(0.55); -webkit-backdrop-filter: blur(6px) brightness(0.55); }

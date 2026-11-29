@@ -40,13 +40,16 @@ const Game = {
 
   enterScreen(id, x) {
     const p = this.player;
-    // pick up anything left on the ground of the old screen
-    for (const d of this.drops) collectDrop(p, d, true);
+    // pick up what was left on the ground of the old screen; what does not fit
+    // stays there for when you come back
+    const left = this.drops.filter((d) => !collectDrop(p, d, true));
+    if (this.screen && this.screenState[this.screen.id]) this.screenState[this.screen.id].drops = left.map((d) => Object.assign(d, { landed: true, vy: 0, vx: 0, y: GROUND - 6, full: true }));
     this.drops = [];
     const sc = SCREENS[id];
     this.screen = sc;
     this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
+    if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
     this.units = [];
     (sc.spawns || []).forEach(([mob, xs, [a, b]], si) => xs.forEach((mx, xi) => {
@@ -296,7 +299,8 @@ function collectDrop(p, d, silent) {
     return true;
   }
   if (d.item) {
-    if (!addItem(p, d.item)) { if (!d.full) { UI.error('Inventory is full'); d.full = true; } return false; }
+    if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground'); d.full = true; return false; }
+    d.full = false;
     if (!silent) SFX.play('loot');
     UI.log(`You receive loot: <span style="color:${QUALITY[d.item.q].color}">[${escapeHTML(d.item.name)}]</span>${d.item.count > 1 ? ' x' + d.item.count : ''}`, 'loot', true);
     if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');

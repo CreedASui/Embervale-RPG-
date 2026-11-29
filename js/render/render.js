@@ -21,16 +21,27 @@ const Render = {
     loadBuildings(onArt);
   },
 
+  // The stage is VW wide and scaled to the window. While playing on a screen
+  // wider than 16:9 (most phones), it keeps the full width and trims the top
+  // of the sky instead of leaving black bars at the sides, so everything is
+  // drawn larger. Menus outside the game keep the full 16:9 stage.
   resize() {
     const stage = document.getElementById('stage');
     const vw = window.innerWidth, vh = window.innerHeight;
-    const s = Math.min(vw / VW, vh / VH);
-    stage.style.transform = `translate(${(vw - VW * s) / 2}px, ${(vh - VH * s) / 2}px) scale(${s})`;
+    const play = typeof Game !== 'undefined' && Game.mode === 'play';
+    document.body.classList.toggle('playing', play);
+    STAGE_H = play ? Math.round(clamp((VW * vh) / vw, 400, VH)) : VH;
+    const s = Math.min(vw / VW, vh / STAGE_H);
+    stage.style.height = STAGE_H + 'px';
+    stage.style.setProperty('--sh', STAGE_H + 'px');
+    stage.classList.toggle('short', STAGE_H < VH);
+    stage.style.transform = `translate(${(vw - VW * s) / 2}px, ${(vh - STAGE_H * s) / 2}px) scale(${s})`;
     this.scale = s;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.k = clamp(s * dpr, 0.75, 2.5);
     this.canvas.width = Math.round(VW * this.k);
-    this.canvas.height = Math.round(VH * this.k);
+    this.canvas.height = Math.round(STAGE_H * this.k);
+    this.canvas.style.height = STAGE_H + 'px';
     if (Game.screen) this.prepareScreen(Game.screen, true);
   },
 
@@ -48,7 +59,7 @@ const Render = {
   // Screen point (CSS pixels) -> game coordinates
   toGame(cx, cy) {
     const r = this.canvas.getBoundingClientRect();
-    return { x: ((cx - r.left) / r.width) * VW, y: ((cy - r.top) / r.height) * VH };
+    return { x: ((cx - r.left) / r.width) * VW, y: ((cy - r.top) / r.height) * STAGE_H + (VH - STAGE_H) };
   },
 
   pick(gx, gy) {
@@ -66,7 +77,7 @@ const Render = {
 
   frame(dt) {
     const ctx = this.ctx, k = this.k;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.setTransform(k, 0, 0, k, 0, (STAGE_H - VH) * k); // a short stage shows the world's lower part
     if (Game.mode !== 'play' || !Game.screen) { this.drawTitleBackdrop(ctx, dt); return; }
     const sc = Game.screen, th = sceneTheme(sc);
     const sh = Game.shake;
@@ -410,6 +421,10 @@ const Render = {
         const qc = QUALITY[d.item.q || 0].color;
         if (d.item.q >= 2) { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, rgba(qc, 0.7)); g.addColorStop(1, rgba(qc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); limb(ctx, x, y, x, y - 70, 3, rgba(qc, 0.35)); }
         ellipse(ctx, x, y + 1, 8, 7, '#8a6a3a'); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 3, y - 8, 6, 3);
+        if (d.full) { // waiting for room in the bags
+          ctx.textAlign = 'center'; ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+          ctx.strokeText('Bags full', x, y - 16); ctx.fillStyle = '#ffb060'; ctx.fillText('Bags full', x, y - 16);
+        }
       }
     }
   },

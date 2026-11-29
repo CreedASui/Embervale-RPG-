@@ -883,8 +883,8 @@ function drawHumanoid(ctx, L, P) {
   const fh = arm(true);
   if (g.weapon && !swap) drawWeapon(ctx, g.weapon, fh, H, P, false);
   hand(fh, P.cast && wpnArm(true) && !g.weapon);
-  if (swap) shieldOn(fh, false); // near arm: the shield's face, over the arm
   shoulder(true, fh);
+  if (swap) shieldOn(fh, false); // near arm: the shield's face, over the whole arm and its pauldron
   if (P.cast) {
     const c = P.castColor || '#ffffff';
     const gr = ctx.createRadialGradient(fh.x, fh.y, 0, fh.x, fh.y, H * 0.24);

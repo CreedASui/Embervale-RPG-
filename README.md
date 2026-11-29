@@ -12,7 +12,8 @@ buildings and dungeon entrances (`assets/buildings/`), item and material icons (
 painted icons for every spell and the auto attacks (`assets/spells/`; buffs and debuffs reuse them),
 every talent and talent tree (`assets/talents/`),
 and ore veins, herbs and the town bank chest (`assets/props/`).
-The interface (windows, buttons, item slots, bars, the skill wheel and the touch controls) is
+On phones wider than 16:9 the game fills the whole width (it trims a little sky instead of
+showing black bars). The interface (windows, buttons, item slots, bars, the skill wheel and the touch controls) is
 a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every creature has a
 painted death animation. Player characters and effects are drawn in code, and the game
 falls back to drawn art wherever an image is missing.
@@ -183,7 +184,9 @@ appears near doors, ore veins, herbs and the bank chest. An empty wheel button o
 Play in landscape.
 
 Character creation offers ten hairstyles (Style button) on top of each race's hair colors.
-Quest rewards that do not fit in your bags go to the shared bank chest, so a turn-in never fails.
+With full bags, loot and quest rewards land on the ground (marked "Bags full") and wait there,
+even if you leave the screen, until you make room and walk over them; a turn-in never fails. A
+quest gives exactly the one reward you pick.
 
 ## Development
 

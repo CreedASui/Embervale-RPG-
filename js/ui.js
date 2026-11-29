@@ -24,6 +24,7 @@ const UI = {
 
   // ================================================================= title
   showTitle() {
+    if (Render.canvas) Render.resize(); // back to the full 16:9 stage for menus
     this.clearScreens();
     const chars = loadCharacters();
     this.sel = chars.length ? chars[0].id : null;
@@ -166,6 +167,7 @@ const UI = {
 
   // ================================================================= HUD
   enterWorld(p) {
+    if (Render.canvas) Render.resize(); // the play stage fills wide screens
     this.clearScreens();
     this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove());
     this.wins = {};
@@ -633,7 +635,7 @@ const UI = {
     this.hideTip();
     const r = this.toLocal(e.clientX, e.clientY);
     el.style.left = clamp(r.x + 10, 4, VW - 250) + 'px';
-    el.style.top = clamp(r.y - 40, 4, VH - el.offsetHeight - 4) + 'px';
+    el.style.top = clamp(r.y - 40, 4, STAGE_H - el.offsetHeight - 4) + 'px';
   },
   closeCtx() { if (this.ctxEl) { this.ctxEl.remove(); this.ctxEl = null; } },
   toLocal(cx, cy) { const r = document.getElementById('stage').getBoundingClientRect(); const s = r.width / VW; return { x: (cx - r.left) / s, y: (cy - r.top) / s }; },
@@ -666,7 +668,7 @@ const UI = {
     const r = this.toLocal(cx, cy);
     const w = t.offsetWidth, hh = t.offsetHeight;
     t.style.left = clamp(r.x + 16, 4, VW - w - 4) + 'px';
-    t.style.top = clamp(r.y - hh - 10, 4, VH - hh - 4) + 'px';
+    t.style.top = clamp(r.y - hh - 10, 4, STAGE_H - hh - 4) + 'px';
   },
   hideTip() { this.tip.classList.add('hidden'); },
 
@@ -843,7 +845,7 @@ const UI = {
         ${mode === 'turnin' ? `<button class="btn gold" id="q-done" ${questRewards(p, q).items.length && this.choice == null ? 'disabled' : ''}>Complete Quest</button>` : ''}
         <button class="btn" id="q-back">Back</button></div>`;
       const acc = $('#q-acc', body); if (acc) acc.onclick = () => { acceptQuest(p, q.id); this.detail = null; this.renderNPC(); };
-      const dn = $('#q-done', body); if (dn) dn.onclick = () => { if (completeQuest(p, q.id, this.choice)) { this.detail = null; this.choice = null; this.renderNPC(); } };
+      const dn = $('#q-done', body); if (dn) dn.onclick = () => { if (dn.disabled) return; dn.disabled = true; if (completeQuest(p, q.id, this.choice)) { this.detail = null; this.choice = null; this.renderNPC(); } else dn.disabled = false; };
       $('#q-back', body).onclick = () => { this.detail = null; this.choice = null; this.renderNPC(); };
       this.bindRewardTips(w, q);
       return;
@@ -1142,7 +1144,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
     ${rewards}`;
 }
 
-// Quest reward rows: each item's own stats, with a star on the one that suits the character best.
+// Quest reward rows: each item's own stats.
 // The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
 function bestRewardIndex(p, items) {
   if (!items.length) return 0;
@@ -1151,8 +1153,6 @@ function bestRewardIndex(p, items) {
 }
 
 function rewardRowsHTML(p, items, choice) {
-  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
-  const best = gain.indexOf(Math.max(...gain));
   return items.map((it, i) => {
     const err = canEquip(p, it);
     const st = [];
@@ -1162,7 +1162,7 @@ function rewardRowsHTML(p, items, choice) {
     return `<div class="rw ${choice === i ? 'sel' : ''}" data-rw="${i}" data-tip="rw:${i}">
       <div class="slot q${it.q}"><img src="${itemIcon(it)}"></div>
       <div class="rw-b">
-        <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span>${i === best && gain[i] > 0 && items.length > 1 ? ' <span class="rw-best">★ Best for you</span>' : ''}</div>
+        <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span></div>
         <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
         <div class="rw-st">${st.join(' · ')}</div>
         ${gearFxLines(it.fx).map((l) => `<div class="rw-fx">Equip: ${escapeHTML(l)}</div>`).join('')}
