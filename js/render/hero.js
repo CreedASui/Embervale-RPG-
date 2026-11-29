@@ -323,7 +323,10 @@ function drawHumanoid(ctx, L, P) {
     const a = air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
     const bend = air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
     const half = legLen * 0.5;
-    const hx = side * H * 0.012;
+    // walking, the hips ride forward with the body's lean, and a robe's short
+    // steps land a little further forward still, under the middle of the skirt
+    const step = moving && !air ? -hipY * Math.sin(lean) + (robe ? H * 0.028 : 0) : 0;
+    const hx = side * H * 0.012 + step;
     const kx = hx + Math.sin(a) * half, ky = hipY + Math.cos(a) * half;
     const fx = kx + Math.sin(a - bend) * half, fy = ky + Math.cos(a - bend) * half;
     const dim = side < 0 ? -0.24 : 0;
