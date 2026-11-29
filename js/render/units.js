@@ -47,6 +47,8 @@ function lookForPlayer(p) {
   L.chestType = e.chest ? e.chest.sub : null;
   L.dual = !!cls.dualWield;
   L.glint = Math.max(e.chest ? e.chest.q : 0, e.weapon ? e.weapon.q : 0);
+  L.cls = p.cls;
+  L.trimQ = Math.max(e.chest ? e.chest.q : 0, e.legs ? e.legs.q : 0, e.head ? e.head.q : 0);
   return L;
 }
 

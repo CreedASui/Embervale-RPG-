@@ -313,9 +313,11 @@ const Render = {
       drawCreature(ctx, fake, P);
     } else {
       const L = lookForPlayer(p);
-      if (p.alive && !P.moving && P.atk < 0 && !P.cast && !P.air) {
-        const fr = idleFrame(P.t);
-        drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), 'pl:' + JSON.stringify(L) + ':' + fr.f + (P.back ? ':b' : ''));
+      if (p.alive && P.atk < 0 && !P.cast && !P.air) {
+        // standing and walking come from cached frames: 8 breaths, 24 steps a stride
+        const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
+        if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
+        else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
       } else drawHumanoid(ctx, L, P);
     }
     ctx.filter = 'none';

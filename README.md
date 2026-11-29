@@ -17,6 +17,15 @@ a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every c
 painted death animation. Player characters and effects are drawn in code, and the game
 falls back to drawn art wherever an image is missing.
 
+The hero (`js/render/hero.js`) is built from shaded, rim-lit shapes: tapered limbs with
+muscle, a shaped torso, hands that open to cast, and armor that reads by type (plate with
+domed pauldrons, faulds and a ridged breastplate; mail with a tabard and class emblem;
+stitched, strapped leather; robes with a sash, a trimmed A-line skirt and bell sleeves).
+Each class adds its own touches (a paladin's sun, a hunter's quiver, a rogue's scarf, a
+mage's high collar, a warlock's glowing runes, a shaman's fur mantle, a druid's leaves),
+trim takes the colour of the gear's quality, and epic and legendary gear shimmers. Standing
+and walking frames are cached, so the detail costs nothing per frame.
+
 All sound is synthesized in code (`js/audio.js`, no audio files). Every zone, town, dungeon
 and the title screen has its own theme with its own key, mode, tempo and instruments (harp,
 lute, oud, flute, reed, brass, horn, strings, choir, organ, celesta, bells, marimba, accordion,
