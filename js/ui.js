@@ -435,11 +435,11 @@ const UI = {
     el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · Levels ${z.lvl[0]}-${z.lvl[1]}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
-    SFX.setMood(Game.screen.safe ? 'town' : Game.screen.cave ? 'cave' : Game.screen.theme);
+    SFX.setMood(sceneMood(Game.screen));
     if (changed) this.log(`Entering ${z.name}.`, 'sys');
   },
   screenBanner(name) {
-    SFX.setMood(Game.screen.safe ? 'town' : Game.screen.cave ? 'cave' : Game.screen.theme);
+    SFX.setMood(sceneMood(Game.screen));
     const el = this.hud && $('#banner', this.hud);
     if (!el) return;
     el.innerHTML = `<div class="b-sub big">${escapeHTML(name)}</div>`;

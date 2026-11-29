@@ -124,7 +124,7 @@ function useAbility(p, ab) {
     }
     p.cast = { ab, t, el: 0, total: playerCast(p, ab) / aMod(p, 'haste') };
     if (!ab.offGcd) p.gcd = 1;
-    SFX.play('channel');
+    SFX.castStart(ab.school, p.cast.total);
     return;
   }
   executeAbility(p, ab, t);
@@ -137,6 +137,7 @@ function executeAbility(p, ab, t) {
   const ok = withAbCtx(ab.id, () => ab.run(p, t));
   p.finisherCp = 0;
   if (ok === false) return;
+  SFX.ability(ab);
   p.lastSchool = ab.school;
   p.res = Math.max(0, p.res - cost);
   if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);

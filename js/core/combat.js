@@ -104,7 +104,10 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   else if (src && src.kind === 'pet') col = '#d0d0d0';
   ftext(tgt, (o.crit ? '' : '') + amt + (o.crit ? '!' : ''), o.crit ? '#ffe040' : col, o.crit ? 1.45 : o.dot ? 0.85 : 1);
   if (o.crit && src && src.kind === 'player') shake(2.5);
-  if (src && src.kind === 'player' && !o.dot) SFX.play(o.crit ? 'crit' : school === 'physical' ? 'hit' : 'spellhit');
+  if (src && src.kind === 'player' && !o.dot) {
+    if (school === 'physical') SFX.play(o.crit ? 'crit' : 'hit');
+    else { SFX.play('impact_' + school); if (o.crit) SFX.play('crit_spell'); }
+  }
   if (tgt.kind === 'player') SFX.play('hurt');
   if (school === 'physical' && !o.dot) burstParticles(tgt.x, tgt.y - tgt.h * 0.5, tgt.kind === 'mob' ? bloodColor(tgt) : '#c03030', 5);
 

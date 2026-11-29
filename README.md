@@ -17,6 +17,15 @@ a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every c
 painted death animation. Player characters and effects are drawn in code, and the game
 falls back to drawn art wherever an image is missing.
 
+All sound is synthesized in code (`js/audio.js`, no audio files). Every zone, town, dungeon
+and the title screen has its own theme with its own key, mode, tempo and instruments (harp,
+lute, oud, flute, reed, brass, horn, strings, choir, organ, celesta, bells, marimba, accordion,
+bass and drums) and a fixed main tune built from a repeating motif; a small composer writes the
+bridge sections fresh each time round. Fights add a percussion layer and engaging a boss
+switches to a boss theme. Each place also has its ambience (birds, wind, waves, frogs, cave
+drips, lava, anvils, gulls), and every spell school has its own casting, release and impact
+sounds.
+
 **Play:** open `index.html` in a browser, or enable GitHub Pages (below).
 Progress saves automatically in the browser.
 
@@ -166,7 +175,7 @@ js/data/            races, classes and abilities, talents, items, creatures, wor
 js/core/            formulas, talents, combat, creature AI, player, quests, game state and saving
 js/render/          drawing: characters, creature sprites and animations (anims.js is generated),
                     scenery and painted backdrops, icons, frame renderer
-js/audio.js         synthesized sound effects and music (WebAudio)
+js/audio.js         synthesized effects, ambience and the composed soundtrack (WebAudio)
 js/input.js, ui.js  keyboard/touch input and the interface
 ```
 
