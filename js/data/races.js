@@ -6,6 +6,12 @@ const FACTIONS = {
   pact: { name: 'The Ashen Pact', short: 'Pact', color: '#e0623f', start: 'sf1', home: 'Scorchfield' },
 };
 
+// Hairstyles a player can pick at creation ('default' keeps the race's own look).
+const HAIR_STYLES = [
+  ['default', 'Race style'], ['short', 'Short'], ['long', 'Long'], ['ponytail', 'Ponytail'], ['braid', 'Braid'],
+  ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['spiky', 'Spiky'], ['topknot', 'Topknot'], ['bald', 'Bald'],
+];
+
 const RACES = {
   human: {
     name: 'Human', faction: 'concord',

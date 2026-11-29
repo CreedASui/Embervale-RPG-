@@ -13,7 +13,7 @@ const Input = {
     const cv = document.getElementById('game');
     cv.addEventListener('mousedown', (e) => { SFX.unlock(); this.onWorldClick(e.clientX, e.clientY, e.button); });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    cv.addEventListener('touchstart', (e) => { SFX.unlock(); const t = e.changedTouches[0]; this.onWorldClick(t.clientX, t.clientY, 0); e.preventDefault(); }, { passive: false });
+    this.initStick(cv);
     document.addEventListener('pointerdown', () => SFX.unlock(), { capture: true });
   },
 
@@ -58,6 +58,52 @@ const Input = {
     this.right = !!(K.d || K.ArrowRight) || this.touchRight;
   },
 
+  // Floating stick (touch screens): a touch that starts on the left half of the
+  // world and drags walks the hero; pushing up jumps. A quick tap without a drag
+  // still picks targets and NPCs. Touches on the right half are plain taps.
+  stick: null,
+  STICK_R: 46,
+  initStick(cv) {
+    cv.addEventListener('touchstart', (e) => {
+      SFX.unlock(); e.preventDefault();
+      for (const t of e.changedTouches) {
+        const g = Render.toGame(t.clientX, t.clientY);
+        if (g.x < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
+        else this.onWorldClick(t.clientX, t.clientY, 0);
+      }
+    }, { passive: false });
+    const move = (e) => {
+      const s = this.stick;
+      if (!s) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== s.id) continue;
+        e.preventDefault();
+        const g = Render.toGame(t.clientX, t.clientY);
+        let dx = g.x - s.x0, dy = g.y - s.y0;
+        if (!s.on) { if (Math.hypot(dx, dy) < 9) continue; s.on = true; UI.stick(true, s.x0, s.y0); }
+        // the base follows the thumb so changing direction is quick
+        const d = Math.hypot(dx, dy), R = this.STICK_R;
+        if (d > R) { s.x0 += dx * (1 - R / d); s.y0 += dy * (1 - R / d); dx = g.x - s.x0; dy = g.y - s.y0; }
+        this.touchLeft = dx < -R * 0.28; this.touchRight = dx > R * 0.28; this.sync();
+        if (dy < -R * 0.62) { if (!s.jumped && !UI.blocking()) this.jumpPressed = true; s.jumped = true; } else if (dy > -R * 0.3) s.jumped = false;
+        UI.stick(true, s.x0, s.y0, dx, dy);
+      }
+    };
+    const end = (e) => {
+      const s = this.stick;
+      if (!s) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== s.id) continue;
+        if (!s.on && performance.now() - s.t0 < 450) this.onWorldClick(s.cx, s.cy, 0);
+        this.stick = null; this.touchLeft = false; this.touchRight = false; this.sync();
+        UI.stick(false);
+      }
+    };
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
+  },
+
   onWorldClick(cx, cy, button) {
     if (Game.mode !== 'play' || !Game.player) return;
     UI.closeCtx();
@@ -68,8 +114,9 @@ const Input = {
       if (p.target === hit.u || button === 2) startAttack(p);
       else setTarget(p, hit.u);
     } else if (hit && hit.kind === 'npc') {
-      if (Math.abs(hit.n.x - p.x) < 70) UI.openNPC(hit.n.npc);
-      else UI.error('Too far away - walk closer');
+      // talk from anywhere on the screen; the hero turns to face them
+      if (p.alive && Math.abs(hit.n.x - p.x) > 4) p.facing = hit.n.x > p.x ? 1 : -1;
+      UI.openNPC(hit.n.npc);
     } else if (!this.touch) {
       setTarget(p, null);
     }

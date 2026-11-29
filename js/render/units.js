@@ -34,6 +34,9 @@ function lookForPlayer(p) {
   const L = Object.assign({}, race.look, { skin: p.skin, hair: p.hair, gear: g, race: p.race });
   L.legsType = e.legs ? e.legs.sub : null;
   L.longHair = p.race === 'elf' || p.race === 'undead';
+  if (p.hairStyle && p.hairStyle !== 'default') { // the player's chosen hairstyle replaces the race's
+    L.hairStyle = p.hairStyle; L.longHair = p.hairStyle === 'long'; L.mohawk = p.hairStyle === 'mohawk';
+  }
   if (e.chest && (e.chest.sub === 'plate' || e.chest.sub === 'mail') && CAPE_COLOR[p.cls]) L.cape = CAPE_COLOR[p.cls];
   if (e.chest && e.chest.sub === 'mail') L.tabard = CAPE_COLOR[p.cls] || null;
   if (e.head) {

@@ -146,9 +146,15 @@ health, power and armor, and which one is best for your class.
 **Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`6` abilities,
 `R` attack, `Tab` next target, `7`/`8` potions, `C` character, `B` bags, `L` quest log,
 `P` abilities, `T` talents, `O` professions, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
+Click anyone on the screen to talk to them, however far away they stand.
 
-**Touch:** on-screen pad to move and jump, a big attack button, a target button, and an
-interact button that appears near people, doors, ore veins, herbs and the bank chest. Play in landscape.
+**Touch:** put a thumb anywhere on the left half of the screen and drag to walk; push up to
+jump (or use the jump button). A quick tap still targets creatures and talks to people from any
+distance. On the right: a big attack button, jump, a target button, and an interact button that
+appears near doors, ore veins, herbs and the bank chest. Play in landscape.
+
+Character creation offers ten hairstyles (Style button) on top of each race's hair colors.
+Quest rewards that do not fit in your bags go to the shared bank chest, so a turn-in never fails.
 
 ## Development
 

@@ -49,7 +49,7 @@ const UI = {
         list.appendChild(row);
       }
       const c = cs.find((x) => x.id === this.sel);
-      this.preview = c ? { race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, level: c.level, equip: c.equip } : null;
+      this.preview = c ? { race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, level: c.level, equip: c.equip } : null;
       $('#t-play', el).disabled = !c; $('#t-del', el).disabled = !c;
     };
     renderList();
@@ -88,11 +88,11 @@ const UI = {
   // ================================================================= creation
   showCreate() {
     this.clearScreens();
-    const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, name: '' };
+    const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, style: 0, name: '' };
     const el = h(`<div class="screen" id="create">
       <div class="panel cr-left"><div class="ph">Race</div><div class="grid races"></div><div class="ph">Class</div><div class="grid classes"></div></div>
       <div class="cr-mid"><div class="faction-badge"></div><div class="looks">
-        <button class="btn sm" id="c-skin">Skin ◀▶</button><button class="btn sm" id="c-hair">Hair ◀▶</button><button class="btn sm" id="c-rand">Random</button></div></div>
+        <button class="btn sm" id="c-skin">Skin ◀▶</button><button class="btn sm" id="c-hair">Hair ◀▶</button><button class="btn sm" id="c-style">Style ◀▶</button><button class="btn sm" id="c-rand">Random</button></div><div class="style-name small"></div></div>
       <div class="panel cr-right"><div class="info"></div>
         <div class="ph">Name</div><input id="c-name" maxlength="14" placeholder="Enter a name" autocomplete="off" spellcheck="false">
         <div class="row"><button class="btn" id="c-back">Back</button><button class="btn gold" id="c-ok">Create</button></div></div>
@@ -113,7 +113,8 @@ const UI = {
     name.oninput = () => { st.name = name.value; };
     $('#c-skin', el).onclick = () => { st.skin = (st.skin + 1) % RACES[st.race].skins.length; refresh(); };
     $('#c-hair', el).onclick = () => { st.hair = (st.hair + 1) % RACES[st.race].hairs.length; refresh(); };
-    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); name.value = st.name = randomName(st.race); refresh(); };
+    $('#c-style', el).onclick = () => { st.style = (st.style + 1) % HAIR_STYLES.length; SFX.play('click'); refresh(); };
+    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); st.style = randi(0, HAIR_STYLES.length - 1); name.value = st.name = randomName(st.race); refresh(); };
     $('#c-back', el).onclick = () => { if (loadCharacters().length) this.showTitle(); };
     $('#c-ok', el).onclick = () => this.createChar();
     this.onEnter = () => this.createChar();
@@ -130,7 +131,8 @@ const UI = {
         <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>`;
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
-      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], level: 1, equip: gear };
+      $('.style-name', el).textContent = `Hairstyle: ${HAIR_STYLES[st.style][1]}`;
+      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: HAIR_STYLES[st.style][0], level: 1, equip: gear };
     };
     refresh();
     setTimeout(() => { try { if (!Input.touch) name.focus(); } catch (e) { /* ignore */ } }, 50);
@@ -142,7 +144,7 @@ const UI = {
     if (n.length < 2) { this.flashInput(); return; }
     n = n.charAt(0).toUpperCase() + n.slice(1);
     const R = RACES[st.race];
-    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair]);
+    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], HAIR_STYLES[st.style][0]);
     storeCharacter(ch);
     this.sel = ch.id;
     this.play();
@@ -153,7 +155,7 @@ const UI = {
   drawPreview(ctx, t) {
     const pv = this.preview;
     if (!pv) return;
-    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, equip: pv.equip || {} };
+    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, equip: pv.equip || {} };
     ctx.save();
     ctx.translate(480, 400);
     ellipse(ctx, 0, 0, 70, 12, 'rgba(0,0,0,0.35)');
@@ -229,7 +231,7 @@ const UI = {
     if (!Input.touch) return;
     this.root.classList.add('is-touch');
     const t = h(`<div class="touch">
-      <div class="tb tl" data-k="left">◀</div><div class="tb tr" data-k="right">▶</div><div class="tb tj" data-k="jump">▲</div>
+      <div class="stick idle"><div class="knob"></div></div><div class="tb tj" data-k="jump">▲</div>
       <div class="tb tatk" data-k="attack">⚔</div><div class="tb tint hidden" data-k="interact">E</div><div class="tb ttgt" data-k="target">◎</div>
     </div>`);
     this.root.appendChild(t);
@@ -254,6 +256,15 @@ const UI = {
       b.addEventListener('touchcancel', up, { passive: false });
       b.addEventListener('mousedown', down); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);
     });
+  },
+
+  // The floating stick under the left thumb (see Input.initStick); at rest it waits faintly bottom-left.
+  stick(on, x, y, dx = 0, dy = 0) {
+    const st = $('.stick', this.root);
+    if (!st) return;
+    st.classList.toggle('idle', !on);
+    st.style.left = on ? `${x}px` : ''; st.style.top = on ? `${y}px` : '';
+    st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
 
   drawPortrait(p) {
@@ -806,7 +817,7 @@ const UI = {
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
-    body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = questRewards(p, QUESTS[el.dataset.t]).items.length ? null : 0; SFX.play('talk'); this.renderNPC(); }));
+    body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = bestRewardIndex(p, questRewards(p, QUESTS[el.dataset.t]).items); SFX.play('talk'); this.renderNPC(); }));
     body.querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.o, mode: 'offer' }; SFX.play('talk'); this.renderNPC(); }));
     body.querySelectorAll('[data-a]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.a, mode: 'progress' }; this.renderNPC(); }));
     const v = body.querySelector('[data-v]'); if (v) v.onclick = () => this.openVendor(npc);
@@ -1058,6 +1069,13 @@ function questDetailHTML(p, q, inLog, mode, choice) {
 
 // Quest reward rows: full stats of each item, the change against the equipped
 // item, and what it does to the character sheet (health, attack power...).
+// The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
+function bestRewardIndex(p, items) {
+  if (!items.length) return 0;
+  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
+  return gain.indexOf(Math.max(...gain));
+}
+
 function rewardRowsHTML(p, items, choice) {
   const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
   const best = gain.indexOf(Math.max(...gain));

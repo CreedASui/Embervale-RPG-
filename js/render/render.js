@@ -59,8 +59,9 @@ const Render = {
       if (gx > u.x - u.w * 0.6 - 10 && gx < u.x + u.w * 0.6 + 10 && gy > top - 16 && gy < u.y + 10) { const d = Math.abs(gx - u.x); if (d < bd) { bd = d; best = { kind: 'mob', u }; } }
     }
     if (best) return best;
-    for (const n of Game.npcs) if (Math.abs(gx - n.x) < 26 && gy > n.y - n.h - 20 && gy < n.y + 6) return { kind: 'npc', n };
-    return null;
+    // the body and the quest marker above the head
+    for (const n of Game.npcs) if (Math.abs(gx - n.x) < 30 && gy > n.y - n.h - 40 && gy < n.y + 8) { const d = Math.abs(gx - n.x); if (d < bd) { bd = d; best = { kind: 'npc', n }; } }
+    return best;
   },
 
   frame(dt) {

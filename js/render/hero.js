@@ -192,8 +192,11 @@ function drawHumanoid(ctx, L, P) {
       ctx.fillStyle = tint('#2a2420', dim); ctx.fill(); ink(ctx);
     } else {
       const mx = kx + (fx - kx) * 0.45, my = ky + (fy - ky) * 0.45;
-      seg(ctx, mx, my, ax, ay, legW * 0.78, legW * 0.72, boots, isPlate);
-      const fw = legW * (isPlate ? 1.15 : 1.05);
+      seg(ctx, mx, my, ax, ay, legW * 0.76, legW * 0.7, boots, isPlate);
+      // folded cuff at the top of the shaft
+      const cx2 = kx + (fx - kx) * 0.55, cy2 = ky + (fy - ky) * 0.55;
+      seg(ctx, mx, my, cx2, cy2, legW * 0.86, legW * 0.84, tint(boots, isPlate ? 0.12 : 0.1), isPlate);
+      const fw = legW * (isPlate ? 1.12 : 1.04);
       // the foot turns with the shin around the ankle: toe down as it lifts
       // off behind, toe up as it swings forward to land; the foot carrying
       // the weight stays nearly flat
@@ -203,14 +206,29 @@ function drawHumanoid(ctx, L, P) {
       ctx.save();
       ctx.translate(fx, py);
       ctx.rotate(rot);
-      ctx.beginPath();
-      ctx.moveTo(-fw * 0.42, -fw * 0.25);
-      ctx.lineTo(fw * 0.25, -fw * 0.25);
-      ctx.quadraticCurveTo(fw * 1.05, -fw * 0.1, fw * 1.1, fw * 0.45);
-      ctx.lineTo(-fw * 0.48, fw * 0.45);
-      ctx.closePath();
-      ctx.fillStyle = band(ctx, 0, -fw * 0.55, 0, fw * 0.45, boots); ctx.fill(); ink(ctx);
+      // a rounded boot: curved heel, flat sole, round toe cap, instep rising into the shin
+      const bootPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-fw * 0.34, -fw * 0.36);
+        ctx.bezierCurveTo(-fw * 0.52, -fw * 0.12, -fw * 0.56, fw * 0.3, -fw * 0.4, fw * 0.45);
+        ctx.lineTo(fw * 0.76, fw * 0.45);
+        ctx.bezierCurveTo(fw * 1.08, fw * 0.45, fw * 1.12, fw * 0.1, fw * 0.84, fw * 0.02);
+        ctx.bezierCurveTo(fw * 0.58, -fw * 0.05, fw * 0.36, -fw * 0.15, fw * 0.26, -fw * 0.38);
+        ctx.closePath();
+      };
+      bootPath();
+      ctx.fillStyle = band(ctx, 0, -fw * 0.4, 0, fw * 0.45, boots); ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = tint(boots, -0.38); ctx.fillRect(-fw, fw * 0.3, fw * 2.4, fw * 0.3); // sole welt
+      if (isPlate || legsType === 'mail') { ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(fw * 0.7, fw * 0.12, fw * 0.2, fw * 0.08, -0.3, 0, TAU); ctx.fill(); }
       ctx.restore();
+      bootPath(); ink(ctx);
+      ctx.restore();
+      // blend the shaft into the foot: cover the seam the foot's outline leaves across the ankle
+      const jx = kx + (fx - kx) * 0.7, jy = ky + (fy - ky) * 0.7, jw = legW * 0.54;
+      const dxj = fx - jx, dyj = py - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
+      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(fx + nxj, py + nyj); ctx.lineTo(fx - nxj, py - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
+      ctx.fillStyle = tint(boots, -0.04); ctx.fill();
     }
     if (isPlate) blob(ctx, kx + legW * 0.1, ky, legW * 0.5, legW * 0.42, tint(legCol, dim + 0.1));
   };
@@ -593,6 +611,8 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     ctx.strokeStyle = tintA(tint(hair, 0.35), 0.55); ctx.lineWidth = 0.8;
     for (const p of pts) { ctx.beginPath(); ctx.moveTo(p[0] * r, p[1] * r); ctx.quadraticCurveTo(p[2] * r, p[3] * r, p[4] * r, p[5] * r); ctx.stroke(); }
   };
+  const style = L.hairStyle || null; // null: the race's own hair
+  if (style === 'bald') return;
   if (L.mohawk) {
     ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.55);
     const tips = [[-0.95, -1.35], [-0.45, -1.85], [0.05, -1.7], [0.5, -1.3]];
@@ -602,12 +622,12 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     ctx.fillStyle = hb(0, -r * 1.8, 0, -r * 0.6); ctx.fill(); ink(ctx);
     return;
   }
-  if (race === 'minotaur') {
+  if (race === 'minotaur' && !style) {
     ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.85); ctx.quadraticCurveTo(-r * 0.1, -r * 1.4, r * 0.4, -r * 0.95); ctx.quadraticCurveTo(r * 0.1, -r * 0.75, -r * 0.5, -r * 0.85);
     ctx.fillStyle = hb(0, -r * 1.3, 0, -r * 0.8); ctx.fill(); ink(ctx);
     return;
   }
-  if (race === 'gnome') {
+  if (style === 'spiky' || (race === 'gnome' && !style)) {
     // wild tufts
     ctx.beginPath(); ctx.moveTo(r * 0.85, -r * 0.45);
     const pts = [[0.75, -1.25], [0.25, -1.0], [0.0, -1.6], [-0.35, -1.1], [-0.95, -1.4], [-0.85, -0.75], [-1.45, -0.45], [-0.95, -0.1], [-1.15, 0.4], [-0.7, 0.25]];
@@ -616,7 +636,7 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     ctx.fillStyle = hb(r, -r * 1.4, -r, r * 0.2); ctx.fill(); ink(ctx);
     return;
   }
-  if (race === 'orc' && !L.longHair) {
+  if (style === 'topknot' || (race === 'orc' && !L.longHair && !style)) {
     // topknot
     ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.05, r * 1.04, Math.PI * 1.02, Math.PI * 1.62); ctx.quadraticCurveTo(-r * 0.2, -r * 0.75, -r * 0.95, -r * 0.05); ctx.closePath();
     ctx.fillStyle = hb(0, -r, -r, 0); ctx.fill(); ink(ctx);
@@ -625,7 +645,7 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     ctx.strokeStyle = INK; ctx.lineWidth = r * 0.24 + 2; ctx.stroke(); ctx.strokeStyle = tint(hair, 0.05); ctx.lineWidth = r * 0.24; ctx.stroke();
     return;
   }
-  if (race === 'undead') {
+  if (race === 'undead' && !style) {
     // thin, stringy
     ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.05, r * 1.04, Math.PI * 0.95, Math.PI * 1.7); ctx.quadraticCurveTo(-r * 0.2, -r * 0.7, -r * 0.6, -r * 0.2); ctx.lineTo(-r * 1.15, r * 0.9); ctx.lineTo(-r * 1.0, -r * 0.1); ctx.closePath();
     ctx.fillStyle = hb(0, -r, -r, r); ctx.fill(); ink(ctx);
@@ -633,7 +653,8 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     return;
   }
   // human, elf, dwarf, troll (non-mohawk), others: swept cap of hair with a fringe
-  const long = race === 'elf' || L.longHair;
+  const long = style ? style === 'long' : race === 'elf' || L.longHair;
+  if (style === 'ponytail' || style === 'braid') drawHairTail(ctx, r, hair, hb, t, style);
   ctx.beginPath();
   ctx.arc(-r * 0.05, -r * 0.08, r * 1.16, Math.PI * 0.9, Math.PI * 1.9);
   ctx.quadraticCurveTo(r * 1.08, -r * 0.2, r * 0.82, -r * 0.3);   // fringe tip
@@ -644,6 +665,38 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
   ctx.closePath();
   ctx.fillStyle = hb(r * 0.4, -r * 1.1, -r, r * 0.5); ctx.fill(); ink(ctx);
   strands([[-0.7, -0.6, -0.2, -1.0, 0.45, -0.75], [-0.85, -0.1, -0.5, -0.65, 0.0, -0.85]]);
+  if (style === 'bun') {
+    blob(ctx, -r * 0.5, -r * 1.12, r * 0.4, r * 0.34, hair);
+    ctx.strokeStyle = tintA(tint(hair, 0.35), 0.55); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(-r * 0.5, -r * 1.12, r * 0.22, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  }
+}
+
+// A ponytail or a braid falling from the back of the head (drawn before the cap so it tucks under it).
+function drawHairTail(ctx, r, hair, hb, t, style) {
+  const sway = Math.sin(t * 2.2) * r * 0.08;
+  if (style === 'ponytail') {
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.86, -r * 0.5);
+    ctx.bezierCurveTo(-r * 1.65, -r * 0.55, -r * 1.95 + sway, r * 0.3, -r * 1.55 + sway, r * 1.05);
+    ctx.bezierCurveTo(-r * 1.4 + sway, r * 0.55, -r * 1.1, r * 0.1, -r * 0.8, -r * 0.08);
+    ctx.closePath();
+    ctx.fillStyle = hb(-r, -r * 0.5, -r * 1.3, r * 1.3); ctx.fill(); ink(ctx);
+    blob(ctx, -r * 0.92, -r * 0.3, r * 0.17, r * 0.22, tint(hair, -0.35)); // the tie
+    return;
+  }
+  // braid: a chain of plaits down the back, ending in a small tuft
+  for (let i = 0; i < 5; i++) {
+    const k = i / 4, x = -r * (0.95 + k * 0.18) + sway * k, y = r * (0.0 + k * 1.35);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(0.25 + (i % 2 ? 0.35 : -0.35));
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.2, r * 0.27, 0, 0, TAU);
+    ctx.fillStyle = hb(0, -r * 0.27, 0, r * 0.27); ctx.fill(); ink(ctx, 0.9);
+    ctx.restore();
+  }
+  const ex = -r * 1.13 + sway, ey = r * 1.6;
+  blob(ctx, ex, ey - r * 0.12, r * 0.1, r * 0.08, tint(hair, -0.35));
+  ctx.beginPath(); ctx.moveTo(ex - r * 0.12, ey - r * 0.05); ctx.lineTo(ex, ey + r * 0.3); ctx.lineTo(ex + r * 0.12, ey - r * 0.05); ctx.closePath();
+  ctx.fillStyle = hair; ctx.fill(); ink(ctx, 0.8);
 }
 
 // ------------------------------------------------------------------ gear

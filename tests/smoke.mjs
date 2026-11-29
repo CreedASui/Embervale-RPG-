@@ -186,7 +186,7 @@ await ap.waitForTimeout(1200);
 await ap.evaluate(() => { const ch = newCharacter('Appy', 'dwarf', 'paladin', '#e8b08c', '#b5562a'); ch.level = 12; ch.intro = true; storeCharacter(ch); UI.sel = ch.id; UI.play(); });
 await ap.waitForTimeout(1200);
 const appChecks = await ap.evaluate(() => {
-  const r = { touchControls: document.querySelectorAll('.touch .tb').length === 6, actionBar: document.querySelectorAll('#bar .ab').length >= 8 };
+  const r = { touchControls: document.querySelectorAll('.touch .tb').length === 4 && !!document.querySelector('.touch .stick'), actionBar: document.querySelectorAll('#bar .ab').length >= 8 };
   for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'crafts', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
   const p = window.__game.Game.player;
   // a new character has a 6-slot backpack and 4 empty bag slots; a bag adds its slots

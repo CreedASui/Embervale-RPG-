@@ -132,17 +132,28 @@ function questRewards(p, q) {
   return r;
 }
 
+// Into the bags, else the shared bank chest, else on the ground at the player's feet.
+function giveReward(p, it) {
+  const name = `<span style="color:${(QUALITY[it.q] || QUALITY[1]).color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`;
+  if (addItem(p, it)) { UI.log(`You receive: ${name}`, 'loot', true); return; }
+  if (typeof Bank !== 'undefined') {
+    const slots = Bank.load();
+    if (bankPut(slots, it)) { Bank.save(slots); UI.log(`Your bags are full: ${name} was sent to your bank chest.`, 'loot', true); UI.toast(`Bags full: ${it.name} was sent to your bank chest`, 'info'); return; }
+  }
+  dropAt({ x: p.x, y: GROUND, h: 40 }, { item: it });
+  UI.log(`Your bags are full: ${name} was dropped at your feet.`, 'loot', true);
+}
+
 function completeQuest(p, qid, choice) {
   const q = QUESTS[qid];
   if (questStatus(p, q) !== 'complete') return false;
   const r = questRewards(p, q);
-  const needSlots = (r.items.length ? 1 : 0) + r.potions.length;
-  if (freeSlots(p) < needSlots) { UI.error('Inventory is full'); return false; }
   if (r.items.length && (choice == null || !r.items[choice])) { UI.error('Choose a reward first'); return false; }
   delete p.quests[qid];
   p.done.add(qid);
-  if (r.items.length) { const it = r.items[choice]; it.uid = uid(); addItem(p, it); UI.log(`You receive: ${it.name}`, 'loot'); }
-  for (const [pid, n] of r.potions) addItem(p, makePotion(pid, n));
+  // Full bags never block a turn-in: what does not fit goes to the bank chest.
+  if (r.items.length) { const it = r.items[choice]; it.uid = uid(); giveReward(p, it); }
+  for (const [pid, n] of r.potions) giveReward(p, makePotion(pid, n));
   p.money += r.money;
   UI.log(`Quest complete: ${q.name}`, 'quest');
   UI.log(`Received ${fmtMoney(r.money)}.`, 'money');

@@ -1,13 +1,13 @@
 'use strict';
 // The player character: creation, stats, abilities, auto-attack, regen, levels, bags.
 
-function newCharacter(name, race, cls, skin, hair) {
+function newCharacter(name, race, cls, skin, hair, hairStyle) {
   const gear = starterGear(cls);
   const bags = new Array(BACKPACK).fill(null);
   bags[0] = makePotion('hp1', 3);
   if (CLASSES[cls].res === 'mana') bags[1] = makePotion('mp1', 2);
   return {
-    id: uid(), name, race, cls, skin, hair, level: 1, xp: 0, money: 0,
+    id: uid(), name, race, cls, skin, hair, hairStyle: hairStyle || 'default', level: 1, xp: 0, money: 0,
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false,
@@ -17,7 +17,7 @@ function newCharacter(name, race, cls, skin, hair) {
 function makePlayer(ch) {
   migrateBags(ch);
   const p = baseUnit('player', {
-    ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair,
+    ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
     quests: ch.quests, done: new Set(ch.done), hubs: new Set(ch.hubs), lastHub: ch.lastHub,
     petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,
