@@ -316,9 +316,12 @@ function drawHumanoid(ctx, L, P) {
   if (cls === 'hunter' && !P.dead) drawQuiver(ctx, H, tw, shY, hunch, moving, ph);
 
   // ---- legs
+  // A robe takes short, gliding steps with little lift, so neither foot swings
+  // out past the skirt; in a jump the back leg stays tucked under it.
   const leg = (side) => {
-    const a = air ? (side > 0 ? 0.6 : -0.28) : swing * side;
-    const bend = air ? 0.75 : moving ? Math.max(0, -Math.sin(ph) * side) * 0.65 : 0.02;
+    const stride = robe ? 0.32 : 1, lift = robe ? 0.15 : 0.65;
+    const a = air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
+    const bend = air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
     const half = legLen * 0.5;
     const hx = side * H * 0.012;
     const kx = hx + Math.sin(a) * half, ky = hipY + Math.cos(a) * half;
@@ -570,14 +573,16 @@ function drawHumanoid(ctx, L, P) {
   const robeSkirt = (front) => {
     // in the air the skirt lifts and trails back a little over the tucked legs
     const sw = air ? -3.5 : moving ? swing * 5 : 0, top = hipY - 1 - 1.2 * (H / 62), hm = hem - (air ? H * 0.08 : 0);
+    // each step flares the hem at both edges, front and back, so the trailing foot stays under it
+    const fr = air ? -4.2 : Math.abs(sw) * 0.7, bk = air ? -1.75 : -Math.abs(sw) * 0.6;
     ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean); // the bodice's own frame
     const outline = () => {
       ctx.beginPath();
       ctx.moveTo(-tw * 0.41, top);
       ctx.lineTo(tw * 0.4, top);
-      ctx.quadraticCurveTo(tw * 0.62 + sw, hipY + H * 0.2, tw * 0.74 + sw * 1.2, hm);
-      ctx.quadraticCurveTo(0, hm + 3.5, -tw * 0.78 + sw * 0.5, hm);
-      ctx.quadraticCurveTo(-tw * 0.6, hipY + H * 0.2, -tw * 0.41, top);
+      ctx.quadraticCurveTo(tw * 0.62 + fr * 0.8, hipY + H * 0.2, tw * 0.74 + fr, hm);
+      ctx.quadraticCurveTo(0, hm + 3.5, -tw * 0.78 + bk, hm);
+      ctx.quadraticCurveTo(-tw * 0.6 + bk * 0.5, hipY + H * 0.2, -tw * 0.41, top);
       ctx.closePath();
     };
     const c = front ? chestCol : tint(chestCol, -0.2);
@@ -595,7 +600,7 @@ function drawHumanoid(ctx, L, P) {
       ctx.strokeStyle = tintA(tint(c, -0.45), 0.55); ctx.lineWidth = 1;
       for (const k of [-0.5, -0.2, 0.05]) { ctx.beginPath(); ctx.moveTo(tw * k, hipY + 6); ctx.quadraticCurveTo(tw * (k + 0.05) + sw * 0.3, hipY + H * 0.2, tw * (k * 1.5) + sw * 0.8, hm - 2); ctx.stroke(); }
       // embroidered hm
-      ctx.beginPath(); ctx.moveTo(-tw * 0.76 + sw * 0.5, hm - 2.6); ctx.quadraticCurveTo(0, hm + 0.8, tw * 0.72 + sw * 1.2, hm - 2.6);
+      ctx.beginPath(); ctx.moveTo(-tw * 0.8 + bk, hm - 2.6); ctx.quadraticCurveTo(0, hm + 0.8, tw * 0.76 + fr, hm - 2.6);
       ctx.strokeStyle = trim; ctx.lineWidth = 2.6; ctx.stroke();
       ctx.setLineDash([1.2, 2.4]); ctx.strokeStyle = tint(trim, -0.45); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
       if (cls === 'mage') for (const k of [-0.45, -0.1, 0.45]) emblem(ctx, 'star', tw * k + sw * 0.6, hm - H * 0.07, 1.6, tint(trim, 0.25));
