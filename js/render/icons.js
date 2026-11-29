@@ -44,6 +44,9 @@ const Icons = {
     }
     return this.spellIdx[kind + '|' + c1 + '|' + c2] || null;
   },
+  // Painted talent and talent-tree icons; drawn ones when a painting is missing.
+  talent(t) { return TALENT_ART.has(t.id) ? 'assets/talents/' + t.id + '.webp' : this.get(t.icon[0], t.icon[1], t.icon[2]); },
+  tree(cls, tr) { const k = 'tree_' + cls + '_' + tr.id; return TALENT_ART.has(k) ? 'assets/talents/' + k + '.webp' : this.get(tr.icon[0], tr.icon[1], tr.icon[2]); },
   // auto attack: melee, bow or wand
   attack(p) { return this.spell(CLASSES[p.cls].auto.ranged ? (p.cls === 'hunter' ? 'shoot' : 'wand') : 'attack'); },
 
@@ -80,6 +83,32 @@ const SPELL_ART = new Set([
   'd_thorn', 'd_bloom', 'd_moon', 'd_bear', 'd_vines', 'd_tempest',
   'attack', 'shoot', 'wand',
 ]);
+
+// Talents and talent trees with a painted icon in assets/talents/ (trees are tree_<class>_<tree>).
+const TALENT_ART = new Set((
+  'tree_warrior_arms w_edge w_hands w_deep w_lust w_sweep w_impale w_exec tree_warrior_fury w_fury ' +
+  'w_wrath w_clap w_intercept w_enrage w_craze w_rampage tree_warrior_prot w_tough w_const w_parry ' +
+  'w_unyield w_wall w_defiance w_second tree_paladin_holy p_intel p_gentle p_illum p_power p_devotion ' +
+  'p_grace p_beacon tree_paladin_protp p_tough p_vigor p_just p_guard p_holyshield p_redoubt p_ret ' +
+  'tree_paladin_ret p_conv p_sanct p_veng p_fanat p_crusader p_wrath p_seal tree_hunter_beast h_endur ' +
+  'h_unleash h_pack h_recall h_ferocity h_hide h_bond tree_hunter_mark h_lethal h_mortal h_effic ' +
+  'h_barrage h_trueshot h_rapid h_deadeye tree_hunter_surv h_reflex h_survivalist h_toxic h_entrap ' +
+  'h_savage h_resource h_instinct tree_rogue_assa r_malice r_ruth r_lethal r_relent r_vile r_cold ' +
+  'r_seal tree_rogue_combat r_dual r_reflex r_whirlm r_vital r_riposte r_aggr r_adren tree_rogue_sub ' +
+  'r_elus r_opp r_knee r_nerves r_prep r_deceive r_ambush tree_priest_disc pr_medit pr_ward pr_agile ' +
+  'pr_strength pr_inner pr_borrowed pr_tap tree_priest_holyp pr_spec pr_fury pr_sear pr_mend pr_blessed ' +
+  'pr_surge pr_radiant tree_priest_shadow pr_dark pr_blight pr_flay pr_terror pr_weave pr_twisted ' +
+  'pr_vamp tree_shaman_ele s_conc s_thunder s_mastery s_reach s_eye s_reverb s_overload tree_shaman_enh ' +
+  's_ancestral s_shield s_flurry s_static s_weapons s_wolves s_storm tree_shaman_resto s_tidal s_heal ' +
+  's_totem s_guard s_purify s_fortitude s_earth tree_mage_fire m_impfire m_power m_mass m_impact ' +
+  'm_burnsoul m_pyro m_ignite tree_mage_frost m_shards m_ward m_perma m_ring m_winter m_arctic ' +
+  'm_shatter tree_mage_arcane m_mind m_clear m_burst m_blink m_medit m_instab m_pom tree_warlock_aff ' +
+  'wl_curse wl_conc wl_siphon wl_dread wl_embrace2 wl_grim wl_night tree_warlock_demo wl_embrace ' +
+  'wl_impdmg wl_felsta wl_dom wl_master wl_unholy wl_link tree_warlock_destro wl_bane wl_devast ' +
+  'wl_ember wl_mastery wl_embers wl_backlash wl_ruin tree_druid_balance d_impthorn d_moonfury d_veng ' +
+  'd_vines d_starlight d_brambles d_eclipse tree_druid_feral d_hide d_savage d_heart d_furor d_predator ' +
+  'd_instinct d_primal tree_druid_restod d_intensity d_gift d_natural d_tranq d_seed d_focus d_swift '
+).trim().split(' '));
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.
 const ITEM_ART = [

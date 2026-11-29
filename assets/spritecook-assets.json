@@ -1,6 +1,6 @@
 {
   "project": "Embervale Legends",
-  "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json). Spell icons: gpt-image-2.5-flare full-bleed tile sheets cut with tools/slice_tiles.py into assets/spells/.",
+  "generator": "SpriteCook. Backdrops: gpt-image-2.5-flare medium 2K, repainted from the first low-quality set and resized to 1920x1080 WebP. Creatures, icons and buildings: gpt-image-2.5-flare sheets sliced with tools/slice_sheet.py. Animations: pixel-engine-v1.5 detailed, processed with tools/anim_batch.py (loop ranges in tools/anim_loops.json). Spell icons: gpt-image-2.5-flare full-bleed tile sheets cut with tools/slice_tiles.py into assets/spells/ and talent icons into assets/talents/.",
   "assets": [
     {
       "asset_id": "dc2b50b2-84e0-4cb7-ac15-83ebe7b39f85",
@@ -555,6 +555,62 @@
     {
       "asset_id": "0ea27220-be33-4ed4-9ef5-6bdc18bed66a",
       "label": "Spell icon sheet D (druid, auto attacks)"
+    },
+    {
+      "asset_id": "a24e5e3f-d009-4ae3-ae3e-836d80463548",
+      "label": "Talent icon sheet 1 (tree_warrior_arms to w_rampage)"
+    },
+    {
+      "asset_id": "4cad2295-650c-4c36-a4cd-7d576af01790",
+      "label": "Talent icon sheet 2 (tree_warrior_prot to p_beacon)"
+    },
+    {
+      "asset_id": "f816ee09-00c5-4bc0-9fac-6e070e96f566",
+      "label": "Talent icon sheet 3 (tree_paladin_protp to p_seal)"
+    },
+    {
+      "asset_id": "ce48e756-3a1e-4427-9daa-519c714b5f7e",
+      "label": "Talent icon sheet 4 (tree_hunter_beast to h_deadeye)"
+    },
+    {
+      "asset_id": "b5a996b7-b45a-4c7a-b1fc-f92cf1e3948f",
+      "label": "Talent icon sheet 5 (tree_hunter_surv to r_seal)"
+    },
+    {
+      "asset_id": "9a0b80bf-c1ba-43ad-80d5-40f43e4acacd",
+      "label": "Talent icon sheet 6 (tree_rogue_combat to r_ambush)"
+    },
+    {
+      "asset_id": "27728dee-42e1-47b4-be3a-2629dc90c562",
+      "label": "Talent icon sheet 7 (tree_priest_disc to pr_radiant)"
+    },
+    {
+      "asset_id": "694eb6b5-ae6f-4e7b-9916-4050ffd5b580",
+      "label": "Talent icon sheet 8 (tree_priest_shadow to s_overload)"
+    },
+    {
+      "asset_id": "592eba30-482f-416a-be27-9cf497963182",
+      "label": "Talent icon sheet 9 (tree_shaman_enh to s_earth)"
+    },
+    {
+      "asset_id": "38c88cbf-9ee7-4bac-a335-85e0d17a5688",
+      "label": "Talent icon sheet 10 (tree_mage_fire to m_shatter)"
+    },
+    {
+      "asset_id": "c7ec8834-5054-4b96-8333-8ff573f1c4ba",
+      "label": "Talent icon sheet 11 (tree_mage_arcane to wl_night)"
+    },
+    {
+      "asset_id": "60f7c5cb-c835-4d7e-b554-2c4c1072606a",
+      "label": "Talent icon sheet 12 (tree_warlock_demo to wl_ruin)"
+    },
+    {
+      "asset_id": "e9e8a5a6-f435-4170-af35-752c9e5dc87b",
+      "label": "Talent icon sheet 13 (tree_druid_balance to d_primal)"
+    },
+    {
+      "asset_id": "786de9ab-18a4-4296-8e51-6bf06bec16e4",
+      "label": "Talent icon sheet 14 (tree_druid_restod to d_swift)"
     }
   ],
   "ui_kit": {

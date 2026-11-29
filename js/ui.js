@@ -672,7 +672,7 @@ const UI = {
     const node = (t) => {
       const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
       const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
-      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.get(t.icon[0], t.icon[1], t.icon[2])}"><span class="rk">${r}/${t.max}</span></div>`;
+      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}</span></div>`;
     };
     const tree = (tr) => {
       const spent = treeSpent(p, tr.id);
@@ -680,7 +680,7 @@ const UI = {
         const locked = spent < TALENT_REQ[row];
         return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${tr.talents.filter((t) => t.row === row).map(node).join('')}</div>`;
       }).join('');
-      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.get(tr.icon[0], tr.icon[1], tr.icon[2])}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div></div></div>${rows}</div>`;
+      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.tree(p.cls, tr)}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div></div></div>${rows}</div>`;
     };
     const t = TALENT_BY_ID[this.tsel];
     const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
@@ -689,7 +689,7 @@ const UI = {
       <div class="tal-top"><span>Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent · one point per level from 2 to ${LEVEL_CAP}</span></span>
         <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
       <div class="tal-trees">${trees.map(tree).join('')}</div>
-      <div class="tal-info"><img src="${Icons.get(t.icon[0], t.icon[1], t.icon[2])}"><div class="ti-b">
+      <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
         <div><b class="${t.cap ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${t.cap ? ' · capstone' : ''}</span></div>
         ${r ? `<div>${t.desc(r)}</div>` : ''}
         ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
