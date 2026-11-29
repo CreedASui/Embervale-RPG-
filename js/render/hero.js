@@ -132,13 +132,13 @@ function muscle(ctx, x1, y1, x2, y2, w1, wm, w2, col, isMetal) {
 // Trim colours by gear quality (common, fine, rare, epic, legendary) and a
 // colour per class for sashes, tabards and accents.
 const TRIM = ['#8a7656', '#a08c62', '#c9ccd6', '#b98af0', '#ffbf47'];
-const CLASS_ACCENT = { warrior: '#7e2620', paladin: '#e8c860', hunter: '#3e5a2e', rogue: '#4a2430', priest: '#e8dcb0', shaman: '#2a6ab0', mage: '#4a7ad0', warlock: '#5a2a8a', druid: '#c8782a' };
+const CLASS_ACCENT = { warrior: '#7e2620', paladin: '#e8c860', hunter: '#3e5a2e', rogue: '#4a2430', priest: '#c9a24a', shaman: '#2a6ab0', mage: '#4a7ad0', warlock: '#5a2a8a', druid: '#c8782a' };
 const CLASS_EMBLEM = { paladin: 'sun', warrior: 'swords', hunter: 'leaf', shaman: 'bolt', priest: 'sun', druid: 'leaf', mage: 'star', warlock: 'eye', rogue: 'swords' };
 
 // A small heraldic sign on a tabard or breastplate.
 function emblem(ctx, kind, x, y, s, col) {
   ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = col; ctx.strokeStyle = tint(col, -0.55); ctx.lineWidth = 0.7; ctx.lineJoin = 'round';
+  ctx.fillStyle = col; ctx.strokeStyle = tint(col, -0.55); ctx.lineWidth = Math.min(0.7, s * 0.2); ctx.lineJoin = 'round';
   ctx.beginPath();
   if (kind === 'sun') {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, r = i % 2 ? s * 0.55 : s; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -587,11 +587,12 @@ function drawHumanoid(ctx, L, P) {
     ctx.fillStyle = band(ctx, tw * 0.6, hipY, -tw * 0.7, hem, c, 0.16, -0.35); ctx.fill();
     if (front) {
       ctx.save(); ctx.clip();
-      // the opening at the front shows the under-robe, trimmed on both edges
-      ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY - 2); ctx.lineTo(tw * 0.3, hipY - 2); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.closePath();
-      ctx.fillStyle = band(ctx, tw * 0.5, hipY, tw * 0.2, hem, inner); ctx.fill();
-      ctx.strokeStyle = trim; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.moveTo(tw * 0.3, hipY); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.stroke();
+      if (cls !== 'priest') { // the opening at the front shows the under-robe, trimmed on both edges (a priest's stole covers the front instead)
+        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY - 2); ctx.lineTo(tw * 0.3, hipY - 2); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.closePath();
+        ctx.fillStyle = band(ctx, tw * 0.5, hipY, tw * 0.2, hem, inner); ctx.fill();
+        ctx.strokeStyle = trim; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(tw * 0.2, hipY); ctx.lineTo(tw * 0.16 + sw * 0.8, hem + 2); ctx.moveTo(tw * 0.3, hipY); ctx.lineTo(tw * 0.58 + sw * 1.1, hem + 2); ctx.stroke();
+      }
       // folds
       ctx.strokeStyle = tintA(tint(c, -0.45), 0.55); ctx.lineWidth = 1;
       for (const k of [-0.5, -0.2, 0.05]) { ctx.beginPath(); ctx.moveTo(tw * k, hipY + 6); ctx.quadraticCurveTo(tw * (k + 0.05) + sw * 0.3, hipY + H * 0.2, tw * (k * 1.5) + sw * 0.8, hem - 2); ctx.stroke(); }
@@ -716,10 +717,6 @@ function drawHumanoid(ctx, L, P) {
     ctx.beginPath(); ctx.moveTo(tw * 0.0, shY - 1.5); ctx.lineTo(tw * 0.24, shY + th * 0.62); ctx.lineTo(tw * 0.44, shY - 0.5); ctx.stroke();
     ctx.fillStyle = tint(trim, 0.4);
     for (const k of [0.2, 0.4]) { circle(ctx, tw * (0.05 + k * 0.3), shY + th * k * 1.1, 0.7, tint(trim, 0.45)); circle(ctx, tw * (0.42 - k * 0.3), shY + th * k * 1.1, 0.7, tint(trim, 0.45)); }
-    if (cls === 'priest') { // a stole hanging down the front
-      for (const x of [tw * 0.06, tw * 0.36]) { ctx.fillStyle = band(ctx, x, shY, x + 3, hipY, '#f2e6c0'); ctx.fillRect(x - 1.6, shY, 3.2, th + 8); }
-      emblem(ctx, 'sun', tw * 0.06, shY + th * 0.72, 2.2, '#e8c860'); emblem(ctx, 'sun', tw * 0.36, shY + th * 0.72, 2.2, '#e8c860');
-    }
   }
   ctx.restore();
   torsoPath();
@@ -768,13 +765,40 @@ function drawHumanoid(ctx, L, P) {
     ctx.save(); ctx.clip(); ctx.strokeStyle = tintA(tint(sc, -0.5), 0.5); ctx.lineWidth = 0.6;
     ctx.beginPath(); ctx.moveTo(-tw * 0.45, beltY + 0.3 * u); ctx.quadraticCurveTo(0, beltY + 1.4 * u, tw * 0.45, beltY - 0.2 * u); ctx.stroke(); ctx.restore();
     sash(); ink(ctx, 0.9);
-    for (const k of [0, 1]) { // the knot's two ends
-      const x = tw * 0.3, l = H * (0.12 + k * 0.035), s = sway * (1 + k * 0.5), w = 2.6 * u, o = k * 1.8 * u;
+    const kx = tw * 0.3;
+    if (cls !== 'priest') for (const k of [0, 1]) { // the knot's two ends (a priest's stole hangs there instead)
+      const x = kx, l = H * (0.12 + k * 0.035), s = sway * (1 + k * 0.5), w = 2.6 * u, o = k * 1.8 * u;
       ctx.beginPath(); ctx.moveTo(x - w * 0.5 + o, beltY + 1); ctx.quadraticCurveTo(x + s * 0.4 + o, beltY + l * 0.5, x + s + o * 1.4, beltY + l); ctx.lineTo(x + s + o * 1.4 + w, beltY + l - 0.5 * u); ctx.quadraticCurveTo(x + s * 0.4 + o + w, beltY + l * 0.5, x + w * 0.5 + o, beltY + 1); ctx.closePath();
       ctx.fillStyle = band(ctx, x, beltY, x + w, beltY + l, tint(sc, k ? -0.18 : 0)); ctx.fill(); ink(ctx, 0.8);
       ctx.beginPath(); ctx.moveTo(x + s + o * 1.4 + 0.3, beltY + l - 1.6 * u); ctx.lineTo(x + s + o * 1.4 + w - 0.2, beltY + l - 2 * u); ctx.strokeStyle = trim; ctx.lineWidth = 1.2 * u; ctx.stroke();
     }
-    blob(ctx, tw * 0.3 + 1.2 * u, beltY, 2.2 * u, 2 * u, tint(sc, 0.1));
+    if (cls !== 'priest') blob(ctx, kx + 1.2 * u, beltY, 2.2 * u, 2 * u, tint(sc, 0.1));
+    if (cls === 'priest') {
+      // a white stole from the neck, down over the sash onto the skirt: gold
+      // edging, a gold band and a fringe at its end, a sun embroidered above it
+      const end = hipY + H * 0.17, sx = sway * 1.2, white = '#f2ead2', gold = q >= 3 ? tint(trim, 0.1) : '#d8b450';
+      const stole = () => {
+        ctx.beginPath();
+        ctx.moveTo(tw * 0.1, shY - 1.5);
+        ctx.quadraticCurveTo(tw * 0.28, shY + th * 0.45, tw * 0.19, hipY + 1);
+        ctx.quadraticCurveTo(tw * 0.17 + sx * 0.3, hipY + H * 0.09, tw * 0.15 + sx, end);
+        ctx.lineTo(tw * 0.4 + sx, end - 0.6 * u);
+        ctx.quadraticCurveTo(tw * 0.39 + sx * 0.3, hipY + H * 0.09, tw * 0.37, hipY + 1);
+        ctx.quadraticCurveTo(tw * 0.47, shY + th * 0.4, tw * 0.32, shY - 1);
+        ctx.closePath();
+      };
+      stole(); ctx.fillStyle = band(ctx, tw * 0.45, shY, tw * 0.15, end, white, 0.12, -0.3); ctx.fill();
+      ctx.save(); ctx.clip();
+      stole(); ctx.strokeStyle = gold; ctx.lineWidth = 2 * u; ctx.stroke();
+      ctx.fillStyle = 'rgba(40,20,10,0.16)'; ctx.fillRect(tw * 0.1, beltY + 2.4 * u, tw * 0.4, 1.4 * u); // it lifts over the sash
+      ctx.beginPath(); ctx.moveTo(tw * 0.1 + sx, end - 3.4 * u); ctx.lineTo(tw * 0.5 + sx, end - 4 * u); ctx.lineTo(tw * 0.5 + sx, end - 2.4 * u); ctx.lineTo(tw * 0.1 + sx, end - 1.8 * u); ctx.closePath();
+      ctx.fillStyle = gold; ctx.fill();
+      ctx.restore();
+      stole(); ink(ctx, 0.9);
+      emblem(ctx, 'sun', tw * 0.275 + sx * 0.8, end - H * 0.075, 2.4 * u, '#f0cc58');
+      ctx.strokeStyle = gold; ctx.lineWidth = 0.6;
+      for (let i = 0; i <= 4; i++) { const k = i / 4, x = tw * (0.17 + k * 0.21) + sx, y = end - k * 0.6 * u; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sx * 0.15, y + 1.8 * u); ctx.stroke(); }
+    }
   } else {
     const bc = plate ? tint(chestCol, -0.35) : '#4a3220', bw = 2.2 * u;
     const belt = () => { ctx.beginPath(); ctx.moveTo(-tw * 0.44, beltY - bw); ctx.quadraticCurveTo(0, beltY - bw + 1 * u, tw * 0.44, beltY - bw - 0.4 * u); ctx.lineTo(tw * 0.45, beltY + bw - 0.4 * u); ctx.quadraticCurveTo(0, beltY + bw + 1 * u, -tw * 0.45, beltY + bw); ctx.closePath(); };
@@ -795,7 +819,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.beginPath(); ctx.rect(bx + bs * 0.28, beltY - bs * 0.28, bs * 0.44, bs * 0.56); ctx.fillStyle = bc; ctx.fill();
     ctx.beginPath(); ctx.moveTo(bx + bs * 0.5, beltY - bs * 0.28); ctx.lineTo(bx + bs * 0.5, beltY + bs * 0.28); ctx.strokeStyle = tint(buck, 0.3); ctx.lineWidth = 0.6; ctx.stroke();
   }
-  if (L.glint >= 3) circle(ctx, robe ? tw * 0.3 + 1.2 * u : tw * 0.2 + 2.2 * u, beltY, 1.2 * u, QUALITY[L.glint].color);
+  if (L.glint >= 3) circle(ctx, robe ? (cls === 'priest' ? -tw * 0.12 : tw * 0.3 + 1.2 * u) : tw * 0.2 + 2.2 * u, beltY, 1.2 * u, QUALITY[L.glint].color);
   if (L.fur) { ctx.fillStyle = tint(skin, -0.08); for (let i = 0; i < 6; i++) ctx.fillRect(-tw / 2 + i * tw / 6, hipY + 2, 3, 6); }
   ctx.restore();
 
