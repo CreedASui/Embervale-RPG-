@@ -24,7 +24,7 @@ function gearUp(p, L) {
 
 function setup(cls, L, mobId, mobL) {
   const ch = newCharacter('Bot', cls === 'mage' || cls === 'warlock' ? 'gnome' : 'human', cls, '#fff', '#000');
-  ch.level = L;
+  ch.level = L; delete ch.ranks; delete ch.slots; // fully trained for its level (the save migration's rule)
   Game.mode = 'play'; Game.t = 0; Game.units = []; Game.projectiles = []; Game.ground = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = [];
   Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
   const p = makePlayer(ch); Game.player = p;

@@ -491,3 +491,63 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .tb.tatk.on, .tb.tatk:active { background-image: url(../assets/ui/tb_attack_down.webp); }
 .tb.tint { background-image: url(../assets/ui/tb_use.webp); color: transparent; text-shadow: none; }
 .tb.tint.on, .tb.tint:active { background-image: url(../assets/ui/tb_use_down.webp); }
+
+/* ---------------- skill wheel (bottom right) ----------------
+   A big attack button in the corner with the four chosen abilities on an arc
+   around it (centres 114px from the attack button's), and the potions beside
+   them. The old bottom action bar is gone. */
+#wheel { position: absolute; right: 0; bottom: 0; width: 330px; height: 320px; pointer-events: none; }
+.wh-btn { position: absolute; pointer-events: auto; touch-action: none; cursor: pointer; border-radius: 50%; background: url(../assets/ui/tb.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+.wh-btn img { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; object-fit: cover; }
+.wh-btn .cdm { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; pointer-events: none; }
+.wh-btn .cdt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-weight: bold; font-size: 20px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.wh-btn .kb { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); font-size: 10px; font-weight: bold; line-height: 13px; padding: 0 4px; border-radius: 7px; color: #ffe9b0; background: rgba(10, 8, 16, 0.8); }
+.is-touch .wh-btn .kb { display: none; }
+.wh-btn .plus { display: none; }
+.wh-sk.empty img { display: none; }
+.wh-sk.empty .plus { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 26px; color: rgba(255, 233, 176, 0.55); }
+.wh-btn.on { transform: scale(0.92); }
+.wh-btn.nores img { filter: saturate(0.2) brightness(0.55); }
+.wh-btn.far::after { content: ""; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 50, 40, 0.85); pointer-events: none; }
+.wh-btn.active { filter: drop-shadow(0 0 7px rgba(255, 210, 90, 0.95)); }
+.wh-atk { right: 18px; bottom: 18px; width: 92px; height: 92px; }
+.wh-sk { width: 62px; height: 62px; }
+.wh-sk.s0 { right: 146px; bottom: 17px; }
+.wh-sk.s1 { right: 133px; bottom: 88px; }
+.wh-sk.s2 { right: 79px; bottom: 137px; }
+.wh-sk.s3 { right: 7px; bottom: 144px; }
+.wh-pot { width: 42px; height: 42px; }
+.wh-pot.hp { right: 227px; bottom: 11px; }
+.wh-pot.mp { right: 275px; bottom: 11px; }
+.wh-pot .cnt { position: absolute; right: -3px; top: -4px; font-size: 11px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+/* the touch-only buttons sit on an outer ring of the wheel */
+.tj { right: 149px; bottom: 198px; width: 54px; height: 54px; font-size: 20px; }
+.tint { right: 227px; bottom: 104px; width: 60px; height: 60px; }
+.ttgt { right: 24px; bottom: 236px; width: 46px; height: 46px; font-size: 18px; }
+/* the experience bar and purse move left, out of the wheel's way */
+#xpbar, .is-touch #xpbar { left: 150px; transform: none; width: 360px; bottom: 3px; }
+#money, .is-touch #money { left: 152px; right: auto; bottom: 24px; }
+
+/* ---------------- spells: the wheel row and slot buttons ---------------- */
+.sw-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sw-wheel { display: flex; gap: 6px; flex: none; }
+.sw-slot { position: relative; width: 44px; height: 44px; border-radius: 50%; background: url(../assets/ui/tb.webp) center / 100% 100% no-repeat; }
+.sw-slot img { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; }
+.sw-slot span { position: absolute; right: -3px; bottom: -3px; font-size: 10px; font-weight: bold; line-height: 13px; padding: 0 4px; border-radius: 6px; color: var(--gold); background: rgba(10, 8, 16, 0.85); }
+.sp-row { align-items: center; }
+.sp-txt { flex: 1; min-width: 0; }
+.sw-btns { display: grid; grid-template-columns: repeat(2, 28px); gap: 4px; flex: none; }
+.sw-b { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid #6a5a3a; background: #1c1626; color: var(--text); font-weight: bold; font-size: 12px; cursor: pointer; }
+.sw-b.on { background: var(--gold); color: #2a1a00; border-color: #fff3c0; }
+.rank { margin-left: 4px; font-size: 11px; font-weight: normal; color: var(--gold); }
+
+/* ---------------- class trainer ---------------- */
+#w-train { left: 160px; top: 34px; width: 540px; max-height: 476px; z-index: 21; }
+.trains { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.tr-row { display: flex; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.035); }
+.tr-row img { width: 40px; height: 40px; border-radius: 6px; border: 1px solid #6a5a3a; flex: none; }
+.tr-txt { flex: 1; min-width: 0; }
+.tr-act { flex: none; width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.tr-row.level, .tr-row.max { opacity: 0.62; }
+.tr-lvl, .tr-done { font-size: 11.5px; color: var(--dim); }
+.tr-foot { justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }

@@ -350,6 +350,12 @@ const Render = {
       const ch = mk === 'available' ? '!' : '?';
       ctx.lineWidth = 4; ctx.strokeStyle = '#3a2400'; ctx.strokeText(ch, n.x, my);
       ctx.fillStyle = mk === 'active' ? '#b0b0b0' : '#ffd21a'; ctx.fillText(ch, n.x, my);
+    } else if (n.npc.trainer) {
+      // a trainer shows a gold star while there is something to learn
+      const any = trainableCount(Game.player) > 0;
+      ctx.font = any ? 'bold 26px Georgia, serif' : '16px sans-serif';
+      if (any) { ctx.lineWidth = 4; ctx.strokeStyle = '#3a2400'; ctx.strokeText('✦', n.x, my); }
+      ctx.fillStyle = any ? '#ffd21a' : '#ffe9a8'; ctx.fillText('✦', n.x, any ? my : my + 6);
     } else if (n.npc.vendor || n.npc.stable) {
       ctx.font = '16px sans-serif'; ctx.fillStyle = '#ffe9a8'; ctx.fillText(n.npc.vendor ? '¤' : '✈', n.x, my + 6);
     }

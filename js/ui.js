@@ -181,7 +181,7 @@ const UI = {
       <div id="tracker"></div>
       <div id="log"></div>
       <div id="castbar" class="hidden"><div class="fill"></div><span></span></div>
-      <div id="bar"></div>
+      <div id="wheel"></div>
       <div id="xpbar"><div class="fill"></div><span></span></div>
       <div id="money"></div>
       <div id="errors"></div><div id="toasts"></div><div id="banner" class="hidden"></div><div id="emotes"></div>
@@ -195,22 +195,28 @@ const UI = {
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
     }
-    // action bar
-    const bar = $('#bar', hud);
-    const atk = h(`<div class="ab" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb">R</span></div>`);
-    atk.onclick = () => startAttack(Game.player);
-    bar.appendChild(atk);
-    playerAbilities(p).forEach((ab, i) => {
-      const b = h(`<div class="ab" data-ab="${ab.id}" data-tip="ab:${ab.id}"><img src="${Icons.ability(ab)}"><div class="cd"></div><span class="kb">${i + 1}</span><span class="lock">${ab.lvl}</span></div>`);
-      b.onclick = () => useAbility(Game.player, ab);
-      bar.appendChild(b);
-    });
+    // skill wheel, bottom right: a big attack button, the four abilities chosen
+    // in the Spells window around it, and the potions. Buttons fire on press.
+    const wheel = $('#wheel', hud);
+    const press = (el, fn) => {
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.unlock(); el.classList.add('on'); fn(); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => el.classList.remove('on'));
+    };
+    const atk = h(`<div class="wh-btn wh-atk" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb">R</span></div>`);
+    press(atk, () => startAttack(Game.player));
+    wheel.appendChild(atk);
+    for (let i = 0; i < WHEEL_SLOTS; i++) {
+      const b = h(`<div class="wh-btn wh-sk s${i}" data-slot="${i}"><img alt=""><div class="cdm"></div><span class="cdt"></span><span class="kb">${i + 1}</span><span class="plus">+</span></div>`);
+      press(b, () => { const id = Game.player.slots[i]; if (id) useAbility(Game.player, ABIL[id]); else this.openWin('spells'); });
+      wheel.appendChild(b);
+    }
     for (const [type, key] of [['hp', '7'], ['mp', '8']]) {
       if (type === 'mp' && p.resType !== 'mana') continue;
-      const b = h(`<div class="ab pot" data-pot="${type}" data-tip="pot:${type}"><img src="${itemIcon(makePotion(type === 'hp' ? 'hp1' : 'mp1', 1))}"><div class="cd"></div><span class="kb">${key}</span><span class="cnt"></span></div>`);
-      b.onclick = () => usePotion(Game.player, type);
-      bar.appendChild(b);
+      const b = h(`<div class="wh-btn wh-pot ${type}" data-pot="${type}" data-tip="pot:${type}"><img src="${itemIcon(makePotion(type === 'hp' ? 'hp1' : 'mp1', 1))}"><div class="cdm"></div><span class="kb">${key}</span><span class="cnt"></span></div>`);
+      press(b, () => usePotion(Game.player, type));
+      wheel.appendChild(b);
     }
+    this.renderWheel();
     this.buildTouch();
     this.drawPortrait(p);
     this.log(`Welcome to Embervale, ${escapeHTML(p.name)}.`, 'sys', true);
@@ -218,6 +224,11 @@ const UI = {
       const n = p.ch.bagsMoved; delete p.ch.bagsMoved; Game.save();
       this.log(`Your old packs were retired: every character now starts with a 6-slot backpack. ${n} item${n > 1 ? 's' : ''} that no longer fit ${n > 1 ? 'were' : 'was'} moved to the bank chest, open it in any town.`, 'sys', true);
       setTimeout(() => this.toast(`${n} item${n > 1 ? 's' : ''} moved to the bank chest`, 'info'), 1800);
+    }
+    if (p.ch.trainingIntro) {
+      delete p.ch.trainingIntro; Game.save();
+      this.log('Abilities are now taught by Class Trainers, found in every town. You keep everything you knew; new abilities and stronger ranks cost gold to learn. Your skill wheel holds four abilities: choose them in Spells (P).', 'sys', true);
+      setTimeout(() => this.toast('New: Class Trainers and the skill wheel', 'info'), 1500);
     }
     if (p.talentsWereReset) {
       delete p.talentsWereReset;
@@ -232,7 +243,7 @@ const UI = {
     this.root.classList.add('is-touch');
     const t = h(`<div class="touch">
       <div class="stick idle"><div class="knob"></div></div><div class="tb tj" data-k="jump">▲</div>
-      <div class="tb tatk" data-k="attack">⚔</div><div class="tb tint hidden" data-k="interact">E</div><div class="tb ttgt" data-k="target">◎</div>
+      <div class="tb tint hidden" data-k="interact">E</div><div class="tb ttgt" data-k="target">◎</div>
     </div>`);
     this.root.appendChild(t);
     const set = (k, v) => {
@@ -314,27 +325,30 @@ const UI = {
     const cb = $('#castbar', hud);
     if (p.cast) { cb.classList.remove('hidden'); cb.firstElementChild.style.width = (p.cast.el / p.cast.total) * 100 + '%'; cb.lastElementChild.textContent = p.cast.gather ? p.cast.name : p.cast.ab.name; }
     else cb.classList.add('hidden');
-    // action bar
-    for (const b of hud.querySelectorAll('#bar .ab[data-ab]')) {
+    // skill wheel: a dark sweep runs round each button while it cools down
+    const sweep = (b, frac, txt) => {
+      const m = b.querySelector('.cdm'), v = Math.round(clamp(frac, 0, 1) * 100);
+      if (m.dataset.sweep !== String(v)) { m.dataset.sweep = v; m.style.background = v > 0 ? `conic-gradient(rgba(8,5,14,0.74) ${v}%, transparent 0)` : 'none'; }
+      const t = b.querySelector('.cdt'); if (t && t.textContent !== String(txt)) t.textContent = txt;
+    };
+    for (const b of hud.querySelectorAll('#wheel .wh-sk')) {
       const ab = ABIL[b.dataset.ab];
-      const locked = p.level < ab.lvl;
-      b.classList.toggle('locked', locked);
-      const cd = Math.max(p.cds[ab.id] || 0, ab.offGcd ? 0 : p.gcd);
-      const tot = (p.cds[ab.id] || 0) > 0 ? playerCd(p, ab) : 1;
-      b.querySelector('.cd').style.height = (cd > 0 ? (cd / tot) * 100 : 0) + '%';
-      b.classList.toggle('nores', !locked && p.res < playerCost(p, ab) && !(ab.toggle && p.form));
+      if (!ab) continue;
+      const own = p.cds[ab.id] || 0, cd = Math.max(own, ab.offGcd ? 0 : p.gcd);
+      sweep(b, cd > 0 ? cd / (own > 0 ? playerCd(p, ab) : 1) : 0, own >= 1 ? Math.ceil(own) : '');
+      b.classList.toggle('nores', p.res < playerCost(p, ab) && !(ab.toggle && p.form));
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
-      const far = !locked && p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
+      const far = p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
       b.classList.toggle('far', !!far);
     }
-    for (const b of hud.querySelectorAll('#bar .ab[data-pot]')) {
+    for (const b of hud.querySelectorAll('#wheel .wh-pot')) {
       const type = b.dataset.pot;
       let n = 0; for (const it of p.bags) if (it && it.kind === 'potion' && POTIONS[it.pid].type === type && POTIONS[it.pid].req <= p.level) n += it.count;
-      b.querySelector('.cnt').textContent = n || '';
+      const c = b.querySelector('.cnt'); if (c.textContent !== String(n || '')) c.textContent = n || '';
       b.classList.toggle('nores', n === 0);
-      b.querySelector('.cd').style.height = (p.potionCd > 0 ? (p.potionCd / POTION_CD) * 100 : 0) + '%';
+      sweep(b, p.potionCd > 0 ? p.potionCd / POTION_CD : 0, '');
     }
-    const atk = $('#bar .ab[data-act]', hud); atk.classList.toggle('active', p.autoAttack);
+    const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
     // xp
     const xb = $('#xpbar', hud);
     if (p.level >= LEVEL_CAP) setBar(xb, 1, 1, `Level ${LEVEL_CAP} - maximum level`);
@@ -367,7 +381,24 @@ const UI = {
     if (this.wins.bank) this.renderBank();
     if (this.wins.crafts) this.renderCrafts();
     if (this.wins.npc) this.renderNPC();
+    if (this.wins.spells) this.renderSpells();
+    if (this.wins.train) this.renderTrainer();
+    this.renderWheel();
     this.drawPortrait(p);
+  },
+
+  // The wheel's four ability buttons follow p.slots.
+  renderWheel() {
+    const p = Game.player;
+    if (!this.hud || !p) return;
+    for (const b of this.hud.querySelectorAll('#wheel .wh-sk')) {
+      const id = p.slots[+b.dataset.slot], ab = id ? ABIL[id] : null;
+      if (b.dataset.drawn && (b.dataset.ab || '') === (id || '')) continue;
+      b.dataset.drawn = 1; b.dataset.ab = id || '';
+      b.classList.toggle('empty', !ab);
+      const img = b.querySelector('img');
+      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active'); }
+    }
   },
 
   renderZone() {
@@ -471,10 +502,10 @@ const UI = {
     if (!w) return;
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
-    if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); }
+    if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); }
     if ((name === 'vendor' || name === 'bank') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
-    if ((name === 'vendor' || name === 'stable') && this.wins.npc) this.wins.npc.classList.remove('hidden');
+    if ((name === 'vendor' || name === 'stable' || name === 'train') && this.wins.npc) this.wins.npc.classList.remove('hidden');
   },
   closeAll() { for (const k of Object.keys(this.wins)) if (k !== 'death' && k !== 'victory') this.closeWin(k); },
   escape() {
@@ -665,11 +696,25 @@ const UI = {
   },
 
   // ---------------------------------------------------------------- spellbook
+  // Abilities, their ranks, and which four sit on the skill wheel: the number
+  // buttons on a row put that ability on that wheel button (swapping places
+  // with whatever was there); pressing its own number again takes it off.
   renderSpells() {
     const p = Game.player, w = this.wins.spells;
+    if (!w) return;
+    const wb = $('.wb', w), st = wb.scrollTop;
     $('.wt', w).textContent = `${CLASSES[p.cls].name} Abilities`;
-    $('.wb', w).innerHTML = `<div class="spells">${playerAbilities(p).map((ab, i) => `<div class="sp-row ${p.level < ab.lvl ? 'locked' : ''}"><img src="${Icons.ability(ab)}"><div><div class="sp-n">${i + 1}. ${ab.name} <span class="dim small">${p.level < ab.lvl ? '· learned at level ' + ab.lvl : ''}</span></div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${ab.desc(p)}</div></div></div>`).join('')}</div>
-      <div class="small dim pad-t">${classTips(p)}</div>`;
+    const wheel = p.slots.map((id, i) => `<div class="sw-slot ${id ? '' : 'empty'}" data-tip="${id ? 'ab:' + id : ''}">${id ? `<img src="${Icons.ability(ABIL[id])}">` : ''}<span>${i + 1}</span></div>`).join('');
+    wb.innerHTML = `<div class="sw-head"><div class="sw-wheel">${wheel}</div><div class="small dim">Your skill wheel. Use the number buttons on an ability to put it on the wheel.</div></div>
+      <div class="spells">${playerAbilities(p).map((ab) => {
+        const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length, at = p.slots.indexOf(ab.id);
+        const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${p.level < ab.lvl ? 'a trainer teaches it at level ' + ab.lvl : 'learn it from a class trainer'}</span>`;
+        const slots = known ? `<div class="sw-btns">${[0, 1, 2, 3].map((i) => `<button class="sw-b ${at === i ? 'on' : ''}" data-ab="${ab.id}" data-i="${i}">${i + 1}</button>`).join('')}</div>` : '';
+        return `<div class="sp-row ${known ? '' : 'locked'}"><img src="${Icons.ability(ab)}"><div class="sp-txt"><div class="sp-n">${ab.name} ${rank}</div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${abilityDesc(p, ab, known ? 0 : 1)}</div></div>${slots}</div>`;
+      }).join('')}</div>
+      <div class="small dim pad-t">New abilities and stronger ranks are taught by the Class Trainer in every town. ${classTips(p)}</div>`;
+    wb.querySelectorAll('.sw-b').forEach((b) => (b.onclick = () => { SFX.play('click'); const i = +b.dataset.i; slotAbility(p, i, p.slots[i] === b.dataset.ab ? null : b.dataset.ab); }));
+    wb.scrollTop = st;
   },
 
   // ---------------------------------------------------------------- talents
@@ -814,6 +859,7 @@ const UI = {
         ${nq.available.map((q) => `<div class="qopt" data-o="${q.id}"><b class="gold-t">!</b> ${escapeHTML(q.name)} <span class="dim small">(level ${q.lvl})</span></div>`).join('')}
         ${nq.active.map((q) => `<div class="qopt" data-a="${q.id}"><b class="dim">?</b> ${escapeHTML(q.name)} <span class="dim small">(in progress)</span></div>`).join('')}
         ${lowQ.length ? `<div class="small dim">${npc.name} will have more work for you at level ${Math.min(...lowQ.map((q) => q.lvl - 2))}.</div>` : ''}
+        ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
@@ -821,6 +867,7 @@ const UI = {
     body.querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.o, mode: 'offer' }; SFX.play('talk'); this.renderNPC(); }));
     body.querySelectorAll('[data-a]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.a, mode: 'progress' }; this.renderNPC(); }));
     const v = body.querySelector('[data-v]'); if (v) v.onclick = () => this.openVendor(npc);
+    const tr = body.querySelector('[data-tr]'); if (tr) tr.onclick = () => { SFX.play('talk'); this.openTrainer(npc); };
     const s = body.querySelector('[data-s]'); if (s) s.onclick = () => this.openStable(npc);
     $('#npc-bye', body).onclick = () => this.closeWin('npc');
   },
@@ -849,6 +896,33 @@ const UI = {
     $('#v-junk', w).onclick = () => sellJunk(p);
     const bb = $('#v-bb', w);
     if (bb) bb.onclick = () => { const it = p.buyback; const cost = itemPrice(it) * (it.count || 1); if (p.money < cost) return this.error('You cannot afford that'); if (!addItem(p, it)) return this.error('Inventory is full'); p.money -= cost; p.buyback = null; this.dirty(); };
+  },
+
+  // ---------------------------------------------------------------- class trainer
+  openTrainer(npc) {
+    this.trainNpc = npc;
+    if (this.wins.npc) this.wins.npc.classList.add('hidden');
+    this.openWin('train');
+    this.renderTrainer();
+  },
+  renderTrainer() {
+    const p = Game.player, w = this.wins.train, npc = this.trainNpc;
+    if (!w || !npc) return;
+    const wb = $('.wb', w), st = wb.scrollTop;
+    $('.wt', w).textContent = `${npc.name} - ${CLASSES[p.cls].name} Training`;
+    const rows = trainerList(p).map((e) => {
+      const ab = e.ab, have = e.cur ? `Rank ${e.cur}${e.max > 1 ? '/' + e.max : ''}` : 'Not learned';
+      let act;
+      if (e.state === 'max') act = '<div class="tr-done">Fully trained</div>';
+      else if (e.state === 'level') act = `<div class="tr-lvl">${e.cur ? 'Rank ' + e.next : 'Learn'} at level ${e.lvl}</div><div class="small">${fmtMoneyHTML(e.price)}</div>`;
+      else act = `<button class="btn ${p.money >= e.price ? 'gold' : ''} sm" data-train="${ab.id}" ${p.money >= e.price ? '' : 'disabled'}>${e.cur ? 'Train rank ' + e.next : 'Learn'}</button><div class="small ${p.money >= e.price ? '' : 'down'}">${fmtMoneyHTML(e.price)}</div>`;
+      const desc = e.state === 'max' ? abilityDesc(p, ab) : abilityDesc(p, ab, e.next);
+      return `<div class="tr-row ${e.state}"><img src="${Icons.ability(ab)}" data-tip="ab:${ab.id}"><div class="tr-txt"><div class="sp-n">${ab.name} <span class="rank">${have}</span></div><div class="small">${e.state === 'max' ? '' : `<span class="gold-t">${e.cur ? 'Rank ' + e.next + ':' : 'Learn:'}</span> `}${desc}</div></div><div class="tr-act">${act}</div></div>`;
+    }).join('');
+    wb.innerHTML = `<div class="greet small">${escapeHTML(npc.greet)}</div><div class="trains">${rows}</div>
+      <div class="row tr-foot"><span class="small dim">A spell keeps the strength of the rank you trained until you train the next one.</span><span>${fmtMoneyHTML(p.money)}</span></div>`;
+    wb.querySelectorAll('[data-train]').forEach((b) => (b.onclick = () => trainAbility(p, b.dataset.train)));
+    wb.scrollTop = st;
   },
 
   // ---------------------------------------------------------------- bank
@@ -990,11 +1064,11 @@ const UI = {
     const F = FACTIONS[RACES[p.race].faction];
     $('.wt', el).textContent = helpOnly ? 'Controls & Help' : `Welcome, ${p.name}`;
     const keys = Input.touch
-      ? `<div><b>◀ ▶</b> move · <b>▲</b> jump · <b>⚔</b> attack · <b>◎</b> next target · <b>E</b> talk/enter/gather (appears when near)</div><div>Tap a creature to target it, tap again to attack. Tap the ability buttons to use them.</div>`
-      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>E</b> talk, enter, gather</div><div><b>1-6</b> abilities · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
+      ? `<div>Drag on the left half of the screen to move (drag up to jump). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
+      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
     $('.wb', el).innerHTML = `<div class="pad">
       ${helpOnly ? '' : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>
-      <p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. A yellow <b class="gold-t">?</b> means a quest is ready to hand in. Walk off the edge of the screen to travel, and look for cave entrances.</p>`}
+      <p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. The Class Trainer in every town (a <b class="gold-t">✦</b> over their head when you have something to learn) teaches new abilities and stronger ranks for gold. A yellow <b class="gold-t">?</b> means a quest is ready to hand in. Walk off the edge of the screen to travel, and look for cave entrances.</p>`}
       ${keys}
       <p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p></div>
       <div class="row"><button class="btn gold" id="i-ok">${helpOnly ? 'Close' : 'Begin'}</button></div>`;
@@ -1032,7 +1106,8 @@ function abilityMeta(p, ab) {
 }
 
 function abilityTooltip(p, ab) {
-  return `<div class="tt-name">${ab.name}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${ab.desc(p)}</div>${p.level < ab.lvl ? `<div class="tt-bad">Learned at level ${ab.lvl}</div>` : ''}`;
+  const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length;
+  return `<div class="tt-name">${ab.name}${known && max > 1 ? ` <span class="tt-dim">Rank ${rk}/${max}</span>` : ''}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${abilityDesc(p, ab, known ? 0 : 1)}</div>${known ? '' : `<div class="tt-bad">Taught by class trainers${p.level < ab.lvl ? ' at level ' + ab.lvl : ''}</div>`}`;
 }
 
 function classTips(p) {

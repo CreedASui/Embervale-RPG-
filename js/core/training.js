@@ -1,0 +1,110 @@
+'use strict';
+// Spell ranks and class trainers. An ability is learned, and later improved a
+// rank at a time, from a Class Trainer in any town, for gold. Each rank has a
+// level: it can be trained from that level on, and the ability's numbers use
+// it (rl(c) in js/data/classes.js) instead of the caster's own level, so a
+// spell stays as strong as the rank you paid for until you train the next one.
+
+// Ranks open at the spell's own level, then at these levels (no sooner than
+// two levels after the previous rank). Abilities whose effect does not grow
+// with level (a charge, a pet, a form, a shield wall) have a single rank, and
+// like before, their mana cost follows the caster's level.
+const RANK_STEPS = [4, 8, 12, 16, 20];
+const _ranks = {};
+function abilityRanks(ab) {
+  if (_ranks[ab.id]) return _ranks[ab.id];
+  const scales = /rl\(c\)/.test(String(ab.run) + String(ab.desc));
+  const out = [ab.lvl];
+  if (scales) for (const L of RANK_STEPS) if (L >= out[out.length - 1] + 2 && L <= LEVEL_CAP) out.push(L);
+  return (_ranks[ab.id] = out);
+}
+
+// What a rank costs at the trainer: grows with the level it opens at.
+function trainPrice(lvl) { return Math.round(lvl * lvl * 5 + 10); }
+
+function abilityRank(p, ab) { return (p.ranks && p.ranks[ab.id]) || 0; }
+function knowsAbility(p, ab) { return abilityRank(p, ab) > 0; }
+// The level an ability works at for this caster: its trained rank's level.
+function abilityLevel(p, ab) {
+  if (!p || p.kind !== 'player' || !p.ranks) return p ? p.level : 1;
+  const rk = abilityRanks(ab), r = p.ranks[ab.id];
+  return r && rk.length > 1 ? rk[Math.min(r, rk.length) - 1] : p.level;
+}
+
+// rl(c): the level a class ability's numbers use. Inside an ability (AB_CTX)
+// that is the caster's trained rank; describing a rank not yet trained, the
+// trainer window peeks at it through RANK_PEEK.
+let RANK_PEEK = null;
+function rl(c) {
+  if (!c) return 1;
+  const ab = AB_CTX && ABIL[AB_CTX];
+  if (!ab || c.kind !== 'player') return c.level;
+  if (RANK_PEEK && RANK_PEEK.id === ab.id) return RANK_PEEK.lvl;
+  return abilityLevel(c, ab);
+}
+// An ability's description, at the caster's rank or at another one.
+function abilityDesc(p, ab, rank) {
+  const lv = rank ? abilityRanks(ab)[rank - 1] : null;
+  const prev = RANK_PEEK;
+  if (lv) RANK_PEEK = { id: ab.id, lvl: lv };
+  try { return withAbCtx(ab.id, () => ab.desc(p)); } finally { RANK_PEEK = prev; }
+}
+
+// The trainer's list for a player: every class ability with its next rank.
+// state: 'learn' (open to train), 'level' (needs a higher level), 'max'.
+function trainerList(p) {
+  return CLASSES[p.cls].abilities.map((ab) => {
+    const ranks = abilityRanks(ab), cur = abilityRank(p, ab);
+    if (cur >= ranks.length) return { ab, cur, max: ranks.length, state: 'max' };
+    const lvl = ranks[cur], price = trainPrice(lvl);
+    return { ab, cur, next: cur + 1, max: ranks.length, lvl, price, state: p.level >= lvl ? 'learn' : 'level' };
+  });
+}
+function trainableCount(p) { return trainerList(p).filter((e) => e.state === 'learn').length; }
+
+function trainAbility(p, id) {
+  const e = trainerList(p).find((x) => x.ab.id === id);
+  if (!e || e.state !== 'learn') return false;
+  if (p.money < e.price) { UI.error('Not enough money'); return false; }
+  p.money -= e.price;
+  p.ranks[id] = e.next;
+  if (e.next === 1) { // a new spell goes on the wheel if there is room
+    const i = p.slots.indexOf(null);
+    if (i >= 0) p.slots[i] = id;
+    UI.toast(`Learned ${e.ab.name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
+  } else UI.toast(`${e.ab.name} is now rank ${e.next}`, 'gold');
+  SFX.play('learn');
+  spawnFx('levelup', p.x, p.y, {});
+  UI.dirty();
+  Game.save();
+  return true;
+}
+
+// The four abilities on the skill wheel.
+const WHEEL_SLOTS = 4;
+function slotAbility(p, i, id) {
+  if (id && !knowsAbility(p, ABIL[id])) return;
+  const j = id ? p.slots.indexOf(id) : -1;
+  if (j >= 0 && j !== i) p.slots[j] = p.slots[i]; // swap with whatever was there
+  p.slots[i] = id || null;
+  UI.dirty();
+  Game.save();
+}
+
+// New characters know their first ability; older saves (made before training
+// existed) keep every ability their level had unlocked, at the highest rank
+// that level allows, with the first four on the wheel.
+function migrateTraining(ch) {
+  const abs = CLASSES[ch.cls].abilities;
+  if (!ch.ranks) {
+    ch.ranks = {};
+    for (const ab of abs) {
+      if (ab.lvl > ch.level) continue;
+      ch.ranks[ab.id] = abilityRanks(ab).filter((L) => L <= ch.level).length;
+    }
+    if (ch.level > 1) ch.trainingIntro = true;
+  }
+  if (!Array.isArray(ch.slots)) ch.slots = abs.filter((ab) => ch.ranks[ab.id]).slice(0, WHEEL_SLOTS).map((ab) => ab.id);
+  while (ch.slots.length < WHEEL_SLOTS) ch.slots.push(null);
+  ch.slots = ch.slots.slice(0, WHEEL_SLOTS).map((id) => (id && ch.ranks[id] ? id : null));
+}

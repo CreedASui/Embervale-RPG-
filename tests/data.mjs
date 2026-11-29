@@ -66,6 +66,30 @@ for (const start of ['bv1', 'sf1']) {
 for (const c of CLASS_ORDER) if (CLASSES[c].abilities.length !== 6) err(`${c}: expected 6 abilities`);
 if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8 races and 9 classes');
 
+// training: every ability has ranks from its own level up, each with a price and
+// a description that renders at that rank; every town has a class trainer; an
+// old save keeps what its level knew, with the first four on the wheel
+{
+  const st = new Proxy({}, { get: () => 10 });
+  for (const c of CLASS_ORDER) for (const ab of CLASSES[c].abilities) {
+    const rk = G.abilityRanks(ab);
+    if (rk[0] !== ab.lvl || rk.some((L, i) => i && L <= rk[i - 1]) || rk[rk.length - 1] > G.LEVEL_CAP) err(`${ab.id}: bad ranks ${rk}`);
+    const p = { kind: 'player', cls: c, level: 20, ranks: {}, st, T: {}, auras: [], cp: 3, pet: null };
+    let last = null;
+    for (let r = 1; r <= rk.length; r++) {
+      const d = G.abilityDesc(p, ab, r);
+      if (typeof d !== 'string' || /undefined|NaN/.test(d)) err(`${ab.id}: bad description at rank ${r}`);
+      if (rk.length > 1 && d === last) err(`${ab.id}: rank ${r} reads the same as rank ${r - 1}`);
+      last = d;
+      if (!(G.trainPrice(rk[r - 1]) > 0)) err(`${ab.id}: no price at rank ${r}`);
+    }
+  }
+  for (const id of G.HUBS) if (!(SCREENS[id].npcs || []).some((n) => NPCS[n].trainer)) err(`${id}: no class trainer`);
+  const old = { cls: 'mage', level: 10 };
+  G.migrateTraining(old);
+  if (old.ranks.m_fire !== 3 || old.ranks.m_ring !== 2 || old.ranks.m_meteor || old.slots.join() !== 'm_fire,m_frost,m_ring,m_burst') err('training migration: ' + JSON.stringify(old));
+}
+
 // talents: 3 trees x 16 points per class, every description renders, every
 // ability-specific effect names a real ability, and each plan spends 19 points
 // on exactly one capstone

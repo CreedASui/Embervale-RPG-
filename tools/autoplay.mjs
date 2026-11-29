@@ -174,7 +174,13 @@ const Input0 = () => (G.Input.left ? 'L' : '') + (G.Input.right ? 'R' : '');
 
 // TALENTS=none plays without talents; otherwise points go into the class's main tree
 const TAL = process.env.TALENTS || 'main';
+let trainedAt = -1;
 while (Game.t < MAX_HOURS * 3600) {
+  // in town, buy whatever training the purse allows (as a player visiting the trainer would)
+  if (Game.screen && Game.screen.safe && trainedAt !== p.level + ':' + Game.screen.id) {
+    trainedAt = p.level + ':' + Game.screen.id;
+    for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
+  }
   if (p.done.has('fs_malgrath')) break;
   G.Input.jumpPressed = false;
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);

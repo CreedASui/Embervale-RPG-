@@ -1,6 +1,8 @@
 'use strict';
 // Classes and their abilities. Ability `run(c, t)` uses the combat helpers in
 // js/core/combat.js; it returns false when it could not be used (cost refunded).
+// Power is written against rl(c), the level of the rank the caster has trained
+// (js/core/training.js), not the caster's own level.
 
 const R = Math.round;
 const mc = (base, per) => (L) => R((base + per * L) * 0.85); // level-scaled mana cost
@@ -23,8 +25,8 @@ const CLASSES = {
     abilities: [
       {
         id: 'w_blow', name: 'Mighty Blow', icon: ['sword', '#b0402a', '#401010'], lvl: 1, cost: 15, cd: 0, range: 'melee', school: 'physical',
-        desc: (c) => `A heavy strike for weapon damage plus ${R(6 + 3 * c.level)}.`,
-        run: (c, t) => { meleeStrike(c, t, { bonus: 6 + 3 * c.level, noRage: true }); return true; },
+        desc: (c) => `A heavy strike for weapon damage plus ${R(6 + 3 * rl(c))}.`,
+        run: (c, t) => { meleeStrike(c, t, { bonus: 6 + 3 * rl(c), noRage: true }); return true; },
       },
       {
         id: 'w_charge', name: 'Charge', icon: ['boot', '#c08030', '#402010'], lvl: 3, cost: 0, cd: 12, range: 320, minRange: 70, school: 'physical', offGcd: true,
@@ -33,20 +35,20 @@ const CLASSES = {
       },
       {
         id: 'w_rend', name: 'Rend', icon: ['blood', '#a01818', '#300808'], lvl: 5, cost: 10, cd: 0, range: 'melee', school: 'physical',
-        desc: (c) => `Wound the target, bleeding it for ${R(8 + 5 * c.level + c.st.ap * 0.15)} over 12 sec.`,
+        desc: (c) => `Wound the target, bleeding it for ${R(8 + 5 * rl(c) + c.st.ap * 0.15)} over 12 sec.`,
         run: (c, t) => {
-          const total = 8 + 5 * c.level + c.st.ap * 0.15;
+          const total = 8 + 5 * rl(c) + c.st.ap * 0.15;
           addAura(t, { id: 'rend', name: 'Rend', dur: 12, tick: 3, debuff: 1, school: 'physical', perTick: total / 4, icon: ['blood', '#a01818', '#300808'] }, c);
           spawnFx('slash', t.x, t.y - t.h * 0.5, { color: '#d02020' }); return true;
         },
       },
       {
         id: 'w_slam', name: 'Thunder Slam', icon: ['hammer', '#5070c0', '#101830'], lvl: 8, cost: 20, cd: 6, range: 0, school: 'physical',
-        desc: (c) => `Slam the ground, dealing ${R(10 + 4 * c.level + c.st.ap * 0.1)} to all nearby enemies and slowing them by 40% for 5 sec.`,
+        desc: (c) => `Slam the ground, dealing ${R(10 + 4 * rl(c) + c.st.ap * 0.1)} to all nearby enemies and slowing them by 40% for 5 sec.`,
         run: (c) => {
           spawnFx('ring', c.x, c.y, { color: '#a0c0ff', r: 120 }); shake(6);
           for (const e of enemiesNear(c, c.x, 120)) {
-            spellDamage(c, e, 10 + 4 * c.level + c.st.ap * 0.1, 'physical', { canCrit: true });
+            spellDamage(c, e, 10 + 4 * rl(c) + c.st.ap * 0.1, 'physical', { canCrit: true });
             addAura(e, { id: 'slow_slam', name: 'Thunderstruck', dur: 5, debuff: 1, mods: { speed: 0.6 }, icon: ['hammer', '#5070c0', '#101830'] }, c);
           }
           return true;
@@ -54,9 +56,9 @@ const CLASSES = {
       },
       {
         id: 'w_finish', name: 'Finishing Blow', icon: ['skull', '#c02020', '#200000'], lvl: 12, cost: 15, cd: 0, range: 'melee', school: 'physical',
-        desc: (c) => `Only on enemies below ${tal(c, 'exec') ? 35 : 25}% health. Deals ${R(30 + 10 * c.level)} plus weapon damage and converts extra Rage into more damage.`,
+        desc: (c) => `Only on enemies below ${tal(c, 'exec') ? 35 : 25}% health. Deals ${R(30 + 10 * rl(c))} plus weapon damage and converts extra Rage into more damage.`,
         can: (c, t) => { const th = tal(c, 'exec') ? 0.35 : 0.25; return t.hp / t.st.maxHp > th ? `Target must be below ${th * 100}% health` : null; },
-        run: (c, t) => { const extra = Math.min(30, c.res); c.res -= extra; meleeStrike(c, t, { bonus: 30 + 10 * c.level + extra * 3, noRage: true }); shake(4); return true; },
+        run: (c, t) => { const extra = Math.min(30, c.res); c.res -= extra; meleeStrike(c, t, { bonus: 30 + 10 * rl(c) + extra * 3, noRage: true }); shake(4); return true; },
       },
       {
         id: 'w_iron', name: 'Iron Will', icon: ['shield', '#909090', '#202020'], lvl: 16, cost: 0, cd: 60, range: 0, school: 'physical', offGcd: true,
@@ -78,26 +80,26 @@ const CLASSES = {
     abilities: [
       {
         id: 'p_strike', name: 'Radiant Strike', icon: ['holy', '#e0b040', '#503010'], lvl: 1, cost: mc(8, 2), cd: 5, range: 'melee', school: 'holy',
-        desc: (c) => `Strike for weapon damage plus ${R(4 + 3 * c.level + c.st.sp * 0.3)} Holy damage.`,
-        run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * c.level + c.st.sp * 0.3, 'holy', { canCrit: true }); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy }); return true; },
+        desc: (c) => `Strike for weapon damage plus ${R(4 + 3 * rl(c) + c.st.sp * 0.3)} Holy damage.`,
+        run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'holy', { canCrit: true }); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy }); return true; },
       },
       {
         id: 'p_heal', name: 'Healing Light', icon: ['cross', '#f0d060', '#604010'], lvl: 3, cost: mc(15, 5), cd: 0, cast: 2, range: 0, target: 'self', school: 'holy',
-        desc: (c) => `Heals you for ${R(18 + 9 * c.level + c.st.sp * 0.9)}.`,
-        run: (c) => { healUnit(c, c, 18 + 9 * c.level + c.st.sp * 0.9); return true; },
+        desc: (c) => `Heals you for ${R(18 + 9 * rl(c) + c.st.sp * 0.9)}.`,
+        run: (c) => { healUnit(c, c, 18 + 9 * rl(c) + c.st.sp * 0.9); return true; },
       },
       {
         id: 'p_hammer', name: 'Hurled Hammer', icon: ['hammer', '#f0d060', '#403010'], lvl: 5, cost: mc(10, 3), cd: 20, range: 300, school: 'holy',
-        desc: (c) => `Throw a blessed hammer for ${R(6 + 3 * c.level)} Holy damage, stunning the target for 3 sec.`,
+        desc: (c) => `Throw a blessed hammer for ${R(6 + 3 * rl(c))} Holy damage, stunning the target for 3 sec.`,
         run: (c, t) => {
-          fireProjectile(c, t, 'hammer', (tt) => { spellDamage(c, tt, 6 + 3 * c.level, 'holy'); addAura(tt, { id: 'stun', name: 'Stunned', dur: 3, flags: { stun: 1 }, debuff: 1, icon: ['hammer', '#f0d060', '#403010'] }, c); });
+          fireProjectile(c, t, 'hammer', (tt) => { spellDamage(c, tt, 6 + 3 * rl(c), 'holy'); addAura(tt, { id: 'stun', name: 'Stunned', dur: 3, flags: { stun: 1 }, debuff: 1, icon: ['hammer', '#f0d060', '#403010'] }, c); });
           return true;
         },
       },
       {
         id: 'p_consec', name: 'Consecrated Ground', icon: ['sun', '#f0c040', '#602000'], lvl: 8, cost: mc(20, 5), cd: 10, range: 0, school: 'holy',
-        desc: (c) => `Bless the ground around you, dealing ${R((2 + 1.3 * c.level + c.st.sp * 0.1) * 8)} Holy damage over 8 sec to enemies standing in it.`,
-        run: (c) => { addGroundEffect(c, c.x, { r: 105, dur: 8, tick: 1, color: '#ffe080', fn: (e) => spellDamage(c, e, 2 + 1.3 * c.level + c.st.sp * 0.1, 'holy') }); return true; },
+        desc: (c) => `Bless the ground around you, dealing ${R((2 + 1.3 * rl(c) + c.st.sp * 0.1) * 8)} Holy damage over 8 sec to enemies standing in it.`,
+        run: (c) => { addGroundEffect(c, c.x, { r: 105, dur: 8, tick: 1, color: '#ffe080', fn: (e) => spellDamage(c, e, 2 + 1.3 * rl(c) + c.st.sp * 0.1, 'holy') }); return true; },
       },
       {
         id: 'p_ward', name: 'Sacred Ward', icon: ['shield', '#fff0a0', '#806020'], lvl: 12, cost: mc(20, 3), cd: 120, range: 0, school: 'holy', offGcd: true,
@@ -124,8 +126,8 @@ const CLASSES = {
     abilities: [
       {
         id: 'h_quick', name: 'Quick Shot', icon: ['arrow', '#60a040', '#102010'], lvl: 1, cost: mc(6, 2), cd: 6, range: 440, school: 'physical',
-        desc: (c) => `A fast shot for ranged weapon damage plus ${R(5 + 3 * c.level)}.`,
-        run: (c, t) => { fireProjectile(c, t, 'arrow', (tt) => rangedStrike(c, tt, { bonus: 5 + 3 * c.level })); return true; },
+        desc: (c) => `A fast shot for ranged weapon damage plus ${R(5 + 3 * rl(c))}.`,
+        run: (c, t) => { fireProjectile(c, t, 'arrow', (tt) => rangedStrike(c, tt, { bonus: 5 + 3 * rl(c) })); return true; },
       },
       {
         id: 'h_wolf', name: 'Call Wolf', icon: ['wolf', '#907050', '#302010'], lvl: 3, cost: mc(20, 4), cd: 5, cast: 2.5, range: 0, target: 'self', school: 'nature',
@@ -134,20 +136,20 @@ const CLASSES = {
       },
       {
         id: 'h_venom', name: 'Venom Arrow', icon: ['drop', '#40b030', '#103010'], lvl: 5, cost: mc(10, 3), cd: 0, range: 440, school: 'nature',
-        desc: (c) => `Poison the target for ${R(10 + 6 * c.level + c.st.rap * 0.15)} Nature damage over 15 sec.`,
-        run: (c, t) => { fireProjectile(c, t, 'arrowg', (tt) => addAura(tt, { id: 'venom', name: 'Venom Arrow', dur: 15, tick: 3, debuff: 1, school: 'nature', perTick: (10 + 6 * c.level + c.st.rap * 0.15) / 5, icon: ['drop', '#40b030', '#103010'] }, c)); return true; },
+        desc: (c) => `Poison the target for ${R(10 + 6 * rl(c) + c.st.rap * 0.15)} Nature damage over 15 sec.`,
+        run: (c, t) => { fireProjectile(c, t, 'arrowg', (tt) => addAura(tt, { id: 'venom', name: 'Venom Arrow', dur: 15, tick: 3, debuff: 1, school: 'nature', perTick: (10 + 6 * rl(c) + c.st.rap * 0.15) / 5, icon: ['drop', '#40b030', '#103010'] }, c)); return true; },
       },
       {
         id: 'h_hobble', name: 'Hobbling Shot', icon: ['boot', '#8080c0', '#101030'], lvl: 8, cost: mc(10, 2), cd: 10, range: 440, school: 'physical',
-        desc: (c) => `Deals ${R(4 + 2 * c.level)} damage and slows the target by 50% for 5 sec.`,
-        run: (c, t) => { fireProjectile(c, t, 'arrow', (tt) => { spellDamage(c, tt, 4 + 2 * c.level, 'physical'); addAura(tt, { id: 'hobble', name: 'Hobbled', dur: 5, debuff: 1, mods: { speed: 0.5 }, icon: ['boot', '#8080c0', '#101030'] }, c); }); return true; },
+        desc: (c) => `Deals ${R(4 + 2 * rl(c))} damage and slows the target by 50% for 5 sec.`,
+        run: (c, t) => { fireProjectile(c, t, 'arrow', (tt) => { spellDamage(c, tt, 4 + 2 * rl(c), 'physical'); addAura(tt, { id: 'hobble', name: 'Hobbled', dur: 5, debuff: 1, mods: { speed: 0.5 }, icon: ['boot', '#8080c0', '#101030'] }, c); }); return true; },
       },
       {
         id: 'h_volley', name: 'Volley Burst', icon: ['burst', '#c0a040', '#302000'], lvl: 12, cost: mc(20, 5), cd: 8, range: 440, school: 'physical',
-        desc: (c) => `Fire at up to 3 enemies in front of you, each arrow dealing 80% weapon damage plus ${R(4 + 2 * c.level)}.`,
+        desc: (c) => `Fire at up to 3 enemies in front of you, each arrow dealing 80% weapon damage plus ${R(4 + 2 * rl(c))}.`,
         run: (c, t) => {
           const list = [t, ...enemiesNear(c, c.x + c.facing * 220, 240).filter((e) => e !== t)].slice(0, 3);
-          list.forEach((e, i) => setTimeout0(i * 0.08, () => fireProjectile(c, e, 'arrow', (tt) => rangedStrike(c, tt, { mult: 0.8, bonus: 4 + 2 * c.level }))));
+          list.forEach((e, i) => setTimeout0(i * 0.08, () => fireProjectile(c, e, 'arrow', (tt) => rangedStrike(c, tt, { mult: 0.8, bonus: 4 + 2 * rl(c) }))));
           return true;
         },
       },
@@ -171,18 +173,18 @@ const CLASSES = {
     abilities: [
       {
         id: 'r_gouge', name: 'Gouging Strike', icon: ['dagger', '#c0c0c0', '#303030'], lvl: 1, cost: 40, cd: 0, range: 'melee', school: 'physical',
-        desc: (c) => `Strike for weapon damage plus ${R(3 + 2.5 * c.level)}. Awards 1 combo point (3 from Shroud, with double damage).`,
+        desc: (c) => `Strike for weapon damage plus ${R(3 + 2.5 * rl(c))}. Awards 1 combo point (3 from Shroud, with double damage).`,
         run: (c, t) => {
           const amb = hasFlag(c, 'stealth');
-          meleeStrike(c, t, { bonus: 3 + 2.5 * c.level, mult: amb ? 2 : 1 });
+          meleeStrike(c, t, { bonus: 3 + 2.5 * rl(c), mult: amb ? 2 : 1 });
           addCombo(c, amb ? 3 : 1); return true;
         },
       },
       {
         id: 'r_gut', name: 'Gut', icon: ['blood', '#e0c020', '#402000'], lvl: 3, cost: 35, cd: 0, range: 'melee', school: 'physical', finisher: true,
-        desc: (c) => `Finisher. Deals ${R(6 + 3.5 * c.level + c.st.ap * 0.07)} damage per combo point.`,
+        desc: (c) => `Finisher. Deals ${R(6 + 3.5 * rl(c) + c.st.ap * 0.07)} damage per combo point.`,
         can: (c) => (c.cp < 1 ? 'No combo points' : null),
-        run: (c, t) => { const cp = c.cp; c.cp = 0; spellDamage(c, t, (6 + 3.5 * c.level + c.st.ap * 0.07) * cp, 'physical', { canCrit: true, melee: true }); spawnFx('slash', t.x, t.y - t.h * 0.5, { color: '#ffe060' }); return true; },
+        run: (c, t) => { const cp = c.cp; c.cp = 0; spellDamage(c, t, (6 + 3.5 * rl(c) + c.st.ap * 0.07) * cp, 'physical', { canCrit: true, melee: true }); spawnFx('slash', t.x, t.y - t.h * 0.5, { color: '#ffe060' }); return true; },
       },
       {
         id: 'r_shroud', name: 'Shroud', icon: ['moon', '#6050a0', '#100820'], lvl: 5, cost: 0, cd: 8, range: 0, school: 'shadow', outOfCombat: true,
@@ -226,23 +228,23 @@ const CLASSES = {
     abilities: [
       {
         id: 'pr_bolt', name: 'Holy Bolt', icon: ['holy', '#fff0b0', '#806020'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'holy',
-        desc: (c) => `Smite an enemy for ${R(7 + 4.5 * c.level + c.st.sp * 0.45)} Holy damage.`,
-        run: (c, t) => { fireProjectile(c, t, 'holy', (tt) => spellDamage(c, tt, 7 + 4.5 * c.level + c.st.sp * 0.45, 'holy', { canCrit: true })); return true; },
+        desc: (c) => `Smite an enemy for ${R(7 + 4.5 * rl(c) + c.st.sp * 0.45)} Holy damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'holy', (tt) => spellDamage(c, tt, 7 + 4.5 * rl(c) + c.st.sp * 0.45, 'holy', { canCrit: true })); return true; },
       },
       {
         id: 'pr_mend', name: 'Mend', icon: ['heart', '#ffe0a0', '#804020'], lvl: 3, cost: mc(15, 5), cd: 0, cast: 2, range: 0, target: 'self', school: 'holy',
-        desc: (c) => `Heals you for ${R(16 + 9 * c.level + c.st.sp * 0.9)}.`,
-        run: (c) => { healUnit(c, c, 16 + 9 * c.level + c.st.sp * 0.9); return true; },
+        desc: (c) => `Heals you for ${R(16 + 9 * rl(c) + c.st.sp * 0.9)}.`,
+        run: (c) => { healUnit(c, c, 16 + 9 * rl(c) + c.st.sp * 0.9); return true; },
       },
       {
         id: 'pr_ward', name: 'Ward of Faith', icon: ['shield', '#fff8d0', '#706030'], lvl: 5, cost: mc(15, 4), cd: 12, range: 0, target: 'self', school: 'holy', offGcd: true,
-        desc: (c) => `Shield yourself, absorbing ${R(14 + 8 * c.level + c.st.sp * 0.6)} damage for 20 sec.`,
-        run: (c) => { addAura(c, { id: 'pw_ward', name: 'Ward of Faith', dur: 20, absorb: 14 + 8 * c.level + c.st.sp * 0.6, icon: ['shield', '#fff8d0', '#706030'] }, c); return true; },
+        desc: (c) => `Shield yourself, absorbing ${R(14 + 8 * rl(c) + c.st.sp * 0.6)} damage for 20 sec.`,
+        run: (c) => { addAura(c, { id: 'pw_ward', name: 'Ward of Faith', dur: 20, absorb: 14 + 8 * rl(c) + c.st.sp * 0.6, icon: ['shield', '#fff8d0', '#706030'] }, c); return true; },
       },
       {
         id: 'pr_blight', name: 'Shadow Blight', icon: ['skull', '#8040c0', '#200830'], lvl: 8, cost: mc(12, 3), cd: 0, range: 380, school: 'shadow',
-        desc: (c) => `Afflict the target with ${R(12 + 7 * c.level + c.st.sp * 0.5)} Shadow damage over 18 sec.`,
-        run: (c, t) => { addAura(t, { id: 'blight', name: 'Shadow Blight', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (12 + 7 * c.level + c.st.sp * 0.5) / 6, icon: ['skull', '#8040c0', '#200830'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.shadow }); return true; },
+        desc: (c) => `Afflict the target with ${R(12 + 7 * rl(c) + c.st.sp * 0.5)} Shadow damage over 18 sec.`,
+        run: (c, t) => { addAura(t, { id: 'blight', name: 'Shadow Blight', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (12 + 7 * rl(c) + c.st.sp * 0.5) / 6, icon: ['skull', '#8040c0', '#200830'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.shadow }); return true; },
       },
       {
         id: 'pr_terrify', name: 'Terrify', icon: ['eye', '#a040e0', '#200030'], lvl: 12, cost: mc(15, 3), cd: 30, range: 0, school: 'shadow',
@@ -251,8 +253,8 @@ const CLASSES = {
       },
       {
         id: 'pr_spike', name: 'Mind Spike', icon: ['bolt', '#c060ff', '#300040'], lvl: 16, cost: mc(20, 5), cd: 8, cast: 1.5, range: 380, school: 'shadow',
-        desc: (c) => `Pierce the target's mind for ${R(15 + 7 * c.level + c.st.sp * 0.6)} Shadow damage.`,
-        run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 15 + 7 * c.level + c.st.sp * 0.6, 'shadow', { canCrit: true })); return true; },
+        desc: (c) => `Pierce the target's mind for ${R(15 + 7 * rl(c) + c.st.sp * 0.6)} Shadow damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 15 + 7 * rl(c) + c.st.sp * 0.6, 'shadow', { canCrit: true })); return true; },
       },
     ],
   },
@@ -269,34 +271,34 @@ const CLASSES = {
     abilities: [
       {
         id: 's_bolt', name: 'Lightning Bolt', icon: ['bolt', '#80c0ff', '#102040'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'nature',
-        desc: (c) => `Call down lightning on an enemy for ${R(6 + 4 * c.level + c.st.sp * 0.45)} Nature damage.`,
-        run: (c, t) => { spawnFx('lightning', c.x + c.facing * 14, c.y - 44, { tx: t.x, ty: t.y - t.h * 0.5 }); spellDamage(c, t, 6 + 4 * c.level + c.st.sp * 0.45, 'nature', { canCrit: true }); return true; },
+        desc: (c) => `Call down lightning on an enemy for ${R(6 + 4 * rl(c) + c.st.sp * 0.45)} Nature damage.`,
+        run: (c, t) => { spawnFx('lightning', c.x + c.facing * 14, c.y - 44, { tx: t.x, ty: t.y - t.h * 0.5 }); spellDamage(c, t, 6 + 4 * rl(c) + c.st.sp * 0.45, 'nature', { canCrit: true }); return true; },
       },
       {
         id: 's_jolt', name: 'Earthen Jolt', icon: ['fist', '#a08040', '#302010'], lvl: 3, cost: mc(10, 3), cd: 6, range: 300, school: 'nature',
-        desc: (c) => `Shock the target for ${R(5 + 3 * c.level + c.st.sp * 0.3)} Nature damage and interrupt its spell.`,
-        run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#c0a060' }); spellDamage(c, t, 5 + 3 * c.level + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
+        desc: (c) => `Shock the target for ${R(5 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage and interrupt its spell.`,
+        run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#c0a060' }); spellDamage(c, t, 5 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
       },
       {
         id: 's_heal', name: 'Tidal Mending', icon: ['drop', '#40a0ff', '#082040'], lvl: 5, cost: mc(18, 5), cd: 0, cast: 2.5, range: 0, target: 'self', school: 'nature',
-        desc: (c) => `Heals you for ${R(20 + 10 * c.level + c.st.sp * 0.9)}.`,
-        run: (c) => { healUnit(c, c, 20 + 10 * c.level + c.st.sp * 0.9); return true; },
+        desc: (c) => `Heals you for ${R(20 + 10 * rl(c) + c.st.sp * 0.9)}.`,
+        run: (c) => { healUnit(c, c, 20 + 10 * rl(c) + c.st.sp * 0.9); return true; },
       },
       {
         id: 's_totem', name: 'Flame Totem', icon: ['totem', '#ff7030', '#401000'], lvl: 8, cost: mc(15, 4), cd: 20, range: 0, school: 'fire',
-        desc: (c) => `Plant a totem that hurls fire at enemies within range for 20 sec, ${R(4 + 2.4 * c.level + c.st.sp * 0.15)} damage per bolt.`,
+        desc: (c) => `Plant a totem that hurls fire at enemies within range for 20 sec, ${R(4 + 2.4 * rl(c) + c.st.sp * 0.15)} damage per bolt.`,
         run: (c) => { summonTotem(c); return true; },
       },
       {
         id: 's_static', name: 'Static Shield', icon: ['swirl', '#80d0ff', '#102040'], lvl: 12, cost: mc(12, 2), cd: 0, range: 0, school: 'nature',
-        desc: (c) => `Surround yourself with 3 charged orbs for 5 min. Melee attackers take ${R(5 + 2.5 * c.level + c.st.sp * 0.2)} Nature damage, using an orb.`,
-        run: (c) => { addAura(c, { id: 'static', name: 'Static Shield', dur: 300, charges: 3, thorns: 5 + 2.5 * c.level + c.st.sp * 0.2, icon: ['swirl', '#80d0ff', '#102040'] }, c); return true; },
+        desc: (c) => `Surround yourself with 3 charged orbs for 5 min. Melee attackers take ${R(5 + 2.5 * rl(c) + c.st.sp * 0.2)} Nature damage, using an orb.`,
+        run: (c) => { addAura(c, { id: 'static', name: 'Static Shield', dur: 300, charges: 3, thorns: 5 + 2.5 * rl(c) + c.st.sp * 0.2, icon: ['swirl', '#80d0ff', '#102040'] }, c); return true; },
       },
       {
         id: 's_fork', name: 'Forked Lightning', icon: ['bolt', '#c0e0ff', '#203060'], lvl: 16, cost: mc(25, 6), cd: 6, cast: 2, range: 380, school: 'nature',
-        desc: (c) => `Lightning that jumps between up to 3 enemies, ${R(8 + 5 * c.level + c.st.sp * 0.5)} Nature damage to the first and 30% less per jump.`,
+        desc: (c) => `Lightning that jumps between up to 3 enemies, ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Nature damage to the first and 30% less per jump.`,
         run: (c, t) => {
-          let src = { x: c.x + c.facing * 14, y: c.y - 44 }, amt = 8 + 5 * c.level + c.st.sp * 0.5;
+          let src = { x: c.x + c.facing * 14, y: c.y - 44 }, amt = 8 + 5 * rl(c) + c.st.sp * 0.5;
           const hit = [t, ...enemiesNear(c, t.x, 200).filter((e) => e !== t)].slice(0, 3);
           for (const e of hit) { spawnFx('lightning', src.x, src.y, { tx: e.x, ty: e.y - e.h * 0.5 }); spellDamage(c, e, amt, 'nature', { canCrit: true }); src = { x: e.x, y: e.y - e.h * 0.5 }; amt *= 0.7; }
           return true;
@@ -317,28 +319,28 @@ const CLASSES = {
     abilities: [
       {
         id: 'm_fire', name: 'Fireball', icon: ['flame', '#ff8020', '#501000'], lvl: 1, cost: mc(15, 4.5), cd: 0, cast: 2.5, range: 420, school: 'fire',
-        desc: (c) => `Hurl a ball of fire for ${R(8 + 5 * c.level + c.st.sp * 0.5)} Fire damage, plus ${R(2 + c.level)} burning over 4 sec.`,
-        run: (c, t) => { fireProjectile(c, t, 'fire', (tt) => { spellDamage(c, tt, 8 + 5 * c.level + c.st.sp * 0.5, 'fire', { canCrit: true }); addAura(tt, { id: 'burn', name: 'Burning', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (2 + c.level) / 2, icon: ['flame', '#ff8020', '#501000'] }, c); }); return true; },
+        desc: (c) => `Hurl a ball of fire for ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Fire damage, plus ${R(2 + rl(c))} burning over 4 sec.`,
+        run: (c, t) => { fireProjectile(c, t, 'fire', (tt) => { spellDamage(c, tt, 8 + 5 * rl(c) + c.st.sp * 0.5, 'fire', { canCrit: true }); addAura(tt, { id: 'burn', name: 'Burning', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (2 + rl(c)) / 2, icon: ['flame', '#ff8020', '#501000'] }, c); }); return true; },
       },
       {
         id: 'm_frost', name: 'Frost Lance', icon: ['frost', '#80d0ff', '#102050'], lvl: 3, cost: mc(13, 4), cd: 0, cast: 2, range: 420, school: 'frost',
-        desc: (c) => `Deals ${R(6 + 4 * c.level + c.st.sp * 0.42)} Frost damage and slows the target by 40% for 5 sec.`,
-        run: (c, t) => { fireProjectile(c, t, 'frost', (tt) => { spellDamage(c, tt, 6 + 4 * c.level + c.st.sp * 0.42, 'frost', { canCrit: true }); addAura(tt, { id: 'chill', name: 'Chilled', dur: 5, debuff: 1, mods: { speed: 0.6 }, icon: ['frost', '#80d0ff', '#102050'] }, c); }); return true; },
+        desc: (c) => `Deals ${R(6 + 4 * rl(c) + c.st.sp * 0.42)} Frost damage and slows the target by 40% for 5 sec.`,
+        run: (c, t) => { fireProjectile(c, t, 'frost', (tt) => { spellDamage(c, tt, 6 + 4 * rl(c) + c.st.sp * 0.42, 'frost', { canCrit: true }); addAura(tt, { id: 'chill', name: 'Chilled', dur: 5, debuff: 1, mods: { speed: 0.6 }, icon: ['frost', '#80d0ff', '#102050'] }, c); }); return true; },
       },
       {
         id: 'm_ring', name: 'Ice Ring', icon: ['frost', '#c0f0ff', '#2060a0'], lvl: 5, cost: mc(15, 3), cd: 20, range: 0, school: 'frost', offGcd: false,
-        desc: (c) => `Freeze nearby enemies in place for 5 sec, dealing ${R(2 + c.level)} Frost damage, and wrap yourself in ice that absorbs ${R(10 + 6 * c.level + c.st.sp * 0.5)} damage.`,
+        desc: (c) => `Freeze nearby enemies in place for 5 sec, dealing ${R(2 + rl(c))} Frost damage, and wrap yourself in ice that absorbs ${R(10 + 6 * rl(c) + c.st.sp * 0.5)} damage.`,
         run: (c) => {
           spawnFx('ring', c.x, c.y, { color: '#c0f0ff', r: 125 });
-          for (const e of enemiesNear(c, c.x, 125)) { spellDamage(c, e, 2 + c.level, 'frost'); addAura(e, { id: 'root', name: 'Frozen', dur: 5, flags: { root: 1 }, debuff: 1, breakDmg: 0.25, icon: ['frost', '#c0f0ff', '#2060a0'] }, c); }
-          addAura(c, { id: 'icebarrier', name: 'Ice Barrier', dur: 15, absorb: 10 + 6 * c.level + c.st.sp * 0.5, icon: ['frost', '#c0f0ff', '#2060a0'] }, c);
+          for (const e of enemiesNear(c, c.x, 125)) { spellDamage(c, e, 2 + rl(c), 'frost'); addAura(e, { id: 'root', name: 'Frozen', dur: 5, flags: { root: 1 }, debuff: 1, breakDmg: 0.25, icon: ['frost', '#c0f0ff', '#2060a0'] }, c); }
+          addAura(c, { id: 'icebarrier', name: 'Ice Barrier', dur: 15, absorb: 10 + 6 * rl(c) + c.st.sp * 0.5, icon: ['frost', '#c0f0ff', '#2060a0'] }, c);
           return true;
         },
       },
       {
         id: 'm_burst', name: 'Arcane Burst', icon: ['star', '#ff80ff', '#400040'], lvl: 8, cost: mc(20, 5), cd: 3, range: 0, school: 'arcane',
-        desc: (c) => `Release a wave of arcane energy, dealing ${R(6 + 3.4 * c.level + c.st.sp * 0.28)} Arcane damage to nearby enemies.`,
-        run: (c) => { spawnFx('ring', c.x, c.y - 30, { color: '#ff90ff', r: 115 }); for (const e of enemiesNear(c, c.x, 115)) spellDamage(c, e, 6 + 3.4 * c.level + c.st.sp * 0.28, 'arcane', { canCrit: true }); return true; },
+        desc: (c) => `Release a wave of arcane energy, dealing ${R(6 + 3.4 * rl(c) + c.st.sp * 0.28)} Arcane damage to nearby enemies.`,
+        run: (c) => { spawnFx('ring', c.x, c.y - 30, { color: '#ff90ff', r: 115 }); for (const e of enemiesNear(c, c.x, 115)) spellDamage(c, e, 6 + 3.4 * rl(c) + c.st.sp * 0.28, 'arcane', { canCrit: true }); return true; },
       },
       {
         id: 'm_blink', name: 'Blink', icon: ['wind', '#d0a0ff', '#300050'], lvl: 12, cost: mc(10, 2), cd: 15, range: 0, school: 'arcane', offGcd: true, ignoreCC: true,
@@ -347,10 +349,10 @@ const CLASSES = {
       },
       {
         id: 'm_meteor', name: 'Meteor', icon: ['meteor', '#ff6020', '#300000'], lvl: 16, cost: mc(35, 7), cd: 10, cast: 3.5, range: 420, school: 'fire',
-        desc: (c) => `Call down a meteor for ${R(25 + 10 * c.level + c.st.sp * 1.0)} Fire damage to the target and half that to enemies near it.`,
+        desc: (c) => `Call down a meteor for ${R(25 + 10 * rl(c) + c.st.sp * 1.0)} Fire damage to the target and half that to enemies near it.`,
         run: (c, t) => {
           fireProjectile(c, t, 'meteor', (tt) => {
-            const base = 25 + 10 * c.level + c.st.sp * 1.0; shake(8);
+            const base = 25 + 10 * rl(c) + c.st.sp * 1.0; shake(8);
             spellDamage(c, tt, base, 'fire', { canCrit: true });
             for (const e of enemiesNear(c, tt.x, 110)) if (e !== tt) spellDamage(c, e, base * 0.5, 'fire');
             spawnFx('ring', tt.x, tt.y, { color: '#ff8030', r: 110 });
@@ -373,8 +375,8 @@ const CLASSES = {
     abilities: [
       {
         id: 'wl_bolt', name: 'Umbral Bolt', icon: ['skull', '#9050e0', '#200040'], lvl: 1, cost: mc(14, 4.5), cd: 0, cast: 2.5, range: 400, school: 'shadow',
-        desc: (c) => `Send a bolt of shadow for ${R(8 + 5 * c.level + c.st.sp * 0.5)} Shadow damage.`,
-        run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 8 + 5 * c.level + c.st.sp * 0.5, 'shadow', { canCrit: true })); return true; },
+        desc: (c) => `Send a bolt of shadow for ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Shadow damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 8 + 5 * rl(c) + c.st.sp * 0.5, 'shadow', { canCrit: true })); return true; },
       },
       {
         id: 'wl_imp', name: 'Bind Imp', icon: ['imp', '#ff6020', '#400800'], lvl: 3, cost: mc(20, 4), cd: 5, cast: 3, range: 0, target: 'self', school: 'shadow',
@@ -383,13 +385,13 @@ const CLASSES = {
       },
       {
         id: 'wl_curse', name: 'Withering Curse', icon: ['eye', '#60a020', '#102000'], lvl: 5, cost: mc(12, 3), cd: 0, range: 400, school: 'shadow',
-        desc: (c) => `Curse the target for ${R(14 + 8 * c.level + c.st.sp * 0.6)} Shadow damage over 18 sec.`,
-        run: (c, t) => { addAura(t, { id: 'wither', name: 'Withering Curse', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (14 + 8 * c.level + c.st.sp * 0.6) / 6, icon: ['eye', '#60a020', '#102000'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: '#80c040' }); return true; },
+        desc: (c) => `Curse the target for ${R(14 + 8 * rl(c) + c.st.sp * 0.6)} Shadow damage over 18 sec.`,
+        run: (c, t) => { addAura(t, { id: 'wither', name: 'Withering Curse', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (14 + 8 * rl(c) + c.st.sp * 0.6) / 6, icon: ['eye', '#60a020', '#102000'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: '#80c040' }); return true; },
       },
       {
         id: 'wl_siphon', name: 'Siphon Life', icon: ['blood', '#c02060', '#300010'], lvl: 8, cost: mc(15, 4), cd: 10, range: 400, school: 'shadow',
-        desc: (c) => `Drain ${R(6 + 4 * c.level + c.st.sp * 0.35)} health from the target and heal yourself for the same.`,
-        run: (c, t) => { spawnFx('drain', t.x, t.y - t.h * 0.5, { tx: c.x, ty: c.y - 30, color: '#e03060' }); const d = spellDamage(c, t, 6 + 4 * c.level + c.st.sp * 0.35, 'shadow', { canCrit: true }); if (d > 0) healUnit(c, c, d); return true; },
+        desc: (c) => `Drain ${R(6 + 4 * rl(c) + c.st.sp * 0.35)} health from the target and heal yourself for the same.`,
+        run: (c, t) => { spawnFx('drain', t.x, t.y - t.h * 0.5, { tx: c.x, ty: c.y - 30, color: '#e03060' }); const d = spellDamage(c, t, 6 + 4 * rl(c) + c.st.sp * 0.35, 'shadow', { canCrit: true }); if (d > 0) healUnit(c, c, d); return true; },
       },
       {
         id: 'wl_dread', name: 'Dread', icon: ['eye', '#c040c0', '#300030'], lvl: 12, cost: mc(12, 3), cd: 20, cast: 1.5, range: 400, school: 'shadow',
@@ -398,8 +400,8 @@ const CLASSES = {
       },
       {
         id: 'wl_rain', name: 'Rain of Embers', icon: ['meteor', '#ff4000', '#200000'], lvl: 16, cost: mc(30, 6), cd: 12, range: 400, school: 'fire',
-        desc: (c) => `Embers rain around the target for 3 sec, dealing ${R(6 + 3.2 * c.level + c.st.sp * 0.26)} Fire damage each second to enemies there.`,
-        run: (c, t) => { addGroundEffect(c, t.x, { r: 120, dur: 3, tick: 1, color: '#ff6020', rain: true, fn: (e) => spellDamage(c, e, 6 + 3.2 * c.level + c.st.sp * 0.26, 'fire') }); return true; },
+        desc: (c) => `Embers rain around the target for 3 sec, dealing ${R(6 + 3.2 * rl(c) + c.st.sp * 0.26)} Fire damage each second to enemies there.`,
+        run: (c, t) => { addGroundEffect(c, t.x, { r: 120, dur: 3, tick: 1, color: '#ff6020', rain: true, fn: (e) => spellDamage(c, e, 6 + 3.2 * rl(c) + c.st.sp * 0.26, 'fire') }); return true; },
       },
     ],
   },
@@ -416,18 +418,18 @@ const CLASSES = {
     abilities: [
       {
         id: 'd_thorn', name: 'Thornbolt', icon: ['leaf', '#60c040', '#103000'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'nature',
-        desc: (c) => `Hurl a bolt of thorns for ${R(7 + 4.5 * c.level + c.st.sp * 0.5)} Nature damage.`,
-        run: (c, t) => { fireProjectile(c, t, 'nature', (tt) => spellDamage(c, tt, 7 + 4.5 * c.level + c.st.sp * 0.5, 'nature', { canCrit: true })); return true; },
+        desc: (c) => `Hurl a bolt of thorns for ${R(7 + 4.5 * rl(c) + c.st.sp * 0.5)} Nature damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'nature', (tt) => spellDamage(c, tt, 7 + 4.5 * rl(c) + c.st.sp * 0.5, 'nature', { canCrit: true })); return true; },
       },
       {
         id: 'd_bloom', name: 'Bloom', icon: ['leaf', '#a0ff80', '#205010'], lvl: 3, cost: mc(14, 4), cd: 0, range: 0, target: 'self', school: 'nature',
-        desc: (c) => `Heals you for ${R(20 + 10 * c.level + c.st.sp * 0.9)} over 12 sec.`,
-        run: (c) => { addAura(c, { id: 'bloom', name: 'Bloom', dur: 12, tick: 2, perTickHeal: (20 + 10 * c.level + c.st.sp * 0.9) / 6, icon: ['leaf', '#a0ff80', '#205010'] }, c); spawnFx('glow', c.x, c.y, { color: '#80ff60' }); return true; },
+        desc: (c) => `Heals you for ${R(20 + 10 * rl(c) + c.st.sp * 0.9)} over 12 sec.`,
+        run: (c) => { addAura(c, { id: 'bloom', name: 'Bloom', dur: 12, tick: 2, perTickHeal: (20 + 10 * rl(c) + c.st.sp * 0.9) / 6, icon: ['leaf', '#a0ff80', '#205010'] }, c); spawnFx('glow', c.x, c.y, { color: '#80ff60' }); return true; },
       },
       {
         id: 'd_moon', name: 'Moonbeam', icon: ['moon', '#c0a0ff', '#201040'], lvl: 5, cost: mc(10, 3), cd: 0, range: 380, school: 'arcane',
-        desc: (c) => `Burn the enemy with moonlight for ${R(4 + 2 * c.level + c.st.sp * 0.2)} Arcane damage and ${R(6 + 3 * c.level + c.st.sp * 0.25)} more over 12 sec.`,
-        run: (c, t) => { spawnFx('beam', t.x, t.y, { color: '#d0b0ff' }); spellDamage(c, t, 4 + 2 * c.level + c.st.sp * 0.2, 'arcane', { canCrit: true }); addAura(t, { id: 'moonbeam', name: 'Moonbeam', dur: 12, tick: 3, debuff: 1, school: 'arcane', perTick: (6 + 3 * c.level + c.st.sp * 0.25) / 4, icon: ['moon', '#c0a0ff', '#201040'] }, c); return true; },
+        desc: (c) => `Burn the enemy with moonlight for ${R(4 + 2 * rl(c) + c.st.sp * 0.2)} Arcane damage and ${R(6 + 3 * rl(c) + c.st.sp * 0.25)} more over 12 sec.`,
+        run: (c, t) => { spawnFx('beam', t.x, t.y, { color: '#d0b0ff' }); spellDamage(c, t, 4 + 2 * rl(c) + c.st.sp * 0.2, 'arcane', { canCrit: true }); addAura(t, { id: 'moonbeam', name: 'Moonbeam', dur: 12, tick: 3, debuff: 1, school: 'arcane', perTick: (6 + 3 * rl(c) + c.st.sp * 0.25) / 4, icon: ['moon', '#c0a0ff', '#201040'] }, c); return true; },
       },
       {
         id: 'd_bear', name: 'Bear Shape', icon: ['paw', '#8a5a30', '#201008'], lvl: 8, cost: mc(20, 2), cd: 1.5, range: 0, school: 'nature', toggle: true,
@@ -436,13 +438,13 @@ const CLASSES = {
       },
       {
         id: 'd_vines', name: 'Grasping Vines', icon: ['vine', '#40a020', '#102000'], lvl: 12, cost: mc(15, 3), cd: 15, cast: 1.5, range: 380, school: 'nature',
-        desc: (c) => `Roots the target in place for 6 sec, dealing ${R(6 + 3 * c.level)} Nature damage over the duration.`,
-        run: (c, t) => { addAura(t, { id: 'root', name: 'Grasping Vines', dur: 6, tick: 2, flags: { root: 1 }, debuff: 1, school: 'nature', perTick: (6 + 3 * c.level) / 3, icon: ['vine', '#40a020', '#102000'] }, c); return true; },
+        desc: (c) => `Roots the target in place for 6 sec, dealing ${R(6 + 3 * rl(c))} Nature damage over the duration.`,
+        run: (c, t) => { addAura(t, { id: 'root', name: 'Grasping Vines', dur: 6, tick: 2, flags: { root: 1 }, debuff: 1, school: 'nature', perTick: (6 + 3 * rl(c)) / 3, icon: ['vine', '#40a020', '#102000'] }, c); return true; },
       },
       {
         id: 'd_tempest', name: 'Tempest', icon: ['wind', '#80e0a0', '#103020'], lvl: 16, cost: mc(30, 6), cd: 15, range: 0, school: 'nature',
-        desc: (c) => `Summon a howling storm, dealing ${R(12 + 5 * c.level + c.st.sp * 0.4)} Nature damage to nearby enemies and slowing them by 50%.`,
-        run: (c) => { spawnFx('ring', c.x, c.y - 30, { color: '#a0ffc0', r: 135 }); shake(5); for (const e of enemiesNear(c, c.x, 135)) { spellDamage(c, e, 12 + 5 * c.level + c.st.sp * 0.4, 'nature', { canCrit: true }); addAura(e, { id: 'tempest', name: 'Tempest', dur: 5, debuff: 1, mods: { speed: 0.5 }, icon: ['wind', '#80e0a0', '#103020'] }, c); } return true; },
+        desc: (c) => `Summon a howling storm, dealing ${R(12 + 5 * rl(c) + c.st.sp * 0.4)} Nature damage to nearby enemies and slowing them by 50%.`,
+        run: (c) => { spawnFx('ring', c.x, c.y - 30, { color: '#a0ffc0', r: 135 }); shake(5); for (const e of enemiesNear(c, c.x, 135)) { spellDamage(c, e, 12 + 5 * rl(c) + c.st.sp * 0.4, 'nature', { canCrit: true }); addAura(e, { id: 'tempest', name: 'Tempest', dur: 5, debuff: 1, mods: { speed: 0.5 }, icon: ['wind', '#80e0a0', '#103020'] }, c); } return true; },
       },
     ],
   },

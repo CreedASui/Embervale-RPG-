@@ -6,23 +6,26 @@ function newCharacter(name, race, cls, skin, hair, hairStyle) {
   const bags = new Array(BACKPACK).fill(null);
   bags[0] = makePotion('hp1', 3);
   if (CLASSES[cls].res === 'mana') bags[1] = makePotion('mp1', 2);
+  const first = CLASSES[cls].abilities[0].id;
   return {
     id: uid(), name, race, cls, skin, hair, hairStyle: hairStyle || 'default', level: 1, xp: 0, money: 0,
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false,
+    ranks: { [first]: 1 }, slots: [first, null, null, null],
   };
 }
 
 function makePlayer(ch) {
   migrateBags(ch);
+  migrateTraining(ch);
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
     quests: ch.quests, done: new Set(ch.done), hubs: new Set(ch.hubs), lastHub: ch.lastHub,
     petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,
     autoAttack: false, potionCd: 0, lastSpendT: -99, kills: ch.kills || 0, deaths: ch.deaths || 0,
-    talents: Object.assign({}, ch.talents || {}),
+    talents: Object.assign({}, ch.talents || {}), ranks: Object.assign({}, ch.ranks), slots: ch.slots.slice(),
     bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
   });
   const look = RACES[ch.race].look;
@@ -90,7 +93,7 @@ function checkRange(p, ab, t) {
 
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
-  if (p.level < ab.lvl) return UI.error(`Learned at level ${ab.lvl}`);
+  if (!knowsAbility(p, ab)) return UI.error(p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`);
   if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned');
   if (hasFlag(p, 'fear')) return UI.error('You are terrified');
   if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
@@ -457,7 +460,11 @@ function levelUp(p) {
   SFX.play('levelup');
   const gains = ['str', 'agi', 'sta', 'int', 'spi'].map((k) => (p.st[k] - before[k] > 0 ? `+${p.st[k] - before[k]} ${STAT_NAMES[k]}` : null)).filter(Boolean).join(', ');
   UI.levelUp(p.level, gains);
-  for (const ab of playerAbilities(p)) if (ab.lvl === p.level) UI.toast(`New ability: ${ab.name}`, 'gold');
+  const fresh = trainerList(p).filter((e) => e.state === 'learn' && e.lvl === p.level);
+  if (fresh.length) {
+    UI.toast(`New training: ${fresh.map((e) => e.cur ? `${e.ab.name} rank ${e.next}` : e.ab.name).join(', ')}`, 'gold');
+    UI.log(`A Class Trainer in any town can now teach you ${fresh.map((e) => e.cur ? `${e.ab.name} (rank ${e.next})` : e.ab.name).join(', ')}.`, 'xp');
+  }
   if (talentsUnspent(p) > 0) { UI.toast('Talent point available (T)', 'gold'); UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp'); }
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();

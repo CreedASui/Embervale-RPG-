@@ -12,7 +12,7 @@ buildings and dungeon entrances (`assets/buildings/`), item and material icons (
 painted icons for every spell and the auto attacks (`assets/spells/`; buffs and debuffs reuse them),
 every talent and talent tree (`assets/talents/`),
 and ore veins, herbs and the town bank chest (`assets/props/`).
-The interface (windows, buttons, item slots, bars, the action bar and the touch controls) is
+The interface (windows, buttons, item slots, bars, the skill wheel and the touch controls) is
 a SpriteCook UI kit (`assets/ui/`), drawn as stretchable 9-slice frames. Every creature has a
 painted death animation. Player characters and effects are drawn in code, and the game
 falls back to drawn art wherever an image is missing.
@@ -68,7 +68,16 @@ Concord characters start in **Brightvale**, Pact characters in **Scorchfield**. 
 | Warlock | Mana | Cloth | Curses, life drain, fire imp, fear |
 | Druid | Mana | Leather | Nature spells, heal over time, bear shape |
 
-Each class learns six abilities at levels 1, 3, 5, 8, 12 and 16.
+Each class has six abilities, opening at levels 1, 3, 5, 8, 12 and 16. They are taught by the
+**Class Trainer** in every town (a gold ✦ over the trainer means something is ready to learn),
+for gold, like the trainers of old: you start knowing your first ability, and a new one costs
+more the later it opens. Abilities whose effect grows with level also come in ranks (opening at
+levels 4, 8, 12, 16 and 20); a spell keeps the strength of the rank you trained until you buy
+the next one. Training every rank to level 20 costs about two gold. Characters from before the
+trainers keep every ability their level had opened, at the best rank that level allows.
+
+Four abilities sit on the **skill wheel**, bottom right, around the big attack button; choose
+them in the Spells window (`P`) with the 1-4 buttons on each ability.
 
 ### Talents
 
@@ -161,15 +170,17 @@ picked for you at turn-in; tap another to change).
 
 ## Controls
 
-**Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`6` abilities,
+**Keyboard:** `A`/`D` or arrows move, `W`/`Space` jump, `E` talk/enter/gather, `1`-`4` the skill wheel's abilities,
 `R` attack, `Tab` next target, `7`/`8` potions, `C` character, `B` bags, `L` quest log,
 `P` abilities, `T` talents, `O` professions, `M` map, `Esc` menu. Click a creature to target it, click again to attack.
 Click anyone on the screen to talk to them, however far away they stand.
 
 **Touch:** put a thumb anywhere on the left half of the screen and drag to walk; push up to
 jump (or use the jump button). A quick tap still targets creatures and talks to people from any
-distance. On the right: a big attack button, jump, a target button, and an interact button that
-appears near doors, ore veins, herbs and the bank chest. Play in landscape.
+distance. On the right, the skill wheel: a big attack button with your four chosen abilities on an
+arc around it and the potions beside them, plus jump, a target button, and an interact button that
+appears near doors, ore veins, herbs and the bank chest. An empty wheel button opens Spells.
+Play in landscape.
 
 Character creation offers ten hairstyles (Style button) on top of each race's hair colors.
 Quest rewards that do not fit in your bags go to the shared bank chest, so a turn-in never fails.

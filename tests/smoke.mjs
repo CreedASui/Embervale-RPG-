@@ -119,9 +119,19 @@ for (const id of ids) {
   await shot('s-' + id);
 }
 // level a character to 20 and check the final citadel renders with abilities
-await page.evaluate(() => { const G = window.__game.Game; const p = G.player; while (p.level < 20) levelUp(p); G.enterScreen('oc3', 300); });
+// (abilities come from the trainer now: buy every rank, then fill the wheel)
+const trained = await page.evaluate(() => {
+  const G = window.__game.Game; const p = G.player; while (p.level < 20) levelUp(p);
+  p.money = 1e7; let e, n = 0; while ((e = trainerList(p).find((x) => x.state === 'learn')) && n < 200) { trainAbility(p, e.ab.id); n++; }
+  const all = trainerList(p).every((x) => x.state === 'max');
+  CLASSES[p.cls].abilities.slice(2, 6).forEach((ab, i) => slotAbility(p, i, ab.id));
+  G.enterScreen('oc3', 300);
+  return { n, all, slots: p.slots.join(',') };
+});
+console.log('trained', trained);
+if (!trained.all) throw new Error('trainer could not teach every rank');
 await wait(300);
-for (const k of ['1', '2', '3', '4', '5', '6']) { await page.keyboard.press(k); await wait(400); }
+for (const k of ['1', '2', '3', '4']) { await page.keyboard.press(k); await wait(400); }
 await wait(1500);
 await shot('z-final-boss');
 const state = await page.evaluate(() => ({ lvl: window.__game.Game.player.level, hp: window.__game.Game.player.hp, units: window.__game.Game.units.length }));
@@ -154,10 +164,10 @@ await pp.touchscreen.tap(mob.x, mob.y);
 await pp.waitForTimeout(150);
 const checks = {};
 checks.tapTargetsCreature = await pp.evaluate((id) => window.__game.Game.player.target?.id === id, mob.id);
-await pp.tap('#bar .ab[data-ab="h_quick"]');
+await pp.tap('#wheel .wh-sk[data-ab="h_quick"]');
 await pp.waitForTimeout(150);
 checks.abilityButtonWorks = await pp.evaluate(() => (window.__game.Game.player.cds.h_quick || 0) > 0);
-await pp.tap('#bar .ab[data-act="attack"]');
+await pp.tap('#wheel .wh-atk');
 checks.attackButtonWorks = await pp.evaluate(() => window.__game.Game.player.autoAttack);
 await pp.tap('#menubar .mbtn[data-w="bags"]');
 checks.bagsOpen = await pp.evaluate(() => !!UI.wins.bags);
@@ -170,6 +180,15 @@ checks.spellsOpen = await pp.evaluate(() => !!UI.wins.spells);
 await pp.tap('#w-spells .x');
 checks.closeButtonWorks = await pp.evaluate(() => !UI.wins.spells);
 checks.windowsScrollByTouch = await pp.evaluate(() => { UI.openWin('map'); const ta = getComputedStyle(document.querySelector('#w-map .wb')).touchAction; const b = getComputedStyle(document.body).touchAction; UI.closeAll(); return b !== 'none' && ta !== 'none'; });
+// the class trainer: open from the town trainer's dialog, learn a spell with real taps
+await pp.evaluate(() => { const G = window.__game.Game; const p = G.player; while (p.level < 4) levelUp(p); p.money = 5000; G.transition = null; G.enterScreen('sf1', 300); UI.openNPC(NPCS.t_sf); });
+await pp.waitForTimeout(250);
+await pp.tap('#w-npc [data-tr]');
+checks.trainerOpens = await pp.evaluate(() => !!UI.wins.train && document.querySelectorAll('#w-train .tr-row').length === 6);
+await pp.screenshot({ path: path.join(OUT, 'p4-trainer.png') });
+await pp.tap('#w-train [data-train="h_wolf"]');
+checks.trainerTeaches = await pp.evaluate(() => { const p = window.__game.Game.player; return p.ranks.h_wolf === 1 && p.slots.includes('h_wolf') && p.money < 5000; });
+await pp.evaluate(() => UI.closeAll());
 console.log('phone taps', checks);
 for (const [k, v] of Object.entries(checks)) if (!v) errors.push('phone tap check failed: ' + k);
 await phone.close();
@@ -186,7 +205,7 @@ await ap.waitForTimeout(1200);
 await ap.evaluate(() => { const ch = newCharacter('Appy', 'dwarf', 'paladin', '#e8b08c', '#b5562a'); ch.level = 12; ch.intro = true; storeCharacter(ch); UI.sel = ch.id; UI.play(); });
 await ap.waitForTimeout(1200);
 const appChecks = await ap.evaluate(() => {
-  const r = { touchControls: document.querySelectorAll('.touch .tb').length === 4 && !!document.querySelector('.touch .stick'), actionBar: document.querySelectorAll('#bar .ab').length >= 8 };
+  const r = { touchControls: document.querySelectorAll('.touch .tb').length === 3 && !!document.querySelector('.touch .stick'), skillWheel: document.querySelectorAll('#wheel .wh-sk').length === 4 && !!document.querySelector('#wheel .wh-atk') && !document.querySelector('#bar') };
   for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'crafts', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
   const p = window.__game.Game.player;
   // a new character has a 6-slot backpack and 4 empty bag slots; a bag adds its slots

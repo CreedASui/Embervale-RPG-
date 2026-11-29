@@ -115,7 +115,7 @@ function applyTalents(p) {
 
 // ---------------------------------------------------------------- ability hooks
 function playerCost(p, ab) {
-  const base = abilityCost(ab, p.level);
+  const base = abilityCost(ab, p.kind === 'player' ? abilityLevel(p, ab) : p.level);
   if (!base || p.kind !== 'player') return base;
   const red = Math.min(0.9, tal(p, 'cost') + tal(p, 'cost_' + ab.id));
   return Math.round(base * (1 - red));

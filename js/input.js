@@ -32,8 +32,8 @@ const Input = {
     SFX.unlock();
     if (Game.mode !== 'play') { if (k === 'Enter') UI.onEnter && UI.onEnter(); return; }
     const p = Game.player;
-    const map = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5 };
-    if (k in map) { e.preventDefault(); const ab = playerAbilities(p)[map[k]]; if (ab) useAbility(p, ab); return; }
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3 }; // the skill wheel's buttons
+    if (k in map) { e.preventDefault(); const id = p.slots[map[k]]; if (id) useAbility(p, ABIL[id]); else UI.error('Nothing on that button: choose abilities in Spells (P)'); return; }
     switch (k) {
       case ' ': case 'w': case 'ArrowUp': if (!UI.blocking()) this.jumpPressed = true; e.preventDefault(); break;
       case 'e': case 'f': case 's': case 'ArrowDown': Game.interact(); e.preventDefault(); break;

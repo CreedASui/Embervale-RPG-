@@ -19,7 +19,7 @@ const HUBS = ['bv1', 'sf1', 'gw3', 'sm2', 'df2', 'cp2', 'fs2'];
 
 const SCREENS = {
   // ===================== Brightvale =====================
-  bv1: { zone: 'brightvale', name: 'Abbey of Dawn', theme: 'meadow', town: 'abbey', safe: 1, right: 'bv2', npcs: ['aldous', 'corwin', 'pell', 'wren'] },
+  bv1: { zone: 'brightvale', name: 'Abbey of Dawn', theme: 'meadow', town: 'abbey', safe: 1, right: 'bv2', npcs: ['t_bv', 'aldous', 'corwin', 'pell', 'wren'] },
   bv2: { zone: 'brightvale', name: 'Goldleaf Meadow', theme: 'meadow', left: 'bv1', right: 'bv3', feat: ['flowers'],
     spawns: [['young_wolf', [380, 600, 800], [1, 2]], ['meadow_boar', [480, 700], [1, 2]]] },
   bv3: { zone: 'brightvale', name: 'Hollow Farm', theme: 'meadow', left: 'bv2', right: 'bv4', feat: ['farm'], npcs: ['tobin'],
@@ -35,7 +35,7 @@ const SCREENS = {
     objects: [{ t: 'sign', x: 900, text: 'Greywood Forest' }] },
 
   // ===================== Scorchfield =====================
-  sf1: { zone: 'scorchfield', name: 'Thornhold', theme: 'savanna', town: 'tents', safe: 1, right: 'sf2', npcs: ['grakka', 'vorn', 'mazzi', 'rusk'] },
+  sf1: { zone: 'scorchfield', name: 'Thornhold', theme: 'savanna', town: 'tents', safe: 1, right: 'sf2', npcs: ['t_sf', 'grakka', 'vorn', 'mazzi', 'rusk'] },
   sf2: { zone: 'scorchfield', name: 'Dustgrass Flats', theme: 'savanna', left: 'sf1', right: 'sf3',
     spawns: [['dune_hyena', [380, 600, 800], [1, 2]], ['scrub_scorpion', [480, 700], [1, 2]]] },
   sf3: { zone: 'scorchfield', name: 'Bonewind Gulch', theme: 'savanna', left: 'sf2', right: 'sf4', feat: ['bones'], npcs: ['tazz'],
@@ -57,7 +57,7 @@ const SCREENS = {
     objects: [{ t: 'door', x: 260, to: 'sf5', tx: 900, label: 'Canyon Road to Scorchfield', kind: 'road' }] },
   gw2: { zone: 'greywood', name: 'Mossy Hollow', theme: 'forest', left: 'gw1', right: 'gw3',
     spawns: [['greywood_spider', [300, 560, 830], [6, 7]], ['mossback_bear', [430, 700], [6, 7]]], feat: ['webs'] },
-  gw3: { zone: 'greywood', name: 'Hollowmere', theme: 'forest', town: 'village', safe: 1, left: 'gw2', right: 'gw4', npcs: ['hollis', 'linnea', 'bertha', 'odo'] },
+  gw3: { zone: 'greywood', name: 'Hollowmere', theme: 'forest', town: 'village', safe: 1, left: 'gw2', right: 'gw4', npcs: ['t_gw', 'hollis', 'linnea', 'bertha', 'odo'] },
   gw4: { zone: 'greywood', name: 'Witherbark Grove', theme: 'forest', left: 'gw3', right: 'gw5', feat: ['withered'],
     spawns: [['thornling', [300, 460, 600], [7, 8]], ['withered_cultist', [740, 880], [7, 8]]],
     objects: [{ t: 'gather', g: 'nightshade', x: 380 }, { t: 'gather', g: 'nightshade', x: 530 }, { t: 'gather', g: 'nightshade', x: 670 }, { t: 'gather', g: 'nightshade', x: 810 }] },
@@ -74,7 +74,7 @@ const SCREENS = {
   // ===================== Saltmarsh Coast =====================
   sm1: { zone: 'saltmarsh', name: 'Driftwood Shore', theme: 'beach', left: 'gw6', right: 'sm2',
     spawns: [['shore_crab', [300, 500, 720], [9, 10]], ['mireling', [600, 860], [9, 10]]] },
-  sm2: { zone: 'saltmarsh', name: 'Port Gullwatch', theme: 'beach', town: 'port', safe: 1, left: 'sm1', right: 'sm3', npcs: ['quill', 'marla', 'dorran', 'isolde'] },
+  sm2: { zone: 'saltmarsh', name: 'Port Gullwatch', theme: 'beach', town: 'port', safe: 1, left: 'sm1', right: 'sm3', npcs: ['t_sm', 'quill', 'marla', 'dorran', 'isolde'] },
   sm3: { zone: 'saltmarsh', name: 'Saltspray Cliffs', theme: 'beach', left: 'sm2', right: 'sm4', feat: ['cliffs'],
     spawns: [['harpy', [320, 520, 700, 870], [10, 11]]] },
   sm4: { zone: 'saltmarsh', name: 'Mireling Reef', theme: 'beach', left: 'sm3', right: 'sm5', feat: ['reef'],
@@ -94,7 +94,7 @@ const SCREENS = {
   // ===================== Duskfen Swamp =====================
   df1: { zone: 'duskfen', name: "Fen's Edge", theme: 'swamp', left: 'sm5', right: 'df2',
     spawns: [['bog_lurker', [320, 560, 800], [12, 13]], ['fen_ooze', [440, 680], [12, 13]]] },
-  df2: { zone: 'duskfen', name: 'Rookmire', theme: 'swamp', town: 'stilts', safe: 1, left: 'df1', right: 'df3', npcs: ['kael', 'hesper', 'tom', 'grue'] },
+  df2: { zone: 'duskfen', name: 'Rookmire', theme: 'swamp', town: 'stilts', safe: 1, left: 'df1', right: 'df3', npcs: ['t_df', 'kael', 'hesper', 'tom', 'grue'] },
   df3: { zone: 'duskfen', name: 'Toadstool Mire', theme: 'swamp', left: 'df2', right: 'df4', feat: ['mushrooms'],
     spawns: [['fen_ooze', [300, 720], [13, 13]], ['spore_shambler', [480, 600, 860], [13, 14]]],
     objects: [{ t: 'gather', g: 'glowcap', x: 380 }, { t: 'gather', g: 'glowcap', x: 540 }, { t: 'gather', g: 'glowcap', x: 660 }, { t: 'gather', g: 'glowcap', x: 800 }] },
@@ -110,7 +110,7 @@ const SCREENS = {
   // ===================== Cinderpeak Foothills =====================
   cp1: { zone: 'cinderpeak', name: 'Ashen Road', theme: 'volcanic', left: 'df5', right: 'cp2',
     spawns: [['ash_hound', [320, 520, 760], [15, 16]], ['cinder_imp', [640, 870], [15, 16]]] },
-  cp2: { zone: 'cinderpeak', name: 'Forgeholt', theme: 'volcanic', town: 'forge', safe: 1, left: 'cp1', right: 'cp3', npcs: ['brunna', 'terrik', 'haldor', 'fizz'] },
+  cp2: { zone: 'cinderpeak', name: 'Forgeholt', theme: 'volcanic', town: 'forge', safe: 1, left: 'cp1', right: 'cp3', npcs: ['t_cp', 'brunna', 'terrik', 'haldor', 'fizz'] },
   cp3: { zone: 'cinderpeak', name: 'Lavaflow Ridge', theme: 'volcanic', left: 'cp2', right: 'cp4', feat: ['lava'],
     spawns: [['magma_elemental', [320, 560, 800], [16, 17]], ['fire_beetle', [440, 680], [16, 17]]],
     objects: [{ t: 'gather', g: 'ore', x: 380 }, { t: 'gather', g: 'ore', x: 500 }, { t: 'gather', g: 'ore', x: 620 }, { t: 'gather', g: 'ore', x: 880 }] },
@@ -126,7 +126,7 @@ const SCREENS = {
   // ===================== Frostspire Heights =====================
   fs1: { zone: 'frostspire', name: 'Icewind Pass', theme: 'snow', left: 'cp5', right: 'fs2',
     spawns: [['frost_wolf', [320, 540, 760], [18, 19]], ['yeti', [640, 870], [18, 19]]] },
-  fs2: { zone: 'frostspire', name: 'Frosthearth Lodge', theme: 'snow', town: 'lodge', safe: 1, left: 'fs1', right: 'fs3', npcs: ['sigrun', 'haldis', 'borga', 'snowpaw'] },
+  fs2: { zone: 'frostspire', name: 'Frosthearth Lodge', theme: 'snow', town: 'lodge', safe: 1, left: 'fs1', right: 'fs3', npcs: ['t_fs', 'sigrun', 'haldis', 'borga', 'snowpaw'] },
   fs3: { zone: 'frostspire', name: 'Glacier Field', theme: 'snow', left: 'fs2', right: 'fs4', feat: ['ice'],
     spawns: [['ice_elemental', [320, 560, 800], [19, 19]], ['frost_skeleton', [440, 680], [19, 19]]] },
   fs4: { zone: 'frostspire', name: 'Shattered Bastion', theme: 'snow', left: 'fs3', right: 'fs5', feat: ['ruins'],
@@ -237,6 +237,21 @@ const NPCS = {
     greet: 'Warm potions for cold adventurers.' },
   snowpaw: { name: 'Snowpaw Handler', title: 'Stable Master', screen: 'fs2', x: 790, stable: 1, look: { race: 'elf', skin: '#b9d0c4', hair: '#e8e8f0', hood: '#e0e0e0', gear: { chest: '#d0d8e0', legs: '#8a96a0' } },
     greet: 'My snow cats know the way home.' },
+  // Class trainers, one in every town: they teach every class its abilities and their ranks.
+  t_bv: { name: 'Master Aldric', title: 'Class Trainer', screen: 'bv1', x: 140, trainer: 1, look: { race: 'human', skin: '#e0b090', hair: '#b8b8b8', gear: { chest: '#6a7a9a', legs: '#3a4050', hands: '#5a4a3a', feet: '#3a3030', weapon: { sub: 'sword', color: '#c8ccd4' } } },
+    greet: 'Every blade, every prayer, every spell is a craft, and a craft is learned. Show me what you know, and I will show you what comes next.' },
+  t_sf: { name: "Mentor Ruk'zar", title: 'Class Trainer', screen: 'sf1', x: 140, trainer: 1, look: { race: 'orc', skin: '#6a8a48', hair: '#2a2a2a', gear: { chest: '#7a4a2a', legs: '#4a3020', hands: '#3a2a1a', feet: '#2a2018', weapon: { sub: 'axe', color: '#b0b0b0' } } },
+    greet: 'Strength without skill is a rock thrown in the dark. Pay, listen, and hit what you aim at.' },
+  t_gw: { name: 'Sylvi Dawnleaf', title: 'Class Trainer', screen: 'gw3', x: 140, trainer: 1, look: { race: 'elf', skin: '#f3dcc8', hair: '#e8e0c0', robe: 1, gear: { chest: '#3a6a4a', legs: '#3a6a4a', weapon: { sub: 'staff', color: '#7a5a30', color2: '#a0ffb0' } } },
+    greet: 'The forest teaches patience. I teach everything else. Sit, and let us sharpen what you carry.' },
+  t_sm: { name: 'Corvo Saltblade', title: 'Class Trainer', screen: 'sm2', x: 140, trainer: 1, look: { race: 'human', skin: '#c98a64', hair: '#2a2018', gear: { chest: '#2a4a6a', legs: '#5a4a3a', feet: '#3a2a20', weapon: { sub: 'dagger', color: '#c0c4cc' } } },
+    greet: 'Sea air dulls a blade and a mind both. Lucky for you, I keep both sharp. For a price.' },
+  t_df: { name: 'Old Nettle', title: 'Class Trainer', screen: 'df2', x: 140, trainer: 1, look: { race: 'troll', skin: '#5f8a6a', hair: '#d8d8d8', robe: 1, gear: { chest: '#4a3a5a', legs: '#4a3a5a', weapon: { sub: 'staff', color: '#5a4a2a', color2: '#c080ff' } } },
+    greet: 'Heh. Another one wading in from the fen. You fight like a frog. Gold first, then I teach you to fight like a witch.' },
+  t_cp: { name: 'Drillmaster Thane', title: 'Class Trainer', screen: 'cp2', x: 140, trainer: 1, look: { race: 'dwarf', skin: '#d89a74', hair: '#8a3a1a', helm: '#8a8a94', gear: { chest: '#8a8a94', legs: '#5a5a64', hands: '#8a8a94', feet: '#4a4a54', weapon: { sub: 'mace', color: '#b0b0b8' }, offhand: { sub: 'shield', color: '#8a3a2a' } } },
+    greet: 'Forgeholt does not waste iron and I do not waste words. Pick a skill. Pay. Drill until it is part of you.' },
+  t_fs: { name: 'Grandmaster Yrsa', title: 'Class Trainer', screen: 'fs2', x: 140, trainer: 1, look: { race: 'human', skin: '#f1c9a5', hair: '#e8e8f0', robe: 1, gear: { chest: '#e8ecf4', legs: '#e8ecf4', weapon: { sub: 'staff', color: '#a0a8b8', color2: '#a0e0ff' } } },
+    greet: 'You have come far to reach the end of the world. The last lessons are the hardest. Let us begin.' },
 };
 for (const k in NPCS) NPCS[k].id = k;
 
