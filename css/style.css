@@ -384,8 +384,6 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .rw-n { font-weight: bold; }
 .rw-best { color: #1a1206; background: var(--gold); border-radius: 4px; padding: 0 5px; font-size: 10.5px; font-weight: bold; white-space: nowrap; }
 .rw-st { font-size: 11.5px; color: #e8dcc0; }
-.rw-cmp, .rw-sheet { font-size: 11px; }
-.rw-cmp span, .rw-sheet span { margin-right: 4px; white-space: nowrap; }
 #w-npc { width: 470px; }
 
 /* painted item icons: the image file on a dark framed backdrop */

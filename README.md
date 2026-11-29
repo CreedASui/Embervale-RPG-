@@ -138,8 +138,8 @@ Bosses telegraph their big attacks: jump over slams, run out of glowing circles.
 
 Leveling is tuned so that doing a zone's quests brings you to the next zone's level.
 If you skip quests, hunting creatures fills the gap. When a quest offers a choice of gear,
-each reward shows its full stats, the change against what you wear, what it does to your
-health, power and armor, and which one is best for your class.
+each reward shows its own stats and a star marks the one that suits your class best (it is
+picked for you at turn-in; tap another to change).
 
 ## Controls
 

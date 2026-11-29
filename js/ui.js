@@ -1058,7 +1058,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const text = mode === 'turnin' ? q.done : q.text;
   const where = !q.obj ? '' : `<div class="small dim">Quest giver: ${escapeHTML(NPCS[q.giver].name)}, ${escapeHTML(SCREENS[NPCS[q.giver].screen].name)}</div>`;
   const rewards = `<div class="ph sm">Rewards</div>
-    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one (tap to select, every stat is shown against what you wear):' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
+    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
   return `<div class="ph" style="color:${conColor(q.lvl, p.level)}">${escapeHTML(q.name)} <span class="small dim">level ${q.lvl}</span></div>
@@ -1067,8 +1067,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
     ${rewards}`;
 }
 
-// Quest reward rows: full stats of each item, the change against the equipped
-// item, and what it does to the character sheet (health, attack power...).
+// Quest reward rows: each item's own stats, with a star on the one that suits the character best.
 // The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
 function bestRewardIndex(p, items) {
   if (!items.length) return 0;
@@ -1080,14 +1079,11 @@ function rewardRowsHTML(p, items, choice) {
   const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
   const best = gain.indexOf(Math.max(...gain));
   return items.map((it, i) => {
-    const eq = p.equip[it.slot];
     const err = canEquip(p, it);
     const st = [];
     if (it.dmin) st.push(`${it.dmin}-${it.dmax} Dmg`, `${it.speed.toFixed(1)} spd`, `<b>${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} DPS</b>`);
     if (it.armor) st.push(`${it.armor} Armor`);
     for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) st.push(`<span class="up">+${it.stats[s]} ${STAT_NAMES[s]}</span>`);
-    const cmp = eq ? itemScoreDiff(p, it, eq) : [];
-    const sheet = statPreview(p, it);
     return `<div class="rw ${choice === i ? 'sel' : ''}" data-rw="${i}" data-tip="rw:${i}">
       <div class="slot q${it.q}"><img src="${itemIcon(it)}"></div>
       <div class="rw-b">
@@ -1095,32 +1091,8 @@ function rewardRowsHTML(p, items, choice) {
         <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
         <div class="rw-st">${st.join(' · ')}</div>
         ${gearFxLines(it.fx).map((l) => `<div class="rw-fx">Equip: ${escapeHTML(l)}</div>`).join('')}
-        <div class="rw-cmp">${eq ? `<span class="dim">vs ${escapeHTML(eq.name)}:</span> ${cmp.length ? cmp.join(' ') : '<span class="dim">same</span>'}` : '<span class="up">Empty slot: pure upgrade</span>'}</div>
-        ${sheet.length ? `<div class="rw-sheet"><span class="dim">Your stats:</span> ${sheet.join(' ')}</div>` : ''}
       </div></div>`;
   }).join('');
-}
-
-// What equipping an item would change on the character sheet.
-function statPreview(p, it) {
-  if (it.kind !== 'equip' || !p.st) return [];
-  const a = computeStats(p);
-  const b = computeStats(Object.assign({}, p, { equip: Object.assign({}, p.equip, { [it.slot]: it }) }));
-  const out = [];
-  const f = (v, label, pct) => {
-    if (pct ? Math.abs(v) < 0.0005 : Math.abs(v) < 0.5) return;
-    const s = pct ? (v * 100).toFixed(1) + '%' : Math.round(v);
-    out.push(`<span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${s} ${label}</span>`);
-  };
-  f(b.maxHp - a.maxHp, 'Health');
-  if (p.resType === 'mana') f(b.maxRes - a.maxRes, 'Mana');
-  if (CLASSES[p.cls].res !== 'mana' || ['paladin', 'shaman', 'druid'].includes(p.cls)) f((p.cls === 'hunter' ? b.rap - a.rap : b.ap - a.ap), 'Attack Power');
-  if (CLASSES[p.cls].res === 'mana' && p.cls !== 'hunter') f(b.sp - a.sp, 'Spell Power');
-  f(b.armor - a.armor, 'Armor');
-  f(b.crit - a.crit, 'Crit', true);
-  if (CLASSES[p.cls].res === 'mana' && p.cls !== 'hunter') f(b.scrit - a.scrit, 'Spell Crit', true);
-  f(b.dodge - a.dodge, 'Dodge', true);
-  return out;
 }
 
 function randomName(race) {
