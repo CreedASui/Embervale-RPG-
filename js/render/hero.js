@@ -362,10 +362,14 @@ function drawHumanoid(ctx, L, P) {
       // off behind, toe up as it swings forward to land; the foot carrying
       // the weight stays nearly flat
       const shin = a - bend;
-      const rot = clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9);
-      const py = fy - fw * 0.45;
+      // a foot lifting off behind points its toe down and hangs clear below the shin
+      const push = bend > 0.05 && shin < -0.2 && !air ? clamp((-shin - 0.2) / 1.0, 0, 1) : 0;
+      const rot = clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9 + 0.12 * push);
+      // (never through the ground: keep the boot's lowest point, toe or heel, above it)
+      const low = fw * Math.max(0.45 * Math.cos(rot) + 1.0 * Math.sin(rot), 0.45 * Math.cos(rot) - 0.5 * Math.sin(rot));
+      const pfx = fx - fw * 0.08 * push, py = push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45;
       ctx.save();
-      ctx.translate(fx, py);
+      ctx.translate(pfx, py);
       ctx.rotate(rot);
       // a rounded boot: curved heel, flat sole, round toe cap, instep rising into the shin
       const bootPath = () => {
@@ -391,8 +395,8 @@ function drawHumanoid(ctx, L, P) {
       ctx.restore();
       // blend the shaft into the foot: cover the seam the foot's outline leaves across the ankle
       const jx = kx + (fx - kx) * 0.7, jy = ky + (fy - ky) * 0.7, jw = legW * 0.54;
-      const dxj = fx - jx, dyj = py - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
-      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(fx + nxj, py + nyj); ctx.lineTo(fx - nxj, py - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
+      const dxj = pfx - jx, dyj = py - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
+      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(pfx + nxj, py + nyj); ctx.lineTo(pfx - nxj, py - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
       ctx.fillStyle = tint(boots, -0.04); ctx.fill();
     }
     if (isPlate) { // knee cop with a rivet
@@ -899,6 +903,32 @@ function drawHumanoid(ctx, L, P) {
   ctx.restore();
 }
 
+// A long or big ear on the side of the head, in front of the hair: an elf's
+// sweeps up and back to a fine point, a troll's reaches straight back, a
+// gnome's is broad and round. The base sits where a human ear would.
+function drawHeroEar(ctx, L, r, race, skin) {
+  const sh = race === 'troll' ? { tx: -1.22, ty: -0.4, up: -0.14, lo: 0.14, w: 1 }
+    : L.ears === 'big' ? { tx: -0.86, ty: -0.5, up: -0.5, lo: 0.32, w: 1.6 }
+    : { tx: -0.98, ty: -0.88, up: -0.36, lo: -0.04, w: 1 };
+  const bx = -0.06 * r; // the ear's root, a little behind the cheek
+  const path = (k) => { // k < 1 traces the inner fold, nearer the root
+    const tx = bx + (sh.tx * r - bx) * k, ty = sh.ty * r * k, top = -0.02 * r + (1 - k) * 0.12 * r, bot = (0.4 - 0.1 * (1 - k)) * r;
+    ctx.beginPath();
+    ctx.moveTo(bx + 0.06 * r, top);
+    ctx.quadraticCurveTo(bx + sh.tx * r * 0.3 * k, (sh.up - 0.05 * sh.w) * r * k + (1 - k) * 0.1 * r, tx, ty);
+    ctx.quadraticCurveTo(bx + sh.tx * r * 0.55 * k, (sh.lo + 0.12 * sh.w) * r, bx - 0.12 * r, bot);
+    ctx.quadraticCurveTo(bx + 0.12 * r, bot - 0.04 * r, bx + 0.06 * r, top);
+    ctx.closePath();
+  };
+  path(1);
+  const col = tint(skin, -0.03);
+  ctx.fillStyle = band(ctx, bx, sh.ty * r, bx + sh.tx * r * 0.6, r * 0.4, col, 0.2, -0.28); ctx.fill();
+  rim(ctx, () => path(1), bx, sh.ty * r, bx + sh.tx * r, r * 0.4, 0.8);
+  ink(ctx, 0.95);
+  path(0.55); ctx.fillStyle = tintA(tint(skin, -0.3), 0.4); ctx.fill(); // the inner fold
+  if (race !== 'undead') { ctx.beginPath(); ctx.ellipse(bx - 0.02 * r, 0.33 * r, 0.06 * r, 0.045 * r, 0, 0, TAU); ctx.fillStyle = 'rgba(220,90,70,0.16)'; ctx.fill(); }
+}
+
 // ------------------------------------------------------------------ heads
 function drawHeroHead(ctx, L, x, y, r, P) {
   const skin = L.skin || '#e0b090';
@@ -908,13 +938,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   const t = P.t || 0;
   ctx.save(); ctx.translate(x, y);
 
-  // ---- behind the head: long ears, horns
-  if (L.ears === 'long' && !L.helm && !L.hood) {
-    const tip = race === 'troll' ? [-r * 1.25, -r * 0.55] : [-r * 1.45, -r * 0.95];
-    ctx.beginPath(); ctx.moveTo(-r * 0.05, -r * 0.05); ctx.quadraticCurveTo(-r * 0.7, -r * 0.55, tip[0], tip[1]); ctx.quadraticCurveTo(-r * 0.7, -r * 0.05, -r * 0.05, r * 0.42); ctx.closePath();
-    ctx.fillStyle = band(ctx, 0, -r, -r, r * 0.4, tint(skin, -0.06)); ctx.fill(); ink(ctx);
-  }
-  if (L.ears === 'big' && !L.helm && !L.hood) blob(ctx, -r * 0.45, -r * 0.05, r * 0.58, r * 0.72, tint(skin, -0.06), -0.45);
+  // ---- behind the head: horns
   const hornBack = () => {
     ctx.beginPath(); ctx.moveTo(-r * 0.35, -r * 0.65); ctx.quadraticCurveTo(-r * 1.5, -r * 1.05, -r * 1.05, -r * 2.05); ctx.quadraticCurveTo(-r * 1.0, -r * 1.2, r * 0.05, -r * 0.8); ctx.closePath();
     ctx.fillStyle = band(ctx, -r, -r * 2, 0, -r * 0.6, '#d8ccb0'); ctx.fill(); ink(ctx);
@@ -1015,8 +1039,9 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     ctx.strokeStyle = browCol; ctx.lineWidth = browW; ctx.lineCap = 'round'; ctx.stroke();
   }
 
-  // ---- hair (front layer) and beard
+  // ---- hair (front layer), then long or big ears over it, then the beard
   if (!covered) drawHeroHair(ctx, L, r, race, hair, t);
+  if ((L.ears === 'long' || L.ears === 'big') && !L.helm && !L.hood && race !== 'minotaur') drawHeroEar(ctx, L, r, race, skin);
   if (L.beard) {
     ctx.beginPath();
     ctx.moveTo(-r * 0.05, r * 0.25);
