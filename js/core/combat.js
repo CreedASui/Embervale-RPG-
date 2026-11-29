@@ -54,6 +54,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   const raw = amt;
   if (src) {
     amt *= (src.st.dmgMult || 1) * aMod(src, 'dmg');
+    if (school !== 'physical' && src.st.spellMult) amt *= src.st.spellMult;
     const op = talentOwner(src);
     if (op && op.T) amt *= talentDamageMult(op, src, tgt, school, o);
     amt *= levelScale(src, tgt);
@@ -137,7 +138,7 @@ function meleeStrike(c, t, o = {}) {
   if (rollDodge(c, t)) return 0;
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
-  dmg = dmg * (o.mult || 1) + (o.bonus || 0);
+  dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
   const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto });
   if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (1 + tal(c, 'rage')));
@@ -150,12 +151,16 @@ function rangedStrike(c, t, o = {}) {
   if (rollDodge(c, t)) return 0;
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.rap / 14) * st.wspd;
-  dmg = dmg * (o.mult || 1) + (o.bonus || 0);
+  dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   return dealDamage(c, t, dmg, 'physical', { crit: Math.random() < st.crit + talentCrit(c), auto: o.auto });
 }
 
+// Direct hits roll within this share of their listed amount (24 -> 20 to 28);
+// damage over time and auras stay steady.
+const DMG_SPREAD = 0.15;
 function spellDamage(c, t, amt, school, o = {}) {
   if (!t || !t.alive) return 0;
+  if (!o.dot) amt *= rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   const crit = o.canCrit && Math.random() < (o.melee || school === 'physical' ? c.st.crit : c.st.scrit) + talentCrit(c);
   return dealDamage(c, t, amt, school, { crit, melee: o.melee, dot: o.dot });
 }
@@ -163,6 +168,7 @@ function spellDamage(c, t, amt, school, o = {}) {
 function healUnit(c, t, amt, o = {}) {
   if (!t || !t.alive) return 0;
   const crit = !o.hot && Math.random() < (c.st.scrit || 0.05);
+  if (!o.hot) amt *= rand(1 - DMG_SPREAD * 0.66, 1 + DMG_SPREAD * 0.66);
   if (c.kind === 'player' && c.T) amt *= 1 + (c.T.heal || 0) + ((AB_CTX && c.T['heal_' + AB_CTX]) || 0);
   amt = Math.round(amt * (crit ? 1.5 : 1));
   if (c.kind === 'player' && tal(c, 'earthShield') && AB_CTX === 's_heal' && !o.hot) {

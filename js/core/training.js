@@ -47,7 +47,20 @@ function abilityDesc(p, ab, rank) {
   const lv = rank ? abilityRanks(ab)[rank - 1] : null;
   const prev = RANK_PEEK;
   if (lv) RANK_PEEK = { id: ab.id, lvl: lv };
-  try { return withAbCtx(ab.id, () => ab.desc(p)); } finally { RANK_PEEK = prev; }
+  try { return descRanges(p, withAbCtx(ab.id, () => ab.desc(p))); } finally { RANK_PEEK = prev; }
+}
+
+// Direct damage and heals roll within a range (js/core/combat.js DMG_SPREAD):
+// descriptions show that range, and spell damage includes the caster's
+// spell bonus. Damage over time, shields and auras stay single numbers.
+function descRanges(p, txt) {
+  const sp = typeof DMG_SPREAD === 'number' ? DMG_SPREAD : 0.15, mult = (p && p.st && p.st.spellMult) || 1;
+  const span = (n, k, spr) => { const v = n * k, lo = Math.round(v * (1 - spr)), hi = Math.round(v * (1 + spr)); return lo === hi ? String(lo) : `${lo}-${hi}`; };
+  return txt
+    .replace(/weapon damage plus (\d+)\b/g, (m, n) => `weapon damage plus ${span(+n, 1, sp)}`)
+    .replace(/(?<![-\d])\b(\d+) (Holy|Fire|Frost|Nature|Shadow|Arcane) damage(?! over| each|, using)/g, (m, n, sch) => `${span(+n, mult, sp)} ${sch} damage`)
+    .replace(/(?<!absorb(?:s|ing) |[-\d])\b(\d+) damage(?! over| each)/g, (m, n) => `${span(+n, 1, sp)} damage`)
+    .replace(/Heals you for (\d+)(?! over)/g, (m, n) => `Heals you for ${span(+n, 1, sp * 0.66)}`);
 }
 
 // The trainer's list for a player: every class ability with its next rank.

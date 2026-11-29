@@ -77,6 +77,10 @@ levels 4, 8, 12, 16 and 20); a spell keeps the strength of the rank you trained 
 the next one. Training every rank to level 20 costs about two gold. Characters from before the
 trainers keep every ability their level had opened, at the best rank that level allows.
 
+Direct damage and heals roll within a range (about 15% either side, so a 24-damage spell hits
+for 20 to 28), and descriptions show that range. Casters (priest, mage, warlock, druid) have a
+spell-damage bonus that grows with level, the way weapons grow for fighters.
+
 Four abilities sit on the **skill wheel**, bottom right, around the big attack button; choose
 them in the Spells window (`P`) with the 1-4 buttons on each ability.
 

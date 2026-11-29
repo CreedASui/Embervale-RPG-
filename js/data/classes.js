@@ -219,7 +219,7 @@ const CLASSES = {
   priest: {
     name: 'Priest', color: '#f0f0f0', res: 'mana', armorType: 'cloth',
     weapons: ['staff'], offhand: 'orb', auto: { ranged: true, range: 360, school: 'holy', proj: 'holy' },
-    hp0: 24, hpL: 9.5, mana0: 60, manaL: 18,
+    hp0: 26, hpL: 10.5, mana0: 60, manaL: 18, spellMult: 1.25,
     mod: { str: 0, agi: 0, sta: 0, int: 2, spi: 3 },
     growth: { str: 0.4, agi: 0.6, sta: 1.4, int: 2.4, spi: 2.4 },
     prio: ['int', 'spi', 'sta'], role: 'Caster - Healer',
@@ -310,7 +310,7 @@ const CLASSES = {
   mage: {
     name: 'Mage', color: '#69ccf0', res: 'mana', armorType: 'cloth',
     weapons: ['staff'], offhand: 'orb', auto: { ranged: true, range: 360, school: 'arcane', proj: 'arcane' },
-    hp0: 24, hpL: 9.5, mana0: 60, manaL: 18,
+    hp0: 26, hpL: 10.5, mana0: 60, manaL: 18, spellMult: 1.3,
     mod: { str: 0, agi: 0, sta: 0, int: 3, spi: 2 },
     growth: { str: 0.4, agi: 0.6, sta: 1.4, int: 2.7, spi: 2.0 },
     prio: ['int', 'sta', 'spi'], role: 'Caster - Burst',
@@ -366,7 +366,7 @@ const CLASSES = {
   warlock: {
     name: 'Warlock', color: '#9482c9', res: 'mana', armorType: 'cloth',
     weapons: ['staff'], offhand: 'orb', auto: { ranged: true, range: 360, school: 'shadow', proj: 'shadow' },
-    hp0: 22, hpL: 9, mana0: 60, manaL: 17,
+    hp0: 24, hpL: 10, mana0: 60, manaL: 17, spellMult: 1.2,
     mod: { str: 0, agi: 0, sta: 1, int: 2, spi: 2 },
     growth: { str: 0.5, agi: 0.6, sta: 1.7, int: 2.4, spi: 2.0 },
     prio: ['int', 'sta', 'spi'], role: 'Caster - Pet',
@@ -409,7 +409,7 @@ const CLASSES = {
   druid: {
     name: 'Druid', color: '#ff7d0a', res: 'mana', armorType: 'leather',
     weapons: ['staff', 'mace'], offhand: 'orb', auto: { ranged: false },
-    hp0: 28, hpL: 11.5, mana0: 55, manaL: 16,
+    hp0: 30, hpL: 12, mana0: 55, manaL: 16, spellMult: 1.5,
     mod: { str: 1, agi: 0, sta: 0, int: 2, spi: 2 },
     growth: { str: 1.3, agi: 1.0, sta: 1.8, int: 2.0, spi: 1.8 },
     prio: ['int', 'sta', 'agi'], role: 'Hybrid - Shapeshifter',

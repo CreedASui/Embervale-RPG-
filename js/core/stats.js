@@ -96,7 +96,7 @@ function computeStats(p) {
 
   if (p.form === 'bear') {
     armor *= 3; maxHp *= 1.3; ap = s.str * 2 + s.agi; dmgMult *= 1.1 * (1 + (T.bear || 0));
-    const dps = 3 + 1.5 * L;
+    const dps = 4 + 2.1 * L; // bear claws keep pace with the weapons of other fighters
     wspd = 2.5; wmin = Math.round(dps * wspd * 0.85); wmax = Math.round(dps * wspd * 1.15);
   }
 
@@ -108,6 +108,8 @@ function computeStats(p) {
     scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.03 : 0) + (T.scrit || 0),
     dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.06 : 0) + (T.dodge || 0),
     wmin, wmax, wspd, dmgMult,
+    // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
+    spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),
     speed: 205 * (p.race === 'elf' ? 1.08 : 1) * (1 + (T.speed || 0)),
     regenOOC: p.race === 'undead' ? 1.6 : 1,
     regenHpCombat: (p.race === 'troll' ? 1.6 : 1),
