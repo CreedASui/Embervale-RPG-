@@ -13,7 +13,16 @@ html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<styl
 const block = html.match(/<!-- build:scripts -->([\s\S]*?)<!-- \/build:scripts -->/);
 const files = [...block[1].matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
 const js = files.map((f) => `// ---- ${f}\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
-html = html.replace(block[0], () => `<script>\n${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+// --artifact: the host caps how many files one page may publish, so the
+// talent icons travel inside the page as data URLs (Icons.talent reads them).
+let inline = '';
+if (process.argv.includes('--artifact')) {
+  const dir = path.join(ROOT, 'assets/talents');
+  const data = Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).sort()
+    .map((f) => [f.slice(0, -5), 'data:image/webp;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64')]));
+  inline = `const TALENT_DATA = ${JSON.stringify(data)};\n`;
+}
+html = html.replace(block[0], () => `<script>\n${inline}${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
 const out = path.join(ROOT, 'dist', 'embervale.html');
 fs.writeFileSync(out, html);

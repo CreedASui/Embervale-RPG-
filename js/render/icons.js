@@ -45,8 +45,10 @@ const Icons = {
     return this.spellIdx[kind + '|' + c1 + '|' + c2] || null;
   },
   // Painted talent and talent-tree icons; drawn ones when a painting is missing.
-  talent(t) { return TALENT_ART.has(t.id) ? 'assets/talents/' + t.id + '.webp' : this.get(t.icon[0], t.icon[1], t.icon[2]); },
-  tree(cls, tr) { const k = 'tree_' + cls + '_' + tr.id; return TALENT_ART.has(k) ? 'assets/talents/' + k + '.webp' : this.get(tr.icon[0], tr.icon[1], tr.icon[2]); },
+  // The web build carries them inside the page (TALENT_DATA, see tools/build.mjs).
+  talentSrc(k) { return typeof TALENT_DATA !== 'undefined' && TALENT_DATA[k] ? TALENT_DATA[k] : 'assets/talents/' + k + '.webp'; },
+  talent(t) { return TALENT_ART.has(t.id) ? this.talentSrc(t.id) : this.get(t.icon[0], t.icon[1], t.icon[2]); },
+  tree(cls, tr) { const k = 'tree_' + cls + '_' + tr.id; return TALENT_ART.has(k) ? this.talentSrc(k) : this.get(tr.icon[0], tr.icon[1], tr.icon[2]); },
   // auto attack: melee, bow or wand
   attack(p) { return this.spell(CLASSES[p.cls].auto.ranged ? (p.cls === 'hunter' ? 'shoot' : 'wand') : 'attack'); },
 
