@@ -569,15 +569,17 @@ function drawHumanoid(ctx, L, P) {
   // ---- robe skirt: an A-line that sways, open at the front over an under-robe
   const hem = -H * 0.05;
   const inner = cls === 'warlock' ? '#1e1426' : tint(chestCol, 0.3);
+  // The skirt's top edge and the bodice's bottom edge both sit under the
+  // sash, so the robe reads as one garment with no seam showing.
   const robeSkirt = (front) => {
-    const sw = moving ? swing * 5 : 0;
+    const sw = moving ? swing * 5 : 0, top = hipY - 1 - 1.2 * (H / 62);
     const outline = () => {
       ctx.beginPath();
-      ctx.moveTo(-tw * 0.46, hipY - 4);
-      ctx.lineTo(tw * 0.42, hipY - 4);
-      ctx.quadraticCurveTo(tw * 0.64 + sw, hipY + H * 0.2, tw * 0.74 + sw * 1.2, hem);
+      ctx.moveTo(-tw * 0.41, top);
+      ctx.lineTo(tw * 0.4, top);
+      ctx.quadraticCurveTo(tw * 0.62 + sw, hipY + H * 0.2, tw * 0.74 + sw * 1.2, hem);
       ctx.quadraticCurveTo(0, hem + 3.5, -tw * 0.78 + sw * 0.5, hem);
-      ctx.quadraticCurveTo(-tw * 0.62, hipY + H * 0.2, -tw * 0.46, hipY - 4);
+      ctx.quadraticCurveTo(-tw * 0.6, hipY + H * 0.2, -tw * 0.41, top);
       ctx.closePath();
     };
     const c = front ? chestCol : tint(chestCol, -0.2);
@@ -622,8 +624,14 @@ function drawHumanoid(ctx, L, P) {
     ctx.quadraticCurveTo(-tw * 0.22, shY - 3.5, tw * 0.1, shY - 2.5);
     ctx.quadraticCurveTo(fx + tw * 0.03, shY - 0.5, fx, shY + th * 0.3);
     ctx.quadraticCurveTo(fx - tw * 0.03, shY + th * 0.64, tw * 0.37, shY + th * 0.84);
-    ctx.quadraticCurveTo(tw * 0.43, hipY - 1, tw * 0.45, hipY + 6);
-    ctx.lineTo(-tw * 0.45, hipY + 6);
+    if (robe) { // the bodice ends under the sash
+      const by = hipY - 1 + 0.8 * (H / 62);
+      ctx.quadraticCurveTo(tw * 0.4, hipY - 3, tw * 0.4, by);
+      ctx.lineTo(-tw * 0.41, by);
+    } else {
+      ctx.quadraticCurveTo(tw * 0.43, hipY - 1, tw * 0.45, hipY + 6);
+      ctx.lineTo(-tw * 0.45, hipY + 6);
+    }
     ctx.quadraticCurveTo(-tw * 0.41, shY + th * 0.84, -tw * 0.39, shY + th * 0.66);
     ctx.quadraticCurveTo(bx - tw * 0.02, shY + th * 0.3, bx + tw * 0.03, shY + 4);
     ctx.closePath();
