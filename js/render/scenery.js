@@ -51,7 +51,7 @@ function loadPaintedBackdrops(onLoad) {
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
-  'bridge', 'cliff', 'hullcrack', 'web', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
+  'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail'];
 const BLD = {};
 const BLD_TINT = {};
@@ -106,33 +106,24 @@ function featureBuildings(f, sc) {
   return null;
 }
 
-// The painted bridge: bridge.webp (900x328) is the deck seen a little from above with its far
-// rail; walkers' feet land near the front of its planks (row 140), its front lip is row 154. bridge_rail.webp
-// (891x170, posts every 213 px from x 4 to 843) repeats along that front edge in front of them.
-const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, legs: 198, railH: 50, posts: [75, 236, 390, 512, 668, 825] };
+// The painted bridge: bridge.webp (900x296) is an open plank deck seen a little from above, no
+// rail; walkers' feet land near the front of its planks (row 66), its front beam starts at row 82
+// and its legs at row 132 (stretched so they reach into the banks). bridge_rail.webp is one rail,
+// six posts and unbroken ropes, drawn across the whole length in front of the walkers.
+const BRIDGE = { x: 500, w: 400, feet: 66, front: 84, legs: 132, railH: 58 };
 function drawBridge(ctx, part) {
-  const x = BRIDGE.x - BRIDGE.w / 2;
+  const x = BRIDGE.x - BRIDGE.w / 2, deck = BLD.bridge;
+  if (!deck) return;
+  const iw = deck.naturalWidth, ih = deck.naturalHeight, s = BRIDGE.w / iw, top = GROUND - BRIDGE.feet * s;
   if (part === 'back') {
-    const img = BLD.bridge;
-    if (!img) return;
-    const s = BRIDGE.w / img.naturalWidth, top = GROUND - BRIDGE.feet * s, iw = img.naturalWidth, ih = img.naturalHeight;
-    // the deck as painted, then its support posts (below row 198) stretched to twice their height
-    // so they reach down into the banks instead of hanging in the air
-    ctx.drawImage(img, 0, 0, iw, BRIDGE.legs, x, top, BRIDGE.w, BRIDGE.legs * s);
-    ctx.drawImage(img, 0, BRIDGE.legs, iw, ih - BRIDGE.legs, x, top + BRIDGE.legs * s - 1, BRIDGE.w, (ih - BRIDGE.legs) * s * 2.2);
+    ctx.drawImage(deck, 0, 0, iw, BRIDGE.legs, x, top, BRIDGE.w, BRIDGE.legs * s);
+    ctx.drawImage(deck, 0, BRIDGE.legs, iw, ih - BRIDGE.legs, x, top + BRIDGE.legs * s - 1, BRIDGE.w, (ih - BRIDGE.legs) * s * 2.2);
     return;
   }
-  const deck = BLD.bridge, rail = BLD.bridge_rail;
-  if (!deck || !rail) return;
-  const s = BRIDGE.w / deck.naturalWidth, bottom = GROUND + (BRIDGE.front - BRIDGE.feet) * s;
-  // the near rail's posts stand in line with the deck's far-rail posts (image x below), one pole
-  // per line; each span is the rail image's first span (post at x 4..47, next post at 217..260)
-  const r = BRIDGE.railH / rail.naturalHeight, postW = 43 * r, span = 213;
-  const px = BRIDGE.posts.map((c) => x + c * s);
-  for (let k = 0; k + 1 < px.length; k++) {
-    const x0 = px[k] - postW / 2, w0 = px[k + 1] - px[k] + postW;
-    ctx.drawImage(rail, 4, 0, span + 43, rail.naturalHeight, x0, bottom - BRIDGE.railH, w0, BRIDGE.railH);
-  }
+  const rail = BLD.bridge_rail;
+  if (!rail) return;
+  const bottom = top + BRIDGE.front * s;
+  ctx.drawImage(rail, x + 2, bottom - BRIDGE.railH, BRIDGE.w - 4, BRIDGE.railH);
 }
 
 function buildBackdrop(sc, k) {
@@ -296,7 +287,7 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'camp') {
     for (let i = 0; i < 2; i++) { const x = R.r(140, 820); ctx.fillStyle = sc.theme === 'volcanic' ? '#5a3a2a' : R.pick(['#8a2a2a', '#6a5a3a', '#4a5a3a']); ctx.beginPath(); ctx.moveTo(x - 50, GROUND); ctx.lineTo(x, GROUND - 70); ctx.lineTo(x + 50, GROUND); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.moveTo(x - 10, GROUND); ctx.lineTo(x, GROUND - 40); ctx.lineTo(x + 10, GROUND); ctx.fill(); }
   }
-  if (f === 'webs' && BLD.web) { ctx.globalAlpha = 0.85; for (let k = 0; k < 3; k++) { const w = R.r(100, 150); drawBuildingArt(ctx, 'web', R.r(80 + k * 280, 300 + k * 280), w, -R.r(120, 220)); } ctx.globalAlpha = 1; }
+  if (f === 'webs' && BLD.web1) for (let k = 0; k < 3; k++) drawBuildingArt(ctx, 'web' + (1 + k), 190 + k * 290 + R.r(-40, 40), R.r(150, 185), 8);
   else if (f === 'webs') { ctx.strokeStyle = 'rgba(230,230,230,0.5)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { const cx = R.r(60, 900), cy = R.r(150, 300); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); ctx.stroke(); } for (let r = 10; r < 40; r += 10) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); } } }
   if (f === 'withered') { ctx.fillStyle = 'rgba(80,40,90,0.18)'; ctx.fillRect(0, 0, VW, GROUND); for (let i = 0; i < 4; i++) drawTree(ctx, 'dead', R.r(0, VW), GROUND, R.r(0.8, 1.2), th, R); }
   if (f === 'bridge' && BLD.bridge) drawBridge(ctx, 'back');
