@@ -208,8 +208,7 @@ const Game = {
     else if (it.kind === 'door') {
       const o = it.o;
       if (o.needs && !p.done.has(o.needs)) { UI.error('The gate is sealed. You need an Obsidian Key.'); return; }
-      if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You cannot do that while in combat'); return; }
-      SFX.play('door');
+      SFX.play('door'); // doors work in combat too
       this.goScreen(o.to, o.tx);
     } else if (it.kind === 'gather') {
       if (p.cast) return;

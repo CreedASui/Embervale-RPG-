@@ -276,7 +276,8 @@ const UI = {
     const st = $('.stick', this.root);
     if (!st) return;
     st.classList.toggle('idle', !on);
-    st.style.left = on ? `${x}px` : ''; st.style.top = on ? `${y}px` : '';
+    // x, y are world coordinates; the stage shows the world's lower STAGE_H rows
+    st.style.left = on ? `${x}px` : ''; st.style.top = on ? `${y - (VH - STAGE_H)}px` : '';
     st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
 
@@ -291,7 +292,7 @@ const UI = {
     const L = lookForPlayer(p);
     const hp = heroHeadPos(L);
     const sc = 15 / hp.r;
-    ctx.translate(30 - hp.r * 0.35 * sc, 36 - hp.y * sc); ctx.scale(sc, sc);
+    ctx.translate(32 - hp.r * 0.3 * sc, 33 - hp.y * sc); ctx.scale(sc, sc); // the face, centred in the ring
     drawHumanoid(ctx, L, { t: 0, walk: 0, moving: false, atk: -1 });
     ctx.restore();
   },
@@ -448,8 +449,8 @@ const UI = {
     const line = h(`<div class="ll ${cls || ''}"></div>`);
     if (isHTML) line.innerHTML = msg; else line.textContent = msg;
     el.appendChild(line);
-    while (el.children.length > (Input.touch ? 4 : 7)) el.firstChild.remove();
-    setTimeout(() => line.classList.add('old'), 12000);
+    while (el.children.length > (Input.touch ? 3 : 5)) el.firstChild.remove();
+    setTimeout(() => line.classList.add('old'), 5000);
   },
   questMsg(msg) { this.toast(msg, 'quest'); },
   yell(msg) { this.emoteLine(msg, 'yell'); },

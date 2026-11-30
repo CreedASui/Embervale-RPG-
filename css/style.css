@@ -586,3 +586,23 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
    darkened, fills the sides instead of plain black. */
 body:not(.playing) { background: #1a2418 url(../assets/bg/meadow.webp) center / cover no-repeat; }
 body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-filter: blur(6px) brightness(0.55); -webkit-backdrop-filter: blur(6px) brightness(0.55); }
+/* the 6-wide bag grid fits inside the frame (it was clipped at both edges) */
+#w-bags, #w-bank { width: 330px; }
+#w-bank { right: 356px; }
+
+/* ---------------- HUD placement (round 3) ---------------- */
+/* the level sits in its own small ring at the bottom right of the portrait */
+#pf .uf-name .lv { position: absolute; left: 46px; top: 46px; width: 22px; height: 22px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #1a1220; border: 2px solid #d4b06a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); z-index: 2; }
+/* quest tracker on the left, under the player frame */
+#tracker, .is-touch #tracker { left: 10px; right: auto; top: 112px; width: 220px; text-align: left; }
+#tracker * { text-align: left; }
+/* messages: centred just above the experience bar, a few short lines */
+#log, .is-touch #log { left: 50%; transform: translateX(-50%); bottom: 40px; width: 440px; text-align: center; font-size: 11px; }
+/* target debuffs just under its health bar, from the left */
+#tbuffs { left: calc(50% - 112px); top: 100px; width: 240px; transform: none; justify-content: flex-start; }
+/* a smaller skill wheel */
+#wheel { transform: scale(0.84); transform-origin: 100% 100%; }
+.tj { right: 125px; bottom: 166px; width: 48px; height: 48px; }
+.tint { right: 191px; bottom: 88px; width: 52px; height: 52px; }
+.ttgt { right: 20px; bottom: 198px; width: 42px; height: 42px; }
+.ll.old { opacity: 0; transition: opacity 1.5s; }
