@@ -15,19 +15,33 @@ const SPRITE_H = {
 // Body types whose loop plays while standing too (wings beat, ooze wobbles).
 const LOOP_ARCH = { bat: 1, slime: 1, elemental: 1 };
 
+// Town NPCs are painted too (assets/mobs/npc_<id>.webp), drawn like creatures: a template per
+// NPC, sized by race, so the sprite, idle animation and breathing code all apply.
+const NPC_RACE_SCALE = { gnome: 0.62, dwarf: 0.8, minotaur: 1.12, troll: 1.08, orc: 1.04 };
+const NPC_TPL = {};
+function npcTpl(id) {
+  const key = 'npc_' + id;
+  if (!NPC_TPL[key]) {
+    const n = NPCS[id], race = (n && n.look && n.look.race) || 'human';
+    NPC_TPL[key] = { id: key, arch: 'humanoid', size: NPC_RACE_SCALE[race] || 1 };
+  }
+  return NPC_TPL[key];
+}
+
 const MobSprites = {
   img: {}, anim: {},
   load() {
     if (typeof Image === 'undefined') return;
     // a creature may wear another's sprite and animations (tpl.sprite), like the necromancer's skeleton
     const src = (id) => (MOBS[id] && MOBS[id].sprite) || id;
-    for (const id in MOBS) {
+    const ids = Object.keys(MOBS).concat(typeof NPCS === 'undefined' ? [] : Object.keys(NPCS).map((n) => npcTpl(n).id));
+    for (const id of ids) {
       const im = new Image();
       im.onload = () => { this.img[id] = im; };
       im.src = 'assets/mobs/' + src(id) + '.webp';
     }
     const A = typeof MOB_ANIMS === 'undefined' ? {} : MOB_ANIMS;
-    for (const id in MOBS) {
+    for (const id of ids) {
       const s = src(id);
       if (A[s]) for (const name in A[s]) {
         const im = new Image();

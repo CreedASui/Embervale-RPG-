@@ -370,11 +370,21 @@ const Render = {
     ctx.save(); ctx.translate(n.x, n.y);
     shadowAt(ctx, 34 * US);
     ctx.scale(n.facing * US, US);
-    const fr = idleFrame(n.anim.t + (n.npc.id.length % 5) * 0.37);
-    drawHumanoidCached(ctx, lookForNpc(n.npc), { t: fr.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false, back: n.facing < 0 }, 'npc:' + n.npc.id + ':' + fr.f + (n.facing < 0 ? ':b' : ''));
+    const tpl = npcTpl(n.npc.id);
+    let h = n.h;
+    if (MobSprites.has(tpl.id)) {
+      // the painted NPC, breathing or playing its idle animation; a per-NPC phase keeps a crowd out of step
+      const fake = n.spr || (n.spr = { tpl, dh: spriteHeight(tpl), anim: {} });
+      ctx.scale(1 / US, 1 / US);
+      drawMobSprite(ctx, fake, { t: n.anim.t + (n.npc.id.length % 5) * 0.37, walk: 0, moving: false, atk: -1, cast: false, dead: false });
+      h = fake.dh;
+    } else {
+      const fr = idleFrame(n.anim.t + (n.npc.id.length % 5) * 0.37);
+      drawHumanoidCached(ctx, lookForNpc(n.npc), { t: fr.t, walk: 0, moving: false, atk: -1, cast: false, ranged: false, back: n.facing < 0 }, 'npc:' + n.npc.id + ':' + fr.f + (n.facing < 0 ? ':b' : ''));
+    }
     ctx.restore();
     // name and marker
-    const top = n.y - n.h - 14;
+    const top = n.y - h - 14;
     ctx.textAlign = 'center';
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
     ctx.strokeText(n.npc.name, n.x, top); ctx.fillStyle = '#5fe35f'; ctx.fillText(n.npc.name, n.x, top);
