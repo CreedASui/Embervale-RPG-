@@ -106,10 +106,10 @@ function featureBuildings(f, sc) {
   return null;
 }
 
-// The painted bridge: bridge.webp (892x297) is the deck seen a little from above with its far
-// rail; walkers' feet land on its planks at row 110 and its front edge is row 168. bridge_rail.webp
+// The painted bridge: bridge.webp (900x328) is the deck seen a little from above with its far
+// rail; walkers' feet land near the front of its planks (row 140), its front lip is row 154. bridge_rail.webp
 // (891x170, posts every 213 px from x 4 to 843) repeats along that front edge in front of them.
-const BRIDGE = { x: 480, w: 560, feet: 110, front: 168, railH: 62, railStep: 839 };
+const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, railH: 50, railStep: 839 };
 function drawBridge(ctx, part) {
   const x = BRIDGE.x - BRIDGE.w / 2;
   if (part === 'back') {
