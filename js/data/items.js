@@ -325,6 +325,7 @@ function itemArtKey(it) {
   if (it.kind === 'elixir') return ELIXIRS[it.eid].art;
   if (it.kind === 'tool') return TOOLS[it.tool].art;
   if (it.kind !== 'equip') return null;
+  if (it.look) return it.look;
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
   // legendary and epic gear have art of their own; the rest picks the finer
   // of two looks for rare or high-level items
@@ -385,6 +386,7 @@ function starterGear(clsKey) {
   g.feet = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'feet', sub: cls.start.legs, rng });
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
   for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; }
+  g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
   return g;
 }
 

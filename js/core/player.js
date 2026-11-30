@@ -20,6 +20,8 @@ function makePlayer(ch) {
   migrateBags(ch);
   migrateTraining(ch);
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
+  // recruit weapons from before starter looks existed take the plain look too
+  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
