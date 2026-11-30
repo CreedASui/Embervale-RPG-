@@ -606,3 +606,4 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .tint { right: 191px; bottom: 88px; width: 52px; height: 52px; }
 .ttgt { right: 20px; bottom: 198px; width: 42px; height: 42px; }
 .ll.old { opacity: 0; transition: opacity 1.5s; }
+.blue-t { color: #4aa8ff; }

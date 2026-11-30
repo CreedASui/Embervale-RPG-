@@ -858,8 +858,8 @@ const UI = {
     const lowQ = Object.values(QUESTS).filter((q) => q.giver === npc.id && questStatus(p, q) === 'low');
     body.innerHTML = `<div class="greet">${escapeHTML(greet)}</div>
       <div class="qopts">
-        ${nq.turnin.map((q) => `<div class="qopt" data-t="${q.id}"><b class="gold-t">?</b> ${escapeHTML(q.name)}</div>`).join('')}
-        ${nq.available.map((q) => `<div class="qopt" data-o="${q.id}"><b class="gold-t">!</b> ${escapeHTML(q.name)} <span class="dim small">(level ${q.lvl})</span></div>`).join('')}
+        ${nq.turnin.map((q) => `<div class="qopt" data-t="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">?</b> ${escapeHTML(q.name)}</div>`).join('')}
+        ${nq.available.map((q) => `<div class="qopt" data-o="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">!</b> ${escapeHTML(q.name)} <span class="dim small">(level ${q.lvl})</span></div>`).join('')}
         ${nq.active.map((q) => `<div class="qopt" data-a="${q.id}"><b class="dim">?</b> ${escapeHTML(q.name)} <span class="dim small">(in progress)</span></div>`).join('')}
         ${lowQ.length ? `<div class="small dim">${npc.name} will have more work for you at level ${Math.min(...lowQ.map((q) => q.lvl - 2))}.</div>` : ''}
         ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}

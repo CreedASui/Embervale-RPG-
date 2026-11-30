@@ -4,7 +4,12 @@
 function questFinisher(q) { return q.to || q.giver; }
 
 function questStatus(p, q) {
-  if (p.done.has(q.id)) return 'done';
+  if (q.daily && !p.quests[q.id]) { // two bounties a day, each once
+    const done = dailyDone(p);
+    if (done.includes(q.id)) return 'done';
+    if (done.length >= DAILY_PER_DAY) return 'locked';
+  }
+  if (p.done.has(q.id) && !q.daily) return 'done';
   const st = p.quests[q.id];
   if (st) return questIsComplete(p, q) ? 'complete' : 'active';
   if (q.faction && q.faction !== RACES[p.race].faction) return 'locked';
@@ -102,8 +107,8 @@ function npcQuests(p, npcId) {
 
 function npcMarker(p, npcId) {
   const n = npcQuests(p, npcId);
-  if (n.turnin.length) return 'turnin';
-  if (n.available.length) return 'available';
+  if (n.turnin.length) return n.turnin.every((q) => q.daily) ? 'dturnin' : 'turnin';
+  if (n.available.length) return n.available.every((q) => q.daily) ? 'daily' : 'available';
   if (n.active.length) return 'active';
   return null;
 }
@@ -151,7 +156,8 @@ function completeQuest(p, qid, choice) {
   const r = questRewards(p, q);
   if (r.items.length && (choice == null || !r.items[choice])) { UI.error('Choose a reward first'); return false; }
   delete p.quests[qid];
-  p.done.add(qid);
+  if (q.daily) { const d = p.ch.daily && p.ch.daily.date === todayKey() ? p.ch.daily : (p.ch.daily = { date: todayKey(), done: [] }); d.done.push(qid); }
+  else p.done.add(qid);
   // Exactly the one chosen item (a fresh copy, never the offer itself), plus
   // any potions the quest lists. Full bags never block a turn-in: what does
   // not fit lands at the player's feet.

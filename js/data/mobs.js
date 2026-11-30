@@ -52,7 +52,7 @@ const MOBS = {
     name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Morvane's",
     look: { headType: 'skull', skin: '#d8d4c0', bones: 1, hood: '#2a1a3a', robe: 1, glowEyes: '#a060ff', gear: { chest: '#2a1a3a', legs: '#2a1a3a', weapon: { sub: 'staff', color: '#3a3a3a', color2: '#a060ff' } } },
     ranged: { school: 'shadow', proj: 'shadow', range: 320 },
-    ab: [{ t: 'nova', name: 'Grave Pulse', cd: 12, r: 170, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'summon', at: [0.7, 0.4], mob: 'restless_skeleton', n: 1 }],
+    ab: [{ t: 'stomp', name: 'Grave Burst', cd: 10, r: 105, mult: 1.6 }, { t: 'nova', name: 'Grave Pulse', cd: 12, r: 170, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'summon', at: [0.7, 0.4], mob: 'restless_skeleton', n: 1 }],
   },
 
   // ---------------- Saltmarsh Coast (9-12) ----------------
@@ -81,7 +81,7 @@ const MOBS = {
   blackscale: { name: 'Blackscale Warrior', arch: 'humanoid', look: { headType: 'lizard', skin: '#3a4a3a', tail: 'lizard', helm: '#5a5a5a', gear: { chest: '#4a4a4a', legs: '#2a2a2a', weapon: { sub: 'sword', color: '#c0c0c0' }, offhand: { sub: 'shield', color: '#4a3a2a' } } }, social: 1, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5 }] },
   hydrax: {
     name: 'Hydrax the Fen Wyrm', arch: 'drake', rank: 'boss', col: '#4a7a3a', col2: '#2a4a1a', size: 1.55, lootPrefix: "Hydrax's",
-    ab: [{ t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14 }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.25 }],
+    ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14 }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.25 }],
   },
 
   // ---------------- Cinderpeak Foothills (15-18) ----------------
@@ -118,7 +118,7 @@ const MOBS = {
     name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's", final: 1,
     look: { headType: 'skull', skin: '#c8d0d8', bones: 1, crown: '#6a8aff', glowEyes: '#60a0ff', robe: 1, gear: { chest: '#141a2a', legs: '#141a2a', hands: '#2a3a5a', weapon: { sub: 'staff', color: '#2a2a3a', color2: '#60a0ff' } } },
     ranged: { school: 'frost', proj: 'frost', range: 340 }, hpMul: 1.0,
-    ab: [{ t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.2 }],
+    ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.2 }],
   },
 
   // ---------------- companions ----------------

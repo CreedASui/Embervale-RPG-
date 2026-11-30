@@ -191,10 +191,10 @@ function updateMob(m, dt) {
   if (m.tele) {
     m.tele.t -= dt;
     if (m.tele.t <= 0) {
-      const ab = m.tele.ab; m.tele = null;
+      const ab = m.tele.ab, tx = m.tele.x; m.tele = null;
       shake(6); SFX.play('slam');
-      spawnFx('ring', m.x, m.y, { color: '#ffb060', r: ab.r });
-      for (const e of enemiesNear(m, m.x, ab.r)) {
+      spawnFx('ring', tx, m.y, { color: '#ff6040', r: ab.r });
+      for (const e of enemiesNear(m, tx, ab.r)) {
         if (e.kind === 'player' && e.y < GROUND - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
         mobHit(m, e, ab.mult);
       }
@@ -252,9 +252,11 @@ function updateMob(m, dt) {
     if (a.t === 'bash' && inMelee(m, t)) {
       m.abT[a.t] = a.cd; if (mobHit(m, t, 0.6)) addAura(t, { id: 'stun', name: a.name || 'Bash', dur: a.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m); return;
     }
-    if (a.t === 'stomp' && d < a.r * 0.8) {
-      m.abT[a.t] = a.cd; m.tele = { ab: a, t: 0.95, total: 0.95 };
-      UI.emote(`${m.name} prepares ${a.name || 'a slam'}! Jump!`);
+    if (a.t === 'stomp' && d < 360) {
+      // a red circle marks where it will land, under the player: step out or jump
+      const w = m.rank === 'boss' ? 1.5 : 1.1;
+      m.abT[a.t] = a.cd; m.tele = { ab: a, t: w, total: w, x: t.x };
+      UI.emote(`${m.name} prepares ${a.name || 'a slam'}! Get out of the red circle!`);
       return;
     }
     if (a.t === 'nova' && d < a.r + 120) {

@@ -21,7 +21,7 @@ function xpLevelMult(mobL, pL) {
 }
 function killXP(mobL, rank, pL) { return Math.round(mobXP(mobL) * KILL_XP_SCALE * RANK[rank || 'normal'].xp * xpLevelMult(mobL, pL)); }
 function questXP(q, pL) {
-  const base = Math.round((xpToNext(q.lvl) * (q.xpf || 0.35) * QUEST_XP_SCALE * (0.9 + 0.012 * q.lvl)) / 5) * 5;
+  const base = Math.round((xpToNext(q.lvl) * (q.xpf || 0.35) * QUEST_XP_SCALE * (0.9 + 0.012 * q.lvl) * (q.daily ? 2 : 1)) / 5) * 5;
   const over = pL - q.lvl;
   return over <= 2 ? base : Math.round(base * Math.max(0.2, 1 - 0.25 * (over - 2)));
 }

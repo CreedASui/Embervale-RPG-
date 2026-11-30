@@ -307,7 +307,12 @@ const Render = {
     // status effects
     if (u.alive) {
       if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
-      if (u.tele) { const k = 1 - u.tele.t / u.tele.total; ctx.strokeStyle = `rgba(255,${120 - k * 100},40,${0.5 + k * 0.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, u.y, u.tele.ab.r * k, 14 * k + 4, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(255,80,30,${0.12 + k * 0.15})`; ctx.fill(); }
+      if (u.tele) { // the danger zone: a full red circle that fills in as the blow comes
+        const k = 1 - u.tele.t / u.tele.total, x = u.tele.x != null ? u.tele.x : u.x, r = u.tele.ab.r;
+        ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.beginPath(); ctx.ellipse(x, u.y, r, 22, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${0.6 + 0.4 * Math.sin(Game.t * 14)})`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.beginPath(); ctx.ellipse(x, u.y, r * k, 22 * k, 0, 0, TAU); ctx.fill();
+      }
       if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
     }
   },
@@ -364,9 +369,9 @@ const Render = {
     const my = top - 18 + Math.sin(Game.t * 3) * 3;
     if (mk) {
       ctx.font = 'bold 28px Georgia, serif';
-      const ch = mk === 'available' ? '!' : '?';
-      ctx.lineWidth = 4; ctx.strokeStyle = '#3a2400'; ctx.strokeText(ch, n.x, my);
-      ctx.fillStyle = mk === 'active' ? '#b0b0b0' : '#ffd21a'; ctx.fillText(ch, n.x, my);
+      const ch = mk === 'available' || mk === 'daily' ? '!' : '?', blue = mk === 'daily' || mk === 'dturnin';
+      ctx.lineWidth = 4; ctx.strokeStyle = blue ? '#0a1a40' : '#3a2400'; ctx.strokeText(ch, n.x, my);
+      ctx.fillStyle = mk === 'active' ? '#b0b0b0' : blue ? '#4aa8ff' : '#ffd21a'; ctx.fillText(ch, n.x, my);
     } else if (n.npc.trainer) {
       // a trainer shows a gold star while there is something to learn
       const any = trainableCount(Game.player) > 0;
