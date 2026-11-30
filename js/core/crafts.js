@@ -186,10 +186,12 @@ function screenNodes(sc) {
   const rng = makeRng('nodes-' + sc.id);
   const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
   const kinds = sc.cave ? ['ore', 'ore'] : ['herb', 'ore'].concat(rng.chance(0.3) ? ['herb'] : []);
-  const out = [];
+  const out = [], bridge = (sc.feat || []).includes('bridge');
   for (const kind of kinds) {
     for (let tries = 0; tries < 40; tries++) {
       const x = Math.round(rng.r(170, 800));
+      // nothing grows or lies on a bridge (the painted bridge spans about x 300..700)
+      if (bridge && x > 280 && x < 720) continue;
       if (taken.every((t) => Math.abs(t - x) >= 90)) { taken.push(x); out.push({ t: 'node', kind, tier, x, key: 'node' + out.length }); break; }
     }
   }

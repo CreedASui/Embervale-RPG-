@@ -109,7 +109,7 @@ function featureBuildings(f, sc) {
 // The painted bridge: bridge.webp (900x328) is the deck seen a little from above with its far
 // rail; walkers' feet land near the front of its planks (row 140), its front lip is row 154. bridge_rail.webp
 // (891x170, posts every 213 px from x 4 to 843) repeats along that front edge in front of them.
-const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, legs: 198, railH: 50, railStep: 839 };
+const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, legs: 198, railH: 50, posts: [75, 236, 390, 512, 668, 825] };
 function drawBridge(ctx, part) {
   const x = BRIDGE.x - BRIDGE.w / 2;
   if (part === 'back') {
@@ -125,10 +125,14 @@ function drawBridge(ctx, part) {
   const deck = BLD.bridge, rail = BLD.bridge_rail;
   if (!deck || !rail) return;
   const s = BRIDGE.w / deck.naturalWidth, bottom = GROUND + (BRIDGE.front - BRIDGE.feet) * s;
-  const r = BRIDGE.railH / rail.naturalHeight, rw = rail.naturalWidth * r, step = BRIDGE.railStep * r;
-  ctx.save(); ctx.beginPath(); ctx.rect(x - 2, bottom - BRIDGE.railH - 4, BRIDGE.w + 4, BRIDGE.railH + 8); ctx.clip();
-  for (let rx = x - 1; rx < x + BRIDGE.w; rx += step) ctx.drawImage(rail, rx, bottom - BRIDGE.railH, rw, BRIDGE.railH);
-  ctx.restore();
+  // the near rail's posts stand in line with the deck's far-rail posts (image x below), one pole
+  // per line; each span is the rail image's first span (post at x 4..47, next post at 217..260)
+  const r = BRIDGE.railH / rail.naturalHeight, postW = 43 * r, span = 213;
+  const px = BRIDGE.posts.map((c) => x + c * s);
+  for (let k = 0; k + 1 < px.length; k++) {
+    const x0 = px[k] - postW / 2, w0 = px[k + 1] - px[k] + postW;
+    ctx.drawImage(rail, 4, 0, span + 43, rail.naturalHeight, x0, bottom - BRIDGE.railH, w0, BRIDGE.railH);
+  }
 }
 
 function buildBackdrop(sc, k) {
