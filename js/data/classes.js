@@ -280,7 +280,7 @@ const CLASSES = {
         run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#d0f0ff' }); spellDamage(c, t, 5 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
       },
       {
-        id: 's_strike', name: 'Stormstrike', icon: ['bolt', '#80c0ff', '#102040'], lvl: 4, cost: mc(9, 3), cd: 6, range: 'melee', school: 'nature',
+        id: 's_strike', name: 'Stormstrike', icon: ['hammer', '#80c0ff', '#102040'], lvl: 4, cost: mc(9, 3), cd: 6, range: 'melee', school: 'nature',
         desc: (c) => `Strike with a weapon charged by the storm: weapon damage plus ${R(4 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage. Gale Flurry makes the swing hit harder.`,
         run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); spawnFx('lightning', t.x, t.y - t.h - 60, { tx: t.x, ty: t.y - t.h * 0.5 }); return true; },
       },

@@ -79,7 +79,7 @@ const SPELL_ART = new Set([
   'h_quick', 'h_wolf', 'h_venom', 'h_hobble', 'h_volley', 'h_focus',
   'r_gouge', 'r_gut', 'r_shroud', 'r_knee', 'r_whirl', 'r_blur',
   'pr_bolt', 'pr_mend', 'pr_ward', 'pr_blight', 'pr_terrify', 'pr_spike',
-  's_bolt', 's_jolt', 's_heal', 's_totem', 's_static', 's_fork',
+  's_bolt', 's_strike', 's_jolt', 's_heal', 's_totem', 's_static', 's_fork',
   'm_fire', 'm_frost', 'm_ring', 'm_burst', 'm_blink', 'm_meteor',
   'wl_bolt', 'wl_imp', 'wl_curse', 'wl_siphon', 'wl_dread', 'wl_rain',
   'd_thorn', 'd_bloom', 'd_moon', 'd_bear', 'd_vines', 'd_tempest',
