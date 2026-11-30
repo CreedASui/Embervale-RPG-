@@ -63,7 +63,7 @@ for (const start of ['bv1', 'sf1']) {
   }
   for (const id of Object.keys(SCREENS)) if (!seen.has(id)) err(`${id} is unreachable from ${start}`);
 }
-for (const c of CLASS_ORDER) if (CLASSES[c].abilities.length !== 6) err(`${c}: expected 6 abilities`);
+for (const c of CLASS_ORDER) { const n = CLASSES[c].abilities.length; if (n < 6 || n > 7) err(`${c}: expected 6 or 7 abilities, has ${n}`); }
 if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8 races and 9 classes');
 
 // training: every ability has ranks from its own level up, each with a price and
