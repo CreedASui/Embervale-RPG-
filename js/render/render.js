@@ -340,7 +340,12 @@ const Render = {
     if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
-      if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, P); } else drawCreature(ctx, fake, P);
+      // each swing plays the treant's slam over 0.6 s (the player's own swing pose is much shorter)
+      const now = Game.t;
+      if (P.atk >= 0 && (fake.ws == null || now - fake.ws > 0.6)) fake.ws = now;
+      const wind = fake.ws != null && now - fake.ws < 0.6 ? (now - fake.ws) / 0.6 : null;
+      const BP = Object.assign({}, P, { wind });
+      if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, BP); } else drawCreature(ctx, fake, BP);
     } else {
       const L = lookForPlayer(p);
       if (p.alive && P.atk < 0 && !P.cast && !P.air) {

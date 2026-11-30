@@ -51,7 +51,8 @@ function loadPaintedBackdrops(onLoad) {
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
-  'bridge', 'cliff', 'hullcrack', 'web', 'bones1', 'bones2', 'bones3', 'bones4'];
+  'bridge', 'cliff', 'hullcrack', 'web', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
+  'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4'];
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -252,7 +253,8 @@ function drawTree(ctx, kind, x, y, s, th, R) {
 function drawFeature(ctx, f, sc, th, R) {
   const bl = featureBuildings(f, sc);
   if (bl && bl.every(([id]) => BLD[id])) { for (const [id, x, w] of bl) drawBuildingArt(ctx, id, x, w, 8); return; }
-  if (f === 'flowers') for (let i = 0; i < 60; i++) circle(ctx, R.r(0, VW), GROUND - R.r(0, 6), 2.2, R.pick(['#ffe060', '#ff80c0', '#ffffff', '#c080ff']));
+  if (f === 'flowers' && BLD.flowers1) for (let i = 0; i < 9; i++) drawBuildingArt(ctx, 'flowers' + (1 + (i % 4)), 40 + i * 110 + R.r(-20, 20), R.r(44, 62), 6);
+  else if (f === 'flowers') for (let i = 0; i < 60; i++) circle(ctx, R.r(0, VW), GROUND - R.r(0, 6), 2.2, R.pick(['#ffe060', '#ff80c0', '#ffffff', '#c080ff']));
   if (f === 'farm') {
     ctx.strokeStyle = '#8a6a40'; ctx.lineWidth = 4;
     for (let x = 380; x < 960; x += 40) { limb(ctx, x, GROUND, x, GROUND - 30, 4, '#8a6a40'); }
@@ -270,9 +272,11 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'withered') { ctx.fillStyle = 'rgba(80,40,90,0.18)'; ctx.fillRect(0, 0, VW, GROUND); for (let i = 0; i < 4; i++) drawTree(ctx, 'dead', R.r(0, VW), GROUND, R.r(0.8, 1.2), th, R); }
   if (f === 'bridge' && BLD.bridge) { const w = 560, h = w * BLD.bridge.naturalHeight / BLD.bridge.naturalWidth; ctx.drawImage(BLD.bridge, 480 - w / 2, GROUND - h * 0.36, w, h); }
   else if (f === 'bridge') { ctx.fillStyle = '#5a4430'; ctx.fillRect(250, GROUND - 14, 460, 12); for (let x = 250; x <= 710; x += 46) limb(ctx, x, GROUND - 14, x, GROUND - 50, 5, '#4a3424'); limb(ctx, 250, GROUND - 46, 710, GROUND - 46, 4, '#6a5038'); ctx.fillStyle = '#3a6a8a'; ctx.fillRect(250, GROUND - 2, 460, 8); }
-  if (f === 'reef') for (let i = 0; i < 14; i++) { const x = R.r(0, VW); ctx.fillStyle = R.pick(['#e06a6a', '#e0a040', '#c060c0', '#40a0a0']); ellipse(ctx, x, GROUND - 6, R.r(10, 22), R.r(8, 16), ctx.fillStyle); }
+  if (f === 'reef' && BLD.coral1) for (let i = 0; i < 7; i++) drawBuildingArt(ctx, 'coral' + (1 + (i % 4)), 60 + i * 140 + R.r(-25, 25), R.r(46, 70), 4);
+  else if (f === 'reef') for (let i = 0; i < 14; i++) { const x = R.r(0, VW); ctx.fillStyle = R.pick(['#e06a6a', '#e0a040', '#c060c0', '#40a0a0']); ellipse(ctx, x, GROUND - 6, R.r(10, 22), R.r(8, 16), ctx.fillStyle); }
   if (f === 'wreck') { ctx.save(); ctx.translate(560, GROUND + 6); ctx.rotate(-0.12); ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.moveTo(-220, 0); ctx.quadraticCurveTo(-200, -110, 0, -120); ctx.lineTo(200, -110); ctx.quadraticCurveTo(230, -40, 180, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; for (let y = -100; y < 0; y += 18) { ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(200, y - 4); ctx.stroke(); } limb(ctx, -20, -120, -60, -300, 8, '#3a2618'); ctx.fillStyle = 'rgba(220,210,190,0.6)'; ctx.beginPath(); ctx.moveTo(-50, -280); ctx.lineTo(60, -240); ctx.lineTo(-40, -170); ctx.fill(); ctx.restore(); }
-  if (f === 'mushrooms') for (let i = 0; i < 10; i++) { const x = R.r(0, VW), s = R.r(0.6, 1.6); limb(ctx, x, GROUND, x, GROUND - 22 * s, 5 * s, '#d8d0c0'); ellipse(ctx, x, GROUND - 24 * s, 16 * s, 9 * s, R.pick(['#b04a6a', '#8a4ab0', '#4ab08a'])); }
+  if (f === 'mushrooms' && BLD.shroom1) for (let i = 0; i < 6; i++) drawBuildingArt(ctx, 'shroom' + (1 + (i % 4)), 70 + i * 165 + R.r(-30, 30), R.r(55, 90), 4);
+  else if (f === 'mushrooms') for (let i = 0; i < 10; i++) { const x = R.r(0, VW), s = R.r(0.6, 1.6); limb(ctx, x, GROUND, x, GROUND - 22 * s, 5 * s, '#d8d0c0'); ellipse(ctx, x, GROUND - 24 * s, 16 * s, 9 * s, R.pick(['#b04a6a', '#8a4ab0', '#4ab08a'])); }
   if (f === 'hut') { ctx.fillStyle = '#3a3020'; ctx.fillRect(680, GROUND - 120, 120, 90); ctx.fillStyle = '#5a5030'; ctx.beginPath(); ctx.moveTo(660, GROUND - 118); ctx.lineTo(740, GROUND - 190); ctx.lineTo(820, GROUND - 118); ctx.fill(); for (const x of [690, 790]) limb(ctx, x, GROUND - 30, x, GROUND, 6, '#2a2418'); ctx.fillStyle = '#90ff60'; ctx.fillRect(728, GROUND - 96, 22, 18); }
   if (f === 'ruins') for (let i = 0; i < 5; i++) { const x = R.r(60, 900), h = R.r(40, 160); ctx.fillStyle = sc.theme === 'snow' ? '#6a6a78' : '#4a5a4a'; ctx.fillRect(x, GROUND - h, 34, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, GROUND - h, 6, h); if (sc.theme === 'snow') { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, GROUND - h - 4, 38, 6); } }
   if (f === 'lava') { const y = GROUND - 30; const lg = ctx.createLinearGradient(0, y, 0, y + 30); lg.addColorStop(0, '#ffd040'); lg.addColorStop(1, '#ff4010'); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, y + 10); for (let x = 0; x <= VW; x += 60) ctx.quadraticCurveTo(x + 30, y + R.r(-6, 6), x + 60, y + 10); ctx.lineTo(VW, y + 30); ctx.lineTo(0, y + 30); ctx.fill(); }
