@@ -109,14 +109,17 @@ function featureBuildings(f, sc) {
 // The painted bridge: bridge.webp (900x328) is the deck seen a little from above with its far
 // rail; walkers' feet land near the front of its planks (row 140), its front lip is row 154. bridge_rail.webp
 // (891x170, posts every 213 px from x 4 to 843) repeats along that front edge in front of them.
-const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, railH: 50, railStep: 839 };
+const BRIDGE = { x: 500, w: 400, feet: 140, front: 154, legs: 198, railH: 50, railStep: 839 };
 function drawBridge(ctx, part) {
   const x = BRIDGE.x - BRIDGE.w / 2;
   if (part === 'back') {
     const img = BLD.bridge;
     if (!img) return;
-    const s = BRIDGE.w / img.naturalWidth;
-    ctx.drawImage(img, x, GROUND - BRIDGE.feet * s, BRIDGE.w, img.naturalHeight * s);
+    const s = BRIDGE.w / img.naturalWidth, top = GROUND - BRIDGE.feet * s, iw = img.naturalWidth, ih = img.naturalHeight;
+    // the deck as painted, then its support posts (below row 198) stretched to twice their height
+    // so they reach down into the banks instead of hanging in the air
+    ctx.drawImage(img, 0, 0, iw, BRIDGE.legs, x, top, BRIDGE.w, BRIDGE.legs * s);
+    ctx.drawImage(img, 0, BRIDGE.legs, iw, ih - BRIDGE.legs, x, top + BRIDGE.legs * s - 1, BRIDGE.w, (ih - BRIDGE.legs) * s * 2.2);
     return;
   }
   const deck = BLD.bridge, rail = BLD.bridge_rail;
