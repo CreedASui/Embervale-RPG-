@@ -118,7 +118,7 @@ const ITEM_ART = [
   ...['head', 'chest', 'legs'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}2`)),
   ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb'].flatMap((w) => [w, w + '2']),
   'neck', 'neck2', 'ring', 'ring2',
-  ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), 'sword5', 'sword6', 'sword7', 'sword8', 'axe5', 'axe6', 'mace5', 'mace6',
+  ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => ['greatsword' + n, 'greatmace' + n]), 'sword5', 'sword6', 'sword7', 'sword8', 'axe5', 'axe6', 'mace5', 'mace6',
   // the back of every shield, shown when its bearer faces left
   'shield_back', 'shield2_back', 'shield3_back', 'shield4_back',
   // epic (3) and legendary (4) art for every slot

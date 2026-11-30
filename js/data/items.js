@@ -26,7 +26,12 @@ const WEAPON_BASES = {
   dagger: { names: ['Knife', 'Dagger', 'Dirk', 'Stiletto', 'Kris'], speed: 1.7, dpsMul: 0.96 },
   staff: { names: ['Walking Staff', 'Quarterstaff', 'Gnarled Staff', 'Battle Staff', 'Spire Staff'], speed: 3.0, dpsMul: 1.25 },
   bow: { names: ['Shortbow', 'Hunting Bow', 'Longbow', 'Recurve Bow', 'Warbow'], speed: 2.8, dpsMul: 1.05 },
+  // two-handed: slower, harder hits and bigger stats, but no shield
+  greatsword: { names: ['Greatsword', 'Claymore', 'Zweihander', 'Executioner Blade', 'Kingsblade'], speed: 3.4, dpsMul: 1.34 },
+  greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.5, dpsMul: 1.34 },
 };
+const TWO_HAND = { greatsword: 1, greatmace: 1 };
+function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
 const ARMOR_NAMES = {
   cloth: { head: ['Hood', 'Cowl', 'Circlet'], chest: ['Robe', 'Vestments', 'Tunic'], legs: ['Leggings', 'Trousers'], hands: ['Gloves', 'Handwraps'], feet: ['Slippers', 'Sandals'] },
   leather: { head: ['Cap', 'Mask', 'Headband'], chest: ['Jerkin', 'Vest', 'Tunic'], legs: ['Breeches', 'Legguards'], hands: ['Gloves', 'Grips'], feet: ['Boots', 'Treads'] },
@@ -246,7 +251,7 @@ function genEquip(opts) {
   }
 
   // stats
-  const budget = (ilvl * 0.75 + 1) * SLOT_BUDGET[slot] * QUALITY[q].budget * (slot === 'weapon' && it.sub === 'staff' ? 2 : 1);
+  const budget = (ilvl * 0.75 + 1) * SLOT_BUDGET[slot] * QUALITY[q].budget * (slot === 'weapon' && it.sub === 'staff' ? 2 : isTwoHand(it) ? 1.7 : 1);
   let suffixKey = opts.suffixKey;
   if (q >= 2 && !suffixKey) {
     let list = cls ? CLASS_SUFFIX[opts.cls] : Object.keys(SUFFIX);
@@ -313,6 +318,13 @@ function itemArtKey(it) {
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
   // legendary and epic gear have art of their own; the rest picks the finer
   // of two looks for rare or high-level items
+  // two-handers: eight painted looks; legendary and epic ones have their own, the rest pick by name
+  if (TWO_HAND[base]) {
+    if (it.q >= 5) return base + '8';
+    if (it.q === 4) return base + '7';
+    let h2 = 0; for (const ch of String(it.name || it.uid)) h2 = (h2 * 31 + ch.charCodeAt(0)) | 0;
+    return base + (1 + (Math.abs(h2) % 6));
+  }
   if (it.q >= 5) return base + '4';
   if (it.q === 4) return base + '3';
   const fine = (it.q || 0) >= 3 || (it.ilvl || 0) >= 12;
@@ -348,6 +360,7 @@ function canEquip(p, it) {
   if (it.slot === 'weapon' && !cls.weapons.includes(it.sub)) return `${cls.name}s cannot use ${it.sub}s`;
   if (it.slot === 'offhand' && it.sub !== cls.offhand) return cls.offhand ? `${cls.name}s use a ${cls.offhand} in the off hand` : `${cls.name}s cannot use an off-hand item`;
   if (ARMOR_RANK[it.sub] != null && ARMOR_RANK[it.sub] > ARMOR_RANK[cls.armorType]) return `${cls.name}s cannot wear ${it.sub}`;
+  if (it.slot === 'offhand' && isTwoHand(p.equip.weapon)) return 'You cannot use an off-hand item with a two-handed weapon';
   return null;
 }
 
@@ -370,7 +383,7 @@ function itemTooltipHTML(it, p, compare) {
   const qc = QUALITY[it.q || 0].color;
   let h = `<div class="tt-name" style="color:${qc}">${escapeHTML(it.name)}${it.count > 1 ? ' x' + it.count : ''}</div>`;
   if (it.kind === 'equip') {
-    h += `<div class="tt-row"><span>${SLOT_NAME[it.slot]}</span><span>${it.sub ? cap(it.sub) : ''}</span></div>`;
+    h += `<div class="tt-row"><span>${isTwoHand(it) ? 'Two-Hand' : SLOT_NAME[it.slot]}</span><span>${it.sub ? cap(it.sub) : ''}</span></div>`;
     if (it.dmin) {
       h += `<div class="tt-row"><span>${it.dmin} - ${it.dmax} Damage</span><span>Speed ${it.speed.toFixed(1)}</span></div>`;
       h += `<div class="tt-dim">(${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} damage per second)</div>`;

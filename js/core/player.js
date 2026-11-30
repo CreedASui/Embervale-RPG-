@@ -363,6 +363,13 @@ function equipItem(p, i) {
   if (!it) return;
   const err = canEquip(p, it);
   if (err) return UI.error(err);
+  // a two-handed weapon needs both hands: the off-hand item goes back to the bags
+  if (isTwoHand(it) && p.equip.offhand) {
+    const free = p.bags.findIndex((b, j) => !b && j !== i);
+    if (free < 0 && p.equip.weapon) return UI.error('No room in your bags for your off-hand item');
+    p.bags[free >= 0 ? free : i] = p.equip.offhand; p.equip.offhand = null;
+    if (free < 0) { p.equip.weapon = it; recalcPlayer(p, false); SFX.play('equip'); UI.dirty(); Game.save(); return; }
+  }
   const old = p.equip[it.slot] || null;
   p.equip[it.slot] = it;
   p.bags[i] = old;

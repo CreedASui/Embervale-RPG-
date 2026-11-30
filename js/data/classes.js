@@ -15,7 +15,7 @@ const SCHOOL_COLOR = {
 const CLASSES = {
   warrior: {
     name: 'Warrior', color: '#c79c6e', res: 'rage', armorType: 'plate',
-    weapons: ['sword', 'axe', 'mace'], offhand: 'shield', auto: { ranged: false },
+    weapons: ['sword', 'axe', 'mace', 'greatsword', 'greatmace'], offhand: 'shield', auto: { ranged: false },
     hp0: 30, hpL: 13, mana0: 0, manaL: 0,
     mod: { str: 3, agi: 0, sta: 2, int: -2, spi: 0 },
     growth: { str: 2.6, agi: 1.2, sta: 2.4, int: 0.4, spi: 0.7 },
@@ -70,7 +70,7 @@ const CLASSES = {
 
   paladin: {
     name: 'Dawnknight', color: '#f58cba', res: 'mana', armorType: 'plate',
-    weapons: ['mace', 'sword'], offhand: 'shield', auto: { ranged: false },
+    weapons: ['mace', 'sword', 'greatsword', 'greatmace'], offhand: 'shield', auto: { ranged: false },
     hp0: 30, hpL: 12, mana0: 40, manaL: 12,
     mod: { str: 2, agi: 0, sta: 2, int: 0, spi: 1 },
     growth: { str: 2.2, agi: 0.9, sta: 2.2, int: 1.2, spi: 1.1 },
@@ -278,6 +278,11 @@ const CLASSES = {
         id: 's_jolt', name: 'Gale Snap', icon: ['fist', '#a08040', '#302010'], lvl: 3, cost: mc(10, 3), cd: 6, range: 300, school: 'nature',
         desc: (c) => `A snapping gust strikes the target for ${R(5 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage and breaks its spell.`,
         run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#d0f0ff' }); spellDamage(c, t, 5 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
+      },
+      {
+        id: 's_strike', name: 'Stormstrike', icon: ['bolt', '#80c0ff', '#102040'], lvl: 4, cost: mc(9, 3), cd: 6, range: 'melee', school: 'nature',
+        desc: (c) => `Strike with a weapon charged by the storm: weapon damage plus ${R(4 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage. Gale Flurry makes the swing hit harder.`,
+        run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); spawnFx('lightning', t.x, t.y - t.h - 60, { tx: t.x, ty: t.y - t.h * 0.5 }); return true; },
       },
       {
         id: 's_heal', name: 'Rainmend', icon: ['drop', '#40a0ff', '#082040'], lvl: 5, cost: mc(18, 5), cd: 0, cast: 2.5, range: 0, target: 'self', school: 'nature',
