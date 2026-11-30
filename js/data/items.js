@@ -20,18 +20,28 @@ const ARMOR_B = { cloth: 3, leather: 6, mail: 10, plate: 14 };
 const ARMOR_SLOT = { head: 1, chest: 1.4, legs: 1.2, hands: 0.8, feet: 0.9 };
 
 const WEAPON_BASES = {
-  sword: { names: ['Shortsword', 'Longsword', 'Broadsword', 'Saber', 'Bastard Sword'], speed: 2.4, dpsMul: 1 },
-  axe: { names: ['Hatchet', 'Hand Axe', 'Cleaver', 'War Axe', 'Splitter'], speed: 2.6, dpsMul: 1.02 },
-  mace: { names: ['Cudgel', 'Mace', 'War Hammer', 'Morningstar', 'Flanged Mace'], speed: 2.6, dpsMul: 1 },
-  dagger: { names: ['Knife', 'Dagger', 'Dirk', 'Stiletto', 'Kris'], speed: 1.7, dpsMul: 0.96 },
+  sword: { names: ['Shortsword', 'Longsword', 'Broadsword', 'Saber', 'Bastard Sword'], speed: 2.1, dpsMul: 1 },
+  axe: { names: ['Hatchet', 'Hand Axe', 'Cleaver', 'War Axe', 'Splitter'], speed: 2.3, dpsMul: 1.02 },
+  mace: { names: ['Cudgel', 'Mace', 'War Hammer', 'Morningstar', 'Flanged Mace'], speed: 2.3, dpsMul: 1 },
+  dagger: { names: ['Knife', 'Dagger', 'Dirk', 'Stiletto', 'Kris'], speed: 1.5, dpsMul: 0.96 },
   staff: { names: ['Walking Staff', 'Quarterstaff', 'Gnarled Staff', 'Battle Staff', 'Spire Staff'], speed: 3.0, dpsMul: 1.25 },
   bow: { names: ['Shortbow', 'Hunting Bow', 'Longbow', 'Recurve Bow', 'Warbow'], speed: 2.8, dpsMul: 1.05 },
   // two-handed: slower, harder hits and bigger stats, but no shield
-  greatsword: { names: ['Greatsword', 'Claymore', 'Zweihander', 'Executioner Blade', 'Kingsblade'], speed: 3.4, dpsMul: 1.34 },
-  greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.5, dpsMul: 1.34 },
+  greatsword: { names: ['Greatsword', 'Claymore', 'Zweihander', 'Executioner Blade', 'Kingsblade'], speed: 3.8, dpsMul: 1.4 },
+  greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.9, dpsMul: 1.4 },
 };
 const TWO_HAND = { greatsword: 1, greatmace: 1 };
 function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
+// Weapons made before a speed change take the new speed: one-handers keep their damage per
+// second (smaller, quicker hits), two-handers also gain the bigger two-hand bonus.
+function migrateWeapon(it) {
+  if (!it || it.kind !== 'equip' || it.slot !== 'weapon') return;
+  const b = WEAPON_BASES[it.sub];
+  if (!b || !it.speed || Math.abs(it.speed - b.speed) < 0.01) return;
+  const k = (b.speed / it.speed) * (TWO_HAND[it.sub] ? 1.4 / 1.34 : 1);
+  it.dmin = Math.max(1, Math.round(it.dmin * k)); it.dmax = Math.max(it.dmin + 1, Math.round(it.dmax * k));
+  it.speed = b.speed;
+}
 const ARMOR_NAMES = {
   cloth: { head: ['Hood', 'Cowl', 'Circlet'], chest: ['Robe', 'Vestments', 'Tunic'], legs: ['Leggings', 'Trousers'], hands: ['Gloves', 'Handwraps'], feet: ['Slippers', 'Sandals'] },
   leather: { head: ['Cap', 'Mask', 'Headband'], chest: ['Jerkin', 'Vest', 'Tunic'], legs: ['Breeches', 'Legguards'], hands: ['Gloves', 'Grips'], feet: ['Boots', 'Treads'] },

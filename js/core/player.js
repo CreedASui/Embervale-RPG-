@@ -19,6 +19,7 @@ function newCharacter(name, race, cls, skin, hair, hairStyle) {
 function makePlayer(ch) {
   migrateBags(ch);
   migrateTraining(ch);
+  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
