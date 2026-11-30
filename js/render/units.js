@@ -632,7 +632,18 @@ function drawImp(ctx, s, c1, c2, P) {
 
 // The Stormcaller's Storm Pylon: a carved standing stone with a storm crackling at its crown.
 function drawTotemUnit(ctx, t) {
-  const H = 50, k = t.anim.t;
+  const k = t.anim.t, img = typeof BLD !== 'undefined' && BLD.totem_storm;
+  const H = img ? 66 : 50;
+  if (img) {
+    // painted pylon (SpriteCook), its runes pulsing with a soft glow
+    const w = H * img.naturalWidth / img.naturalHeight;
+    ctx.save(); ctx.shadowColor = '#60d0ff'; ctx.shadowBlur = 6 + 5 * Math.sin(k * 7);
+    ctx.drawImage(img, -w / 2, -H, w, H); ctx.restore();
+  } else drawTotemStone(ctx, H, k);
+  const r = 5 + Math.sin(k * 11) * 1;
+  drawTotemOrb(ctx, H, k, r);
+}
+function drawTotemStone(ctx, H, k) {
   // the stone: tapering, with glowing carved runes
   ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-7, -H); ctx.lineTo(7, -H); ctx.lineTo(10, 0); ctx.closePath();
   const g = ctx.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, '#8a94a0'); g.addColorStop(0.55, '#5c6470'); g.addColorStop(1, '#3a404a');
@@ -643,7 +654,8 @@ function drawTotemUnit(ctx, t) {
   ctx.beginPath(); ctx.moveTo(-3, -H * 0.62); ctx.lineTo(3, -H * 0.62); ctx.moveTo(0, -H * 0.56); ctx.lineTo(0, -H * 0.7); ctx.stroke();
   // the cap stone and the storm orb above it
   ctx.beginPath(); ctx.ellipse(0, -H, 10, 3.5, 0, 0, TAU); ctx.fillStyle = '#4a515c'; ctx.fill(); ctx.strokeStyle = '#1d1511'; ctx.lineWidth = 1.2; ctx.stroke();
-  const r = 5 + Math.sin(k * 11) * 1;
+}
+function drawTotemOrb(ctx, H, k, r) {
   const og = ctx.createRadialGradient(0, -H - 8, 0, 0, -H - 8, r * 2.6);
   og.addColorStop(0, '#ffffff'); og.addColorStop(0.35, '#a8e4ff'); og.addColorStop(1, 'rgba(80,160,255,0)');
   ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, -H - 8, r * 2.6, 0, TAU); ctx.fill();

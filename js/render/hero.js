@@ -16,14 +16,14 @@ const INK_W = 1.25;
 const WEAPON_GRIP = {
   sword: [0.839, 0.157, 0.019, 0.978], sword2: [0.85, 0.146, 0.023, 0.983],
   dagger: [0.763, 0.227, 0.021, 0.979], dagger2: [0.787, 0.223, 0.126, 1.043],
-  axe: [0.145, 0.806, 0.65, -0.028], axe2: [0.131, 0.822, 0.789, 0.08],
+  axe: [0.145, 0.806, 0.65, -0.028, 0.062, 0.969], axe2: [0.131, 0.822, 0.789, 0.08, 0.030, 0.977],
   mace: [0.176, 0.817, 0.906, 0.077], mace2: [0.157, 0.822, 0.899, 0.021],
   staff: [0.369, 0.639, 0.933, 0.03], staff2: [0.33, 0.63, 0.845, 0.014],
   bow: [0.374, 0.422, 0.845, -0.052, 1], bow2: [0.365, 0.452, 0.824, -0.028, 1],
   // epic (3) and legendary (4)
   sword3: [0.835, 0.137, 0.112, 1.046], sword4: [0.844, 0.148, 0.061, 1.009],
   dagger3: [0.787, 0.223, 0.122, 1.043], dagger4: [0.785, 0.221, 0.071, 1.01],
-  axe3: [0.127, 0.823, 0.769, 0.089], axe4: [0.072, 0.763, 0.846, 0.096],
+  axe3: [0.127, 0.823, 0.769, 0.089, 0.030, 0.977], axe4: [0.072, 0.763, 0.846, 0.096, 0.028, 0.969],
   mace3: [0.205, 0.843, 0.882, 0.01], mace4: [0.155, 0.826, 0.824, 0.047],
   staff3: [0.324, 0.633, 0.778, 0.011], staff4: [0.354, 0.634, 0.809, -0.004],
   bow3: [0.359, 0.436, 0.745, -0.062, 1], bow4: [0.393, 0.445, 0.826, -0.028, 1],
@@ -1257,6 +1257,12 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   }
   // in this frame the weapon points along -y
   ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));
+  // the first axe paintings have the blade on the wrong side of the haft: flip the image
+  // across the haft line (butt to grip, listed after the tip) so the pose stays and the edge faces out
+  if (w.sub === 'axe' && grip.length > 5) {
+    const phi = Math.atan2(gy - grip[5] * ih, gx - grip[4] * iw);
+    ctx.rotate(phi); ctx.scale(1, -1); ctx.rotate(-phi);
+  }
   // rare and better weapons glow in their quality's colour, pulsing; epic and legendary ones sparkle at the tip
   const pt = (P && P.t) || 0;
   if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 7 + 5 * Math.sin(pt * 4); }
