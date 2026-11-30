@@ -261,7 +261,7 @@ const CLASSES = {
 
   shaman: {
     name: 'Stormcaller', color: '#2f8fe0', res: 'mana', armorType: 'mail',
-    weapons: ['mace', 'axe'], offhand: 'shield', auto: { ranged: false },
+    weapons: ['mace', 'axe', 'greatmace'], offhand: 'shield', auto: { ranged: false },
     hp0: 28, hpL: 11, mana0: 50, manaL: 15,
     mod: { str: 1, agi: 0, sta: 1, int: 1, spi: 2 },
     growth: { str: 1.6, agi: 0.9, sta: 2.0, int: 1.8, spi: 1.5 },
