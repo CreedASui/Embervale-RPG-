@@ -31,7 +31,7 @@ const Icons = {
 
   // Painted spell icons (assets/spells/<ability id>.webp). Buffs, debuffs and
   // talents drawn with the same glyph and colours as a spell show its painting.
-  spell(id) { return 'assets/spells/' + id + '.webp'; },
+  spell(id) { return typeof SPELL_DATA !== 'undefined' && SPELL_DATA[id] ? SPELL_DATA[id] : 'assets/spells/' + id + '.webp'; },
   spellFor(kind, c1, c2) {
     if (!this.spellIdx) {
       this.spellIdx = {};
