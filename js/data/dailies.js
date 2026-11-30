@@ -17,7 +17,7 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
     ['df2', 'Bounty Warden Mire', 'troll'], ['cp2', 'Bounty Warden Kolt', 'dwarf'], ['fs2', 'Bounty Warden Sig', 'human']];
   for (const [hub, name, race] of WARDEN) {
     const sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'warden_' + hub;
-    NPCS[id] = { name, title: 'Daily Bounties', screen: hub, x: (sc.w || VW) - 120, bounty: 1,
+    NPCS[id] = { id, name, title: 'Daily Bounties', screen: hub, x: (sc.w || VW) - 120, bounty: 1,
       look: { race, skin: race === 'orc' ? '#6a8a48' : race === 'troll' ? '#5f8a6a' : '#e0b090', hair: '#4a3a2a', hat: '#3a5a8a', gear: { chest: '#3a5a8a', legs: '#4a3a2a', feet: '#3a2a20', weapon: { sub: 'bow', color: '#8a6a40' } } },
       greet: `Bounties, fresh every morning. The ${zone.name} needs thinning, and I pay well in experience. Two a day, mind: the rest is for tomorrow.` };
     sc.npcs.push(id);
