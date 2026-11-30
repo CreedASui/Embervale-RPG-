@@ -106,24 +106,20 @@ function featureBuildings(f, sc) {
   return null;
 }
 
-// The painted bridge: bridge.webp (900x296) is an open plank deck seen a little from above, no
-// rail; walkers' feet land near the front of its planks (row 66), its front beam starts at row 82
-// and its legs at row 132 (stretched so they reach into the banks). bridge_rail.webp is one rail,
-// six posts and unbroken ropes, drawn across the whole length in front of the walkers.
-const BRIDGE = { x: 500, w: 400, feet: 66, front: 84, legs: 132, railH: 58 };
+// The painted bridge (SpriteCook), drawn at its painted proportions: bridge.webp (900x367) is an
+// open plank deck seen a little from above, with tall braced legs and no rail; walkers' feet land
+// near the front of its planks (row 40) and its front lip is row 52. bridge_rail.webp (900x80) is
+// one long rail, seven posts and unbroken ropes, drawn in front of the walkers along that lip.
+const BRIDGE = { x: 500, w: 400, feet: 40, front: 54 };
 function drawBridge(ctx, part) {
   const x = BRIDGE.x - BRIDGE.w / 2, deck = BLD.bridge;
   if (!deck) return;
-  const iw = deck.naturalWidth, ih = deck.naturalHeight, s = BRIDGE.w / iw, top = GROUND - BRIDGE.feet * s;
-  if (part === 'back') {
-    ctx.drawImage(deck, 0, 0, iw, BRIDGE.legs, x, top, BRIDGE.w, BRIDGE.legs * s);
-    ctx.drawImage(deck, 0, BRIDGE.legs, iw, ih - BRIDGE.legs, x, top + BRIDGE.legs * s - 1, BRIDGE.w, (ih - BRIDGE.legs) * s * 2.2);
-    return;
-  }
+  const s = BRIDGE.w / deck.naturalWidth, top = GROUND - BRIDGE.feet * s;
+  if (part === 'back') { ctx.drawImage(deck, x, top, BRIDGE.w, deck.naturalHeight * s); return; }
   const rail = BLD.bridge_rail;
   if (!rail) return;
-  const bottom = top + BRIDGE.front * s;
-  ctx.drawImage(rail, x + 2, bottom - BRIDGE.railH, BRIDGE.w - 4, BRIDGE.railH);
+  const rw = BRIDGE.w - 8, rh = rw * rail.naturalHeight / rail.naturalWidth;
+  ctx.drawImage(rail, x + 4, top + BRIDGE.front * s - rh, rw, rh);
 }
 
 function buildBackdrop(sc, k) {
