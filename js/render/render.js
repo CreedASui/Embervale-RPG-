@@ -101,6 +101,8 @@ const Render = {
     for (const u of list) this.drawUnit(ctx, u);
     this.drawPlayer(ctx, p);
     this.drawDrops(ctx);
+    // scenery in front of the walkers: the bridge's near rail
+    if (Game.screen.feat && Game.screen.feat.includes('bridge') && !Game.screen.town) { ctx.save(); ctx.scale(WORLD_W / VW, 1); drawBridge(ctx, 'front'); ctx.restore(); }
     this.drawProjectiles(ctx);
     this.drawFx(ctx);
     this.drawParticles(ctx);

@@ -67,7 +67,7 @@ const SCREENS = {
   gw5c: { zone: 'greywood', name: 'Crypt of the Lost', theme: 'crypt', cave: 1,
     spawns: [['restless_skeleton', [320, 500], [9, 9]], ['morvane', [770], [9, 9]]],
     objects: [{ t: 'door', x: 50, to: 'gw5', tx: 640, label: 'Old Graveyard', kind: 'exit' }] },
-  gw6: { zone: 'greywood', name: "Brigand's Bridge", theme: 'forest', left: 'gw5', right: 'sm1', feat: ['bridge'],
+  gw6: { zone: 'greywood', name: "Brigand's Bridge", theme: 'forest', bg: 'forest_river', left: 'gw5', right: 'sm1', feat: ['bridge'],
     spawns: [['hollow_brigand', [360, 560, 760], [8, 9]]],
     objects: [{ t: 'sign', x: 905, text: 'Saltmarsh Coast' }] },
 

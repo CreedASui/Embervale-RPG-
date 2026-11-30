@@ -25,7 +25,7 @@ function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 // floor. That row is mapped to GROUND so feet always land on the floor.
 // A theme without a loaded image falls back to the procedural scenery below.
 const PAINTED_BG = {
-  meadow: 0.84, savanna: 0.85, forest: 0.92, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
+  meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93,
 };
 const BG_IMAGES = {};
@@ -52,7 +52,7 @@ function loadPaintedBackdrops(onLoad) {
 // temple and gate entrances use them; without the image the drawn version stays.
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
-  'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4'];
+  'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail'];
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -106,6 +106,28 @@ function featureBuildings(f, sc) {
   return null;
 }
 
+// The painted bridge: bridge.webp (892x297) is the deck seen a little from above with its far
+// rail; walkers' feet land on its planks at row 110 and its front edge is row 168. bridge_rail.webp
+// (891x170, posts every 213 px from x 4 to 843) repeats along that front edge in front of them.
+const BRIDGE = { x: 480, w: 560, feet: 110, front: 168, railH: 62, railStep: 839 };
+function drawBridge(ctx, part) {
+  const x = BRIDGE.x - BRIDGE.w / 2;
+  if (part === 'back') {
+    const img = BLD.bridge;
+    if (!img) return;
+    const s = BRIDGE.w / img.naturalWidth;
+    ctx.drawImage(img, x, GROUND - BRIDGE.feet * s, BRIDGE.w, img.naturalHeight * s);
+    return;
+  }
+  const deck = BLD.bridge, rail = BLD.bridge_rail;
+  if (!deck || !rail) return;
+  const s = BRIDGE.w / deck.naturalWidth, bottom = GROUND + (BRIDGE.front - BRIDGE.feet) * s;
+  const r = BRIDGE.railH / rail.naturalHeight, rw = rail.naturalWidth * r, step = BRIDGE.railStep * r;
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 2, bottom - BRIDGE.railH - 4, BRIDGE.w + 4, BRIDGE.railH + 8); ctx.clip();
+  for (let rx = x - 1; rx < x + BRIDGE.w; rx += step) ctx.drawImage(rail, rx, bottom - BRIDGE.railH, rw, BRIDGE.railH);
+  ctx.restore();
+}
+
 function buildBackdrop(sc, k) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(VW * k); cv.height = Math.round(VH * k);
@@ -114,7 +136,7 @@ function buildBackdrop(sc, k) {
   const th = sceneTheme(sc);
   const R = makeRng('bg-' + sc.id);
   if (sc.town && TOWN_IMAGES[sc.town]) drawPainted(ctx, sc, th, R, TOWN_IMAGES[sc.town], PAINTED_TOWN[sc.town], true);
-  else if (BG_IMAGES[sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.theme], PAINTED_BG[sc.theme]);
+  else if (BG_IMAGES[sc.bg || sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.bg || sc.theme], PAINTED_BG[sc.bg || sc.theme]);
   else if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
   return cv;
 }
@@ -270,7 +292,7 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'webs' && BLD.web) { ctx.globalAlpha = 0.85; for (let k = 0; k < 3; k++) { const w = R.r(100, 150); drawBuildingArt(ctx, 'web', R.r(80 + k * 280, 300 + k * 280), w, -R.r(120, 220)); } ctx.globalAlpha = 1; }
   else if (f === 'webs') { ctx.strokeStyle = 'rgba(230,230,230,0.5)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { const cx = R.r(60, 900), cy = R.r(150, 300); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); ctx.stroke(); } for (let r = 10; r < 40; r += 10) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); } } }
   if (f === 'withered') { ctx.fillStyle = 'rgba(80,40,90,0.18)'; ctx.fillRect(0, 0, VW, GROUND); for (let i = 0; i < 4; i++) drawTree(ctx, 'dead', R.r(0, VW), GROUND, R.r(0.8, 1.2), th, R); }
-  if (f === 'bridge' && BLD.bridge) { const w = 560, h = w * BLD.bridge.naturalHeight / BLD.bridge.naturalWidth; ctx.drawImage(BLD.bridge, 480 - w / 2, GROUND - h * 0.36, w, h); }
+  if (f === 'bridge' && BLD.bridge) drawBridge(ctx, 'back');
   else if (f === 'bridge') { ctx.fillStyle = '#5a4430'; ctx.fillRect(250, GROUND - 14, 460, 12); for (let x = 250; x <= 710; x += 46) limb(ctx, x, GROUND - 14, x, GROUND - 50, 5, '#4a3424'); limb(ctx, 250, GROUND - 46, 710, GROUND - 46, 4, '#6a5038'); ctx.fillStyle = '#3a6a8a'; ctx.fillRect(250, GROUND - 2, 460, 8); }
   if (f === 'reef' && BLD.coral1) for (let i = 0; i < 7; i++) drawBuildingArt(ctx, 'coral' + (1 + (i % 4)), 60 + i * 140 + R.r(-25, 25), R.r(46, 70), 4);
   else if (f === 'reef') for (let i = 0; i < 14; i++) { const x = R.r(0, VW); ctx.fillStyle = R.pick(['#e06a6a', '#e0a040', '#c060c0', '#40a0a0']); ellipse(ctx, x, GROUND - 6, R.r(10, 22), R.r(8, 16), ctx.fillStyle); }
