@@ -47,6 +47,8 @@ const Game = {
     this.drops = [];
     const sc = SCREENS[id];
     this.screen = sc;
+    WORLD_W = sc.w || VW;
+    if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
     this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
@@ -59,12 +61,12 @@ const Game = {
       this.units.push(makeMob(mob, randi(a, b), mx, key));
     }));
     // npcs and objects
-    this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > VW / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
+    this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > WORLD_W / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
     this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc));
     // player & companions
-    p.x = clamp(x, 20, VW - 20); p.y = GROUND; p.vx = 0; p.vy = 0;
+    p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.vx = 0; p.vy = 0;
     p.target = null; p.autoAttack = false; p.cast = null;
-    if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, VW - 16); p.pet.y = GROUND; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
+    if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
     // bookkeeping
     p.ch.screen = id;
@@ -103,10 +105,10 @@ const Game = {
     // screen edges
     if (p.alive && !this.transition) {
       const sc = this.screen;
-      if (p.x < 6) { if (sc.left) this.goScreen(sc.left, VW - 34); else p.x = 6; }
-      else if (p.x > VW - 6) { if (sc.right) this.goScreen(sc.right, 34); else p.x = VW - 6; }
+      if (p.x < 6) { if (sc.left) this.goScreen(sc.left, 1e6); else p.x = 6; }
+      else if (p.x > WORLD_W - 6) { if (sc.right) this.goScreen(sc.right, 34); else p.x = WORLD_W - 6; }
     }
-    p.x = clamp(p.x, 4, VW - 4);
+    p.x = clamp(p.x, 4, WORLD_W - 4);
 
     for (const u of this.units) {
       if (u.kind === 'mob') updateMob(u, dt);
@@ -172,7 +174,7 @@ const Game = {
       if (!d.landed) {
         d.vy += 1300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
         if (d.y >= GROUND - 6) { d.y = GROUND - 6; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
-        d.x = clamp(d.x, 12, VW - 12);
+        d.x = clamp(d.x, 12, WORLD_W - 12);
       }
       if (!p.alive || d.t < 0.35) continue;
       const dx = p.x - d.x;

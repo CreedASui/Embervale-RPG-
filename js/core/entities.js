@@ -66,7 +66,7 @@ function summonPet(owner, kind) {
 
 function summonTotem(owner) {
   Game.units = Game.units.filter((u) => !(u.kind === 'totem' && u.owner === owner));
-  const t = baseUnit('totem', { owner, name: 'Storm Pylon', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, VW - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
+  const t = baseUnit('totem', { owner, name: 'Storm Pylon', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, WORLD_W - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
   t.st = { maxHp: 1, armor: 0, dodge: 0, crit: 0.05, scrit: owner.st.scrit, dmgMult: 1, sp: owner.st.sp };
   t.hp = 1;
   Game.units.push(t);
@@ -117,7 +117,7 @@ function moveToward(u, tx, speed, dt) {
   if (Math.abs(dx) < 2) { u.vx = 0; return true; }
   const v = Math.min(Math.abs(dx) / dt, speed) * sign(dx);
   u.vx = v; u.facing = sign(dx);
-  u.x = clamp(u.x + v * dt, 16, VW - 16);
+  u.x = clamp(u.x + v * dt, 16, WORLD_W - 16);
   u.anim.walk += Math.abs(v) * dt * 0.055;
   return false;
 }
@@ -167,7 +167,7 @@ function updateMob(m, dt) {
   if (m.state === 'idle') {
     // wander
     m.wanderT -= dt;
-    if (m.wanderT <= 0) { m.wanderX = clamp(m.home + rand(-70, 70), 30, VW - 30); m.wanderT = rand(3, 7); }
+    if (m.wanderT <= 0) { m.wanderX = clamp(m.home + rand(-70, 70), 30, WORLD_W - 30); m.wanderT = rand(3, 7); }
     if (Math.abs(m.wanderX - m.x) > 3 && !rooted) moveToward(m, m.wanderX, spd * 0.32, dt);
     // aggro the player
     if (!m.tpl.neutral && p && p.alive && !Game.transition) {
@@ -220,7 +220,7 @@ function updateMob(m, dt) {
         m.used['s' + th] = 1;
         UI.yell(`${m.name} calls for help!`);
         for (let i = 0; i < a.n; i++) {
-          const add = makeMob(a.mob, Math.max(1, m.level - 1), clamp(m.x + (i % 2 ? 90 : -90) + rand(-20, 20), 40, VW - 40), null);
+          const add = makeMob(a.mob, Math.max(1, m.level - 1), clamp(m.x + (i % 2 ? 90 : -90) + rand(-20, 20), 40, WORLD_W - 40), null);
           // summoned minions are weaker than the real thing
           add.summoned = true; add.state = 'chase'; add.threat.set(t, 5);
           add.st.maxHp = Math.round(add.st.maxHp * 0.45); add.hp = add.st.maxHp;

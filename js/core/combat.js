@@ -258,14 +258,14 @@ function addCombo(c, n) { c.cp = Math.min(5, (c.cp || 0) + n); }
 // ----------------------------------------------------------------- movement helpers
 function dashTo(c, t) {
   const side = c.x < t.x ? -1 : 1;
-  const tx = clamp(t.x + side * (reach(c, t) - 8), 16, VW - 16);
+  const tx = clamp(t.x + side * (reach(c, t) - 8), 16, WORLD_W - 16);
   spawnFx('dash', c.x, c.y, { tx });
   c.x = tx; c.facing = -side;
   SFX.play('charge');
 }
 
 function blinkUnit(c, d) {
-  const nx = clamp(c.x + c.facing * d, 16, VW - 16);
+  const nx = clamp(c.x + c.facing * d, 16, WORLD_W - 16);
   spawnFx('blink', c.x, c.y - 30, {});
   c.x = nx;
   spawnFx('blink', c.x, c.y - 30, {});

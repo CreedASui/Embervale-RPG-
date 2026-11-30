@@ -140,12 +140,22 @@ for (const id in NPCS) {
   if (!n.vendor || !SCREENS[n.screen]) continue;
   n.vendor.push('tool:pick', 'tool:sickle', 'bag:' + zoneBagSize(ZONE_TIER[SCREENS[n.screen].zone]));
 }
+// Towns are 35% wider than a screen (the camera follows the player), with
+// their townsfolk and doors spread across the street.
+const TOWN_W = Math.round(VW * 1.35);
+for (const id of HUBS) {
+  const sc = SCREENS[id];
+  if (sc.w) continue;
+  sc.w = TOWN_W;
+  for (const n of sc.npcs || []) if (NPCS[n].screen === id) NPCS[n].x = Math.round(NPCS[n].x * 1.35);
+  for (const o of sc.objects || []) o.x = Math.round(o.x * 1.35);
+}
 // A bank chest in every town, in the widest gap between townsfolk on the right
 // half of the street (the screen edges sit under the phone's touch buttons).
 for (const id of HUBS) {
   const sc = SCREENS[id];
   const xs = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x)).sort((a, b) => a - b);
-  let x = 560, best = 0;
-  for (let i = 1; i < xs.length; i++) { const gap = xs[i] - xs[i - 1], mid = (xs[i] + xs[i - 1]) / 2; if (mid >= 480 && mid <= 820 && gap >= best) { best = gap; x = Math.round(mid); } }
+  let x = 760, best = 0;
+  for (let i = 1; i < xs.length; i++) { const gap = xs[i] - xs[i - 1], mid = (xs[i] + xs[i - 1]) / 2; if (mid >= 650 && mid <= 1100 && gap >= best) { best = gap; x = Math.round(mid); } }
   (sc.objects || (sc.objects = [])).push({ t: 'bank', x });
 }

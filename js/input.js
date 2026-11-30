@@ -68,7 +68,7 @@ const Input = {
       SFX.unlock(); e.preventDefault();
       for (const t of e.changedTouches) {
         const g = Render.toGame(t.clientX, t.clientY);
-        if (g.x < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
+        if (g.x - (Render.camX || 0) < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
         else this.onWorldClick(t.clientX, t.clientY, 0);
       }
     }, { passive: false });

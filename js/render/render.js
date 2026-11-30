@@ -59,7 +59,7 @@ const Render = {
   // Screen point (CSS pixels) -> game coordinates
   toGame(cx, cy) {
     const r = this.canvas.getBoundingClientRect();
-    return { x: ((cx - r.left) / r.width) * VW, y: ((cy - r.top) / r.height) * STAGE_H + (VH - STAGE_H) };
+    return { x: ((cx - r.left) / r.width) * VW + (this.camX || 0), y: ((cy - r.top) / r.height) * STAGE_H + (VH - STAGE_H) };
   },
 
   pick(gx, gy) {
@@ -83,9 +83,12 @@ const Render = {
     const sh = Game.shake;
     ctx.save();
     if (sh > 0) ctx.translate(rand(-sh, sh), rand(-sh, sh) * 0.6);
-    if (this.bg) ctx.drawImage(this.bg, 0, 0, VW, VH);
+    // wide screens (towns) scroll: the backdrop stretches across the whole width
+    const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
+    if (this.bg) ctx.drawImage(this.bg, -cam, 0, WORLD_W, VH);
     else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH); }
     this.drawAmbient(ctx, sc, th, dt);
+    ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
     this.drawObjects(ctx);
 
@@ -105,10 +108,11 @@ const Render = {
     const plates = list.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => a.x - b.x);
     let prev = null;
     for (const u of plates) { u.plateOff = prev && u.x - prev.x < 92 && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u; }
-    this.drawWeather(ctx, sc, th, dt);
     this.drawTexts(ctx);
+    ctx.translate(cam, 0);
+    this.drawWeather(ctx, sc, th, dt);
     ctx.restore();
-    this.drawInteractHint(ctx);
+    ctx.save(); ctx.translate(-cam, 0); this.drawInteractHint(ctx); ctx.restore();
     // vignette / low health
     if (p.alive && p.hp / p.st.maxHp < 0.25) { const a = 0.25 + Math.sin(Game.t * 6) * 0.1; const g = ctx.createRadialGradient(VW / 2, VH / 2, 200, VW / 2, VH / 2, 600); g.addColorStop(0, 'rgba(160,0,0,0)'); g.addColorStop(1, `rgba(160,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
     if (!p.alive) { ctx.fillStyle = 'rgba(40,40,60,0.45)'; ctx.fillRect(0, 0, VW, VH); }

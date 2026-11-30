@@ -6,6 +6,8 @@ const VW = 960, VH = 540, GROUND = 452;
 // The stage's height while playing: VH, or less on screens wider than 16:9,
 // where the top of the sky is trimmed so the game fills the width (Render.resize).
 let STAGE_H = VH;
+// The current screen's width: VW, or wider for towns (the camera follows the player).
+let WORLD_W = VW;
 const US = 1.3; // unit scale: how big characters and creatures are drawn
 // True inside the Android app (android/), which tags the WebView's user agent.
 const IS_APP = typeof navigator !== 'undefined' && /EmbervaleApp/.test(navigator.userAgent || '');

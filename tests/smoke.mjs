@@ -43,7 +43,7 @@ await page.click('#i-ok');
 await wait(300);
 await shot('04-start');
 // talk to the first quest giver
-await page.evaluate(() => { const G = window.__game.Game; G.player.x = 300; G.interact(); });
+await page.evaluate(() => { const G = window.__game.Game; G.player.x = NPCS.aldous.x; G.interact(); });
 await wait(300);
 await shot('05-npc');
 await page.evaluate(() => { document.querySelector('.qopt[data-o]')?.click(); });
@@ -51,6 +51,7 @@ await wait(200);
 await shot('06-quest-offer');
 await page.evaluate(() => { document.querySelector('#q-acc')?.click(); document.querySelector('#npc-bye')?.click(); });
 // walk right into the next screen
+await page.evaluate(() => { window.__game.Game.player.x = WORLD_W - 300; });
 await page.keyboard.down('d'); await wait(4200); await page.keyboard.up('d');
 await wait(600);
 await shot('07-meadow');
@@ -73,7 +74,7 @@ const tal = await page.evaluate(() => {
 if (tal.spent !== 1 || tal.unspent !== 4) throw new Error('talents: ' + JSON.stringify(tal));
 // finish the first quest, hand it in, take a reward and equip it
 await page.evaluate(() => { const p = window.__game.Game.player; for (let i = 0; i < 5; i++) questOnKill(p, 'young_wolf'); });
-await page.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('bv1', 300); G.interact(); });
+await page.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('bv1', NPCS.aldous.x); G.interact(); });
 await wait(300);
 await page.evaluate(() => document.querySelector('.qopt[data-t]').click());
 await wait(150);
@@ -86,7 +87,7 @@ const rewarded = await page.evaluate(() => { const p = window.__game.Game.player
 console.log('after turn-in', rewarded);
 if (!rewarded.done.includes('bv_wolves')) throw new Error('quest was not completed');
 // vendor: sell junk and buy a potion
-await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.x = 640; G.interact(); });
+await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.x = NPCS.pell.x; G.interact(); });
 await wait(150);
 await page.evaluate(() => { const p = window.__game.Game.player; p.money = 500; addItem(p, makeJunk('Test Junk', 10)); document.querySelector('[data-v]').click(); });
 await wait(150);
@@ -94,7 +95,7 @@ await page.evaluate(() => { document.querySelector('#v-junk').click(); document.
 await wait(150);
 await shot('12-vendor');
 // travel to another town
-await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.hubs.add('gw3'); G.player.x = 790; G.interact(); document.querySelector('[data-s]').click(); });
+await page.evaluate(() => { UI.closeAll(); const G = window.__game.Game; G.player.hubs.add('gw3'); G.player.x = NPCS.wren.x; G.interact(); document.querySelector('[data-s]').click(); });
 await wait(150);
 await shot('13-travel');
 await page.evaluate(() => document.querySelector('[data-go="gw3"]').click());

@@ -122,7 +122,10 @@ function questRewards(p, q) {
     for (let i = 0; i < q.reward.choice; i++) {
       // prefer slots that would be upgrades
       const cand = slots.filter((s) => !used.has(s));
-      cand.sort((a, b) => (p.equip[a] ? itemScore(p.cls, p.equip[a]) : -1) - (p.equip[b] ? itemScore(p.cls, p.equip[b]) : -1) + rng.r(-6, 6));
+      // ...but not the slots the last few quests already paid out in (no three gloves in a row)
+      const recent = p.ch.recentSlots || [];
+      const pen = (s) => (recent.includes(s) ? 1000 * (recent.length - recent.lastIndexOf(s)) : 0);
+      cand.sort((a, b) => (p.equip[a] ? itemScore(p.cls, p.equip[a]) : -1) + pen(a) - (p.equip[b] ? itemScore(p.cls, p.equip[b]) : -1) - pen(b) + rng.r(-6, 6));
       const slot = cand[0];
       used.add(slot);
       r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl }));
@@ -153,7 +156,11 @@ function completeQuest(p, qid, choice) {
   // any potions the quest lists. Full bags never block a turn-in: what does
   // not fit lands at the player's feet.
   for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':' + qid + ':')) delete _rewardCache[k];
-  if (r.items.length) { const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it); }
+  if (r.items.length) {
+    const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it);
+    p.ch.recentSlots = [...(p.ch.recentSlots || []), ...r.items.map((x) => x.slot)].slice(-4);
+    for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':')) delete _rewardCache[k]; // later offers see the new history
+  }
   for (const [pid, n] of r.potions) giveReward(p, makePotion(pid, n));
   p.money += r.money;
   UI.log(`Quest complete: ${q.name}`, 'quest');
