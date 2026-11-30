@@ -211,7 +211,7 @@ const Render = {
     const x = o.x, y = GROUND;
     ctx.save();
     // painted entrances
-    const art = { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280], hatch: ['hullcrack', 200] }[o.kind];
+    const art = { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280] }[o.kind];
     let artH = 0;
     if (art && BLD[art[0]]) {
       artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);
@@ -233,6 +233,9 @@ const Render = {
     } else if (o.kind === 'crypt') {
       ctx.fillStyle = '#5a5a66'; ctx.fillRect(x - 50, y - 110, 100, 110); ctx.beginPath(); ctx.moveTo(x - 60, y - 108); ctx.lineTo(x, y - 150); ctx.lineTo(x + 60, y - 108); ctx.fill();
       ctx.fillStyle = '#101014'; rr(ctx, x - 26, y - 80, 52, 80, 22); ctx.fill();
+    } else if (o.kind === 'hatch' && BLD.wreck) {
+      // the crack is painted into the wreck itself: only the arrow marks the way in
+      ctx.fillStyle = '#f0e0c0'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', x, y - 70 + Math.sin(Game.t * 3) * 3);
     } else if (o.kind === 'hatch') {
       ctx.fillStyle = '#2a1a10'; ctx.fillRect(x - 34, y - 4, 68, 6); ctx.fillStyle = '#100a06'; ellipse(ctx, x, y - 2, 30, 6, '#100a06');
       ctx.fillStyle = '#f0e0c0'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▼', x, y - 24 + Math.sin(Game.t * 3) * 3);
