@@ -387,7 +387,7 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 #w-npc { width: 470px; }
 
 /* painted item icons: the image file on a dark framed backdrop */
-img[src^="assets/icons/"] { background: radial-gradient(circle at 40% 35%, #3c3a48 0%, #121218 78%); object-fit: contain; padding: 3px; box-sizing: border-box; }
+img[src^="assets/icons/"], img[src^="data:image/webp;i=1"] { background: radial-gradient(circle at 40% 35%, #3c3a48 0%, #121218 78%); object-fit: contain; padding: 3px; box-sizing: border-box; }
 
 /* ================= painted UI skin (SpriteCook UI kit, assets/ui) =================
    Frames are 9-slice border-images: the corners stay crisp, the edges and the

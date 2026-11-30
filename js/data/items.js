@@ -299,6 +299,8 @@ function makeJunk(name, price, icon) {
   return { uid: uid(), kind: 'junk', name, q: 0, price: Math.max(1, Math.round(price)), icon: icon || 'junk', count: 1, stack: 20 };
 }
 
+const EXTRA_LOOKS = { staff: [5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), sword: ['sword5', 'sword6', 'sword7', 'sword8'], axe: ['axe5', 'axe6'], mace: ['mace5', 'mace6'] };
+
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
   if (it.kind === 'potion') { const pd = POTIONS[it.pid]; return `pot_${pd.type}${pd.req >= 11 ? '2' : ''}`; }
@@ -315,6 +317,13 @@ function itemArtKey(it) {
   if (it.q === 4) return base + '3';
   const fine = (it.q || 0) >= 3 || (it.ilvl || 0) >= 12;
   const two = fine && !['hands', 'feet'].includes(it.slot) ? '2' : '';
+  // weapons have extra looks; each item keeps the one its name picks
+  const extra = EXTRA_LOOKS[base];
+  if (extra) {
+    const pool = [base + two, ...extra];
+    let h = 0; for (const ch of String(it.name || it.uid)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return pool[Math.abs(h) % pool.length];
+  }
   return base + two;
 }
 

@@ -50,11 +50,15 @@ function loadPaintedBackdrops(onLoad) {
 // Painted buildings and landmarks (assets/buildings/<id>.webp, SpriteCook), each
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
-const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow'];
+const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
+  'bridge', 'cliff', 'hullcrack', 'web', 'bones1', 'bones2', 'bones3', 'bones4'];
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
-const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'node_herb' + t])];
+const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'node_herb' + t]),
+  // quest items on the ground and quest gather nodes
+  ...['boar_haunch', 'bone_sigil', 'carapace', 'citadel_key', 'crab_meat', 'frost_shard', 'harpy_plume', 'molten_core', 'ooze_sample', 'sealed_orders', 'spider_silk', 'venom_sac', 'wyrm_idol', 'yeti_pelt'].map((k) => 'q_' + k),
+  ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner'].map((k) => 'g_' + k)];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
@@ -65,7 +69,7 @@ function loadBuildings(onLoad) {
   for (const id of PROP_ART) {
     const img = new Image();
     img.onload = () => { BLD[id] = img; };
-    img.src = 'assets/props/' + id + '.webp';
+    img.src = typeof PROP_DATA !== 'undefined' && PROP_DATA[id] ? PROP_DATA[id] : 'assets/props/' + id + '.webp';
   }
 }
 // The image for a building, recoloured once per filter (e.g. a cave mouth in red rock).
@@ -261,9 +265,11 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'camp') {
     for (let i = 0; i < 2; i++) { const x = R.r(140, 820); ctx.fillStyle = sc.theme === 'volcanic' ? '#5a3a2a' : R.pick(['#8a2a2a', '#6a5a3a', '#4a5a3a']); ctx.beginPath(); ctx.moveTo(x - 50, GROUND); ctx.lineTo(x, GROUND - 70); ctx.lineTo(x + 50, GROUND); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.moveTo(x - 10, GROUND); ctx.lineTo(x, GROUND - 40); ctx.lineTo(x + 10, GROUND); ctx.fill(); }
   }
-  if (f === 'webs') { ctx.strokeStyle = 'rgba(230,230,230,0.5)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { const cx = R.r(60, 900), cy = R.r(150, 300); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); ctx.stroke(); } for (let r = 10; r < 40; r += 10) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); } } }
+  if (f === 'webs' && BLD.web) { ctx.globalAlpha = 0.85; for (let k = 0; k < 3; k++) { const w = R.r(100, 150); drawBuildingArt(ctx, 'web', R.r(80 + k * 280, 300 + k * 280), w, -R.r(120, 220)); } ctx.globalAlpha = 1; }
+  else if (f === 'webs') { ctx.strokeStyle = 'rgba(230,230,230,0.5)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { const cx = R.r(60, 900), cy = R.r(150, 300); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); ctx.stroke(); } for (let r = 10; r < 40; r += 10) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); } } }
   if (f === 'withered') { ctx.fillStyle = 'rgba(80,40,90,0.18)'; ctx.fillRect(0, 0, VW, GROUND); for (let i = 0; i < 4; i++) drawTree(ctx, 'dead', R.r(0, VW), GROUND, R.r(0.8, 1.2), th, R); }
-  if (f === 'bridge') { ctx.fillStyle = '#5a4430'; ctx.fillRect(250, GROUND - 14, 460, 12); for (let x = 250; x <= 710; x += 46) limb(ctx, x, GROUND - 14, x, GROUND - 50, 5, '#4a3424'); limb(ctx, 250, GROUND - 46, 710, GROUND - 46, 4, '#6a5038'); ctx.fillStyle = '#3a6a8a'; ctx.fillRect(250, GROUND - 2, 460, 8); }
+  if (f === 'bridge' && BLD.bridge) { const w = 560, h = w * BLD.bridge.naturalHeight / BLD.bridge.naturalWidth; ctx.drawImage(BLD.bridge, 480 - w / 2, GROUND - h * 0.36, w, h); }
+  else if (f === 'bridge') { ctx.fillStyle = '#5a4430'; ctx.fillRect(250, GROUND - 14, 460, 12); for (let x = 250; x <= 710; x += 46) limb(ctx, x, GROUND - 14, x, GROUND - 50, 5, '#4a3424'); limb(ctx, 250, GROUND - 46, 710, GROUND - 46, 4, '#6a5038'); ctx.fillStyle = '#3a6a8a'; ctx.fillRect(250, GROUND - 2, 460, 8); }
   if (f === 'reef') for (let i = 0; i < 14; i++) { const x = R.r(0, VW); ctx.fillStyle = R.pick(['#e06a6a', '#e0a040', '#c060c0', '#40a0a0']); ellipse(ctx, x, GROUND - 6, R.r(10, 22), R.r(8, 16), ctx.fillStyle); }
   if (f === 'wreck') { ctx.save(); ctx.translate(560, GROUND + 6); ctx.rotate(-0.12); ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.moveTo(-220, 0); ctx.quadraticCurveTo(-200, -110, 0, -120); ctx.lineTo(200, -110); ctx.quadraticCurveTo(230, -40, 180, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; for (let y = -100; y < 0; y += 18) { ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(200, y - 4); ctx.stroke(); } limb(ctx, -20, -120, -60, -300, 8, '#3a2618'); ctx.fillStyle = 'rgba(220,210,190,0.6)'; ctx.beginPath(); ctx.moveTo(-50, -280); ctx.lineTo(60, -240); ctx.lineTo(-40, -170); ctx.fill(); ctx.restore(); }
   if (f === 'mushrooms') for (let i = 0; i < 10; i++) { const x = R.r(0, VW), s = R.r(0.6, 1.6); limb(ctx, x, GROUND, x, GROUND - 22 * s, 5 * s, '#d8d0c0'); ellipse(ctx, x, GROUND - 24 * s, 16 * s, 9 * s, R.pick(['#b04a6a', '#8a4ab0', '#4ab08a'])); }
@@ -271,8 +277,10 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'ruins') for (let i = 0; i < 5; i++) { const x = R.r(60, 900), h = R.r(40, 160); ctx.fillStyle = sc.theme === 'snow' ? '#6a6a78' : '#4a5a4a'; ctx.fillRect(x, GROUND - h, 34, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, GROUND - h, 6, h); if (sc.theme === 'snow') { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, GROUND - h - 4, 38, 6); } }
   if (f === 'lava') { const y = GROUND - 30; const lg = ctx.createLinearGradient(0, y, 0, y + 30); lg.addColorStop(0, '#ffd040'); lg.addColorStop(1, '#ff4010'); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, y + 10); for (let x = 0; x <= VW; x += 60) ctx.quadraticCurveTo(x + 30, y + R.r(-6, 6), x + 60, y + 10); ctx.lineTo(VW, y + 30); ctx.lineTo(0, y + 30); ctx.fill(); }
   if (f === 'ice') for (let i = 0; i < 6; i++) { const x = R.r(0, VW), h = R.r(30, 90); ctx.fillStyle = 'rgba(180,220,255,0.8)'; ctx.beginPath(); ctx.moveTo(x - 20, GROUND); ctx.lineTo(x - 6, GROUND - h); ctx.lineTo(x + 14, GROUND - h * 0.6); ctx.lineTo(x + 24, GROUND); ctx.fill(); }
-  if (f === 'canyon') { ctx.fillStyle = '#8a4a2a'; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(0, 120); ctx.lineTo(120, 160); ctx.lineTo(160, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(VW, GROUND); ctx.lineTo(VW, 100); ctx.lineTo(VW - 140, 150); ctx.lineTo(VW - 180, GROUND); ctx.fill(); }
-  if (f === 'bones') for (let i = 0; i < 6; i++) { const x = R.r(100, 900); ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, GROUND - 2, 26, Math.PI, Math.PI * 1.6); ctx.stroke(); }
+  if (f === 'canyon' && BLD.cliff) { const c = BLD.cliff, h = 430, w = h * c.naturalWidth / c.naturalHeight; ctx.drawImage(c, VW - w + 20, GROUND + 10 - h, w, h); ctx.save(); ctx.scale(-1, 1); ctx.drawImage(c, -w - 0 + 20 - 0, GROUND + 10 - h, w, h); ctx.restore(); }
+  else if (f === 'canyon') { ctx.fillStyle = '#8a4a2a'; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(0, 120); ctx.lineTo(120, 160); ctx.lineTo(160, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(VW, GROUND); ctx.lineTo(VW, 100); ctx.lineTo(VW - 140, 150); ctx.lineTo(VW - 180, GROUND); ctx.fill(); }
+  if (f === 'bones' && BLD.bones1) for (let i = 0; i < 5; i++) drawBuildingArt(ctx, 'bones' + (1 + (i % 4)), 90 + i * 190 + R.r(-30, 30), R.r(90, 130), 6);
+  else if (f === 'bones') for (let i = 0; i < 6; i++) { const x = R.r(100, 900); ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, GROUND - 2, 26, Math.PI, Math.PI * 1.6); ctx.stroke(); }
   if (f === 'trees') drawTrees(ctx, sc, th, R, 0.9, 4);
   if (f === 'cliffs') { }
   if (f === 'citadel') { }

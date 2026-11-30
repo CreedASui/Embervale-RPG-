@@ -62,14 +62,14 @@ const Icons = {
       const im = new Image();
       im.onload = () => { this.art[key] = im; done(); };
       im.onerror = done;
-      im.src = 'assets/icons/' + key + '.webp';
+      im.src = typeof ICON_DATA !== 'undefined' && ICON_DATA[key] ? ICON_DATA[key] : 'assets/icons/' + key + '.webp';
     }
   },
   hasArt(key) { return !!this.art[key]; },
   // The image file itself, framed by CSS (img.art-icon in style.css). Icons are
   // not copied through a canvas: the Android app runs from file://, where any
   // canvas that has drawn an image can no longer be read back.
-  getArt(key) { return 'assets/icons/' + key + '.webp'; },
+  getArt(key) { return typeof ICON_DATA !== 'undefined' && ICON_DATA[key] ? ICON_DATA[key] : 'assets/icons/' + key + '.webp'; },
 };
 
 // Abilities with a painted icon in assets/spells/, plus the three auto attacks.
@@ -118,6 +118,7 @@ const ITEM_ART = [
   ...['head', 'chest', 'legs'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}2`)),
   ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb'].flatMap((w) => [w, w + '2']),
   'neck', 'neck2', 'ring', 'ring2',
+  ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), 'sword5', 'sword6', 'sword7', 'sword8', 'axe5', 'axe6', 'mace5', 'mace6',
   // the back of every shield, shown when its bearer faces left
   'shield_back', 'shield2_back', 'shield3_back', 'shield4_back',
   // epic (3) and legendary (4) art for every slot

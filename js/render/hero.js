@@ -27,6 +27,11 @@ const WEAPON_GRIP = {
   mace3: [0.205, 0.843, 0.882, 0.01], mace4: [0.155, 0.826, 0.824, 0.047],
   staff3: [0.324, 0.633, 0.778, 0.011], staff4: [0.354, 0.634, 0.809, -0.004],
   bow3: [0.359, 0.436, 0.745, -0.062, 1], bow4: [0.393, 0.445, 0.826, -0.028, 1],
+  // extra looks for common to rare gear
+  staff5: [0.303, 0.680, 0.934, 0.023], staff6: [0.317, 0.688, 0.957, 0.086], staff7: [0.292, 0.689, 0.917, 0.055], staff8: [0.290, 0.688, 0.906, 0.031],
+  staff9: [0.323, 0.679, 0.957, 0.039], staff10: [0.332, 0.691, 0.966, 0.078], staff11: [0.291, 0.707, 0.931, 0.078], staff12: [0.314, 0.684, 0.966, 0.055],
+  sword5: [0.110, 0.884, 0.957, 0.023], sword6: [0.118, 0.877, 0.975, 0.023], sword7: [0.111, 0.891, 0.974, 0.023], sword8: [0.112, 0.883, 0.974, 0.016],
+  axe5: [0.137, 0.884, 0.959, 0.203], axe6: [0.145, 0.868, 0.976, 0.188], mace5: [0.141, 0.845, 0.935, 0.055], mace6: [0.133, 0.843, 0.924, 0.039],
 };
 // Grip-to-tip length per weapon type, in body heights.
 const WEAPON_LEN = { sword: 0.5, dagger: 0.28, axe: 0.44, mace: 0.42, staff: 0.6, bow: 0.34 };
@@ -411,7 +416,8 @@ function drawHumanoid(ctx, L, P) {
   // facing left the near arm carries the shield, face out over the arm, and
   // the far hand the weapon. `wpn` is the arm that holds the weapon.
   const shield = g.offhand && g.offhand.sub === 'shield' ? g.offhand : null;
-  const swap = !!(shield && P.back && g.weapon);
+  const orb = g.offhand && g.offhand.sub === 'orb' ? g.offhand : null;
+  const swap = !!((shield || orb) && P.back && g.weapon); // the off-hand moves to the near hand when facing left
   const wpnArm = (front) => (swap ? !front : front);
   // arm angle: 0 = hanging down, PI/2 = forward, PI = straight up
   const armAngle = (front) => {
@@ -570,7 +576,7 @@ function drawHumanoid(ctx, L, P) {
   if (g.weapon && (L.dual || swap)) drawWeapon(ctx, g.weapon, bh, H, P, true);
   hand(bh, P.cast && !wpnArm(false));
   if (shield && !swap) shieldOn(bh, true); // far arm: we see the inside, mostly hidden by the body
-  if (g.offhand && g.offhand.sub === 'orb') drawOrb(ctx, bh.x + 5, bh.y - 12, H, g.offhand.color, t, g.offhand.art);
+  if (orb && !swap) drawOrb(ctx, bh.x + 5, bh.y - 12, H, orb.color, t, orb.art, orb.q);
 
   // ---- robe skirt: an A-line that sways, open at the front over an under-robe
   const hem = -H * 0.05;
@@ -884,21 +890,13 @@ function drawHumanoid(ctx, L, P) {
   if (g.weapon && !swap) drawWeapon(ctx, g.weapon, fh, H, P, false);
   hand(fh, P.cast && wpnArm(true) && !g.weapon);
   shoulder(true, fh);
-  if (swap) shieldOn(fh, false); // near arm: the shield's face, over the whole arm and its pauldron
+  if (swap && shield) shieldOn(fh, false); // near arm: the shield's face, over the whole arm and its pauldron
+  if (swap && orb) drawOrb(ctx, fh.x + 5, fh.y - 12, H, orb.color, t, orb.art, orb.q);
   if (P.cast) {
     const c = P.castColor || '#ffffff';
     const gr = ctx.createRadialGradient(fh.x, fh.y, 0, fh.x, fh.y, H * 0.24);
     gr.addColorStop(0, tintA(c, 0.95)); gr.addColorStop(0.4, tintA(c, 0.45)); gr.addColorStop(1, tintA(c, 0));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(fh.x, fh.y, H * 0.24, 0, TAU); ctx.fill();
-  }
-  // ---- legendary gear shimmers; epic gear now and then
-  if (q >= 3 && !P.dead) {
-    const n = q >= 4 ? 4 : 2, col = q >= 4 ? '#ffd27a' : '#c9a2ff';
-    for (let i = 0; i < n; i++) {
-      const a = t * 1.3 + (i / n) * TAU, y = shY + th * (0.5 + 0.55 * Math.sin(t * 0.9 + i * 2.1));
-      const vis = 0.35 + 0.45 * Math.max(0, Math.sin(t * 2.3 + i * 1.7));
-      sparkle(ctx, Math.cos(a) * tw * 0.8, y, 1.4, col, vis);
-    }
   }
   ctx.restore();
 }
@@ -1259,9 +1257,16 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   }
   // in this frame the weapon points along -y
   ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));
-  if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 6; }
+  // rare and better weapons glow in their quality's colour, pulsing; epic and legendary ones sparkle at the tip
+  const pt = (P && P.t) || 0;
+  if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 7 + 5 * Math.sin(pt * 4); }
   if (back) ctx.filter = 'brightness(0.78)';
   ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
+  if (w.q >= 4 && !back) {
+    ctx.shadowBlur = 0;
+    const L = Math.hypot(tx - gx, ty - gy) * s;
+    for (let i = 0; i < 2; i++) { const k = ((pt * 0.7 + i * 0.5) % 1); sparkle(ctx, 0, -L * (0.35 + 0.6 * k), 1.5, QUALITY[w.q].color, Math.sin(k * Math.PI)); }
+  }
   ctx.restore();
 }
 
@@ -1281,11 +1286,11 @@ function drawShield(ctx, sh, x, y, H, back) {
   ctx.restore();
 }
 
-function drawOrb(ctx, x, y, H, c, t, art) {
-  const yy = y + Math.sin(t * 3) * 2;
-  const glow = ctx.createRadialGradient(x, yy, 0, x, yy, H * 0.17);
+function drawOrb(ctx, x, y, H, c, t, art, q) {
+  const yy = y + Math.sin(t * 3) * 2, gr = H * 0.17 * (1 + (q >= 3 ? 0.2 : 0.08) * Math.sin(t * 4));
+  const glow = ctx.createRadialGradient(x, yy, 0, x, yy, gr);
   glow.addColorStop(0, tintA(c || '#a080ff', 0.6)); glow.addColorStop(1, tintA(c || '#a080ff', 0));
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, yy, H * 0.17, 0, TAU); ctx.fill();
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, yy, gr, 0, TAU); ctx.fill();
   const img = typeof Icons !== 'undefined' && Icons.art ? Icons.art[art || 'orb'] : null;
   if (img) { const s = H * 0.17; ctx.drawImage(img, x - s / 2, yy - s / 2, s, (s * img.naturalHeight) / img.naturalWidth); return; }
   const r = H * 0.07;

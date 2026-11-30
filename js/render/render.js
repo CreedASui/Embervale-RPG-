@@ -108,6 +108,12 @@ const Render = {
     const plates = list.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => a.x - b.x);
     let prev = null;
     for (const u of plates) { u.plateOff = prev && u.x - prev.x < 92 && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u; }
+    // your pet's health, in green, over its head
+    for (const u of list) if (u.kind === 'pet' && u.alive && u.st) {
+      const top = u.y - unitHeight(u) - 10, w = 44, k = Math.max(0, u.hp / u.st.maxHp);
+      rr(ctx, u.x - w / 2, top, w, 6, 2); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fill();
+      rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * k, 4, 2); ctx.fillStyle = k < 0.3 ? '#e0a01a' : '#3ad04a'; ctx.fill();
+    }
     this.drawTexts(ctx);
     ctx.translate(cam, 0);
     this.drawWeather(ctx, sc, th, dt);
@@ -203,7 +209,7 @@ const Render = {
     const x = o.x, y = GROUND;
     ctx.save();
     // painted entrances
-    const art = { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280] }[o.kind];
+    const art = { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280], hatch: ['hullcrack', 200] }[o.kind];
     let artH = 0;
     if (art && BLD[art[0]]) {
       artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);
@@ -256,7 +262,9 @@ const Render = {
   drawGatherNode(ctx, o, need) {
     const x = o.x, y = GROUND, G = GATHER[o.g];
     ctx.save();
-    if (o.g === 'grain') { ellipse(ctx, x, y - 12, 14, 14, '#d8b060'); ctx.fillStyle = '#a08040'; ctx.fillRect(x - 4, y - 28, 8, 6); }
+    const gi = BLD['g_' + o.g];
+    if (gi) { const h = { banner: 96, totem: 70, ore: 44, crate: 40, grain: 40 }[o.g] || 42, w = h * gi.naturalWidth / gi.naturalHeight; ctx.drawImage(gi, x - w / 2, y + 3 - h, w, h); }
+    else if (o.g === 'grain') { ellipse(ctx, x, y - 12, 14, 14, '#d8b060'); ctx.fillStyle = '#a08040'; ctx.fillRect(x - 4, y - 28, 8, 6); }
     else if (o.g === 'crate') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x - 15, y - 28, 30, 28); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3; ctx.strokeRect(x - 15, y - 28, 30, 28); ctx.beginPath(); ctx.moveTo(x - 15, y - 28); ctx.lineTo(x + 15, y); ctx.stroke(); }
     else if (o.g === 'nightshade' || o.g === 'glowcap') {
       for (let i = -1; i <= 1; i++) { limb(ctx, x + i * 6, y, x + i * 8, y - 18 - Math.abs(i) * -4, 2, '#3a6a2a'); circle(ctx, x + i * 8, y - 20 + Math.abs(i) * 4, o.g === 'glowcap' ? 7 : 5, G.color); }
@@ -427,7 +435,12 @@ const Render = {
       const bob = d.landed ? Math.sin(Game.t * 4 + d.x) * 2 : 0;
       const x = d.x, y = d.y - 4 + bob;
       if (d.money) { circle(ctx, x, y, 6, '#c89a20'); circle(ctx, x - 1, y - 1, 4.5, '#ffd84a'); }
-      else if (d.quest) { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,220,80,0.9)'); g.addColorStop(1, 'rgba(255,220,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.fill(); rr(ctx, x - 6, y - 7, 12, 14, 3); ctx.fillStyle = '#f0e0a0'; ctx.fill(); }
+      else if (d.quest) {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,220,80,0.8)'); g.addColorStop(1, 'rgba(255,220,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill();
+        const qi = BLD['q_' + d.quest.key];
+        if (qi) { const s = 28 / Math.max(qi.naturalWidth, qi.naturalHeight); ctx.drawImage(qi, x - qi.naturalWidth * s / 2, y + 6 - qi.naturalHeight * s, qi.naturalWidth * s, qi.naturalHeight * s); }
+        else { rr(ctx, x - 6, y - 7, 12, 14, 3); ctx.fillStyle = '#f0e0a0'; ctx.fill(); }
+      }
       else if (d.item) {
         const qc = QUALITY[d.item.q || 0].color;
         if (d.item.q >= 2) { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, rgba(qc, 0.7)); g.addColorStop(1, rgba(qc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); limb(ctx, x, y, x, y - 70, 3, rgba(qc, 0.35)); }
