@@ -7,8 +7,8 @@
 // skull heads, wings, bird legs) keep the older drawing in units.js.
 // Everything is drawn around the feet at (0,0), facing +x.
 
-const INK = '#1d1511';
-const INK_W = 1.25;
+const INK = '#3a2a1f';
+const INK_W = 0.95;
 
 // Painted weapon icons: grip and tip/head as fractions of the image, measured
 // from assets/icons (blades are painted point-down, hafted weapons head-up).
@@ -1324,8 +1324,56 @@ function drawHumanoidCached(ctx, L, P, key) {
     const c = cv.getContext('2d');
     c.scale(k, k); c.translate(-bx, -by);
     drawHumanoid(c, L, P);
+    paintFinish(cv, c);
     _heroCache.set(ck, cv);
   }
+  ctx.drawImage(cv, bx, by, bw, bh);
+}
+
+// A painted finish over a drawn character, to sit with the painted world: warm light from the
+// upper left, cool shade to the lower right and under the feet, and a faint brush texture. It only touches pixels the character already covers (source-atop).
+let _grain = null;
+function paintGrain() {
+  if (_grain || typeof document === 'undefined') return _grain;
+  const g = document.createElement('canvas'); g.width = g.height = 96;
+  const c = g.getContext('2d'), R = makeRng('grain');
+  for (let i = 0; i < 900; i++) {
+    const v = R.r(0, 1) < 0.5 ? 255 : 0;
+    c.fillStyle = `rgba(${v},${v},${v},${R.r(0.06, 0.16).toFixed(3)})`;
+    c.fillRect(R.r(0, 96), R.r(0, 96), R.r(1, 3.5), R.r(1, 2.2));
+  }
+  return (_grain = g);
+}
+function paintFinish(cv, c) {
+  const w = cv.width, h = cv.height;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  const lg = c.createLinearGradient(w * 0.2, h * 0.15, w * 0.8, h * 0.95);
+  lg.addColorStop(0, 'rgba(255,232,190,0.28)'); lg.addColorStop(0.42, 'rgba(255,232,190,0)');
+  lg.addColorStop(0.62, 'rgba(30,24,60,0)'); lg.addColorStop(1, 'rgba(30,24,60,0.42)');
+  c.fillStyle = lg; c.fillRect(0, 0, w, h);
+  const vg = c.createLinearGradient(0, h * 0.72, 0, h);
+  vg.addColorStop(0, 'rgba(20,16,30,0)'); vg.addColorStop(1, 'rgba(20,16,30,0.3)');
+  c.fillStyle = vg; c.fillRect(0, 0, w, h);
+  const gr = paintGrain();
+  if (gr) { c.fillStyle = c.createPattern(gr, 'repeat'); c.fillRect(0, 0, w, h); }
+  c.globalCompositeOperation = 'source-over';
+  c.restore();
+}
+// The live poses (attacks, casts, jumps) drawn through a scratch canvas with the same finish.
+let _liveCv = null;
+function drawHumanoidLive(ctx, L, P) {
+  if (typeof document === 'undefined') { drawHumanoid(ctx, L, P); return; }
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b);
+  const H = 62 * (L.h || 1), bx = -H * 1.6, by = -H * 1.7, bw = H * 3.2, bh = H * 2.0;
+  const cv = _liveCv || (_liveCv = document.createElement('canvas'));
+  const W = Math.max(1, Math.ceil(bw * k)), Hh = Math.max(1, Math.ceil(bh * k));
+  if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
+  c.scale(k, k); c.translate(-bx, -by);
+  drawHumanoid(c, L, P);
+  paintFinish(cv, c);
   ctx.drawImage(cv, bx, by, bw, bh);
 }
 // The breathing frame for a time, and the time that frame is drawn at.

@@ -355,7 +355,7 @@ const Render = {
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
         else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
-      } else drawHumanoid(ctx, L, P);
+      } else drawHumanoidLive(ctx, L, P);
     }
     ctx.filter = 'none';
     ctx.restore();
