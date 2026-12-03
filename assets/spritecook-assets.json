@@ -1343,130 +1343,144 @@
   "assets/spells/portal.webp": "d0a4ce52-ba65-4284-b084-b1dd161e500a"
  },
  "npc_idle_animations": {
-  "note": "Town NPCs animated four to a 2x2 sheet (pixel-engine-v1.5 detailed, 16 frames: a slow idle with small actions), then split per NPC into assets/mobs/anim/npc_<id>_idle.webp.",
+  "note": "Town NPCs animated four to a 2x2 sheet (pixel-engine-v1.5 detailed, 16 frames: feet planted, only small upper-body gestures such as a scratch of the head, a stroke of the beard or a glance aside), then split per NPC into assets/mobs/anim/npc_<id>_idle.webp.",
   "groups": {
    "grp00": {
-    "job_id": "9f421502-ab45-48f8-a6fd-103781ea5765",
+    "job_id": "0aa7b4b1-1e17-4522-a7ef-e2a0f56711cc",
     "npcs": [
      "npc_aldous",
      "npc_bertha",
      "npc_borga",
      "npc_brunna"
-    ]
+    ],
+    "asset_id": "83a80b08-f36a-42a9-918d-58bf6029a1e0"
    },
    "grp01": {
-    "job_id": "084abc1a-1a66-48f2-bdfc-4e9ed22e8be6",
+    "job_id": "23af9128-4352-4f45-9f05-1a36d25d2a3b",
     "npcs": [
      "npc_corwin",
      "npc_dorran",
      "npc_elowen",
      "npc_fizz"
-    ]
+    ],
+    "asset_id": "ac04df65-6bad-4b15-bca8-14993ac5ae42"
    },
    "grp02": {
-    "job_id": "8699e4ec-8529-4862-bcc1-5d7244d0e25c",
+    "job_id": "2f77d288-4487-4d57-8043-cfcc8216e4e4",
     "npcs": [
      "npc_grakka",
      "npc_grue",
      "npc_haldis",
      "npc_haldor"
-    ]
+    ],
+    "asset_id": "66226467-f18d-487a-b0dc-814257616240"
    },
    "grp03": {
-    "job_id": "5410cd39-7a88-4941-9573-0b8b140f3e33",
+    "job_id": "9d2a7c42-0e42-4bf2-b291-f11bf05ad045",
     "npcs": [
      "npc_hesper",
      "npc_hollis",
      "npc_isolde",
      "npc_kael"
-    ]
+    ],
+    "asset_id": "afb73b88-5d25-4ec1-92df-608bd17f7054"
    },
    "grp04": {
-    "job_id": "f3c06165-f6c5-4bc5-b6fd-e55d06b8e68a",
+    "job_id": "8ccfa40e-d6c1-43b5-838f-ed7befc833fc",
     "npcs": [
      "npc_linnea",
      "npc_marla",
      "npc_mazzi",
      "npc_odo"
-    ]
+    ],
+    "asset_id": "4ce137c2-f160-436e-8716-ea2371091742"
    },
    "grp05": {
-    "job_id": "46409476-97e8-471a-93de-dfe64a7c993b",
+    "job_id": "8ba70337-11b3-4a18-95e9-946d253b723a",
     "npcs": [
      "npc_pell",
      "npc_quill",
      "npc_rusk",
      "npc_sigrun"
-    ]
+    ],
+    "asset_id": "e40c9260-f71d-4f83-bde9-5badc3585a35"
    },
    "grp06": {
-    "job_id": "a5040f5a-9076-484d-9352-6f41d283abb2",
+    "job_id": "338b458f-b5c4-44b7-8022-ed5fe0cbcb03",
     "npcs": [
      "npc_snowpaw",
      "npc_t_bv",
      "npc_t_cp",
      "npc_t_df"
-    ]
+    ],
+    "asset_id": "84d946f2-9773-4c9d-afcf-75c0083410c8"
    },
    "grp07": {
-    "job_id": "72a9b405-de67-4ec0-93ae-385521e737d8",
+    "job_id": "376e3a30-ff80-420e-97b4-e535232f6506",
     "npcs": [
      "npc_t_fs",
      "npc_t_gw",
      "npc_t_sf",
      "npc_t_sm"
-    ]
+    ],
+    "asset_id": "7f487bc0-d98a-4290-9b32-001ec1f3637e"
    },
    "grp08": {
-    "job_id": "da52b3f2-6633-40ff-9396-c9fa7b84a720",
+    "job_id": "dd48be74-52c7-4c23-a118-9973c640e87a",
     "npcs": [
      "npc_tazz",
      "npc_terrik",
      "npc_tobin",
      "npc_tom"
-    ]
+    ],
+    "asset_id": "0c69e3bb-4965-4d87-a1a5-57011b6ad1f6"
    },
    "grp09": {
-    "job_id": "525a1b51-f43d-4d67-b53e-5045ec4ea916",
+    "job_id": "32a55610-066a-4943-8b9c-ce19e0cc83f8",
     "npcs": [
      "npc_vorn",
      "npc_warden_bv1",
      "npc_warden_cp2",
      "npc_warden_df2"
-    ]
+    ],
+    "asset_id": "c2028be7-4b4a-440b-8418-2f0b9bcdc0a9"
    },
    "grp10": {
-    "job_id": "98b44ce6-827f-48e8-a38a-9d3387315b15",
+    "job_id": "f66effd5-5c2d-40ea-addb-089c0b929a77",
     "npcs": [
      "npc_warden_fs2",
      "npc_warden_gw3",
      "npc_warden_sf1",
      "npc_warden_sm2"
-    ]
+    ],
+    "asset_id": "0a254e7b-10f3-47a2-9bc3-e4dbc60e1fde"
    },
    "grp11": {
-    "job_id": "01f3cb93-6d61-4814-9c93-5a144577945f",
+    "job_id": "dffe387a-3951-4afc-a233-557eca22ed68",
     "npcs": [
      "npc_wren"
-    ]
+    ],
+    "asset_id": "28eaeb4e-3220-4235-ab37-ef7feee8fb14"
    },
    "npcA": {
-    "job_id": "b6c7f2b0-bcbc-4442-9b5d-8b71f4cb19bb",
+    "job_id": "e7cb4cf9-ada3-4bfe-a565-f63c252a7ab8",
     "npcs": [
      "npc_aurelia",
      "npc_brom",
      "npc_ilyra",
      "npc_tink"
-    ]
+    ],
+    "asset_id": "4e5c1a37-3b96-42f9-9bb4-6355f2c06340"
    },
    "npcB": {
-    "job_id": "4be695c8-db3b-4599-a444-3b0bdffe3155",
+    "job_id": "1c64c5a4-7191-4de7-9942-ac4b8c5d96dc",
     "npcs": [
      "npc_kestrel",
      "npc_t_sr",
      "npc_warden_sr1",
      "npc_fenwick"
-    ]
+    ],
+    "asset_id": "b03ca0b7-1583-4a12-a5e5-0b30af1eeb6a"
    }
   }
  },

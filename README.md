@@ -92,7 +92,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
-painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky), and every townsperson has a slow 16-frame idle animation of their own (a glance aside, a shift of weight, a hand to the chin), played frame by frame. Spells
+painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky), and every townsperson has a slow 16-frame idle animation of their own (feet planted, only a small gesture: a glance aside, a scratch of the head, a hand to the chin), played frame by frame. Spells
 cast painted, animated effects: fireballs and bone lances in flight, lightning and holy light
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
 The game menu and its settings (sound, music, volume) use a painted interface kit of their own.
