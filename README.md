@@ -48,7 +48,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
     <td><img src="docs/screenshots/skyhaven.jpg" alt="Skyhaven"><br><sub><b>Skyhaven</b> — the airship port above the clouds, reached through the rift</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, hairstyles</sub></td>
+    <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles</sub></td>
     <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level</sub></td>
   </tr>
 </table>

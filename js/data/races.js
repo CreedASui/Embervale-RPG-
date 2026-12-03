@@ -10,7 +10,12 @@ const FACTIONS = {
 const HAIR_STYLES = [
   ['default', 'Race style'], ['short', 'Short'], ['long', 'Long'], ['ponytail', 'Ponytail'], ['braid', 'Braid'],
   ['bun', 'Bun'], ['mohawk', 'Mohawk'], ['spiky', 'Spiky'], ['topknot', 'Topknot'], ['bald', 'Bald'],
+  ['bob', 'Bob'], ['wavy', 'Long waves'], ['fringe', 'Fringe'], ['highpony', 'High ponytail'], ['pigtails', 'Pigtails'],
+  ['sidebraid', 'Side braid'], ['curly', 'Curls'], ['locs', 'Locks'], ['slick', 'Swept back'], ['buzz', 'Cropped'],
 ];
+// Build: [key, label]. A woman's 'Race style' hair, where it differs from the race's own.
+const BODIES = [['m', 'Male'], ['f', 'Female']];
+const FEM_HAIR = { human: 'ponytail', dwarf: 'braid', gnome: 'pigtails' };
 
 const RACES = {
   human: {

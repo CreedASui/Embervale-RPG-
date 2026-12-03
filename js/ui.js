@@ -50,7 +50,7 @@ const UI = {
         list.appendChild(row);
       }
       const c = cs.find((x) => x.id === this.sel);
-      this.preview = c ? { race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, level: c.level, equip: c.equip } : null;
+      this.preview = c ? { race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, body: c.body, level: c.level, equip: c.equip } : null;
       $('#t-play', el).disabled = !c; $('#t-del', el).disabled = !c;
     };
     renderList();
@@ -87,11 +87,11 @@ const UI = {
   // ================================================================= creation
   showCreate() {
     this.clearScreens();
-    const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, style: 0, name: '' };
+    const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, style: 0, body: 'm', name: '' };
     const el = h(`<div class="screen" id="create">
       <div class="panel cr-left"><div class="ph">Race</div><div class="grid races"></div><div class="ph">Class</div><div class="grid classes"></div></div>
-      <div class="cr-mid"><div class="faction-badge"></div><div class="looks">
-        <button class="btn sm" id="c-skin">Skin ◀▶</button><button class="btn sm" id="c-hair">Hair ◀▶</button><button class="btn sm" id="c-style">Style ◀▶</button><button class="btn sm" id="c-rand">Random</button></div><div class="style-name small"></div></div>
+      <div class="cr-mid"><div class="faction-badge"></div><div class="looks"><div class="style-name small"></div>
+        <button class="btn sm" id="c-body">Body ◀▶</button><button class="btn sm" id="c-skin">Skin ◀▶</button><button class="btn sm" id="c-hair">Hair ◀▶</button><button class="btn sm" id="c-style-p">◀</button><button class="btn sm" id="c-style">Style ▶</button><button class="btn sm" id="c-rand">Random</button></div></div>
       <div class="panel cr-right"><div class="info"></div>
         <div class="ph">Name</div><input id="c-name" maxlength="14" placeholder="Enter a name" autocomplete="off" spellcheck="false">
         <div class="row"><button class="btn" id="c-back">Back</button><button class="btn gold" id="c-ok">Create</button></div></div>
@@ -113,7 +113,9 @@ const UI = {
     $('#c-skin', el).onclick = () => { st.skin = (st.skin + 1) % RACES[st.race].skins.length; refresh(); };
     $('#c-hair', el).onclick = () => { st.hair = (st.hair + 1) % RACES[st.race].hairs.length; refresh(); };
     $('#c-style', el).onclick = () => { st.style = (st.style + 1) % HAIR_STYLES.length; SFX.play('click'); refresh(); };
-    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); st.style = randi(0, HAIR_STYLES.length - 1); name.value = st.name = randomName(st.race); refresh(); };
+    $('#c-style-p', el).onclick = () => { st.style = (st.style + HAIR_STYLES.length - 1) % HAIR_STYLES.length; SFX.play('click'); refresh(); };
+    $('#c-body', el).onclick = () => { st.body = st.body === 'f' ? 'm' : 'f'; SFX.play('click'); refresh(); };
+    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); st.style = randi(0, HAIR_STYLES.length - 1); st.body = pick(BODIES)[0]; name.value = st.name = randomName(st.race); refresh(); };
     $('#c-back', el).onclick = () => { if (loadCharacters().length) this.showTitle(); };
     $('#c-ok', el).onclick = () => this.createChar();
     this.onEnter = () => this.createChar();
@@ -130,8 +132,8 @@ const UI = {
         <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>`;
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
-      $('.style-name', el).textContent = `Hairstyle: ${HAIR_STYLES[st.style][1]}`;
-      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: HAIR_STYLES[st.style][0], level: 1, equip: gear };
+      $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · Hairstyle: ${HAIR_STYLES[st.style][1]}`;
+      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: HAIR_STYLES[st.style][0], body: st.body, level: 1, equip: gear };
     };
     refresh();
     setTimeout(() => { try { if (!Input.touch) name.focus(); } catch (e) { /* ignore */ } }, 50);
@@ -143,7 +145,7 @@ const UI = {
     if (n.length < 2) { this.flashInput(); return; }
     n = n.charAt(0).toUpperCase() + n.slice(1);
     const R = RACES[st.race];
-    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], HAIR_STYLES[st.style][0]);
+    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], HAIR_STYLES[st.style][0], st.body);
     storeCharacter(ch);
     this.sel = ch.id;
     this.play();
@@ -154,7 +156,7 @@ const UI = {
   drawPreview(ctx, t) {
     const pv = this.preview;
     if (!pv) return;
-    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, equip: pv.equip || {} };
+    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, body: pv.body, equip: pv.equip || {} };
     ctx.save();
     ctx.translate(480, 400);
     ellipse(ctx, 0, 0, 70, 12, 'rgba(0,0,0,0.35)');

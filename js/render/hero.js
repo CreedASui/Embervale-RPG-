@@ -311,6 +311,7 @@ function drawHumanoid(ctx, L, P) {
   if (L.headType || L.birdLegs || L.wings) { drawHumanoidClassic(ctx, L, P); return; }
   if (P.climb != null && !P.dead && typeof drawHumanoidBack === 'function') { drawHumanoidBack(ctx, L, P); return; } // on a rope: seen from behind
   const H = 62 * (L.h || 1), W = L.w || 1;
+  const fem = !!L.fem; // a woman's build: slighter limbs, a bust, a waist
   // climbing a rope (P.climb: the phase of the climb): hands over hand, knees stepping, weapon and off-hand put away
   const climb = P.climb != null && !P.dead ? P.climb : null, cs = climb == null ? 0 : Math.sin(climb);
   const g = climb == null ? L.gear || {} : Object.assign({}, L.gear, { weapon: null, offhand: null });
@@ -325,8 +326,8 @@ function drawHumanoid(ctx, L, P) {
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
-  const legW = H * 0.118 * W, armW = H * 0.088 * W;
-  const tw = H * 0.3 * W;
+  const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1);
+  const tw = H * 0.3 * W * (fem ? 0.9 : 1);
   const th = hipY - shY;
   const robe = !!L.robe;
   const chestType = L.chestType || (L.helm ? 'plate' : null);
@@ -352,7 +353,17 @@ function drawHumanoid(ctx, L, P) {
     const hp = heroHeadPos(L), r = hp.r;
     const hy = hp.y + bob, hx = hunch + H * 0.015 - r * 0.25;
     const sway = moving ? Math.sin(ph) * 2 : Math.sin(t * 1.3) * 0.8;
-    const hairPath = () => {
+    const wavy = L.hairStyle === 'wavy';
+    const hairPath = wavy ? () => { // down to the middle of the back, in waves
+      ctx.beginPath();
+      ctx.moveTo(hx - r * 0.2, hy - r * 0.9);
+      ctx.quadraticCurveTo(hx - r * 1.55, hy - r * 0.4, hx - r * 1.3 - sway * 0.4, shY + H * 0.07);
+      ctx.quadraticCurveTo(hx - r * 0.95 - sway * 0.7, shY + H * 0.14, hx - r * 1.4 - sway, shY + H * 0.21);
+      ctx.quadraticCurveTo(hx - r * 1.5 - sway, shY + H * 0.3, hx - r * 0.75 - sway, shY + H * 0.29);
+      ctx.quadraticCurveTo(hx - r * 0.2 - sway * 0.5, shY + H * 0.22, hx - r * 0.25, shY + H * 0.1);
+      ctx.quadraticCurveTo(hx + r * 0.2, hy + r * 0.4, hx - r * 0.2, hy - r * 0.9);
+      ctx.closePath();
+    } : () => {
       ctx.beginPath();
       ctx.moveTo(hx - r * 0.2, hy - r * 0.9);
       ctx.quadraticCurveTo(hx - r * 1.4, hy - r * 0.4, hx - r * 1.15 - sway, shY + H * 0.13);
@@ -765,6 +776,21 @@ function drawHumanoid(ctx, L, P) {
   const torsoPath = () => {
     const f = plate ? 1.06 : 1, fx = tw * 0.52 * f, bx = -tw * 0.47 * f;
     ctx.beginPath();
+    if (fem) { // narrower shoulders, the bust on the front, a waist drawn in above the hips
+      const by = hipY - 1 + 0.8 * (H / 62), b = -tw * 0.45 * f;
+      ctx.moveTo(b + tw * 0.03, shY + 4);
+      ctx.quadraticCurveTo(-tw * 0.2, shY - 3.2, tw * 0.1, shY - 2.4);
+      ctx.quadraticCurveTo(tw * 0.42 * f, shY - 1, tw * 0.46 * f, shY + th * 0.13);
+      ctx.bezierCurveTo(tw * 0.52 * f, shY + th * 0.2, tw * 0.66 * f, shY + th * 0.3, tw * 0.62 * f, shY + th * 0.44);
+      ctx.bezierCurveTo(tw * 0.58 * f, shY + th * 0.56, tw * 0.4, shY + th * 0.56, tw * 0.36, shY + th * 0.66);
+      ctx.quadraticCurveTo(tw * 0.3, shY + th * 0.78, tw * 0.35, shY + th * 0.88);
+      if (robe) { ctx.quadraticCurveTo(tw * 0.4, hipY - 3, tw * 0.4, by); ctx.lineTo(-tw * 0.41, by); }
+      else { ctx.quadraticCurveTo(tw * 0.44, hipY - 1, tw * 0.45, hipY + 6); ctx.lineTo(-tw * 0.45, hipY + 6); }
+      ctx.quadraticCurveTo(-tw * 0.44, shY + th * 0.9, -tw * 0.34, shY + th * 0.7);
+      ctx.quadraticCurveTo(b - tw * 0.04, shY + th * 0.32, b + tw * 0.03, shY + 4);
+      ctx.closePath();
+      return;
+    }
     ctx.moveTo(bx + tw * 0.03, shY + 4);
     ctx.quadraticCurveTo(-tw * 0.22, shY - 3.5, tw * 0.1, shY - 2.5);
     ctx.quadraticCurveTo(fx + tw * 0.03, shY - 0.5, fx, shY + th * 0.3);
@@ -792,6 +818,21 @@ function drawHumanoid(ctx, L, P) {
   const hl = ctx.createRadialGradient(tw * 0.3, shY + th * 0.25, 0, tw * 0.3, shY + th * 0.25, tw * 0.42);
   hl.addColorStop(0, 'rgba(255,248,230,0.2)'); hl.addColorStop(1, 'rgba(255,248,230,0)');
   ctx.fillStyle = hl; ctx.fillRect(-tw, shY - 6, tw * 2, th + 14);
+  // a woman's chest piece is shaped over the bust: the swell catches the light, and the edge
+  // under it is a seam on leather, a rolled edge on plate, a fold in cloth
+  const bust = (kind) => {
+    const x0 = tw * 0.62, y0 = shY + th * 0.5, cx = tw * 0.42, cy = shY + th * 0.66, x1 = tw * 0.1, y1 = shY + th * 0.47;
+    const under = (dy) => { ctx.beginPath(); ctx.moveTo(x0, y0 + dy); ctx.quadraticCurveTo(cx, cy + dy, x1, y1 + dy); };
+    // the shadow the bust casts on the ribs
+    ctx.beginPath(); ctx.moveTo(x0 + 2, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.quadraticCurveTo(cx, cy + th * 0.2, x0 + 2, y0 + th * 0.16); ctx.closePath();
+    ctx.fillStyle = 'rgba(14,8,24,0.2)'; ctx.fill();
+    const hl = ctx.createRadialGradient(tw * 0.46, shY + th * 0.3, 0, tw * 0.44, shY + th * 0.34, tw * 0.3);
+    hl.addColorStop(0, kind === 'plate' ? 'rgba(255,255,255,0.22)' : 'rgba(255,248,230,0.1)'); hl.addColorStop(1, 'rgba(255,248,230,0)');
+    ctx.fillStyle = hl; ctx.beginPath(); ctx.ellipse(tw * 0.42, shY + th * 0.36, tw * 0.3, th * 0.2, 0.3, 0, TAU); ctx.fill();
+    under(0); ctx.strokeStyle = tintA(tint(chestCol, -0.6), kind === 'plate' ? 0.8 : 0.6); ctx.lineWidth = kind === 'plate' ? 1.1 : 0.9; ctx.stroke();
+    if (kind === 'plate') { under(1.3); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.8; ctx.stroke(); }
+    if (kind === 'leather') { ctx.setLineDash([1.3, 1.5]); under(1.6); ctx.strokeStyle = tintA(tint(chestCol, 0.45), 0.75); ctx.lineWidth = 0.6; ctx.stroke(); ctx.setLineDash([]); }
+  };
   // armor detail
   if (mail) {
     ctx.strokeStyle = tintA(tint(chestCol, -0.5), 0.55); ctx.lineWidth = 0.8;
@@ -800,20 +841,33 @@ function drawHumanoid(ctx, L, P) {
     }
     // tabard down the front, bordered, with the class emblem
     const tb = L.tabard || accent;
-    const tab = () => { ctx.beginPath(); ctx.moveTo(tw * 0.0, shY + th * 0.12); ctx.lineTo(tw * 0.42, shY + th * 0.1); ctx.lineTo(tw * 0.38, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.closePath(); };
+    const tab = fem
+      ? () => { ctx.beginPath(); ctx.moveTo(tw * 0.02, shY + th * 0.12); ctx.lineTo(tw * 0.5, shY + th * 0.1); ctx.bezierCurveTo(tw * 0.8, shY + th * 0.3, tw * 0.74, shY + th * 0.56, tw * 0.3, shY + th * 0.7); ctx.lineTo(tw * 0.36, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.quadraticCurveTo(-tw * 0.04, shY + th * 0.6, tw * 0.02, shY + th * 0.12); ctx.closePath(); }
+      : () => { ctx.beginPath(); ctx.moveTo(tw * 0.0, shY + th * 0.12); ctx.lineTo(tw * 0.42, shY + th * 0.1); ctx.lineTo(tw * 0.38, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.closePath(); };
     tab(); ctx.fillStyle = band(ctx, tw * 0.42, shY, 0, hipY, tb); ctx.fill();
     ctx.save(); ctx.clip(); tab(); ctx.strokeStyle = trim; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
     tab(); ink(ctx, 0.8);
-    emblem(ctx, CLASS_EMBLEM[cls] || 'sun', tw * 0.21, shY + th * 0.42, tw * 0.11, q >= 3 ? '#ffd86a' : tint(trim, 0.15));
+    if (fem) bust('mail');
+    emblem(ctx, CLASS_EMBLEM[cls] || 'sun', tw * (fem ? 0.2 : 0.21), shY + th * (fem ? 0.8 : 0.42), tw * (fem ? 0.09 : 0.11), q >= 3 ? '#ffd86a' : tint(trim, 0.15));
   } else if (leather) {
     // a chest seam and a side seam, both stitched; a laced V collar
     ctx.strokeStyle = tintA(tint(chestCol, -0.5), 0.6); ctx.lineWidth = 0.9;
+    if (fem) { // a fitted jerkin: the seam runs under the bust, and a boned seam down each side of the waist
+      bust('leather');
+      ctx.strokeStyle = tintA(tint(chestCol, -0.5), 0.6); ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-tw * 0.5, shY + th * 0.5); ctx.quadraticCurveTo(-tw * 0.2, shY + th * 0.54, tw * 0.1, shY + th * 0.47); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tw * 0.14, shY + th * 0.56); ctx.quadraticCurveTo(tw * 0.08, shY + th * 0.78, tw * 0.12, hipY); ctx.stroke();
+      ctx.setLineDash([1.3, 1.5]); ctx.strokeStyle = tintA(tint(chestCol, 0.45), 0.75); ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(tw * 0.14 + 1.6, shY + th * 0.58); ctx.quadraticCurveTo(tw * 0.08 + 1.6, shY + th * 0.78, tw * 0.12 + 1.6, hipY); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
     ctx.beginPath(); ctx.moveTo(-tw * 0.5, shY + th * 0.48); ctx.quadraticCurveTo(tw * 0.05, shY + th * 0.56, tw * 0.55, shY + th * 0.42); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(tw * 0.05, shY + th * 0.52); ctx.quadraticCurveTo(tw * 0.1, shY + th * 0.75, tw * 0.02, hipY); ctx.stroke();
     ctx.setLineDash([1.3, 1.5]); ctx.strokeStyle = tintA(tint(chestCol, 0.45), 0.75); ctx.lineWidth = 0.6;
     ctx.beginPath(); ctx.moveTo(-tw * 0.5, shY + th * 0.48 + 1.6); ctx.quadraticCurveTo(tw * 0.05, shY + th * 0.56 + 1.6, tw * 0.55, shY + th * 0.42 + 1.6); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(tw * 0.05 + 1.6, shY + th * 0.52); ctx.quadraticCurveTo(tw * 0.1 + 1.6, shY + th * 0.75, tw * 0.02 + 1.6, hipY); ctx.stroke();
     ctx.setLineDash([]);
+    }
     ctx.beginPath(); ctx.moveTo(tw * 0.02, shY - 1.5); ctx.lineTo(tw * 0.22, shY + th * 0.34); ctx.lineTo(tw * 0.42, shY - 0.5); ctx.closePath();
     ctx.fillStyle = tint(chestCol, -0.35); ctx.fill();
     ctx.strokeStyle = tint(chestCol, 0.25); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(tw * 0.02, shY - 1.5); ctx.lineTo(tw * 0.22, shY + th * 0.34); ctx.lineTo(tw * 0.42, shY - 0.5); ctx.stroke();
@@ -822,24 +876,35 @@ function drawHumanoid(ctx, L, P) {
     // straps across the chest: one for most, crossed for rogues
     ctx.lineCap = 'butt';
     const strap = (x0, y0, x1, y1) => {
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      if (fem) ctx.quadraticCurveTo((x0 + x1) / 2 + (x1 > x0 ? tw * 0.16 : -tw * 0.02), (y0 + y1) / 2 - th * 0.06, x1 > x0 ? tw * 0.34 : x1, y1); // over the bust and in to the waist
+      else ctx.lineTo(x1, y1);
       ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.stroke();
       ctx.strokeStyle = tint(chestCol, -0.4); ctx.lineWidth = 2.4; ctx.stroke();
     };
     strap(-tw * 0.35, shY + 1, tw * 0.48, hipY - 4);
     if (cls === 'rogue') { strap(tw * 0.4, shY + 1, -tw * 0.42, hipY - 4); circle(ctx, tw * 0.03, shY + th * 0.5, 1.6, '#c8b070'); }
     ctx.lineCap = 'round';
-    if (q >= 3) for (const k of [0.2, 0.42, 0.64, 0.86]) circle(ctx, lerp(-tw * 0.35, tw * 0.48, k), lerp(shY + 1, hipY - 4, k), 0.75, tint(trim, 0.25)); // studs along the strap
+    if (q >= 3) for (const k of [0.2, 0.42, 0.64, 0.86]) { // studs along the strap
+      const x0 = -tw * 0.35, y0 = shY + 1, y1 = hipY - 4, x1 = fem ? tw * 0.34 : tw * 0.48, mx = fem ? (x0 + tw * 0.48) / 2 + tw * 0.16 : (x0 + x1) / 2, my = (y0 + y1) / 2 - (fem ? th * 0.06 : 0), i = 1 - k;
+      circle(ctx, i * i * x0 + 2 * i * k * mx + k * k * x1, i * i * y0 + 2 * i * k * my + k * k * y1, 0.75, tint(trim, 0.25));
+    }
     if (q >= 4) gem(ctx, tw * 0.22, shY + th * 0.36, tw * 0.06, QUALITY[q].color, q >= 5); // a clasp at the collar
   } else if (plate) {
     // breastplate: a ridge down the middle catching the light, its lower edge, and lames over the belly
+    if (fem) { // hammered to shape: a domed plate over the bust, its rolled edge meeting the backplate's
+      bust('plate');
+      ctx.strokeStyle = tintA(tint(chestCol, -0.6), 0.6); ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-tw * 0.55, shY + th * 0.6); ctx.quadraticCurveTo(-tw * 0.2, shY + th * 0.64, tw * 0.1, shY + th * 0.47); ctx.stroke();
+    } else {
     ctx.beginPath(); ctx.moveTo(tw * 0.24, shY + 1); ctx.quadraticCurveTo(tw * 0.36, shY + th * 0.36, tw * 0.22, shY + th * 0.6);
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(tw * 0.27, shY + 1.5); ctx.quadraticCurveTo(tw * 0.39, shY + th * 0.36, tw * 0.25, shY + th * 0.6);
     ctx.strokeStyle = tintA(tint(chestCol, -0.6), 0.6); ctx.lineWidth = 0.9; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-tw * 0.55, shY + th * 0.62); ctx.quadraticCurveTo(tw * 0.1, shY + th * 0.74, tw * 0.6, shY + th * 0.6); ctx.stroke();
+    }
     for (let k = 0; k < 2; k++) {
-      const y = shY + th * (0.7 + k * 0.13);
+      const y = shY + th * ((fem ? 0.72 : 0.7) + k * 0.13);
       ctx.beginPath(); ctx.moveTo(-tw * 0.55, y); ctx.quadraticCurveTo(tw * 0.1, y + th * 0.08, tw * 0.6, y - 1); ctx.lineTo(tw * 0.6, y + th * 0.1); ctx.quadraticCurveTo(tw * 0.1, y + th * 0.18, -tw * 0.55, y + th * 0.1); ctx.closePath();
       ctx.fillStyle = tintA(tint(chestCol, -0.15 - k * 0.12), 0.6); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-tw * 0.55, y + 0.8); ctx.quadraticCurveTo(tw * 0.1, y + th * 0.08 + 0.8, tw * 0.6, y - 0.2);
@@ -862,6 +927,11 @@ function drawHumanoid(ctx, L, P) {
     ctx.strokeStyle = tintA(tint(chestCol, -0.45), 0.6); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(tw * 0.05, shY - 1); ctx.lineTo(tw * 0.22, shY + th * 0.3); ctx.lineTo(tw * 0.38, shY + 0.5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-tw * 0.15, shY + th * 0.45); ctx.quadraticCurveTo(-tw * 0.05, shY + th * 0.7, -tw * 0.2, hipY); ctx.stroke();
+    if (fem) { // gathered under the bust
+      bust('cloth');
+      ctx.strokeStyle = tintA(tint(chestCol, -0.45), 0.5); ctx.lineWidth = 0.8;
+      for (const k of [0.24, 0.36]) { ctx.beginPath(); ctx.moveTo(tw * k, shY + th * 0.62); ctx.quadraticCurveTo(tw * (k - 0.03), shY + th * 0.74, tw * (k - 0.02), shY + th * 0.86); ctx.stroke(); }
+    }
   } else {
     // robe bodice: the V of the collar shows the under-robe, trimmed and embroidered
     ctx.beginPath(); ctx.moveTo(tw * 0.0, shY - 1.5); ctx.lineTo(tw * 0.24, shY + th * 0.62); ctx.lineTo(tw * 0.44, shY - 0.5); ctx.closePath();
@@ -874,6 +944,7 @@ function drawHumanoid(ctx, L, P) {
       ctx.strokeStyle = tintA(trim, 0.85); ctx.lineWidth = 0.8;
       for (const k of [0.3, 0.5, 0.7]) { const y = shY + th * k; ctx.beginPath(); ctx.moveTo(-tw * 0.3, y - 1.4); ctx.lineTo(-tw * 0.22, y); ctx.lineTo(-tw * 0.3, y + 1.4); ctx.lineTo(-tw * 0.38, y); ctx.closePath(); ctx.stroke(); }
     }
+    if (fem) bust('cloth');
     if (q >= 4) gem(ctx, tw * 0.24, shY + th * 0.64, tw * 0.07, cls === 'warlock' ? '#8aff6a' : QUALITY[q].color, true);
   }
   ctx.restore();
@@ -989,7 +1060,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.beginPath(); ctx.moveTo(hunch * 0.6 - tw * 0.32, shY + 2); ctx.quadraticCurveTo(hunch * 0.6 - tw * 0.5, shY - H * 0.12, hunch * 0.6 - tw * 0.18, shY - H * 0.15); ctx.quadraticCurveTo(hunch * 0.6 - tw * 0.1, shY - H * 0.06, hunch * 0.6 + tw * 0.05, shY + 1); ctx.closePath();
     ctx.fillStyle = band(ctx, 0, shY - H * 0.15, 0, shY, accent); ctx.fill(); ctx.strokeStyle = trim; ctx.lineWidth = 1.4; ctx.stroke(); ink(ctx, 1);
   }
-  seg(ctx, hunch * 0.6 + tw * 0.04, shY + 2, hx - hr * 0.1, hy + hr * 0.6, H * 0.075, H * 0.07, tint(skin, -0.12));
+  seg(ctx, hunch * 0.6 + tw * 0.04, shY + 2, hx - hr * 0.1, hy + hr * 0.6, H * (fem ? 0.062 : 0.075), H * (fem ? 0.058 : 0.07), tint(skin, -0.12));
   const ao = ctx.createRadialGradient(hx - hr * 0.1, shY + 1, 0, hx - hr * 0.1, shY + 1, tw * 0.45);
   ao.addColorStop(0, 'rgba(10,6,20,0.28)'); ao.addColorStop(1, 'rgba(10,6,20,0)');
   ctx.fillStyle = ao; ctx.beginPath(); ctx.ellipse(hx - hr * 0.1, shY + 2, tw * 0.45, H * 0.04, 0, 0, TAU); ctx.fill();
@@ -1170,6 +1241,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   const race = L.race || 'human';
   const hair = L.hair || '#3a2a1a';
   const covered = L.helm || L.hood || L.hat;
+  const fem = !!L.fem;
   const t = P.t || 0;
   ctx.save(); ctx.translate(x, y);
 
@@ -1197,7 +1269,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     blob(ctx, -r * 0.55, -r * 0.35, r * 0.5, r * 0.22, tint(skin, -0.1), -0.5); // ear
   } else {
     // skull and jaw in one outline: forehead, crown, nape, jaw, chin, mouth, nose
-    const jaw = race === 'orc' || race === 'troll' ? 1.15 : race === 'dwarf' ? 1.05 : race === 'gnome' ? 0.85 : 1;
+    const jaw = (race === 'orc' || race === 'troll' ? 1.15 : race === 'dwarf' ? 1.05 : race === 'gnome' ? 0.85 : 1) * (fem ? 0.94 : 1); // a woman's jaw is finer
     const noseX = r * (L.ears === 'big' || race === 'gnome' ? 1.42 : 1.24);
     const headPath = () => {
       ctx.beginPath();
@@ -1240,9 +1312,13 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     // mouth
     ctx.strokeStyle = tintA(tint(skin, -0.55), 0.85); ctx.lineWidth = 0.5;
     ctx.beginPath(); ctx.moveTo(r * 0.6, r * 0.66); ctx.quadraticCurveTo(r * 0.74, r * 0.7, r * 0.86, r * 0.63); ctx.stroke();
-    if (race !== 'undead' && !L.beard) { ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.76, r * 0.09, r * 0.035, -0.1, 0, TAU); ctx.fillStyle = tintA(tint(skin, -0.2), 0.6); ctx.fill(); }
+    if (fem && race !== 'undead') { // fuller lips with some colour
+      const lip = race === 'orc' || race === 'troll' ? tintA(tint(skin, -0.42), 0.85) : 'rgba(188,70,78,0.82)';
+      ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.655); ctx.quadraticCurveTo(r * 0.76, r * 0.6, r * 0.88, r * 0.635); ctx.quadraticCurveTo(r * 0.78, r * 0.78, r * 0.62, r * 0.655); ctx.closePath();
+      ctx.fillStyle = lip; ctx.fill();
+    } else if (race !== 'undead' && !L.beard) { ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.76, r * 0.09, r * 0.035, -0.1, 0, TAU); ctx.fillStyle = tintA(tint(skin, -0.2), 0.6); ctx.fill(); }
     if (L.tusks) {
-      const tl = L.tusks === 'long' ? r * 0.62 : r * 0.38;
+      const tl = (L.tusks === 'long' ? r * 0.62 : r * 0.38) * (fem ? 0.68 : 1);
       ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.78); ctx.quadraticCurveTo(r * 0.68, r * 0.7 - tl * 0.5, r * 0.82, r * 0.75 - tl); ctx.quadraticCurveTo(r * 0.82, r * 0.6, r * 0.78, r * 0.8); ctx.closePath();
       ctx.fillStyle = '#f2ecd6'; ctx.fill(); ink(ctx, 0.9);
     }
@@ -1264,13 +1340,17 @@ function drawHeroHead(ctx, L, x, y, r, P) {
         circle(ctx, ex + r * 0.11, ey - r * 0.02, r * 0.03, '#ffffff');
         ctx.beginPath(); ctx.ellipse(ex, ey + r * 0.01, r * 0.19, r * 0.155, 0.05, Math.PI * 1.12, Math.PI * 1.88); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke();
         ctx.beginPath(); ctx.moveTo(ex + r * 0.16, ey - r * 0.08); ctx.lineTo(ex + r * 0.27, ey - r * 0.14); ctx.lineWidth = 0.8; ctx.stroke(); // lashes
+        if (fem) { // longer lashes, a wing at the outer corner
+          ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(ex + r * 0.1, ey - r * 0.13); ctx.lineTo(ex + r * 0.2, ey - r * 0.24); ctx.moveTo(ex - r * 0.17, ey - r * 0.05); ctx.quadraticCurveTo(ex - r * 0.28, ey - r * 0.08, ex - r * 0.34, ey - r * 0.17); ctx.stroke();
+        }
         ctx.beginPath(); ctx.ellipse(ex, ey - r * 0.02, r * 0.21, r * 0.2, 0.05, Math.PI * 1.2, Math.PI * 1.8); ctx.strokeStyle = tintA(tint(skin, -0.4), 0.55); ctx.lineWidth = 0.6; ctx.stroke(); // lid crease
         ctx.beginPath(); ctx.ellipse(ex, ey + r * 0.03, r * 0.17, r * 0.15, 0.05, Math.PI * 0.2, Math.PI * 0.8); ctx.strokeStyle = tintA(tint(skin, -0.3), 0.45); ctx.lineWidth = 0.7; ctx.stroke();
       }
     }
     const browCol = race === 'undead' ? tint(skin, -0.45) : tint(hair, -0.15);
-    const browW = L.brow ? r * 0.16 : r * 0.09;
-    ctx.beginPath(); ctx.moveTo(r * 0.32, -r * 0.28); ctx.quadraticCurveTo(r * 0.58, -r * (L.brow ? 0.4 : 0.36), r * 0.84, -r * 0.26);
+    const browW = (L.brow ? r * 0.16 : r * 0.09) * (fem ? 0.68 : 1);
+    ctx.beginPath(); ctx.moveTo(r * 0.32, -r * (fem ? 0.3 : 0.28)); ctx.quadraticCurveTo(r * 0.58, -r * (fem ? 0.44 : L.brow ? 0.4 : 0.36), r * 0.84, -r * (fem ? 0.3 : 0.26));
     ctx.strokeStyle = browCol; ctx.lineWidth = browW; ctx.lineCap = 'round'; ctx.stroke();
   }
 
@@ -1419,18 +1499,70 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     strands([[-0.9, -0.3, -1.1, 0.3, -1.0, 0.9], [-0.5, -0.8, -0.8, -0.5, -0.9, -0.1]]);
     return;
   }
+  const sway = Math.sin(t * 2.2) * r * 0.08;
+  // a thick rope of hair: a lock or a tail, inked round
+  const lock = (x0, y0, cx, cy, x1, y1, w) => {
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0 * r, y0 * r); ctx.quadraticCurveTo(cx * r, cy * r, x1 * r, y1 * r);
+    ctx.strokeStyle = INK; ctx.lineWidth = r * w + 1.8; ctx.stroke(); ctx.strokeStyle = tint(hair, 0.03); ctx.lineWidth = r * w; ctx.stroke();
+  };
+  if (style === 'curly') { // a round mass of curls
+    const cs = [[-0.95, 0.5, 0.36], [-1.12, 0.0, 0.42], [-1.05, -0.55, 0.44], [-0.7, -1.0, 0.46], [-0.2, -1.22, 0.46], [0.32, -1.12, 0.42], [0.72, -0.82, 0.36], [0.9, -0.48, 0.24], [-0.55, 0.35, 0.34], [-0.5, -0.45, 0.6], [0.05, -0.7, 0.5]];
+    ctx.beginPath(); for (const [cx, cy, cr] of cs) { ctx.moveTo((cx + cr) * r, cy * r); ctx.arc(cx * r, cy * r, cr * r, 0, TAU); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = hb(r * 0.5, -r * 1.5, -r, r * 0.7); ctx.fill();
+    ctx.strokeStyle = tintA(tint(hair, 0.4), 0.6); ctx.lineWidth = 0.8;
+    for (const [cx, cy, cr] of cs) { ctx.beginPath(); ctx.arc(cx * r, cy * r, cr * r * 0.55, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke(); }
+    ctx.strokeStyle = tintA(tint(hair, -0.45), 0.5);
+    for (const [cx, cy, cr] of cs) { ctx.beginPath(); ctx.arc(cx * r, cy * r, cr * r * 0.6, Math.PI * 0.15, Math.PI * 0.8); ctx.stroke(); }
+    return;
+  }
+  if (style === 'buzz') { // cropped close to the skull
+    ctx.beginPath(); ctx.arc(-r * 0.02, -r * 0.03, r * 1.04, Math.PI * 0.98, Math.PI * 1.86);
+    ctx.quadraticCurveTo(r * 0.6, -r * 0.5, r * 0.3, -r * 0.3); ctx.quadraticCurveTo(r * 0.0, -r * 0.35, -r * 0.2, r * 0.0); ctx.quadraticCurveTo(-r * 0.5, r * 0.45, -r * 0.98, r * 0.35); ctx.closePath();
+    ctx.fillStyle = tintA(tint(hair, -0.05), 0.82); ctx.fill(); ink(ctx, 0.8);
+    ctx.setLineDash([0.8, 1.6]); ctx.strokeStyle = tintA(tint(hair, 0.4), 0.5); ctx.lineWidth = 0.7;
+    for (const k of [0.72, 0.9]) { ctx.beginPath(); ctx.arc(-r * 0.02, -r * 0.03, r * k, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke(); }
+    ctx.setLineDash([]);
+    return;
+  }
+  if (style === 'slick') { // combed straight back off the brow, flicking out at the nape
+    ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.08, r * 1.12, Math.PI * 0.95, Math.PI * 1.88);
+    ctx.quadraticCurveTo(r * 0.6, -r * 0.62, r * 0.25, -r * 0.5); ctx.quadraticCurveTo(-r * 0.25, -r * 0.45, -r * 0.4, r * 0.0);
+    ctx.quadraticCurveTo(-r * 0.5, r * 0.5, -r * 0.85, r * 0.72); ctx.quadraticCurveTo(-r * 1.25, r * 0.95, -r * 1.5 - sway, r * 0.66); ctx.quadraticCurveTo(-r * 1.2, r * 0.6, -r * 1.156, r * 0.095); ctx.closePath();
+    ctx.fillStyle = hb(r * 0.4, -r * 1.1, -r, r * 0.6); ctx.fill(); ink(ctx);
+    strands([[0.8, -0.62, 0.0, -1.05, -0.9, -0.35], [0.5, -0.58, -0.2, -0.75, -0.95, 0.2], [0.1, -0.5, -0.4, -0.3, -0.9, 0.55]]);
+    ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.08, r * 0.86, Math.PI * 1.3, Math.PI * 1.72);
+    ctx.strokeStyle = tintA(tint(hair, 0.65), 0.42); ctx.lineWidth = r * 0.13; ctx.lineCap = 'round'; ctx.stroke();
+    return;
+  }
   // human, elf, dwarf, troll (non-mohawk), others: swept cap of hair with a fringe
-  const long = style ? style === 'long' : race === 'elf' || L.longHair;
-  if (style === 'ponytail' || style === 'braid') drawHairTail(ctx, r, hair, hb, t, style);
+  const long = style ? style === 'long' || style === 'wavy' : race === 'elf' || L.longHair;
+  if (style === 'ponytail' || style === 'braid' || style === 'highpony') drawHairTail(ctx, r, hair, hb, t, style);
+  if (style === 'pigtails') lock(-0.95, 0.0, -1.3, 0.7, -1.2 + sway / r, 1.45, 0.3); // the far tail
+  if (style === 'locs') for (const [x0, x1, y1] of [[-0.95, -1.25, 1.35], [-0.7, -0.95, 1.6], [-0.45, -0.6, 1.45]]) lock(x0, -0.3, x1 - 0.05, 0.6, x1 + sway / r, y1, 0.27);
   ctx.beginPath();
   ctx.arc(-r * 0.05, -r * 0.08, r * 1.16, Math.PI * 0.9, Math.PI * 1.9);
-  ctx.quadraticCurveTo(r * 1.08, -r * 0.2, r * 0.82, -r * 0.3);   // fringe tip
-  ctx.quadraticCurveTo(r * 0.55, -r * 0.55, r * 0.2, -r * 0.45);
-  ctx.quadraticCurveTo(-r * 0.3, -r * 0.45, -r * 0.42, r * (long ? 0.2 : -0.05));
-  ctx.lineTo(-r * (long ? 0.55 : 0.75), r * (long ? 0.95 : 0.35));
-  ctx.lineTo(-r * 1.05, r * (long ? 0.85 : 0.1));
+  if (style === 'fringe') { // heavy bangs cut straight across the brow, the sides to the jaw
+    for (const [px, py] of [[1.04, -0.2], [0.9, -0.3], [0.78, -0.17], [0.62, -0.3], [0.48, -0.16], [0.36, -0.3]]) ctx.lineTo(r * px, r * py);
+    ctx.quadraticCurveTo(r * 0.16, r * 0.1, r * 0.2, r * 0.62);
+    ctx.quadraticCurveTo(-r * 0.3, r * 1.0, -r * 1.02, r * 0.9); ctx.quadraticCurveTo(-r * 1.3, r * 0.6, -r * 1.153, r * 0.278);
+  } else {
+    ctx.quadraticCurveTo(r * 1.08, -r * 0.2, r * 0.82, -r * 0.3);   // fringe tip
+    if (style === 'bob') { // cut level at the jaw, a lock curling forward on the cheek
+      ctx.quadraticCurveTo(r * 0.55, -r * 0.55, r * 0.3, -r * 0.42);
+      ctx.quadraticCurveTo(r * 0.1, r * 0.2, r * 0.3, r * 0.84);
+      ctx.quadraticCurveTo(-r * 0.3, r * 1.06, -r * 1.0, r * 0.86); ctx.quadraticCurveTo(-r * 1.34, r * 0.6, -r * 1.153, r * 0.278);
+    } else {
+      ctx.quadraticCurveTo(r * 0.55, -r * 0.55, r * 0.2, -r * 0.45);
+      ctx.quadraticCurveTo(-r * 0.3, -r * 0.45, -r * 0.42, r * (long ? 0.2 : -0.05));
+      ctx.lineTo(-r * (long ? 0.55 : 0.75), r * (long ? 0.95 : 0.35));
+      ctx.lineTo(-r * 1.05, r * (long ? 0.85 : 0.1));
+    }
+  }
   ctx.closePath();
   ctx.fillStyle = hb(r * 0.4, -r * 1.1, -r, r * 0.5); ctx.fill(); ink(ctx);
+  if (style === 'bob' || style === 'fringe') strands([[-0.75, -0.1, -0.9, 0.4, -0.7, 0.8], [-0.2, -0.3, -0.35, 0.3, -0.15, 0.85]]);
   strands([[-0.7, -0.6, -0.2, -1.0, 0.45, -0.75], [-0.85, -0.1, -0.5, -0.65, 0.0, -0.85]]);
   // a band of shine across the crown
   ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.08, r * 0.86, Math.PI * 1.28, Math.PI * 1.68);
@@ -1440,11 +1572,54 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
     ctx.strokeStyle = tintA(tint(hair, 0.35), 0.55); ctx.lineWidth = 0.8;
     ctx.beginPath(); ctx.arc(-r * 0.5, -r * 1.12, r * 0.22, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
   }
+  if (style === 'highpony') blob(ctx, -r * 0.62, -r * 1.02, r * 0.2, r * 0.16, tint(hair, -0.38), -0.5); // the tie
+  if (style === 'pigtails') { // the near tail, tied behind the ear
+    ctx.beginPath(); ctx.moveTo(-r * 0.66, r * 0.1);
+    ctx.bezierCurveTo(-r * 1.02, r * 0.5, -r * 0.98 + sway, r * 1.2, -r * 0.6 + sway, r * 1.75);
+    ctx.bezierCurveTo(-r * 0.42 + sway, r * 1.2, -r * 0.3, r * 0.6, -r * 0.38, r * 0.1); ctx.closePath();
+    ctx.fillStyle = hb(-r * 0.3, 0, -r, r * 1.7); ctx.fill(); ink(ctx);
+    strands([[-0.55, 0.3, -0.75, 0.9, -0.6 + sway / r, 1.5]]);
+    blob(ctx, -r * 0.52, r * 0.16, r * 0.19, r * 0.13, tint(hair, -0.38));
+  }
+  if (style === 'sidebraid') { // a braid brought forward over the shoulder
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5, x = r * (-0.3 + k * 1.0) + sway * k, y = r * (0.42 + k * 1.5);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.55 + (i % 2 ? 0.4 : -0.4));
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.19, r * 0.25, 0, 0, TAU);
+      ctx.fillStyle = hb(0, -r * 0.25, 0, r * 0.25); ctx.fill(); ink(ctx, 0.9);
+      ctx.restore();
+    }
+    const ex = r * 0.78 + sway, ey = r * 2.12;
+    blob(ctx, ex, ey - r * 0.1, r * 0.1, r * 0.08, tint(hair, -0.38));
+    ctx.beginPath(); ctx.moveTo(ex - r * 0.12, ey - r * 0.03); ctx.lineTo(ex + r * 0.04, ey + r * 0.3); ctx.lineTo(ex + r * 0.14, ey - r * 0.03); ctx.closePath();
+    ctx.fillStyle = hair; ctx.fill(); ink(ctx, 0.8);
+  }
+  if (style === 'locs') { // two locks falling in front of the ear, each with a bead
+    lock(-0.25, -0.35, -0.42, 0.5, -0.3 + sway / r, 1.25, 0.25); lock(0.05, -0.4, -0.02, 0.2, 0.08, 0.8, 0.22);
+    circle(ctx, r * (-0.31) + sway, r * 1.05, r * 0.1, '#d8b860'); circle(ctx, r * 0.07, r * 0.62, r * 0.09, '#d8b860');
+  }
+  if (style === 'wavy') { // a wave of it brought forward of the ear
+    ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.3);
+    ctx.bezierCurveTo(-r * 0.05, r * 0.2, -r * 0.5, r * 0.7, -r * 0.2 + sway, r * 1.35);
+    ctx.bezierCurveTo(-r * 0.75, r * 0.9, -r * 0.4, r * 0.3, -r * 0.7, -r * 0.2); ctx.closePath();
+    ctx.fillStyle = hb(-r * 0.2, -r * 0.3, -r * 0.7, r * 1.3); ctx.fill(); ink(ctx, 0.9);
+  }
 }
 
 // A ponytail or a braid falling from the back of the head (drawn before the cap so it tucks under it).
 function drawHairTail(ctx, r, hair, hb, t, style) {
   const sway = Math.sin(t * 2.2) * r * 0.08;
+  if (style === 'highpony') { // gathered at the crown: up, back and down in an arc
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, -r * 1.02);
+    ctx.bezierCurveTo(-r * 1.35, -r * 1.75, -r * 2.15 + sway, -r * 0.6, -r * 1.75 + sway, r * 0.8);
+    ctx.bezierCurveTo(-r * 1.62 + sway, r * 0.05, -r * 1.25, -r * 0.7, -r * 0.78, -r * 0.72);
+    ctx.closePath();
+    ctx.fillStyle = hb(-r * 0.6, -r * 1.3, -r * 1.8, r * 0.8); ctx.fill(); ink(ctx);
+    ctx.strokeStyle = tintA(tint(hair, 0.35), 0.55); ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 1.0); ctx.bezierCurveTo(-r * 1.4, -r * 1.2, -r * 1.85 + sway, -r * 0.4, -r * 1.7 + sway, r * 0.5); ctx.stroke();
+    return;
+  }
   if (style === 'ponytail') {
     ctx.beginPath();
     ctx.moveTo(-r * 0.86, -r * 0.5);

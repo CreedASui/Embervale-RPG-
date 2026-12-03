@@ -1,14 +1,14 @@
 'use strict';
 // The player character: creation, stats, abilities, auto-attack, regen, levels, bags.
 
-function newCharacter(name, race, cls, skin, hair, hairStyle) {
+function newCharacter(name, race, cls, skin, hair, hairStyle, body) {
   const gear = starterGear(cls);
   const bags = new Array(BACKPACK).fill(null);
   bags[0] = makePotion('hp1', 3);
   if (CLASSES[cls].res === 'mana') bags[1] = makePotion('mp1', 2);
   const first = CLASSES[cls].abilities[0].id;
   return {
-    id: uid(), name, race, cls, skin, hair, hairStyle: hairStyle || 'default', level: 1, xp: 0, money: 0,
+    id: uid(), name, race, cls, skin, hair, hairStyle: hairStyle || 'default', body: body === 'f' ? 'f' : 'm', level: 1, xp: 0, money: 0,
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false, era: 2,
@@ -34,7 +34,7 @@ function makePlayer(ch) {
   // recruit weapons from before starter looks existed take the plain look too
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
   const p = baseUnit('player', {
-    ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default',
+    ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default', body: ch.body === 'f' ? 'f' : 'm',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
     quests: ch.quests, done: new Set(ch.done), hubs: new Set(ch.hubs), lastHub: ch.lastHub,
     petAlive: ch.petAlive, x: ch.x || 150, resType: CLASSES[ch.cls].res, cp: 0, form: null,

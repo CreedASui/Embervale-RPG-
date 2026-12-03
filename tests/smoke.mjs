@@ -209,6 +209,19 @@ const appChecks = await ap.evaluate(() => {
   const r = { touchControls: document.querySelectorAll('.touch .tb').length === 3 && !!document.querySelector('.touch .stick'), skillWheel: document.querySelectorAll('#wheel .wh-sk').length === 4 && !!document.querySelector('#wheel .wh-atk') && !document.querySelector('#bar') };
   for (const w of ['char', 'bags', 'quests', 'spells', 'talents', 'crafts', 'map', 'menu']) { UI.openWin(w); r['win_' + w] = !!UI.wins[w]; UI.closeAll(); }
   const p = window.__game.Game.player;
+  // both builds and every hairstyle draw, from the side and from behind; a woman keeps her build and has no beard
+  {
+    const cv = document.createElement('canvas'); cv.width = 200; cv.height = 200;
+    const c2 = cv.getContext('2d'); let n = 0;
+    for (const [b] of BODIES) for (const [st] of HAIR_STYLES) for (const race of ['human', 'minotaur', 'troll']) for (const P of [{}, { climb: 1 }]) {
+      c2.setTransform(1, 0, 0, 1, 100, 180);
+      drawHumanoid(c2, lookForPlayer({ race, cls: 'rogue', skin: '#e8b08c', hair: '#553322', hairStyle: st, body: b, equip: starterGear('rogue') }), Object.assign({ t: 0.3, walk: 0, moving: false, atk: -1 }, P));
+      n++;
+    }
+    r.heroBuilds = n === BODIES.length * HAIR_STYLES.length * 6 && HAIR_STYLES.length >= 20;
+    const fc = newCharacter('Fem', 'dwarf', 'warrior', '#e8b08c', '#b5562a', 'bob', 'f'), fl = lookForPlayer(makePlayer(fc));
+    r.femBody = fc.body === 'f' && fl.fem === true && !fl.beard && fl.hairStyle === 'bob' && p.body === 'm' && !lookForPlayer(p).fem && !!lookForPlayer(p).beard;
+  }
   // a new character has a 6-slot backpack and 4 empty bag slots; a bag adds its slots
   r.backpack = p.bags.length === BACKPACK && p.bagSlots.every((b) => !b);
   addItem(p, makeBag(5)); equipBag(p, p.bags.findIndex((x) => x && x.kind === 'bag')); r.bagEquipped = p.bags.length === BACKPACK + 5;

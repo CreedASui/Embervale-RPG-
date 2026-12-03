@@ -95,8 +95,9 @@ function drawHumanoidBack(ctx, L, P) {
   const pq = heroPieceQ(L), q = pq.chest, trim = TRIM[q];
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const hipY = -H * 0.47, shY = -H * 0.795, th = hipY - shY;
-  const sw = H * 0.44 * W * (plate ? 1.05 : 1), ww = H * 0.31 * W, hw = H * 0.08 * W;
-  const legW = H * 0.118 * W, armW = H * 0.088 * W, half = H * 0.235;
+  const fem = !!L.fem; // a woman's build: narrower shoulders, a waist, slighter limbs
+  const sw = H * 0.44 * W * (plate ? 1.05 : 1) * (fem ? 0.88 : 1), ww = H * 0.31 * W * (fem ? 0.94 : 1), hw = H * 0.08 * W;
+  const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1), half = H * 0.235;
   const sway = cs * 1.3 * u, bob = -Math.abs(cc) * 0.9 * u;
   const hp = heroHeadPos(L), hr = hp.r;
   const headX = sway * 1.2, headY = hp.y + bob;
@@ -218,6 +219,14 @@ function drawHumanoidBack(ctx, L, P) {
     ctx.quadraticCurveTo(-sw * 0.5, shY - 2.2 * u, -sw * 0.2, shY - 3 * u);
     ctx.lineTo(sw * 0.2, shY - 3 * u);
     ctx.quadraticCurveTo(sw * 0.5, shY - 2.2 * u, sw * 0.5, shY + 5 * u);
+    if (fem) { // in to the waist, out again over the hips
+      ctx.quadraticCurveTo(sw * 0.46, shY + th * 0.45, ww * 0.39, shY + th * 0.72);
+      ctx.quadraticCurveTo(ww * 0.4, shY + th * 0.9, ww * 0.53, bot); ctx.lineTo(-ww * 0.53, bot);
+      ctx.quadraticCurveTo(-ww * 0.4, shY + th * 0.9, -ww * 0.39, shY + th * 0.72);
+      ctx.quadraticCurveTo(-sw * 0.46, shY + th * 0.45, -sw * 0.5, shY + 5 * u);
+      ctx.closePath();
+      return;
+    }
     ctx.quadraticCurveTo(sw * 0.46, shY + th * 0.55, ww * 0.5, shY + th * 0.86);
     ctx.lineTo(ww * 0.52, bot); ctx.lineTo(-ww * 0.52, bot); ctx.lineTo(-ww * 0.5, shY + th * 0.86);
     ctx.quadraticCurveTo(-sw * 0.46, shY + th * 0.55, -sw * 0.5, shY + 5 * u);
@@ -491,9 +500,43 @@ function drawHeroHeadBack(ctx, L, x, y, r, o) {
       ctx.beginPath(); ctx.arc(0, -r * 0.08, r * 1.08, Math.PI, 0);
       for (const [px, py] of [[0.95, 1.3], [0.7, 0.5], [0.5, 1.5], [0.2, 0.6], [-0.1, 1.2], [-0.4, 0.5], [-0.7, 1.4], [-0.9, 0.4]]) ctx.lineTo(r * px + sx * py * 0.5, r * py);
       ctx.closePath(); ctx.fillStyle = hb(r, -r, -r, r); ctx.fill(); ink(ctx);
+    } else if (style === 'curly') { // a round mass of curls
+      const cs = [[-0.95, 0.45, 0.4], [-1.08, -0.15, 0.44], [-0.8, -0.8, 0.46], [-0.3, -1.18, 0.46], [0.3, -1.18, 0.46], [0.8, -0.8, 0.46], [1.08, -0.15, 0.44], [0.95, 0.45, 0.4], [-0.45, 0.7, 0.42], [0.45, 0.7, 0.42], [0, 0.85, 0.4], [0, -0.2, 0.9]];
+      ctx.beginPath(); for (const [cx, cy, cr] of cs) { ctx.moveTo((cx + cr) * r, cy * r); ctx.arc(cx * r, cy * r, cr * r, 0, TAU); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke(); ctx.fillStyle = hb(r, -r * 1.5, -r, r); ctx.fill();
+      ctx.strokeStyle = tintA(tint(hair, 0.4), 0.55); ctx.lineWidth = 0.8;
+      for (const [cx, cy, cr] of cs) { ctx.beginPath(); ctx.arc(cx * r, cy * r, Math.min(cr, 0.46) * r * 0.55, Math.PI * 1.05, Math.PI * 1.85); ctx.stroke(); }
+    } else if (style === 'buzz') { // cropped close to the skull
+      ctx.beginPath(); ctx.arc(0, -r * 0.03, r * 1.03 * wide, Math.PI, 0); ctx.quadraticCurveTo(r * 0.95 * wide, r * 0.55, 0, r * 0.62); ctx.quadraticCurveTo(-r * 0.95 * wide, r * 0.55, -r * 1.03 * wide, -r * 0.03); ctx.closePath();
+      ctx.fillStyle = tintA(tint(hair, -0.05), 0.82); ctx.fill(); ink(ctx, 0.8);
     } else {
-      const long = style ? style === 'long' : race === 'elf' || L.longHair;
-      if (style === 'ponytail') {
+      const long = style ? style === 'long' || style === 'wavy' : race === 'elf' || L.longHair;
+      const rope = (x0, y0, cx, cy, x1, y1, w) => { // a thick lock or tail, inked round
+        ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0 * r, y0 * r); ctx.quadraticCurveTo(cx * r, cy * r, x1 * r + sx, y1 * r);
+        ctx.strokeStyle = INK; ctx.lineWidth = r * w + 1.8; ctx.stroke(); ctx.strokeStyle = tint(hair, 0.03); ctx.lineWidth = r * w; ctx.stroke();
+      };
+      if (style === 'highpony') {
+        cap(0.72);
+        ctx.beginPath(); ctx.moveTo(-r * 0.28, -r * 0.75); ctx.bezierCurveTo(-r * 0.6, r * 0.2, -r * 0.4 + sx, r * 1.1, sx * 1.6, r * 1.75); ctx.bezierCurveTo(r * 0.4 + sx, r * 1.1, r * 0.6, r * 0.2, r * 0.28, -r * 0.75); ctx.closePath();
+        ctx.fillStyle = hb(r * 0.4, -r * 0.7, -r * 0.4, r * 1.7); ctx.fill(); ink(ctx);
+        strands([[-0.1, -0.4, -0.2, 0.6, 0, 1.5], [0.15, -0.4, 0.2, 0.5, 0.05, 1.3]]);
+        blob(ctx, 0, -r * 0.72, r * 0.3, r * 0.17, tint(hair, -0.4));
+      } else if (style === 'pigtails') {
+        for (const s of [-1, 1]) rope(s * 0.9, 0.1, s * 1.25, 0.9, s * 0.95, 1.7, 0.38);
+        cap(0.72);
+        for (const s of [-1, 1]) blob(ctx, s * r * 0.95, r * 0.22, r * 0.17, r * 0.2, tint(hair, -0.4));
+        ctx.beginPath(); ctx.moveTo(0, -r * 1.1); ctx.lineTo(0, r * 0.7); ctx.strokeStyle = tintA(tint(hair, -0.5), 0.5); ctx.lineWidth = 0.8; ctx.stroke(); // the parting
+      } else if (style === 'sidebraid') { // the braid goes forward over one shoulder
+        cap(0.72);
+        for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(r * (0.5 + i * 0.28), r * (0.5 + i * 0.3)); ctx.rotate(-0.9 + (i % 2 ? 0.4 : -0.4)); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.2, r * 0.28, 0, 0, TAU); ctx.fillStyle = hb(r * 0.2, -r * 0.3, -r * 0.2, r * 0.3); ctx.fill(); ink(ctx, 0.9); ctx.restore(); }
+      } else if (style === 'locs') {
+        cap(0.6);
+        for (const [x0, y1] of [[-0.9, 1.35], [-0.55, 1.65], [-0.2, 1.5], [0.2, 1.7], [0.55, 1.45], [0.9, 1.6]]) rope(x0 * 0.7, -0.5, x0 * 1.1, 0.5, x0, y1, 0.27);
+        for (const [x0, y1] of [[-0.55, 1.3], [0.2, 1.35]]) circle(ctx, r * x0 + sx * 0.8, r * y1, r * 0.1, '#d8b860');
+      } else if (style === 'slick') {
+        cap(0.9);
+        strands([[-0.6, -0.9, -0.5, 0, -0.3, 0.9], [-0.2, -1.1, -0.2, 0, -0.1, 1.0], [0.2, -1.1, 0.2, 0, 0.1, 1.0], [0.6, -0.9, 0.5, 0, 0.3, 0.9]]);
+      } else if (style === 'ponytail') {
         cap(0.72);
         ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.1); ctx.bezierCurveTo(-r * 0.55, r * 0.9, -r * 0.35 + sx, r * 1.7, sx * 1.6, r * 2.3); ctx.bezierCurveTo(r * 0.35 + sx, r * 1.7, r * 0.55, r * 0.9, r * 0.3, -r * 0.1); ctx.closePath();
         ctx.fillStyle = hb(r * 0.4, 0, -r * 0.4, r * 2.2); ctx.fill(); ink(ctx);
@@ -503,7 +546,7 @@ function drawHeroHeadBack(ctx, L, x, y, r, o) {
         cap(0.72);
         for (let i = 0; i < 6; i++) { const k = i / 5; ctx.save(); ctx.translate(sx * k * 1.5, r * (0.1 + k * 2.1)); ctx.rotate(i % 2 ? 0.5 : -0.5); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.2, r * 0.3, 0, 0, TAU); ctx.fillStyle = hb(r * 0.2, -r * 0.3, -r * 0.2, r * 0.3); ctx.fill(); ink(ctx, 0.9); ctx.restore(); }
         blob(ctx, sx * 1.5, r * 2.4, r * 0.12, r * 0.1, tint(hair, -0.35));
-      } else cap(long ? 2.2 : 0.72);
+      } else cap(style === 'wavy' ? 2.9 : long ? 2.2 : style === 'bob' || style === 'fringe' ? 1.1 : 0.72, style === 'wavy' ? 0.34 : 0);
       strands(long ? [[-0.5, -0.6, -0.7, 0.6, -0.55, 1.9], [0, -0.9, 0.1, 0.5, 0.0, 2.0], [0.5, -0.6, 0.7, 0.6, 0.55, 1.9]] : [[-0.5, -0.7, -0.6, 0, -0.4, 0.55], [0, -1.0, 0.1, -0.2, 0, 0.7], [0.5, -0.7, 0.6, 0, 0.4, 0.55]]);
       shine();
       if (style === 'bun') { blob(ctx, 0, -r * 0.55, r * 0.46, r * 0.4, hair); ctx.beginPath(); ctx.arc(0, -r * 0.55, r * 0.26, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = tintA(tint(hair, 0.35), 0.55); ctx.lineWidth = 0.8; ctx.stroke(); }

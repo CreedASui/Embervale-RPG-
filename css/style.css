@@ -76,8 +76,8 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 #create .cr-mid { position: absolute; left: 340px; right: 340px; top: 14px; bottom: 14px; pointer-events: none; }
 #create .cr-mid > * { pointer-events: auto; }
 .faction-badge { text-align: center; font-family: Georgia, serif; font-size: 18px; text-shadow: 0 2px 4px #000; margin-top: 8px; }
-.looks { position: absolute; bottom: 4px; left: 0; right: 0; display: flex; gap: 6px; justify-content: center; }
-.style-name { position: absolute; bottom: 44px; left: 0; right: 0; text-align: center; color: #f0dca8; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+.looks { position: absolute; bottom: 4px; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; }
+.style-name { flex: 0 0 100%; text-align: center; color: #f0dca8; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
 .grid { display: grid; gap: 5px; }
 .grid.races { grid-template-columns: repeat(2, 1fr); }
 .grid.classes { grid-template-columns: repeat(3, 1fr); }
