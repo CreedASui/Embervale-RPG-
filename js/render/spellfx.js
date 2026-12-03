@@ -12,11 +12,16 @@
 const FX_IMG = {};
 function loadSpellFx() {
   if (typeof Image === 'undefined' || typeof SPELL_FX_META === 'undefined') return;
-  for (const id in SPELL_FX_META) {
-    const img = new Image();
-    img.onload = () => { FX_IMG[id] = img; };
-    img.src = typeof FX_DATA !== 'undefined' && FX_DATA[id] ? FX_DATA[id] : 'assets/fx/' + id + '.webp';
-  }
+  const load = (data) => {
+    for (const id in SPELL_FX_META) {
+      const img = new Image();
+      img.onload = () => { FX_IMG[id] = img; };
+      img.src = data && data[id] ? data[id] : 'assets/fx/' + id + '.webp';
+    }
+  };
+  // the single-page build ships every strip in one JSON file (FX_PACK)
+  if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') fetch(FX_PACK).then((r) => r.json()).then(load, () => load(null));
+  else load(null);
 }
 function spellFx(id) { return id && typeof SPELL_FX_META !== 'undefined' && SPELL_FX_META[id] && FX_IMG[id] ? SPELL_FX_META[id] : null; }
 

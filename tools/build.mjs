@@ -23,7 +23,10 @@ if (process.argv.includes('--artifact')) {
     return Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).sort()
       .map((f) => [f.slice(0, -5), 'data:image/webp' + tag + ';base64,' + fs.readFileSync(path.join(dir, f)).toString('base64')]));
   };
-  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst PROP_DATA = ${JSON.stringify(pack('props'))};\nconst BUILDING_DATA = ${JSON.stringify(pack('buildings'))};\nconst FX_DATA = ${JSON.stringify(pack('fx'))};\n`;
+  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst PROP_DATA = ${JSON.stringify(pack('props'))};\nconst BUILDING_DATA = ${JSON.stringify(pack('buildings'))};\nconst FX_PACK = 'fxpack.json';\n`;
+  // the spell-effect strips are too big to inline (the page caps at 16 MB): one JSON file beside the page
+  fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'dist', 'fxpack.json'), JSON.stringify(pack('fx')));
   const ui = pack('ui');
   html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
 }

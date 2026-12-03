@@ -31,4 +31,9 @@ const SPELL_FX_META = {
   pr_ward: { f: 8, w: 169, h: 170, mode: 'self', ay: 0.5, s: 1.5, life: 1.1 },
   pr_spike: { f: 8, w: 120, h: 32, mode: 'proj', ay: 0.5 },
   pr_terrify: { f: 8, w: 170, h: 158, mode: 'self', ay: 0.5, s: 1.4, life: 1.0 },
+  s_static: { f: 8, w: 170, h: 170, mode: 'self', ay: 0.5, s: 1.4, life: 1.0 },
+  s_heal: { f: 8, w: 161, h: 170, mode: 'self', ay: 0.85, s: 1.4, life: 1.1 },
+  s_jolt: { f: 8, w: 158, h: 170, mode: 'hit', ay: 0.92, s: 1.4, life: 0.7 },
+  s_strike: { f: 8, w: 150, h: 170, mode: 'hit', ay: 0.88, s: 1.5, life: 0.7 },
+  s_bolt: { f: 8, w: 104, h: 170, mode: 'hit', ay: 0.9, s: 1.7, life: 0.7 },
 };
