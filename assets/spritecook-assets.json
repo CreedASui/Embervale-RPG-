@@ -1356,14 +1356,14 @@
     "asset_id": "83a80b08-f36a-42a9-918d-58bf6029a1e0"
    },
    "grp01": {
-    "job_id": "23af9128-4352-4f45-9f05-1a36d25d2a3b",
+    "job_id": "afe38eee-1e65-494a-a433-8ed5b013abe7",
     "npcs": [
      "npc_corwin",
      "npc_dorran",
      "npc_elowen",
      "npc_fizz"
     ],
-    "asset_id": "ac04df65-6bad-4b15-bca8-14993ac5ae42"
+    "asset_id": "66e8d049-78b1-4813-80f3-70395a853d9f"
    },
    "grp02": {
     "job_id": "2f77d288-4487-4d57-8043-cfcc8216e4e4",
