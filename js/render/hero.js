@@ -12,19 +12,21 @@ const INK_W = 0.95;
 
 // Painted weapon icons: grip and tip/head as fractions of the image, measured
 // from assets/icons (blades are painted point-down, hafted weapons head-up).
+// Axes and maces: the grip sits a quarter of the way up the haft from the butt, on the wrapped
+// handle, and the tip is the top of the haft, so the weapon points along its own handle.
 // Bows add a flag: mirror so the wood faces forward.
 const WEAPON_GRIP = {
   sword: [0.782, 0.214, 0.019, 0.978], sword2: [0.792, 0.205, 0.023, 0.983],
   dagger: [0.763, 0.227, 0.021, 0.979], dagger2: [0.787, 0.223, 0.126, 1.043],
-  axe: [0.145, 0.806, 0.65, -0.028, 0.062, 0.969], axe2: [0.131, 0.822, 0.789, 0.08, 0.030, 0.977],
-  mace: [0.176, 0.817, 0.906, 0.077], mace2: [0.157, 0.822, 0.899, 0.021],
+  axe: [0.243, 0.730, 0.813, 0.028, 0.053, 0.964], axe2: [0.219, 0.752, 0.777, 0.072, 0.033, 0.978],
+  mace: [0.244, 0.745, 0.852, 0.098], mace2: [0.237, 0.736, 0.903, 0.024],
   staff: [0.369, 0.639, 0.933, 0.03], staff2: [0.33, 0.63, 0.845, 0.014],
   bow: [0.374, 0.422, 0.845, -0.052, 1], bow2: [0.365, 0.452, 0.824, -0.028, 1],
   // epic (3) and legendary (4)
   sword3: [0.784, 0.201, 0.112, 1.046], sword4: [0.789, 0.208, 0.061, 1.009],
   dagger3: [0.787, 0.223, 0.122, 1.043], dagger4: [0.785, 0.221, 0.071, 1.01],
-  axe3: [0.127, 0.823, 0.769, 0.089, 0.030, 0.977], axe4: [0.072, 0.763, 0.846, 0.096, 0.028, 0.969],
-  mace3: [0.205, 0.843, 0.882, 0.01], mace4: [0.155, 0.826, 0.824, 0.047],
+  axe3: [0.212, 0.754, 0.753, 0.086, 0.032, 0.977], axe4: [0.211, 0.751, 0.732, 0.059, 0.037, 0.982],
+  mace3: [0.242, 0.734, 0.902, 0.021], mace4: [0.221, 0.750, 0.794, 0.071],
   staff3: [0.324, 0.633, 0.778, 0.011], staff4: [0.354, 0.634, 0.809, -0.004],
   bow3: [0.359, 0.436, 0.745, -0.062, 1], bow4: [0.393, 0.445, 0.826, -0.028, 1],
   // extra looks for common to rare gear
@@ -36,16 +38,16 @@ const WEAPON_GRIP = {
   greatsword5: [0.179, 0.808, 0.976, 0.023], greatsword6: [0.186, 0.815, 0.976, 0.023], greatsword7: [0.179, 0.813, 0.976, 0.016], greatsword8: [0.178, 0.808, 0.968, 0.023],
   greatmace1: [0.281, 0.702, 0.883, 0.079], greatmace2: [0.302, 0.692, 0.953, 0.047], greatmace3: [0.267, 0.692, 0.836, 0.047], greatmace4: [0.274, 0.711, 0.859, 0.109],
   greatmace5: [0.300, 0.699, 0.945, 0.070], greatmace6: [0.294, 0.702, 0.886, 0.117], greatmace7: [0.283, 0.705, 0.887, 0.109], greatmace8: [0.266, 0.726, 0.807, 0.141],
-  axe5: [0.137, 0.884, 0.959, 0.203], axe6: [0.145, 0.868, 0.976, 0.188], mace5: [0.141, 0.845, 0.935, 0.055], mace6: [0.133, 0.843, 0.924, 0.039],
+  axe5: [0.225, 0.756, 0.847, 0.111], axe6: [0.217, 0.736, 0.790, 0.079], mace5: [0.263, 0.731, 0.937, 0.049], mace6: [0.258, 0.736, 0.947, 0.051],
   // the side-road set: handles bottom-left, heads top-right, except the two swords (point-down like the first ones)
   dagger5: [0.243, 0.776, 1.032, 0.101], dagger6: [0.233, 0.765, 0.979, 0.027], dagger7: [0.205, 0.777, 0.979, 0.028], dagger8: [0.208, 0.784, 0.971, 0.014],
   bow5: [0.443, 0.46, 0.892, -0.027, 1], bow6: [0.423, 0.45, 0.884, -0.042, 1], bow7: [0.437, 0.469, 0.892, -0.018, 1], bow8: [0.443, 0.475, 0.895, -0.005, 1],
   sword9: [0.853, 0.165, 0.094, 1.036], sword10: [0.843, 0.147, 0.022, 0.982],
-  axe7: [0.146, 0.819, 0.877, 0.073], axe8: [0.158, 0.835, 0.861, 0.07], mace7: [0.164, 0.817, 0.919, 0.046], mace8: [0.16, 0.827, 0.894, 0.066],
+  axe7: [0.229, 0.743, 0.847, 0.049], axe8: [0.227, 0.749, 0.846, 0.059], mace7: [0.242, 0.736, 0.892, 0.039], mace8: [0.234, 0.749, 0.882, 0.085],
   greatsword9: [0.178, 0.812, 0.979, 0.018], greatmace9: [0.263, 0.726, 0.901, 0.083],
 };
 // Grip-to-tip length per weapon type, in body heights.
-const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.44, mace: 0.42, staff: 0.6, bow: 0.34 };
+const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34 };
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
