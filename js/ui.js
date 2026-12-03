@@ -990,10 +990,19 @@ const UI = {
   renderBank() {
     const p = Game.player, w = this.wins.bank;
     if (!w) return;
-    const slots = Bank.load();
-    $('.wt', w).textContent = `Bank Chest (${slots.filter(Boolean).length}/${BANK_SIZE})`;
-    $('.wb', w).innerHTML = `<div class="bags">${slots.map((it, k) => `<div class="slot ${it ? 'q' + it.q : 'empty'}" data-bank="${k}" ${it ? `data-tip="bank:${k}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`).join('')}</div>
-      <div class="small dim pad-t">Shared by all your characters: put gear and materials here on one, take them out on another, in any town. ${Input.touch ? 'Tap an item to take it, or tap items in your bags to deposit.' : 'Click to take an item; right-click items in your bags to deposit.'}</div>`;
+    const slots = Bank.load(), tabs = Bank.tabs(), price = bankTabPrice();
+    const tab = this.bankTab = clamp(this.bankTab || 0, 0, tabs - 1), at = tab * BANK_SIZE;
+    const used = (t) => slots.slice(t * BANK_SIZE, (t + 1) * BANK_SIZE).filter(Boolean).length;
+    $('.wt', w).textContent = `Bank Chest (${slots.filter(Boolean).length}/${slots.length})`;
+    const tabRow = `<div class="tabs bank-tabs">${Array.from({ length: tabs }, (_, t) => `<button class="tab ${t === tab ? 'on' : ''}" data-btab="${t}" title="Tab ${t + 1}: ${used(t)}/${BANK_SIZE}">${t + 1}${used(t) >= BANK_SIZE ? ' <span class="dim">full</span>' : ''}</button>`).join('')}${price == null ? '' : `<button class="tab buy" id="bank-buy" title="Buy another tab">+ ${price % 10000 ? fmtMoneyHTML(price) : `<span class="m-g">${price / 10000}</span>`}</button>`}</div>`;
+    $('.wb', w).innerHTML = `${tabRow}<div class="bags">${slots.slice(at, at + BANK_SIZE).map((it, j) => { const k = at + j; return `<div class="slot ${it ? 'q' + it.q : 'empty'}" data-bank="${k}" ${it ? `data-tip="bank:${k}"` : ''}>${it ? `<img src="${itemIcon(it)}">${it.count > 1 ? `<span class="cnt">${it.count}</span>` : ''}` : ''}</div>`; }).join('')}</div>
+      <div class="small dim pad-t">Shared by all your characters: put gear and materials here on one, take them out on another, in any town. ${Input.touch ? 'Tap an item to take it, or tap items in your bags to deposit.' : 'Click to take an item; right-click items in your bags to deposit.'}${price == null ? '' : ' More tabs can be bought for gold, once for everyone.'}</div>`;
+    w.querySelectorAll('[data-btab]').forEach((el) => { el.onclick = () => { this.bankTab = +el.dataset.btab; this.hideTip(); this.renderBank(); }; });
+    const buy = $('#bank-buy', w);
+    if (buy) buy.onclick = () => {
+      if (p.money < price) return this.error('Not enough money');
+      this.confirm(`Buy bank tab ${tabs + 1} for ${fmtMoney(price)}? It adds ${BANK_SIZE} slots for all your characters.`, () => { if (bankBuyTab(p)) { this.bankTab = tabs; this.renderBank(); this.renderBags(); } });
+    };
     w.querySelectorAll('[data-bank]').forEach((el) => {
       const k = +el.dataset.bank;
       el.onclick = (e) => { if (!Bank.load()[k]) return; if (Input.touch) this.slotClick(e, 'bank', k); else bankWithdraw(p, k); this.hideTip(); };

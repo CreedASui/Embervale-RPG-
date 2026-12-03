@@ -191,7 +191,7 @@ while (Game.t < MAX_HOURS * 3600) {
   // in town, buy whatever training the purse allows (as a player visiting the trainer would)
   if (Game.screen && Game.screen.safe && trainedAt !== p.level + ':' + Game.screen.id) {
     trainedAt = p.level + ':' + Game.screen.id;
-    for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
+    for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); stats.trained = (stats.trained || 0) + e.price; log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
   }
   if (p.done.has('sr_vhalor')) break;
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
@@ -268,7 +268,7 @@ while (Game.t < MAX_HOURS * 3600) {
     if (trail.length > 30) trail.shift();
   }
   const killsBefore = p.kills;
-  if (process.env.TRACE_HOURLY && Math.floor(Game.t / 1800) !== Math.floor((Game.t - dt) / 1800)) console.log(`T ${fmtT(Game.t)} L${p.level} +${Math.round(p.xp)} ${Game.screen.id} task ${task ? task.kind + ' ' + (task.q ? task.q.id : '') + ' ' + (task.mobs || '') + ' @' + task.screen : '-'} kills ${p.kills} deaths ${stats.deaths} quests ${p.done.size} active ${Object.keys(p.quests).join(',')}`);
+  if (process.env.TRACE_HOURLY && Math.floor(Game.t / 1800) !== Math.floor((Game.t - dt) / 1800)) console.log(`T ${fmtT(Game.t)} L${p.level} +${Math.round(p.xp)} ${Game.screen.id} task ${task ? task.kind + ' ' + (task.q ? task.q.id : '') + ' ' + (task.mobs || '') + ' @' + task.screen : '-'} purse ${G.fmtMoney(p.money)} kills ${p.kills} deaths ${stats.deaths} quests ${p.done.size} active ${Object.keys(p.quests).join(',')}`);
   Game.update(dt);
   if (process.env.TRACE_DEATH && !p.alive && stats.deaths === 3) { console.log(trail.join('\n')); process.exit(0); }
   if (task && task.kind === 'grind' && p.kills > killsBefore) stats.grindKills++;
@@ -280,7 +280,7 @@ while (Game.t < MAX_HOURS * 3600) {
 }
 
 const won = p.done.has('sr_vhalor');
-console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades`);
+console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);

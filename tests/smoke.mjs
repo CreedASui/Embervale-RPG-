@@ -216,6 +216,13 @@ const appChecks = await ap.evaluate(() => {
   const chest = window.__game.Game.objects.find((o) => o.t === 'bank'); r.townChest = !!chest;
   addItem(p, makeMat('ore1', 3)); UI.openBank(); r.win_bank = !!UI.wins.bank;
   const i = p.bags.findIndex((x) => x && x.kind === 'mat'); bankDeposit(p, i); r.bankRoundTrip = Bank.load().some((x) => x && x.mid === 'ore1') && bankWithdraw(p, Bank.load().findIndex((x) => x && x.mid === 'ore1')) && countMat(p, 'ore1') === 3;
+  // a second tab is bought for gold, once: 30 more slots, and deposits go to the tab being looked at
+  const m0 = (p.money = 40000); r.bankTabOffer = !!document.querySelector('#bank-buy') && Bank.tabs() === 1 && Bank.load().length === 30;
+  document.querySelector('#bank-buy').click(); document.querySelector('#cf-y').click();
+  r.bankTabBought = Bank.tabs() === 2 && Bank.load().length === 60 && p.money === m0 - 30000 && document.querySelectorAll('#w-bank [data-btab]').length === 2 && UI.bankTab === 1;
+  bankDeposit(p, p.bags.findIndex((x) => x && x.kind === 'mat')); r.bankTabDeposit = Bank.load().findIndex((x) => x && x.mid === 'ore1') === 30;
+  p.money = 10; r.bankTabPoor = !bankBuyTab(p) && Bank.tabs() === 2;
+  bankWithdraw(p, 30);
   UI.closeAll();
   // crafting in town: learn, craft, skill goes up
   learnProf(p, 'tailoring'); addItem(p, makeMat('cloth1', 10)); UI.cprof = 'tailoring'; UI.openWin('crafts'); r.craftWindow = !!document.querySelector('#w-crafts .pf-rec');

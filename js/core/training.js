@@ -21,7 +21,8 @@ function abilityRanks(ab) {
 }
 
 // What a rank costs at the trainer: grows with the level it opens at.
-function trainPrice(lvl) { return Math.round(lvl * lvl * 5 + 10); }
+// Training is where a character's gold goes: about a fifth of what it earns on the way up.
+function trainPrice(lvl) { return Math.round(lvl * lvl * 30 + 60); }
 
 function abilityRank(p, ab) { return ab.talent ? (talentRank(p, ab.talent) > 0 ? 1 : 0) : (p.ranks && p.ranks[ab.id]) || 0; }
 function knowsAbility(p, ab) { return abilityRank(p, ab) > 0; }

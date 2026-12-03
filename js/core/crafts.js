@@ -95,22 +95,41 @@ function migrateBags(ch) {
 // One chest shared by every character in this browser (or app install).
 const BANK_KEY = 'embervale.bank';
 const Bank = {
+  tabs() { const b = Store.get(BANK_KEY, null); return clamp(Math.floor((b && b.tabs) || 1), 1, BANK_TABS_MAX); },
   load() {
     const b = Store.get(BANK_KEY, null);
     const slots = b && Array.isArray(b.slots) ? b.slots : [];
-    while (slots.length < BANK_SIZE) slots.push(null);
+    const n = BANK_SIZE * this.tabs();
+    while (slots.length < n) slots.push(null);
     return slots;
   },
-  save(slots) { Store.set(BANK_KEY, { slots }); },
+  save(slots, tabs) { Store.set(BANK_KEY, { slots, tabs: tabs || this.tabs() }); },
 };
 
-// Put an item into bank slots (stacking first). Returns true when all of it
-// went in; a stack that only partly fits keeps the rest in it.count.
-function bankPut(slots, it) {
+// What the next tab costs, or null when the chest has them all.
+function bankTabPrice() { const n = Bank.tabs(); return n < BANK_TABS_MAX ? BANK_TAB_PRICE[n - 1] : null; }
+function bankBuyTab(p) {
+  const price = bankTabPrice(), n = Bank.tabs();
+  if (price == null) return false;
+  if (p.money < price) { UI.error('Not enough money'); return false; }
+  p.money -= price;
+  Bank.save(Bank.load(), n + 1);
+  Game.save();
+  SFX.play('coin');
+  UI.toast(`Bank tab ${n + 1} is yours: ${BANK_SIZE} more slots for all your characters.`, 'gold');
+  UI.dirty();
+  return true;
+}
+
+// Put an item into bank slots (stacking first, then the first empty slot at or after `from`, the
+// tab being looked at, then any). Returns true when all of it went in; a stack that only partly
+// fits keeps the rest in it.count.
+function bankPut(slots, it, from) {
   let left = it.count || 1;
   if (it.stack) for (const b of slots) if (b && b.kind === it.kind && b.name === it.name && b.count < b.stack) { const n = Math.min(left, b.stack - b.count); b.count += n; left -= n; if (!left) break; }
   if (left) {
-    const k = slots.indexOf(null);
+    let k = slots.indexOf(null, from || 0);
+    if (k < 0) k = slots.indexOf(null);
     if (k >= 0) { slots[k] = Object.assign({}, it, it.stack ? { count: left } : {}); left = 0; }
   }
   if (left && it.stack) it.count = left;
@@ -122,8 +141,8 @@ function bankDeposit(p, i) {
   if (!it) return false;
   const slots = Bank.load();
   const before = it.count || 1;
-  const all = bankPut(slots, it);
-  if (!all && (it.count || 1) === before) { UI.error('The bank is full'); return false; }
+  const all = bankPut(slots, it, UI.wins && UI.wins.bank ? (UI.bankTab || 0) * BANK_SIZE : 0);
+  if (!all && (it.count || 1) === before) { UI.error(bankTabPrice() == null ? 'The bank is full' : 'The bank is full. Buy another tab at the chest.'); return false; }
   if (all) p.bags[i] = null;
   Game.save(); Bank.save(slots);
   SFX.play('loot');

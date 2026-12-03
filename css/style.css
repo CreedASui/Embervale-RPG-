@@ -655,3 +655,10 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .charlist .gbtn { font-size: 13px; padding: 0 20px; }
 .title-actions .gm-slider { max-width: 120px; }
 #stage.short #w-menu.gm { top: 50% !important; transform: translate(-50%, -50%) scale(0.86); max-height: none !important; }
+
+/* bank tabs: one per bought tab, and the offer for the next */
+.bank-tabs { flex-wrap: wrap; row-gap: 2px; }
+.bank-tabs { gap: 2px; }
+.bank-tabs .tab { padding: 3px 5px; min-height: 28px; min-width: 30px; white-space: nowrap; font-weight: bold; }
+.bank-tabs .tab .dim { font-size: 11px; font-weight: normal; }
+.bank-tabs .tab.buy { margin-left: auto; color: #ffe9a8; }

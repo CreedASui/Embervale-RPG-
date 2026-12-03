@@ -10,7 +10,11 @@
 
 const BACKPACK = 6; // slots every character has without bags
 const BAG_SLOTS = 4;
-const BANK_SIZE = 30; // the shared town chest
+const BANK_SIZE = 30; // slots in one tab of the shared town chest
+// The chest starts with one tab. Each further tab is bought once, for every character: 3, 10, 25,
+// 50 and 100 gold (prices in copper).
+const BANK_TAB_PRICE = [30000, 100000, 250000, 500000, 1000000];
+const BANK_TABS_MAX = 1 + BANK_TAB_PRICE.length;
 const SKILL_MAX = 120;
 const TIERS = 8;
 const TIER_REQ = [1, 15, 30, 45, 60, 75, 90, 105];

@@ -89,7 +89,8 @@ feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved an
 glowing stones; and a rare or better chest piece comes with a cape for every class.
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
-double experience, bags and a shared bank, and seven professions (mining, herbalism, blacksmithing,
+double experience, bags and a shared bank (one tab of 30 slots,
+and five more to buy for 3 to 100 gold, once for all characters), and seven professions (mining, herbalism, blacksmithing,
 leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 across eight material
 tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
 Frostlily, Ashveil and Starblossom herbs, and the hides, cloth and gems of the frozen heights, the
