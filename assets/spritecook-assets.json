@@ -696,6 +696,10 @@
   {
    "asset_id": "c71e3fb1-438b-4545-b90a-e0308f5b3f7a",
    "label": "Road signpost"
+  },
+  {
+   "asset_id": "2faabcd5-ce04-47f0-8002-384ad805cb2b",
+   "label": "Quest items: Raider's Map, Waterlogged Logbook"
   }
  ],
  "ui_kit": {
