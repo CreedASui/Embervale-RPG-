@@ -25,10 +25,11 @@ function run(faction, verbose) {
   const human = faction === 'concord'; // human gets +5% XP: ignore for worst case
   const done = new Set();
   const rows = [];
-  let totalKills = 0, totalSec = 0;
+  let totalKills = 0, totalSec = 0, gained = 0;
 
   function gain(x) {
     if (p.level >= LEVEL_CAP) return;
+    gained += x;
     p.xp += x;
     while (p.level < LEVEL_CAP && p.xp >= xpToNext(p.level)) { p.xp -= xpToNext(p.level); p.level++; }
   }
@@ -46,7 +47,7 @@ function run(faction, verbose) {
     const zoneMobs = Object.keys(zoneOfMob).filter((m) => zoneOfMob[m] === z && !MOBS[m].rank);
     const topMob = zoneMobs.sort((a, b) => mobLvl[b] - mobLvl[a])[0];
     let grind = 0, qxp = 0, kxpBefore = 0;
-    const secBefore = totalSec;
+    const secBefore = totalSec, gainedBefore = gained;
     let guard = 0;
     while (done.size < 999 && guard++ < 500) {
       const avail = quests.filter((q) => !done.has(q.id) && (q.pre || []).every((x) => done.has(x)) && q.lvl <= p.level + 1);
@@ -64,7 +65,7 @@ function run(faction, verbose) {
     }
     const next = path[zi + 1] ? ZONES[path[zi + 1]].lvl[0] : LEVEL_CAP - 1;
     while (p.level < next && p.level < LEVEL_CAP) { kill(topMob, 1); grind++; }
-    rows.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arrive: arrive.toFixed(2), leave: (p.level >= LEVEL_CAP ? LEVEL_CAP : p.level + p.xp / xpToNext(p.level)).toFixed(2), quests: quests.length, questXP: qxp, grindKills: grind, minutes: ((totalSec - secBefore) / 60).toFixed(0) });
+    rows.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arrive: arrive.toFixed(2), leave: (p.level >= LEVEL_CAP ? LEVEL_CAP : p.level + p.xp / xpToNext(p.level)).toFixed(2), quests: quests.length, questXP: qxp, grindKills: grind, minutes: ((totalSec - secBefore) / 60).toFixed(0), questShare: +(qxp / Math.max(1, gained - gainedBefore)).toFixed(2) });
   }
   if (verbose) {
     console.log(`\n== ${faction.toUpperCase()} path ==`);
@@ -77,13 +78,17 @@ function run(faction, verbose) {
 const a = run('concord', true);
 const b = run('pact', true);
 
-// Fail loudly when a zone needs too much grinding (used by CI / tests).
+// The pace check (used by CI / tests): with quests and creatures alone the road to 30 should take
+// about 20 to 34 hours; gathering, crafting and daily bounties, which this leaves out, bring a
+// player who works their professions to about 20. Every zone's quests still carry a share of it.
 const worst = Math.max(...a.concat(b).map((r) => r.grindKills));
-console.log(`\nworst grind before a zone: ${worst} kills`);
+const hours = Math.max(...[a, b].map((rows) => rows.reduce((s, r) => s + +r.minutes, 0) / 60));
+const questShare = Math.min(...a.concat(b).map((r) => r.questShare));
+console.log(`\nworst grind before a zone: ${worst} kills; about ${hours.toFixed(1)} h to the cap from quests and creatures; quests carry at least ${(questShare * 100).toFixed(0)}% of a zone's experience`);
 
 // Quick creature sanity table
 console.log('\nCreature scaling:');
 const t = [];
 for (const L of [1, 5, 10, 15, 20, 25, 30]) { const s = mobStats({}, L); t.push({ L, hp: s.maxHp, hit: `${s.hitMin}-${s.hitMax}`, xpToNext: xpToNext(L) }); }
 console.table(t);
-if (process.argv.includes('--check') && worst > 60) { console.error('Too much grinding needed'); process.exit(1); }
+if (process.argv.includes('--check') && (hours < 14 || hours > 26 || questShare < 0.08)) { console.error('Leveling pace is off: aim for 14 to 26 hours from quests and creatures alone'); process.exit(1); }

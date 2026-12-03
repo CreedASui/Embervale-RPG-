@@ -103,8 +103,9 @@ and town has its own theme.
 | Obsidian Citadel | 24–25 | — | Malgrath the Undying |
 | Starfall Reach | 25–30 | Skyhaven | Vhalor, the Eclipse King |
 
-A zone's quests cover about four fifths of its levels; the creatures on the way, daily bounties,
-gathering and crafting cover the rest, so there is time to work each zone's professions.
+The road to level 30 is paced for about 20 hours. Quests and creatures carry most of it; each
+herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
+more, so gathering as you go through a zone keeps your professions in step with your level.
 
 ## Classes
 

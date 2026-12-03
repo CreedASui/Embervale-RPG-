@@ -177,11 +177,13 @@ function skillUp(p, id, tier) {
   return p.prof[id];
 }
 
-// Working a tier that still teaches something is worth about a kill of experience.
+// Working a tier that still teaches something is worth about two and a half kills of experience,
+// so gathering and crafting are a real way to level alongside creatures and quests.
+const PROF_XP_KILLS = 2.5;
 function profXP(p, pid, tier) {
   if (skillColor(profSkill(p, pid) || 1, tier) === 'grey') return;
   const [lo, hi] = TIER_LVLS[tier - 1], L = clamp(p.level, lo, hi);
-  giveXP(p, Math.round(mobXP(L) * KILL_XP_SCALE * xpLevelMult(L, p.level)));
+  giveXP(p, Math.round(mobXP(L) * KILL_XP_SCALE * PROF_XP_KILLS * xpLevelMult(L, p.level)));
 }
 
 // ----------------------------------------------------------------- gathering

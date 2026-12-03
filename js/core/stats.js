@@ -6,12 +6,15 @@ const LEVEL_CAP = 30;
 const QUEST_XP_SCALE = 0.28;
 const KILL_XP_SCALE = 0.6;
 
-// Each level is worth roughly (14 + 4.3*L) same-level kills at full kill XP. Kills
-// are scaled down and quests carry most of the weight. A zone's quests alone cover
-// about four fifths of its level range (tools/balance.mjs); the rest comes from the
-// creatures fought along the way, daily bounties, gathering and crafting, so there
-// is time to work a zone's professions before outgrowing it.
-function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
+// The base curve: a level is worth roughly (14 + 4.3*L) same-level kills at full kill XP,
+// and quest rewards are measured against it. Each level then takes LEVEL_PACE times the
+// base, from about 1.5x at level 1 to 2.6x near the cap, so the road to 30 is about 20
+// hours of play: a zone's quests carry roughly a third of its levels, and the rest comes
+// from its creatures, daily bounties, gathering and crafting. That leaves the time to
+// work each zone's materials up to the next zone's tier before moving on.
+function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
+function levelPace(L) { return 1.45 + 0.04 * L; }
+function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
 function xpLevelMult(mobL, pL) {
@@ -22,7 +25,7 @@ function xpLevelMult(mobL, pL) {
 }
 function killXP(mobL, rank, pL) { return Math.round(mobXP(mobL) * KILL_XP_SCALE * RANK[rank || 'normal'].xp * xpLevelMult(mobL, pL)); }
 function questXP(q, pL) {
-  const base = Math.round((xpToNext(q.lvl) * (q.xpf || 0.35) * QUEST_XP_SCALE * (0.9 + 0.012 * q.lvl) * (q.daily ? 2 : 1)) / 5) * 5;
+  const base = Math.round((baseXP(q.lvl) * (q.xpf || 0.35) * QUEST_XP_SCALE * (0.9 + 0.012 * q.lvl) * (q.daily ? 2 : 1)) / 5) * 5;
   const over = pL - q.lvl;
   return over <= 2 ? base : Math.round(base * Math.max(0.2, 1 - 0.25 * (over - 2)));
 }
