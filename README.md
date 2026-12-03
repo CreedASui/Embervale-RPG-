@@ -4,8 +4,8 @@
 
 **A hand-painted, side-scrolling fantasy RPG for the browser and Android.**
 
-Quest across seven zones, master one of nine classes, gear up from village blades to legendary arms,
-and march on the Obsidian Citadel to face Malgrath the Undying.
+Quest across eight zones from level 1 to 30, master one of nine classes, gear up from village blades
+to legendary arms, storm the Obsidian Citadel, then follow the rift to the sky-islands of Starfall Reach.
 
 [**Download for Android**](../../releases/latest) · [Play in the browser](#play) · [Screenshots](#screenshots) · [Features](#features) · [For developers](#for-developers)
 
@@ -28,7 +28,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/greywood.jpg" alt="Greywood Forest"><br><sub><b>Greywood Forest</b> — moss-backed bears and webs in Mossy Hollow</sub></td>
+    <td width="50%"><img src="docs/screenshots/greywood.jpg" alt="Greywood Forest"><br><sub><b>Greywood Forest</b> — moss-backed bears on the ledges of Mossy Hollow</sub></td>
     <td width="50%"><img src="docs/screenshots/bridge.jpg" alt="Brigand's Bridge"><br><sub><b>Brigand's Bridge</b> — bandits hold the river crossing</sub></td>
   </tr>
   <tr>
@@ -37,11 +37,15 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
   </tr>
   <tr>
     <td><img src="docs/screenshots/scorchfield.jpg" alt="Bonewind Gulch"><br><sub><b>Scorchfield</b> — the bone-strewn Bonewind Gulch</sub></td>
-    <td><img src="docs/screenshots/cinderpeak.jpg" alt="Cinderpeak Foothills"><br><sub><b>Cinderpeak Foothills</b> — magma elementals on Lavaflow Ridge</sub></td>
+    <td><img src="docs/screenshots/cinderpeak.jpg" alt="Cinderpeak Foothills"><br><sub><b>Cinderpeak Foothills</b> — magma elementals beside the lava river of Lavaflow Ridge</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/frostspire.jpg" alt="Frostspire Heights"><br><sub><b>Frostspire Heights</b> — ice elementals and frostbound skeletons</sub></td>
     <td><img src="docs/screenshots/world-map.jpg" alt="Map of Embervale"><br><sub><b>World map</b> — every zone, town and dungeon</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/starfall.jpg" alt="Starfall Reach"><br><sub><b>Starfall Reach</b> — skyrays and starhorn stags among the floating ledges</sub></td>
+    <td><img src="docs/screenshots/skyhaven.jpg" alt="Skyhaven"><br><sub><b>Skyhaven</b> — the airship port above the clouds, reached through the rift</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, hairstyles</sub></td>
@@ -51,9 +55,12 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 ## Features
 
-**A world to explore.** 46 painted screens across seven zones, each with its own town, quests,
+**A world to explore.** 54 painted screens across eight zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Stable masters offer fast travel
 between discovered towns.
+
+**Ledges to climb.** Painted platforms hang over the wild screens: jump up from underneath, drop
+back through, and fight the creatures that live up there. They chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
@@ -67,9 +74,10 @@ a totem for the Stormcaller, a treant form for the Wildwarden.
 and two-handed weapons with distinct swing speeds, shields and orbs, painted item art, and gear
 that shows on your character.
 
-**More to do.** 80+ quests (kill, collect, gather, delivery and bosses), daily bounties with
+**More to do.** 95+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank, and seven professions (mining, herbalism, blacksmithing,
-leatherworking, tailoring, alchemy, jewelcrafting).
+leatherworking, tailoring, alchemy, jewelcrafting). Gathering and crafting give experience, and
+top-tier crafted gear keeps growing with your skill.
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
@@ -82,16 +90,18 @@ and town has its own theme.
 
 | Zone | Levels | Town | Ends with |
 |---|---|---|---|
-| Brightvale (Concord start) | 1–5 | Abbey of Dawn | Mudpaw Burrow |
-| Scorchfield (Pact start) | 1–5 | Thornhold | Sandscale Den |
-| Greywood Forest | 5–9 | Hollowmere | Crypt of the Lost |
-| Saltmarsh Coast | 9–12 | Port Gullwatch | Sunken Hold |
-| Duskfen Swamp | 12–15 | Rookmire | Drowned Temple |
-| Cinderpeak Foothills | 15–18 | Forgeholt | Furnace Depths |
-| Frostspire Heights | 18–20 | Frosthearth Lodge | Citadel Approach |
-| Obsidian Citadel | 20 | — | Malgrath the Undying |
+| Brightvale (Concord start) | 1–6 | Abbey of Dawn | Mudpaw Burrow |
+| Scorchfield (Pact start) | 1–6 | Thornhold | Sandscale Den |
+| Greywood Forest | 6–10 | Hollowmere | Crypt of the Lost |
+| Saltmarsh Coast | 10–14 | Port Gullwatch | Sunken Hold |
+| Duskfen Swamp | 14–18 | Rookmire | Drowned Temple |
+| Cinderpeak Foothills | 18–22 | Forgeholt | Furnace Depths |
+| Frostspire Heights | 22–24 | Frosthearth Lodge | Citadel Approach |
+| Obsidian Citadel | 24–25 | — | Malgrath the Undying |
+| Starfall Reach | 25–30 | Skyhaven | Vhalor, the Eclipse King |
 
-Leveling is tuned so a zone's quests carry you to the next zone; hunting fills any gap.
+A zone's quests cover about four fifths of its levels; the creatures on the way, daily bounties,
+gathering and crafting cover the rest, so there is time to work each zone's professions.
 
 ## Classes
 
@@ -112,6 +122,7 @@ Leveling is tuned so a zone's quests carry you to the next zone; hunting fills a
 | | Keyboard and mouse | Touch |
 |---|---|---|
 | Move / jump | `A` `D` or arrows, `W` or `Space` | Drag anywhere on the left half; push up to jump |
+| Drop from a ledge | `S` or `↓` | Pull the stick down |
 | Attack / abilities | `R`, `1`–`4` | Attack button and the skill wheel |
 | Target | Click a creature, `Tab` for the next | Tap a creature, or the target button |
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |

@@ -119,10 +119,10 @@ for (const id of ids) {
   await wait(350);
   await shot('s-' + id);
 }
-// level a character to 20 and check the final citadel renders with abilities
+// level a character to the cap and check the citadel renders with abilities
 // (abilities come from the trainer now: buy every rank, then fill the wheel)
 const trained = await page.evaluate(() => {
-  const G = window.__game.Game; const p = G.player; while (p.level < 20) levelUp(p);
+  const G = window.__game.Game; const p = G.player; while (p.level < LEVEL_CAP) levelUp(p);
   p.money = 1e7; let e, n = 0; while ((e = trainerList(p).find((x) => x.state === 'learn')) && n < 200) { trainAbility(p, e.ab.id); n++; }
   const all = trainerList(p).every((x) => x.state === 'max');
   CLASSES[p.cls].abilities.slice(2, 6).forEach((ab, i) => slotAbility(p, i, ab.id));

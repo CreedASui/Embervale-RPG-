@@ -11,12 +11,23 @@ function newCharacter(name, race, cls, skin, hair, hairStyle) {
     id: uid(), name, race, cls, skin, hair, hairStyle: hairStyle || 'default', level: 1, xp: 0, money: 0,
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
-    petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false,
+    petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false, era: 2,
     ranks: { [first]: 1 }, slots: [first, null, null, null],
   };
 }
 
+// The world was stretched from 20 to 25 levels when the cap rose to 30: an older
+// character moves to the level its zone now has, keeping its place in the story.
+const ERA2_LEVEL = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 18, 19, 21, 22, 23, 24];
+function migrateEra(ch) {
+  if (ch.era >= 2) return;
+  ch.era = 2;
+  const L = ERA2_LEVEL[ch.level] || ch.level;
+  if (L !== ch.level) { ch.level = L; ch.xp = 0; ch.hp = null; ch.res = null; ch.eraNote = true; }
+}
+
 function makePlayer(ch) {
+  migrateEra(ch);
   migrateBags(ch);
   migrateTraining(ch);
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
@@ -290,15 +301,16 @@ function updatePlayer(p, dt) {
     p.facing = dir;
     if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
   }
-  if (I.jumpPressed && !stunned && !rooted && !feared && p.y >= GROUND && !UI.blocking()) {
-    p.vy = -560; SFX.play('jump');
+  if (I.jumpPressed && !stunned && !rooted && !feared && !p.air && !UI.blocking()) {
+    p.vy = JUMP_V; p.air = true; SFX.play('jump');
     if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
   }
   I.jumpPressed = false;
+  // Down on a ledge: drop through it
+  if (I.dropPressed && !p.air && footY(p) < GROUND && !stunned && !UI.blocking()) { p.dropT = 0.3; p.air = true; }
+  I.dropPressed = false;
   p.x += p.vx * dt;
-  p.vy += 1700 * dt;
-  p.y += p.vy * dt;
-  if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; }
+  stepFall(p, dt);
   if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.055;
 
   updateCast(p, dt);

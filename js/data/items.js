@@ -296,13 +296,15 @@ function genEquip(opts) {
 // ---------- consumables ----------
 const POTIONS = {
   hp1: { name: 'Minor Healing Potion', type: 'hp', amount: 80, req: 1, price: 30 },
-  hp2: { name: 'Lesser Healing Potion', type: 'hp', amount: 180, req: 6, price: 120 },
-  hp3: { name: 'Healing Potion', type: 'hp', amount: 320, req: 11, price: 350 },
-  hp4: { name: 'Greater Healing Potion', type: 'hp', amount: 520, req: 16, price: 800 },
+  hp2: { name: 'Lesser Healing Potion', type: 'hp', amount: 180, req: 7, price: 120 },
+  hp3: { name: 'Healing Potion', type: 'hp', amount: 320, req: 13, price: 350 },
+  hp4: { name: 'Greater Healing Potion', type: 'hp', amount: 520, req: 19, price: 800 },
+  hp5: { name: 'Superior Healing Potion', type: 'hp', amount: 780, req: 25, price: 1400 },
   mp1: { name: 'Minor Mana Potion', type: 'mp', amount: 100, req: 1, price: 30 },
-  mp2: { name: 'Lesser Mana Potion', type: 'mp', amount: 220, req: 6, price: 120 },
-  mp3: { name: 'Mana Potion', type: 'mp', amount: 380, req: 11, price: 350 },
-  mp4: { name: 'Greater Mana Potion', type: 'mp', amount: 600, req: 16, price: 800 },
+  mp2: { name: 'Lesser Mana Potion', type: 'mp', amount: 220, req: 7, price: 120 },
+  mp3: { name: 'Mana Potion', type: 'mp', amount: 380, req: 13, price: 350 },
+  mp4: { name: 'Greater Mana Potion', type: 'mp', amount: 600, req: 19, price: 800 },
+  mp5: { name: 'Superior Mana Potion', type: 'mp', amount: 880, req: 25, price: 1400 },
 };
 const POTION_CD = 20;
 function makePotion(pid, count) {

@@ -177,6 +177,13 @@ function skillUp(p, id, tier) {
   return p.prof[id];
 }
 
+// Working a tier that still teaches something is worth about a kill of experience.
+function profXP(p, pid, tier) {
+  if (skillColor(profSkill(p, pid) || 1, tier) === 'grey') return;
+  const [lo, hi] = TIER_LVLS[tier - 1], L = clamp(p.level, lo, hi);
+  giveXP(p, Math.round(mobXP(L) * KILL_XP_SCALE * xpLevelMult(L, p.level)));
+}
+
 // ----------------------------------------------------------------- gathering
 // One herb and one ore vein on most outdoor screens, two veins in caves and
 // dungeons, at deterministic spots away from doors, NPCs and the edges.
@@ -227,6 +234,7 @@ function finishNode(p, o) {
     if (addItem(p, it)) UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
     else { UI.error('Inventory is full'); dropAt({ x: o.x, y: GROUND, h: 40 }, { item: it }); }
   }
+  profXP(p, pid, o.tier);
   skillUp(p, pid, o.tier);
   burstParticles(o.x, GROUND - 20, MAT_COLOR[o.kind][o.tier - 1], 12);
   SFX.play('loot');
@@ -274,13 +282,13 @@ function craftBlock(p, r, tier) {
 // Make the item(s) a recipe produces at a tier, for a class (gear only).
 function craftResult(p, r, tier, forCls) {
   const m = r.make;
-  if (m.potion) return makePotion(m.potion + POTION_TIER[tier - 1], tier >= 5 ? 3 : 2);
+  if (m.potion) return makePotion(m.potion + potionTier(p, tier), tier >= 5 ? 3 : 2);
   if (m.elixir) return makeElixir(m.elixir, tier, 1);
   if (m.bag) return makeBag(zoneBagSize(tier));
   const odds = craftQualityOdds(profSkill(p, r.prof), tier);
   const x = Math.random();
   const q = x < odds.epic ? 4 : x < odds.epic + odds.rare ? 3 : 2;
-  const ilvl = TIER_ILVL[tier - 1];
+  const ilvl = craftIlvl(profSkill(p, r.prof), tier);
   const it = genEquip({ ilvl, q, cls: forCls, slot: m.slot, sub: m.sub, base: `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name}`, req: itemReq(ilvl) });
   it.crafter = p.name;
   return it;
@@ -296,6 +304,7 @@ function craft(p, r, tier, forCls) {
   if (!addItem(p, it)) { UI.error('Inventory is full'); return null; }
   UI.log(`You create: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
   if (it.q >= 3) UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
+  profXP(p, r.prof, tier);
   skillUp(p, r.prof, tier);
   spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
   SFX.play('quest');

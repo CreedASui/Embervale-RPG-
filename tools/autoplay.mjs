@@ -9,10 +9,10 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
 const QUIET = args.includes('--quiet');
-const MAX_HOURS = +arg('hours', 6);
+const MAX_HOURS = +arg('hours', 14);
 
 const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
-G.Input = { left: false, right: false, jumpPressed: false };
+G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
 
@@ -50,7 +50,7 @@ function route(from, to) {
 }
 function dist(a, b) { const r = route(a, b); return r ? r.length : 999; }
 function stop() { G.Input.left = G.Input.right = false; }
-function walkTo(x) { stop(); if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
+function walkTo(x) { stop(); if (G.footY(p) < G.GROUND - 10 && !p.air) G.Input.dropPressed = true; if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
 // returns true when standing at (screen, x)
 function goTo(screen, x) {
   if (Game.transition) { stop(); return false; }
@@ -91,12 +91,24 @@ function useAbilities(m) {
     if (p.cast || p.res !== before || p.cds[a.id] > 0) break;
   }
 }
+// Close in on a creature, climbing to its ledge or dropping to its level like a player.
+function approach(m) {
+  const my = G.footY(p), ty = G.footY(m), toward = () => { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; };
+  if (m.fly || p.air || Math.abs(my - ty) < 40) return toward();
+  if (ty > my) { G.Input.dropPressed = true; return; }
+  const up = G.platToward(my - G.PLAT_STEP, m.x, ty);
+  if (!up) return toward();
+  const own = my < G.GROUND ? G.platUnder(p.x, my) : null;
+  const lx = G.clamp(m.x, up.x1 + 16, up.x2 - 16), gx = own ? G.clamp(lx, own.x1 + 4, own.x2 - 4) : lx;
+  if ((p.x > up.x1 + 8 && p.x < up.x2 - 8) || Math.abs(gx - p.x) < 6) G.Input.jumpPressed = true;
+  else if (gx > p.x) G.Input.right = true; else G.Input.left = true;
+}
 function fight(m) {
   G.setTarget(p, m);
   // dodge like a player
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
-    if (u.tele && u.tele.t < 0.4 && p.y >= G.GROUND) G.Input.jumpPressed = true;
+    if (u.tele && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true;
     if (u.cast && u.cast.kind === 'nova' && Math.abs(u.x - p.x) < u.cast.ab.r + 20) { stop(); if (u.x > p.x && p.x > 30) G.Input.left = true; else G.Input.right = true; return; }
   }
   if (p.hp / p.st.maxHp < 0.35 && p.potionCd <= 0) G.usePotion(p, 'hp');
@@ -104,7 +116,7 @@ function fight(m) {
   const auto = G.autoAttackInfo(p);
   stop();
   if (!p.cast) {
-    if (auto.ranged ? Math.abs(m.x - p.x) > auto.range * 0.75 : !G.inMelee(p, m)) { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; }
+    if (auto.ranged ? Math.abs(m.x - p.x) > auto.range * 0.75 : !G.inMelee(p, m)) approach(m);
   }
   if (!p.autoAttack) G.startAttack(p);
   if (!G.Input.left && !G.Input.right) useAbilities(m);
@@ -181,8 +193,8 @@ while (Game.t < MAX_HOURS * 3600) {
     trainedAt = p.level + ':' + Game.screen.id;
     for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
   }
-  if (p.done.has('fs_malgrath')) break;
-  G.Input.jumpPressed = false;
+  if (p.done.has('sr_vhalor')) break;
+  G.Input.jumpPressed = false; G.Input.dropPressed = false;
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
     stats.deaths++;
@@ -263,7 +275,7 @@ while (Game.t < MAX_HOURS * 3600) {
   if (Game.t - lastProgress > 900) { console.log('STUCK', { screen: Game.screen.id, x: Math.round(p.x), task: task && { kind: task.kind, q: task.q && task.q.id, screen: task.screen }, quests: Object.keys(p.quests) }); stats.stuck = 1; break; }
 }
 
-const won = p.done.has('fs_malgrath');
+const won = p.done.has('sr_vhalor');
 console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades`);
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);

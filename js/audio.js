@@ -120,6 +120,17 @@ const TUNES = {
   town_lodge: { key: 64, mode: 'ionian', bpm: 72, meter: 3, A: [1, 4, 6, 5, 1, 4, 5, 1], B: [4, 5, 3, 6, 4, 5, 1, 1], form: 'AABA',
     lead: { inst: 'flute', rhythm: 'waltz', vel: 0.65 }, acc: { inst: 'harp', pattern: 'waltz', oct: -12, vel: 0.4 },
     pad: { inst: 'strings', oct: -12, vel: 0.35 }, bass: { inst: 'bass', pattern: 'root', oct: -24, vel: 0.45 } },
+  // Starfall Reach: a floating lydian waltz over the clouds, a bright harbour tune for
+  // Skyhaven, and a slow dark march under the eclipse.
+  sky: { key: 66, mode: 'lydian', bpm: 70, meter: 3, A: [1, 2, 6, 5, 1, 2, 4, 5], B: [6, 5, 2, 1, 6, 2, 5, 5], form: 'AABAR',
+    lead: { inst: 'celesta', rhythm: 'waltz', vel: 0.7, rest: 0.08 }, acc: { inst: 'harp', pattern: 'waltz', oct: -12, vel: 0.42 },
+    pad: { inst: 'choir', oct: -12, vel: 0.38 }, bass: { inst: 'bass', pattern: 'root', oct: -24, vel: 0.38 }, fight: 'waltzFight' },
+  astral: { key: 59, mode: 'harmonic', bpm: 76, meter: 4, A: [1, 6, 4, 5, 1, 2, 4, 5], B: [6, 4, 2, 5, 6, 4, 5, 5], form: 'AABA',
+    lead: { inst: 'brass', rhythm: 'heroic', vel: 0.7 }, acc: { inst: 'stacc', pattern: 'ostinato', oct: -12, vel: 0.5 },
+    pad: { inst: 'choir', oct: -12, vel: 0.5 }, bass: { inst: 'bass', pattern: 'pulse', oct: -24, vel: 0.45 }, drums: 'war', fight: 'warFight' },
+  town_skyport: { key: 69, mode: 'lydian', bpm: 76, meter: 3, A: [1, 5, 6, 4, 1, 5, 2, 1], B: [4, 5, 6, 1, 4, 2, 5, 5], form: 'AABA',
+    lead: { inst: 'flute', rhythm: 'waltz', vel: 0.65 }, acc: { inst: 'harp', pattern: 'waltz', oct: -12, vel: 0.42 },
+    pad: { inst: 'strings', oct: -12, vel: 0.35 }, bass: { inst: 'bass', pattern: 'root', oct: -24, vel: 0.42 } },
 };
 
 // Loudness trims per theme (measured), and the music level under the effects.
@@ -127,6 +138,7 @@ const TUNE_GAIN = {
   title: 0.96, meadow: 0.83, forest: 1, savanna: 1.13, beach: 0.88, swamp: 1.19, volcanic: 0.99, snow: 1.12,
   graveyard: 1.31, crypt: 1.05, cave: 1.13, hold: 1.06, temple: 1.26, citadel: 1, boss: 0.85, town_abbey: 1,
   town_village: 0.89, town_tents: 0.97, town_port: 1.12, town_stilts: 1.17, town_forge: 1.09, town_lodge: 0.95,
+  sky: 1.1, astral: 1, town_skyport: 0.95,
 };
 const MUSIC_VOL = 0.4;
 
@@ -152,6 +164,9 @@ const AMB = {
   town_stilts: { bed: 'swamp', ev: { frog: 3.5, cricket: 5 } },
   town_forge: { bed: 'rumble', ev: { anvil: 5, crackle: 3 } },
   town_lodge: { bed: 'wind', ev: { crackle: 2.5 } },
+  sky: { bed: 'wind', ev: { howl: 26, bird: 9 } },
+  astral: { bed: 'drone', ev: { crackle: 6 } },
+  town_skyport: { bed: 'breeze', ev: { bird: 4, creak: 10 } },
 };
 
 // Abilities whose effect plays no sound of its own (projectiles, heals, charges,

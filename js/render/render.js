@@ -217,7 +217,17 @@ const Render = {
       artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);
       if (o.kind === 'gate' && !Game.player.done.has(o.needs)) { ctx.fillStyle = 'rgba(10,10,20,0.45)'; rr(ctx, x - 34, y - artH * 0.62, 68, artH * 0.62, 30); ctx.fill(); }
     }
-    if (artH) { /* drawn */ } else if (o.kind === 'exit') {
+    if (o.kind === 'rift') {
+      // a tear in the air: dim and still until the way is earned, then alive
+      const open = !o.needs || Game.player.done.has(o.needs), img = BLD.rift, w = 104, hh = img ? (w * img.naturalHeight) / img.naturalWidth : 160;
+      const pulse = open ? 1 + Math.sin(Game.t * 2.2) * 0.03 : 1;
+      if (open) { const g = ctx.createRadialGradient(x, y - hh * 0.5, 0, x, y - hh * 0.5, 120); g.addColorStop(0, 'rgba(140,120,255,0.35)'); g.addColorStop(1, 'rgba(140,120,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 120, y - hh - 40, 240, hh + 60); }
+      ctx.globalAlpha = open ? 1 : 0.4;
+      if (img) ctx.drawImage(img, x - (w * pulse) / 2, y - hh * pulse + 4, w * pulse, hh * pulse);
+      else { ctx.fillStyle = '#7060e0'; ellipse(ctx, x, y - 80, 30, 78, '#7060e0'); }
+      ctx.globalAlpha = 1;
+      artH = hh;
+    } else if (artH) { /* drawn */ } else if (o.kind === 'exit') {
       const g = ctx.createRadialGradient(x, y - 50, 0, x, y - 50, 70);
       g.addColorStop(0, 'rgba(255,250,220,0.55)'); g.addColorStop(1, 'rgba(255,250,220,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 70, y - 120, 140, 130);
@@ -294,7 +304,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
   },
 
   drawUnit(ctx, u) {
@@ -334,7 +344,7 @@ const Render = {
     ctx.save();
     ctx.translate(p.x, p.y);
     shadowAt(ctx, p.w * 1.2);
-    if (p.y < GROUND) { ctx.restore(); ctx.save(); ctx.translate(p.x, GROUND); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
+    if (p.air) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
@@ -494,10 +504,11 @@ const Render = {
   drawGroundFx(ctx) {
     for (const g of Game.ground) {
       const a = 0.25 + Math.sin(Game.t * 5) * 0.08;
-      const gr = ctx.createRadialGradient(g.x, GROUND, 0, g.x, GROUND, g.r);
+      const gy = g.y || GROUND;
+      const gr = ctx.createRadialGradient(g.x, gy, 0, g.x, gy, g.r);
       gr.addColorStop(0, rgba(g.color, a + 0.15)); gr.addColorStop(1, rgba(g.color, 0));
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(g.x, GROUND, g.r, 20, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = rgba(g.color, 0.6); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, GROUND, g.r, 20, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(g.x, gy, g.r, 20, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba(g.color, 0.6); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(g.x, gy, g.r, 20, 0, 0, TAU); ctx.stroke();
     }
   },
 

@@ -89,7 +89,7 @@ function botTurn(p, m) {
 function fight(cls, L, mobId, mobL, maxT = 180) {
   const { p, m } = setup(cls, L, mobId, mobL);
   // give potions for boss fights
-  p.bags[0] = G.makePotion(L >= 16 ? 'hp4' : L >= 11 ? 'hp3' : L >= 6 ? 'hp2' : 'hp1', 3);
+  p.bags[0] = G.makePotion(L >= 25 ? 'hp5' : L >= 19 ? 'hp4' : L >= 13 ? 'hp3' : L >= 7 ? 'hp2' : 'hp1', 3);
   G.aggroMob(m, p);
   let t = 0, lastLog = -9;
   const trace = process.env.TRACE;
@@ -107,11 +107,11 @@ function fight(cls, L, mobId, mobL, maxT = 180) {
 if (process.env.TRACE) { const [c, b, l] = process.env.TRACE.split(','); console.log(fight(c, +l, b, +l, 300)); process.exit(0); }
 const rows = [];
 const fails = [];
-const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight' };
-const bosses = [['gnawbone', 5], ['morvane', 9], ['bramm', 12], ['hydrax', 15], ['ignaroth', 18], ['vexa', 20], ['malgrath', 21]];
+const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
+const bosses = [['gnawbone', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
 for (const cls of CLASS_ORDER) {
   const r = { class: cls };
-  for (const L of [1, 5, 10, 15, 20]) {
+  for (const L of [1, 5, 10, 15, 20, 25, 30]) {
     let wins = 0, tt = 0, hp = 0; const N = 6;
     for (let i = 0; i < N; i++) { const f = fight(cls, L, normalMob[L], L); wins += f.win; tt += f.t; hp += f.hpLeft; }
     r['L' + L] = `${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%` + (wins < N ? ` (${wins}/${N})` : '');
@@ -126,7 +126,7 @@ const brow = [];
 for (const cls of CLASS_ORDER) {
   const r = { class: cls };
   for (const [b, bl] of bosses) {
-    const pl = Math.min(20, bl + (b === 'malgrath' ? -1 : 0));
+    const pl = Math.min(G.LEVEL_CAP, bl + (b === 'malgrath' ? -1 : 0));
     let wins = 0, tt = 0; const N = 5;
     for (let i = 0; i < N; i++) { const f = fight(cls, pl, b, bl, 300); wins += f.win; tt += f.t; }
     r[b] = `${wins}/${N} ${(tt / N).toFixed(0)}s`;

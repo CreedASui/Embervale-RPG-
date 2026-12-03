@@ -67,6 +67,7 @@ function summonPet(owner, kind) {
 function summonTotem(owner) {
   Game.units = Game.units.filter((u) => !(u.kind === 'totem' && u.owner === owner));
   const t = baseUnit('totem', { owner, name: 'Storm Pylon', level: owner.level, x: clamp(owner.x + owner.facing * 30, 20, WORLD_W - 20), w: 18 * US, h: 46 * US, life: 20, shotT: 0.5 });
+  t.y = footY(owner); t.gy = t.y; // stands where its maker stands
   t.st = { maxHp: 1, armor: 0, dodge: 0, crit: 0.05, scrit: owner.st.scrit, dmgMult: 1, sp: owner.st.sp };
   t.hp = 1;
   Game.units.push(t);
@@ -140,6 +141,7 @@ function updateMob(m, dt) {
   if (m.anim.atk >= 0) { m.anim.atk += dt * 4; if (m.anim.atk > 1) m.anim.atk = -1; }
   if (m.anim.wind != null) { m.anim.wind += dt / 0.7; if (m.anim.wind >= 1) m.anim.wind = null; }
   if (m.anim.hurt > 0) m.anim.hurt -= dt;
+  stepFall(m, dt);
   if (!m.alive) { m.deadT += dt; return; }
   updateAuras(m, dt);
   if (!m.alive) return;
@@ -151,7 +153,7 @@ function updateMob(m, dt) {
   const spd = m.st.speed * aMod(m, 'speed') * (m.rank === 'boss' ? 0.95 : 1);
 
   if (m.state === 'evade') {
-    if (moveToward(m, m.home, spd * 1.3, dt)) { m.state = 'idle'; m.hp = m.st.maxHp; m.used = {}; m.enraged = false; }
+    if (pathToward(m, { x: m.home, gy: m.homeGy == null ? GROUND : m.homeGy }, spd * 1.3, dt)) { m.state = 'idle'; m.hp = m.st.maxHp; m.used = {}; m.enraged = false; }
     m.hp = Math.min(m.st.maxHp, m.hp + m.st.maxHp * dt * 0.5);
     return;
   }
@@ -167,14 +169,16 @@ function updateMob(m, dt) {
   if (m.state === 'idle') {
     // wander
     m.wanderT -= dt;
-    if (m.wanderT <= 0) { m.wanderX = clamp(m.home + rand(-70, 70), 30, WORLD_W - 30); m.wanderT = rand(3, 7); }
-    if (Math.abs(m.wanderX - m.x) > 3 && !rooted) moveToward(m, m.wanderX, spd * 0.32, dt);
+    if (m.wanderT <= 0) { m.wanderX = clamp(m.home + rand(-70, 70), m.px1 || 30, m.px2 || WORLD_W - 30); m.wanderT = rand(3, 7); }
+    // back on its own footing first (a chase may have ended a tier away), then amble
+    if (!rooted && Math.abs(footY(m) - (m.homeGy == null ? GROUND : m.homeGy)) > 30) pathToward(m, { x: m.home, gy: m.homeGy }, spd * 0.8, dt);
+    else if (Math.abs(m.wanderX - m.x) > 3 && !rooted && !m.air) moveToward(m, m.wanderX, spd * 0.32, dt);
     // aggro the player
     if (!m.tpl.neutral && p && p.alive && !Game.transition) {
       const d = Math.abs(p.x - m.x);
       const stealth = hasFlag(p, 'stealth');
       const r = stealth ? 34 : clamp(118 + 12 * (m.level - p.level), 60, 220) * (m.rank === 'boss' ? 1.4 : 1);
-      if (d < r && Math.abs(p.y - m.y) < 140) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); }
+      if (d < r && Math.abs(footY(p) - footY(m)) < 40) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); } // only what shares its footing
     }
     return;
   }
@@ -195,7 +199,8 @@ function updateMob(m, dt) {
       shake(6); SFX.play('slam');
       spawnFx('ring', tx, m.y, { color: '#ff6040', r: ab.r });
       for (const e of enemiesNear(m, tx, ab.r)) {
-        if (e.kind === 'player' && e.y < GROUND - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
+        if (Math.abs(footY(e) - footY(m)) > 40 && !e.fly) continue; // a slam shakes its own footing only
+        if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
         mobHit(m, e, ab.mult);
       }
     }
@@ -275,7 +280,7 @@ function updateMob(m, dt) {
   // ranged casters keep distance and cast bolts
   const rg = m.tpl.ranged;
   if (rg && !inMelee(m, t)) {
-    if (d > rg.range * 0.85) { if (!rooted) moveToward(m, t.x, spd, dt); return; }
+    if (d > rg.range * 0.85) { if (!rooted) pathToward(m, { x: t.x, gy: footY(m) }, spd, dt); return; }
     m.swing -= dt * aMod(m, 'haste');
     if (m.swing <= 0 && m.castLock <= 0) {
       m.swing = m.st.atkSpeed * 1.1;
@@ -285,7 +290,7 @@ function updateMob(m, dt) {
   }
 
   // melee
-  if (!inMelee(m, t)) { if (!rooted) moveToward(m, t.x, spd, dt); return; }
+  if (!inMelee(m, t)) { if (!rooted) pathToward(m, t, spd, dt); return; }
   const before = m.swing;
   m.swing -= dt * aMod(m, 'haste');
   if (before > 0.32 && m.swing <= 0.32) m.anim.wind = 0; // wind-up for frame-animated attacks
@@ -314,6 +319,7 @@ function updatePet(pet, dt) {
   if (pet.anim.atk >= 0) { pet.anim.atk += dt * 4; if (pet.anim.atk > 1) pet.anim.atk = -1; }
   if (pet.anim.wind != null) { pet.anim.wind += dt / 0.7; if (pet.anim.wind >= 1) pet.anim.wind = null; }
   if (pet.anim.hurt > 0) pet.anim.hurt -= dt;
+  stepFall(pet, dt);
   if (!pet.alive) { pet.deadT += dt; return; }
   updateAuras(pet, dt);
   const o = pet.owner;
@@ -327,18 +333,18 @@ function updatePet(pet, dt) {
   if (!o.alive) t = null;
   if (!t) {
     const fx = o.x - o.facing * 46;
-    if (Math.abs(fx - pet.x) > 30) moveToward(pet, fx, pet.st.speed * (Math.abs(fx - pet.x) > 200 ? 1.4 : 1), dt);
+    if (Math.abs(fx - pet.x) > 30 || Math.abs(footY(o) - footY(pet)) > 30 || pet.air) pathToward(pet, { x: fx, gy: footY(o) }, pet.st.speed * (Math.abs(fx - pet.x) > 200 ? 1.4 : 1), dt);
     else pet.facing = o.facing;
     return;
   }
   pet.facing = sign(t.x - pet.x) || pet.facing;
   if (pet.tpl.ranged) {
-    if (Math.abs(t.x - pet.x) > 280) { moveToward(pet, t.x, pet.st.speed, dt); return; }
+    if (Math.abs(t.x - pet.x) > 280 || pet.air) { pathToward(pet, { x: t.x, gy: footY(pet) }, pet.st.speed, dt); return; }
     pet.swing -= dt;
     if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = rand(pet.st.hitMin, pet.st.hitMax); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
     return;
   }
-  if (!inMelee(pet, t)) { moveToward(pet, t.x, pet.st.speed, dt); return; }
+  if (!inMelee(pet, t)) { pathToward(pet, t, pet.st.speed, dt); return; }
   const before = pet.swing;
   pet.swing -= dt;
   if (before > 0.32 && pet.swing <= 0.32) pet.anim.wind = 0;

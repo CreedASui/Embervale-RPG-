@@ -9,7 +9,7 @@
 // two levels after the previous rank). Abilities whose effect does not grow
 // with level (a charge, a pet, a form, a shield wall) have a single rank, and
 // like before, their mana cost follows the caster's level.
-const RANK_STEPS = [4, 8, 12, 16, 20];
+const RANK_STEPS = [4, 8, 12, 16, 20, 24, 28];
 const _ranks = {};
 function abilityRanks(ab) {
   if (_ranks[ab.id]) return _ranks[ab.id];

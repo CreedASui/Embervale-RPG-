@@ -115,24 +115,23 @@ function npcMarker(p, npcId) {
 
 // Rewards are generated deterministically per character so the offer is stable.
 const _rewardCache = {};
+// The zone a quest belongs to: where its giver stands.
+function questZone(q) { const n = NPCS[q.giver]; return (n && SCREENS[n.screen] && SCREENS[n.screen].zone) || 'world'; }
 function questRewards(p, q) {
   const key = p.ch.id + ':' + q.id + ':' + p.level;
   if (_rewardCache[key]) return _rewardCache[key];
   const r = { xp: questXP(q, p.level), money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
   if (q.reward && q.reward.choice) {
     const rng = makeRng(p.ch.id + q.id);
-    const used = new Set();
+    // Each zone deals its reward slots like a shuffled deck, one deck per character: a quest
+    // takes the next cards, so a zone hands out every slot once before any comes round again.
     const cls = CLASSES[p.cls];
     const slots = SLOTS.filter((s) => s !== 'offhand' || cls.offhand);
+    const zone = questZone(q), deck = makeRng('deck:' + p.ch.id + ':' + zone).shuffle(slots.slice());
+    let at = 0;
+    for (const o of Object.values(QUESTS)) { if (o === q) break; if (o.reward && o.reward.choice && questZone(o) === zone) at += o.reward.choice; }
     for (let i = 0; i < q.reward.choice; i++) {
-      // prefer slots that would be upgrades
-      const cand = slots.filter((s) => !used.has(s));
-      // ...but not the slots the last few quests already paid out in (no three gloves in a row)
-      const recent = p.ch.recentSlots || [];
-      const pen = (s) => (recent.includes(s) ? 1000 * (recent.length - recent.lastIndexOf(s)) : 0);
-      cand.sort((a, b) => (p.equip[a] ? itemScore(p.cls, p.equip[a]) : -1) + pen(a) - (p.equip[b] ? itemScore(p.cls, p.equip[b]) : -1) - pen(b) + rng.r(-6, 6));
-      const slot = cand[0];
-      used.add(slot);
+      const slot = deck[(at + i) % deck.length];
       r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl }));
     }
   }

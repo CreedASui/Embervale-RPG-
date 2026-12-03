@@ -2,7 +2,7 @@
 // Keyboard, mouse and touch input.
 
 const Input = {
-  left: false, right: false, jumpPressed: false, touch: false,
+  left: false, right: false, jumpPressed: false, dropPressed: false, touch: false,
   keys: {}, touchLeft: false, touchRight: false,
 
   init() {
@@ -36,7 +36,8 @@ const Input = {
     if (k in map) { e.preventDefault(); const id = p.slots[map[k]]; if (id) useAbility(p, ABIL[id]); else UI.error('Nothing on that button: choose abilities in Spells (P)'); return; }
     switch (k) {
       case ' ': case 'w': case 'ArrowUp': if (!UI.blocking()) this.jumpPressed = true; e.preventDefault(); break;
-      case 'e': case 'f': case 's': case 'ArrowDown': Game.interact(); e.preventDefault(); break;
+      case 's': case 'ArrowDown': if (footY(p) < GROUND && !p.air) this.dropPressed = true; else Game.interact(); e.preventDefault(); break;
+      case 'e': case 'f': Game.interact(); e.preventDefault(); break;
       case 'r': case 'q': startAttack(p); break;
       case '7': case 'h': usePotion(p, 'hp'); break;
       case '8': case 'n': usePotion(p, 'mp'); break;
@@ -67,8 +68,9 @@ const Input = {
     cv.addEventListener('touchstart', (e) => {
       SFX.unlock(); e.preventDefault();
       for (const t of e.changedTouches) {
-        const g = Render.toGame(t.clientX, t.clientY);
-        if (g.x - (Render.camX || 0) < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
+        // the stick lives in screen space: in a scrolling town the camera must not drag it along
+        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0;
+        if (g.x < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
         else this.onWorldClick(t.clientX, t.clientY, 0);
       }
     }, { passive: false });
@@ -78,7 +80,7 @@ const Input = {
       for (const t of e.changedTouches) {
         if (t.identifier !== s.id) continue;
         e.preventDefault();
-        const g = Render.toGame(t.clientX, t.clientY);
+        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0;
         let dx = g.x - s.x0, dy = g.y - s.y0;
         if (!s.on) { if (Math.hypot(dx, dy) < 9) continue; s.on = true; UI.stick(true, s.x0, s.y0); }
         // the base follows the thumb so changing direction is quick
@@ -86,6 +88,8 @@ const Input = {
         if (d > R) { s.x0 += dx * (1 - R / d); s.y0 += dy * (1 - R / d); dx = g.x - s.x0; dy = g.y - s.y0; }
         this.touchLeft = dx < -R * 0.28; this.touchRight = dx > R * 0.28; this.sync();
         if (dy < -R * 0.62) { if (!s.jumped && !UI.blocking()) this.jumpPressed = true; s.jumped = true; } else if (dy > -R * 0.3) s.jumped = false;
+        // pulling the stick down drops through the ledge you stand on
+        if (dy > R * 0.7) { if (!s.dropped) this.dropPressed = true; s.dropped = true; } else if (dy < R * 0.35) s.dropped = false;
         UI.stick(true, s.x0, s.y0, dx, dy);
       }
     };

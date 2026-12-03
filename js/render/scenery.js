@@ -11,6 +11,8 @@ const THEMES = {
   swamp: { sky: ['#2e3c30', '#76866a'], far: '#3a4a36', mid: '#2a3a28', top: '#4a5a2c', ground: '#3a4426', dirt: '#2a2a1a', water: '#3e5034', tree: 'swamp', leaf: ['#3a5a2a', '#4a6a30'], fog: 'rgba(150,190,120,0.2)' },
   volcanic: { sky: ['#2a0c0a', '#a8401a'], far: '#2a1614', mid: '#1e1010', top: '#4a3632', ground: '#342826', dirt: '#241a18', tree: 'rock', lava: '#ff5a1a', embers: 1 },
   snow: { sky: ['#86acd6', '#e2f0ff'], sun: '#ffffff', far: '#d0deec', mid: '#a8bcd0', top: '#ffffff', ground: '#e8f0f8', dirt: '#b8c6d6', tree: 'snowpine', leaf: ['#2a4a3a', '#33584a'], snow: 1, clouds: 1 },
+  sky: { sky: ['#3a2a7a', '#e8a0c8'], sun: '#fff0ff', far: '#6a5aa8', mid: '#4a4a8a', top: '#9ad0c0', ground: '#5a7a8a', dirt: '#3a3a5a', tree: 'rock', clouds: 1 },
+  astral: { wall: '#0c1024', wall2: '#161c3a', top: '#2a3460', ground: '#10142a', dirt: '#080a18', inside: 1, bricks: 1 },
   cave: { wall: '#2a2622', wall2: '#3a342e', top: '#4a423a', ground: '#36302a', dirt: '#26201a', inside: 1 },
   crypt: { wall: '#23232c', wall2: '#33333e', top: '#4a4a56', ground: '#2c2c36', dirt: '#1c1c24', inside: 1, bricks: 1 },
   hold: { wall: '#3a2a1c', wall2: '#4a3626', top: '#5a4430', ground: '#3e2c1e', dirt: '#2a1c12', inside: 1, planks: 1 },
@@ -26,11 +28,11 @@ function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 // A theme without a loaded image falls back to the procedural scenery below.
 const PAINTED_BG = {
   meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
-  snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93,
+  snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93, sky: 0.89, astral: 0.81,
 };
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
-const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9 };
+const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87 };
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -50,16 +52,20 @@ function loadPaintedBackdrops(onLoad) {
 // Painted buildings and landmarks (assets/buildings/<id>.webp, SpriteCook), each
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
+// Painted ledges (two sizes per biome): how far down each image its walking surface lies, as a share of its height.
+const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1};
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
-  'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail'];
+  'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',
+  ...Object.keys(PLAT_TOP)];
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
 const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'node_herb' + t]),
   // quest items on the ground and quest gather nodes
   ...['boar_haunch', 'bone_sigil', 'carapace', 'citadel_key', 'crab_meat', 'frost_shard', 'harpy_plume', 'molten_core', 'ooze_sample', 'sealed_orders', 'spider_silk', 'venom_sac', 'wyrm_idol', 'yeti_pelt'].map((k) => 'q_' + k),
-  ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner'].map((k) => 'g_' + k), 'totem_storm'];
+  ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner', 'starshard', 'eclipse_banner'].map((k) => 'g_' + k), 'totem_storm', 'rift',
+  ...['antler_shard', 'aether_core', 'rune_plate', 'eclipse_sigil', 'storm_feather'].map((k) => 'q_' + k)];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
@@ -95,7 +101,7 @@ function drawBuildingArt(ctx, id, x, w, sink, filter) {
   ctx.drawImage(img, x - w / 2, GROUND + (sink || 0) - h, w, h);
   return h;
 }
-const THEME_ROCK = { savanna: 'sepia(0.55) saturate(1.4) hue-rotate(-12deg)', volcanic: 'brightness(0.55) sepia(0.7) saturate(1.6) hue-rotate(-25deg)', beach: 'sepia(0.35) saturate(1.1) brightness(1.05)', snow: 'saturate(0.3) brightness(1.15)' };
+const THEME_ROCK = { savanna: 'sepia(0.55) saturate(1.4) hue-rotate(-12deg)', volcanic: 'brightness(0.55) sepia(0.7) saturate(1.6) hue-rotate(-25deg)', beach: 'sepia(0.35) saturate(1.1) brightness(1.05)', snow: 'saturate(0.3) brightness(1.15)', sky: 'saturate(0.35) hue-rotate(170deg) brightness(0.95)' };
 // Landmark feature -> [building, x, width] (null: nothing painted for it)
 function featureBuildings(f, sc) {
   if (f === 'farm') return [['farm', 720, 340]];
@@ -132,6 +138,13 @@ function buildBackdrop(sc, k) {
   if (sc.town && TOWN_IMAGES[sc.town]) drawPainted(ctx, sc, th, R, TOWN_IMAGES[sc.town], PAINTED_TOWN[sc.town], true);
   else if (BG_IMAGES[sc.bg || sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.bg || sc.theme], PAINTED_BG[sc.bg || sc.theme]);
   else if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
+  // ledges, each drawn at its painted proportions with its walking surface on the footing line
+  for (const p of screenPlats(sc)) {
+    const img = BLD[p.art];
+    if (!img) { ctx.fillStyle = 'rgba(40,30,20,0.85)'; rr(ctx, p.x1, p.y, p.x2 - p.x1, 12, 5); ctx.fill(); continue; }
+    const h = p.w * img.naturalHeight / img.naturalWidth;
+    ctx.drawImage(img, p.cx - p.w / 2, p.y - (PLAT_TOP[p.art] || 0.1) * h, p.w, h);
+  }
   return cv;
 }
 
@@ -295,7 +308,8 @@ function drawFeature(ctx, f, sc, th, R) {
   else if (f === 'mushrooms') for (let i = 0; i < 10; i++) { const x = R.r(0, VW), s = R.r(0.6, 1.6); limb(ctx, x, GROUND, x, GROUND - 22 * s, 5 * s, '#d8d0c0'); ellipse(ctx, x, GROUND - 24 * s, 16 * s, 9 * s, R.pick(['#b04a6a', '#8a4ab0', '#4ab08a'])); }
   if (f === 'hut') { ctx.fillStyle = '#3a3020'; ctx.fillRect(680, GROUND - 120, 120, 90); ctx.fillStyle = '#5a5030'; ctx.beginPath(); ctx.moveTo(660, GROUND - 118); ctx.lineTo(740, GROUND - 190); ctx.lineTo(820, GROUND - 118); ctx.fill(); for (const x of [690, 790]) limb(ctx, x, GROUND - 30, x, GROUND, 6, '#2a2418'); ctx.fillStyle = '#90ff60'; ctx.fillRect(728, GROUND - 96, 22, 18); }
   if (f === 'ruins') for (let i = 0; i < 5; i++) { const x = R.r(60, 900), h = R.r(40, 160); ctx.fillStyle = sc.theme === 'snow' ? '#6a6a78' : '#4a5a4a'; ctx.fillRect(x, GROUND - h, 34, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, GROUND - h, 6, h); if (sc.theme === 'snow') { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, GROUND - h - 4, 38, 6); } }
-  if (f === 'lava') { const y = GROUND - 30; const lg = ctx.createLinearGradient(0, y, 0, y + 30); lg.addColorStop(0, '#ffd040'); lg.addColorStop(1, '#ff4010'); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, y + 10); for (let x = 0; x <= VW; x += 60) ctx.quadraticCurveTo(x + 30, y + R.r(-6, 6), x + 60, y + 10); ctx.lineTo(VW, y + 30); ctx.lineTo(0, y + 30); ctx.fill(); }
+  if (f === 'lava' && BLD.magma) { const m = BLD.magma, w = VW + 80, h = w * m.naturalHeight / m.naturalWidth; ctx.drawImage(m, -40, GROUND - 16 - h, w, h); }
+  else if (f === 'lava') { const y = GROUND - 30; const lg = ctx.createLinearGradient(0, y, 0, y + 30); lg.addColorStop(0, '#ffd040'); lg.addColorStop(1, '#ff4010'); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, y + 10); for (let x = 0; x <= VW; x += 60) ctx.quadraticCurveTo(x + 30, y + R.r(-6, 6), x + 60, y + 10); ctx.lineTo(VW, y + 30); ctx.lineTo(0, y + 30); ctx.fill(); }
   if (f === 'ice') for (let i = 0; i < 6; i++) { const x = R.r(0, VW), h = R.r(30, 90); ctx.fillStyle = 'rgba(180,220,255,0.8)'; ctx.beginPath(); ctx.moveTo(x - 20, GROUND); ctx.lineTo(x - 6, GROUND - h); ctx.lineTo(x + 14, GROUND - h * 0.6); ctx.lineTo(x + 24, GROUND); ctx.fill(); }
   if (f === 'canyon' && BLD.cliff) { const c = BLD.cliff, h = 430, w = h * c.naturalWidth / c.naturalHeight; ctx.drawImage(c, VW - w + 20, GROUND + 10 - h, w, h); ctx.save(); ctx.scale(-1, 1); ctx.drawImage(c, -w - 0 + 20 - 0, GROUND + 10 - h, w, h); ctx.restore(); }
   else if (f === 'canyon') { ctx.fillStyle = '#8a4a2a'; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(0, 120); ctx.lineTo(120, 160); ctx.lineTo(160, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(VW, GROUND); ctx.lineTo(VW, 100); ctx.lineTo(VW - 140, 150); ctx.lineTo(VW - 180, GROUND); ctx.fill(); }

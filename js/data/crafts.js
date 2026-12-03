@@ -12,12 +12,16 @@ const BAG_SLOTS = 4;
 const BANK_SIZE = 30; // the shared town chest
 const SKILL_MAX = 100;
 const TIER_REQ = [1, 15, 30, 45, 60];
-const TIER_ILVL = [5, 9, 12, 15, 19];
+const TIER_ILVL = [6, 10, 14, 18, 23];
+// The level range a tier's materials come from, for the experience working them gives.
+const TIER_LVLS = [[1, 6], [6, 10], [10, 14], [14, 18], [18, 30]];
+// Masterwork: past skill 60 the top tier's gear gains an item level every 6 skill, up to 29.
+function craftIlvl(skill, tier) { return TIER_ILVL[tier - 1] + (tier >= 5 ? clamp(Math.floor((skill - TIER_REQ[4]) / 6), 0, 6) : 0); }
 const NODE_RESPAWN = 120; // seconds before a gathered vein or herb grows back
 const MAX_CRAFT_PROFS = 2;
 
-const ZONE_TIER = { brightvale: 1, scorchfield: 1, greywood: 2, saltmarsh: 3, duskfen: 4, cinderpeak: 5, frostspire: 5, citadel: 5 };
-function tierForLevel(L) { return L <= 5 ? 1 : L <= 9 ? 2 : L <= 12 ? 3 : L <= 15 ? 4 : 5; }
+const ZONE_TIER = { brightvale: 1, scorchfield: 1, greywood: 2, saltmarsh: 3, duskfen: 4, cinderpeak: 5, frostspire: 5, citadel: 5, starfall: 5 };
+function tierForLevel(L) { return L <= 6 ? 1 : L <= 10 ? 2 : L <= 14 ? 3 : L <= 18 ? 4 : 5; }
 
 // ---------- materials ----------
 const MAT_NAMES = {
@@ -121,8 +125,10 @@ function recipeMats(r, tier) {
   if (r.make.bag) return [['cloth' + tier, 4 + 2 * tier]];
   return r.mats.map(([type, n]) => [type + tier, n]);
 }
-// Alchemy potion tier for a material tier (healing/mana potions come in 4).
+// Alchemy potion tier for a material tier; the top tier brews superior potions once
+// the alchemist is high enough to drink them.
 const POTION_TIER = [1, 2, 3, 4, 4];
+function potionTier(p, tier) { return tier >= 5 && p.level >= POTIONS.hp5.req ? 5 : POTION_TIER[tier - 1]; }
 
 // Skill-up chance for working a tier at a skill: orange always, yellow often,
 // green rarely, grey never.

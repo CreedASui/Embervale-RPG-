@@ -36,7 +36,7 @@ const UI = {
         <button class="btn big gold" id="t-play">Enter World</button>
         <button class="btn" id="t-del">Delete Character</button>
         <div class="sound-row"><label><input type="checkbox" id="t-sfx"> Sound</label><label><input type="checkbox" id="t-mus"> Music</label></div>
-        <div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 7 zones, level 1-20.</div>
+        <div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 8 zones, level 1-30.</div>
       </div></div>`);
     this.root.appendChild(el);
     const list = $('.list', el);
@@ -227,6 +227,11 @@ const UI = {
       this.log(`Your old packs were retired: every character now starts with a 6-slot backpack. ${n} item${n > 1 ? 's' : ''} that no longer fit ${n > 1 ? 'were' : 'was'} moved to the bank chest, open it in any town.`, 'sys', true);
       setTimeout(() => this.toast(`${n} item${n > 1 ? 's' : ''} moved to the bank chest`, 'info'), 1800);
     }
+    if (p.ch.eraNote) {
+      delete p.ch.eraNote; Game.save();
+      this.log(`Embervale has grown: the level cap is now ${LEVEL_CAP} and the old lands span levels 1 to 25, so ${p.name} is now level ${p.level}, the level of the zone you were in. New talent points and spell ranks are waiting.`, 'sys', true);
+      setTimeout(() => this.toast(`You are now level ${p.level} · cap raised to ${LEVEL_CAP}`, 'info'), 1500);
+    }
     if (p.ch.trainingIntro) {
       delete p.ch.trainingIntro; Game.save();
       this.log('Abilities are now taught by Class Trainers, found in every town. You keep everything you knew; new abilities and stronger ranks cost gold to learn. Your skill wheel holds four abilities: choose them in Spells (P).', 'sys', true);
@@ -276,7 +281,7 @@ const UI = {
     const st = $('.stick', this.root);
     if (!st) return;
     st.classList.toggle('idle', !on);
-    // x, y are world coordinates; the stage shows the world's lower STAGE_H rows
+    // x, y are screen coordinates in game units; the stage shows the lower STAGE_H rows
     st.style.left = on ? `${x}px` : ''; st.style.top = on ? `${y - (VH - STAGE_H)}px` : '';
     st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
@@ -989,8 +994,8 @@ const UI = {
       const blk = craftBlock(p, r, tier);
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
-      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + POTION_TIER[tier - 1]].name}` : r.make.elixir ? `${ELIXIR_TIER[tier - 1]} ${ELIXIRS[r.make.elixir].name} (${ELIXIRS[r.make.elixir].text(tier)})`.trim()
-        : r.make.bag ? `${BAGS[zoneBagSize(tier)].name} (${zoneBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${TIER_ILVL[tier - 1]}, requires level ${itemReq(TIER_ILVL[tier - 1])}`;
+      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${ELIXIR_TIER[tier - 1]} ${ELIXIRS[r.make.elixir].name} (${ELIXIRS[r.make.elixir].text(tier)})`.trim()
+        : r.make.bag ? `${BAGS[zoneBagSize(tier)].name} (${zoneBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftIlvl(sk, tier)}, requires level ${itemReq(craftIlvl(sk, tier))}${tier >= 5 && craftIlvl(sk, tier) < 29 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">
         <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}</div>`).join('')}</div>
         <div class="pf-det">
@@ -1053,10 +1058,10 @@ const UI = {
     const el = this.openWin('victory');
     $('.wt', el).textContent = 'Embervale is Free!';
     const mins = Math.round(((p.ch.played || 0) + Game.playT) / 60);
-    $('.wb', el).innerHTML = `<div class="pad center"><div class="big gold-t">Malgrath the Undying has fallen.</div>
-      <p>From the farms of Brightvale and the steppe of Scorchfield to the frozen Citadel, the land breathes again. Concord and Pact will argue about who deserves the credit for years. You know the truth.</p>
+    $('.wb', el).innerHTML = `<div class="pad center"><div class="big gold-t">Vhalor, the Eclipse King, has fallen.</div>
+      <p>The eclipse breaks over Starfall Reach and the stars climb back into the sky. From the farms of Brightvale and the steppe of Scorchfield to the islands above the clouds, the land breathes again. Concord and Pact will argue about who deserves the credit for years. You know the truth.</p>
       <p class="small">${escapeHTML(p.name)}, level ${p.level} ${RACES[p.race].name} ${CLASSES[p.cls].name} · ${p.kills} kills · ${p.deaths} deaths · about ${mins} minutes</p>
-      <p class="small dim">Return to Captain Haldis for your reward. You can keep exploring, or try another race and class.</p></div>
+      <p class="small dim">Return to Skywarden Aurelia for your reward. You can keep exploring, or try another race and class.</p></div>
       <div class="row"><button class="btn gold" id="v-ok">Continue</button></div>`;
     $('#v-ok', el).onclick = () => this.closeWin('victory');
     SFX.play('levelup');
@@ -1067,13 +1072,13 @@ const UI = {
     const F = FACTIONS[RACES[p.race].faction];
     $('.wt', el).textContent = helpOnly ? 'Controls & Help' : `Welcome, ${p.name}`;
     const keys = Input.touch
-      ? `<div>Drag on the left half of the screen to move (drag up to jump). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
-      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
+      ? `<div>Drag on the left half of the screen to move (drag up to jump, down to drop from a ledge). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
+      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>S / ↓</b> drop from a ledge · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
     $('.wb', el).innerHTML = `<div class="pad">
       ${helpOnly ? '' : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>
       <p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. The Class Trainer in every town (a <b class="gold-t">✦</b> over their head when you have something to learn) teaches new abilities and stronger ranks for gold. A yellow <b class="gold-t">?</b> means a quest is ready to hand in. Walk off the edge of the screen to travel, and look for cave entrances.</p>`}
       ${keys}
-      <p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p></div>
+      <p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: jump up from underneath, and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p></div>
       <div class="row"><button class="btn gold" id="i-ok">${helpOnly ? 'Close' : 'Begin'}</button></div>`;
     $('#i-ok', el).onclick = () => this.closeWin('intro');
   },

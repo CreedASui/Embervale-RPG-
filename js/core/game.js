@@ -43,7 +43,7 @@ const Game = {
     // pick up what was left on the ground of the old screen; what does not fit
     // stays there for when you come back
     const left = this.drops.filter((d) => !collectDrop(p, d, true));
-    if (this.screen && this.screenState[this.screen.id]) this.screenState[this.screen.id].drops = left.map((d) => Object.assign(d, { landed: true, vy: 0, vx: 0, y: GROUND - 6, full: true }));
+    if (this.screen && this.screenState[this.screen.id]) this.screenState[this.screen.id].drops = left.map((d) => Object.assign(d, { landed: true, vy: 0, vx: 0, y: (d.gy || GROUND) - 6, full: true }));
     this.drops = [];
     const sc = SCREENS[id];
     this.screen = sc;
@@ -54,19 +54,19 @@ const Game = {
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
     this.units = [];
-    (sc.spawns || []).forEach(([mob, xs, [a, b]], si) => xs.forEach((mx, xi) => {
-      const key = si + ':' + xi;
-      if (ss.dead[key] && ss.dead[key] > this.t) return;
-      delete ss.dead[key];
-      this.units.push(makeMob(mob, randi(a, b), mx, key));
-    }));
+    this.plats = screenPlats(sc);
+    for (const sp of allSpawns(sc)) {
+      if (ss.dead[sp.key] && ss.dead[sp.key] > this.t) continue;
+      delete ss.dead[sp.key];
+      this.units.push(placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), sp.x, sp.key), sp));
+    }
     // npcs and objects
     this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > WORLD_W / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
     this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc));
     // player & companions
-    p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.vx = 0; p.vy = 0;
+    p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.gy = GROUND; p.air = false; p.dropT = 0; p.vx = 0; p.vy = 0;
     p.target = null; p.autoAttack = false; p.cast = null;
-    if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
+    if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
     // bookkeeping
     p.ch.screen = id;
@@ -146,17 +146,17 @@ const Game = {
     if (this.t - (this._respT || 0) < 1) return; // about once a second
     this._respT = this.t;
     const sc = this.screen, ss = this.screenState[sc.id], p = this.player;
-    (sc.spawns || []).forEach(([mob, xs, [a, b]], si) => xs.forEach((mx, xi) => {
-      const key = si + ':' + xi;
-      if (!ss.dead[key] || ss.dead[key] > this.t) return;
-      if (Math.abs(p.x - mx) < 230) return;
-      if (this.units.some((u) => u.spawnIdx === key && u.alive)) { delete ss.dead[key]; return; }
+    for (const sp of allSpawns(sc)) {
+      const key = sp.key, mx = sp.x;
+      if (!ss.dead[key] || ss.dead[key] > this.t) continue;
+      if (Math.abs(p.x - mx) < 230) continue;
+      if (this.units.some((u) => u.spawnIdx === key && u.alive)) { delete ss.dead[key]; continue; }
       delete ss.dead[key];
       this.units = this.units.filter((u) => u.spawnIdx !== key);
-      const m = makeMob(mob, randi(a, b), mx, key);
+      const m = placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), mx, key), sp);
       this.units.push(m);
-      spawnFx('summon', mx, GROUND, { color: '#ffffff' });
-    }));
+      spawnFx('summon', mx, m.y, { color: '#ffffff' });
+    }
     for (const k in ss.gathered) {
       if (ss.gathered[k] > this.t) continue;
       delete ss.gathered[k];
@@ -173,7 +173,8 @@ const Game = {
       d.t += dt;
       if (!d.landed) {
         d.vy += 1300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-        if (d.y >= GROUND - 6) { d.y = GROUND - 6; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
+        const dg = (d.gy || GROUND) - 6; // lands on the footing its owner stood on
+        if (d.y >= dg) { d.y = dg; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
         d.x = clamp(d.x, 12, WORLD_W - 12);
       }
       if (!p.alive || d.t < 0.35) continue;
@@ -209,7 +210,7 @@ const Game = {
     if (it.kind === 'npc') { p.facing = sign(it.o.x - p.x) || p.facing; it.o.facing = -p.facing; UI.openNPC(it.o.npc); SFX.play('talk'); }
     else if (it.kind === 'door') {
       const o = it.o;
-      if (o.needs && !p.done.has(o.needs)) { UI.error('The gate is sealed. You need an Obsidian Key.'); return; }
+      if (o.needs && !p.done.has(o.needs)) { UI.error(o.needsMsg || 'The gate is sealed. You need an Obsidian Key.'); return; }
       SFX.play('door'); // doors work in combat too
       this.goScreen(o.to, o.tx);
     } else if (it.kind === 'gather') {
@@ -287,7 +288,7 @@ function finishGather(p, o) {
 }
 
 function dropAt(m, d) {
-  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.vx = rand(-110, 110); d.vy = rand(-420, -260); d.t = 0;
+  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.gy = m.fly ? floorBelow(d.x, m.y) : (m.gy == null ? floorBelow(d.x, m.y) : m.gy); d.vx = rand(-110, 110); d.vy = rand(-420, -260); d.t = 0;
   Game.drops.push(d);
 }
 
@@ -317,21 +318,22 @@ function collectDrop(p, d, silent) {
 function gearDropQualities(rank, L, tpl) {
   const r = Math.random;
   if (rank === 'boss') {
-    if (tpl.final) return [5, r() < 0.5 ? 5 : 4];
-    if (L >= 20) return [5, 4];
-    if (L >= 17) return [r() < 0.35 ? 5 : 4, r() < 0.5 ? 4 : 3];
-    if (L >= 11) return [4, 3];
-    return [r() < (L >= 9 ? 0.2 : 0.1) ? 4 : 3, r() < 0.5 ? 3 : 2];
+    // epics are a prize, not a wage: a zone boss usually drops rare gear, the last ones epic
+    if (tpl.final) return [5, r() < 0.4 ? 5 : 4];
+    if (L >= 24) return [r() < 0.12 ? 5 : r() < 0.6 ? 4 : 3, 3];
+    if (L >= 17) return [r() < 0.04 ? 5 : r() < 0.4 ? 4 : 3, r() < 0.5 ? 3 : 2];
+    if (L >= 11) return [r() < 0.25 ? 4 : 3, r() < 0.5 ? 3 : 2];
+    return [r() < 0.06 ? 4 : 3, 2];
   }
   if (rank === 'elite') {
     const x = r();
-    return [L >= 14 && x < 0.04 ? 5 : L >= 8 && x < 0.16 ? 4 : x < 0.6 ? 3 : 2];
+    return [L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.05 ? 4 : x < 0.35 ? 3 : 2];
   }
   const out = [];
   if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2);
   else if (r() < 0.03) out.push(0);
-  // the rare find: about one kill in 70
-  if (r() < 0.014) { const x = r(); out.push(L >= 14 && x < 0.04 ? 5 : L >= 7 && x < 0.2 ? 4 : 3); }
+  // the rare find: about one kill in 100, an epic one in 1,200
+  if (r() < 0.01) { const x = r(); out.push(L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.08 ? 4 : 3); }
   return out;
 }
 
@@ -365,7 +367,7 @@ function rollLoot(m, p) {
   // bags: the size grows with the zone
   if (Math.random() < (rank === 'boss' ? 0.25 : rank === 'elite' ? 0.1 : 0.02)) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (Math.random() < 0.15 ? 1 : 0))) });
   if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
-    const tier = L >= 16 ? 4 : L >= 11 ? 3 : L >= 6 ? 2 : 1;
+    const tier = L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
   }
   for (const o of questLootFor(p, tpl.id)) if (Math.random() < o.p) out.push({ quest: o, name: o.item });

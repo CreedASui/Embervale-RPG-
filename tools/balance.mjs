@@ -20,7 +20,7 @@ function questZone(q) { return SCREENS[NPCS[q.giver].screen].zone; }
 
 function run(faction, verbose) {
   const start = faction === 'concord' ? 'brightvale' : 'scorchfield';
-  const path = [start, 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire'];
+  const path = [start, 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire', 'starfall'];
   const p = { level: 1, xp: 0 };
   const human = faction === 'concord'; // human gets +5% XP: ignore for worst case
   const done = new Set();
@@ -41,7 +41,7 @@ function run(faction, verbose) {
 
   for (let zi = 0; zi < path.length; zi++) {
     const z = path[zi];
-    const arrive = p.level >= LEVEL_CAP ? 20 : p.level + p.xp / xpToNext(p.level);
+    const arrive = p.level >= LEVEL_CAP ? LEVEL_CAP : p.level + p.xp / xpToNext(p.level);
     const quests = Object.values(QUESTS).filter((q) => questZone(q) === z && (!q.faction || q.faction === faction));
     const zoneMobs = Object.keys(zoneOfMob).filter((m) => zoneOfMob[m] === z && !MOBS[m].rank);
     const topMob = zoneMobs.sort((a, b) => mobLvl[b] - mobLvl[a])[0];
@@ -62,9 +62,9 @@ function run(faction, verbose) {
       const x = questXP(q, p.level); qxp += x; gain(x); totalSec += 25;
       done.add(q.id);
     }
-    const next = path[zi + 1] ? ZONES[path[zi + 1]].lvl[0] : 20;
+    const next = path[zi + 1] ? ZONES[path[zi + 1]].lvl[0] : LEVEL_CAP - 1;
     while (p.level < next && p.level < LEVEL_CAP) { kill(topMob, 1); grind++; }
-    rows.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arrive: arrive.toFixed(2), leave: (p.level >= LEVEL_CAP ? 20 : p.level + p.xp / xpToNext(p.level)).toFixed(2), quests: quests.length, questXP: qxp, grindKills: grind, minutes: ((totalSec - secBefore) / 60).toFixed(0) });
+    rows.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arrive: arrive.toFixed(2), leave: (p.level >= LEVEL_CAP ? LEVEL_CAP : p.level + p.xp / xpToNext(p.level)).toFixed(2), quests: quests.length, questXP: qxp, grindKills: grind, minutes: ((totalSec - secBefore) / 60).toFixed(0) });
   }
   if (verbose) {
     console.log(`\n== ${faction.toUpperCase()} path ==`);
@@ -84,6 +84,6 @@ console.log(`\nworst grind before a zone: ${worst} kills`);
 // Quick creature sanity table
 console.log('\nCreature scaling:');
 const t = [];
-for (const L of [1, 5, 10, 15, 20]) { const s = mobStats({}, L); t.push({ L, hp: s.maxHp, hit: `${s.hitMin}-${s.hitMax}`, xpToNext: xpToNext(L) }); }
+for (const L of [1, 5, 10, 15, 20, 25, 30]) { const s = mobStats({}, L); t.push({ L, hp: s.maxHp, hit: `${s.hitMin}-${s.hitMax}`, xpToNext: xpToNext(L) }); }
 console.table(t);
-if (process.argv.includes('--check') && worst > 40) { console.error('Too much grinding needed'); process.exit(1); }
+if (process.argv.includes('--check') && worst > 60) { console.error('Too much grinding needed'); process.exit(1); }

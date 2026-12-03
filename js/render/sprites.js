@@ -62,6 +62,7 @@ function spriteHeight(tpl) {
   return base * (tpl.size || 1) * lh * US * (tpl.rank === 'boss' ? 1.08 : 1);
 }
 
+const IDLE_FPS = 1.8; // idle frames per second (8 frames a loop)
 // Pick the frame animation for a pose, or null for the still sprite.
 function pickAnim(u, P, H) {
   const anims = MobSprites.anim[u.tpl.id];
@@ -80,7 +81,11 @@ function pickAnim(u, P, H) {
     const cyc = P.walk / (H * 1.3 * 0.055);
     return { a: walk, f: Math.floor(cyc * walk.m.f) % walk.m.f };
   }
-  if (anims.idle) return { a: anims.idle, f: Math.floor(P.t * 8) % anims.idle.m.f };
+  if (anims.idle) {
+    // a slow breath: about one loop every 4.5 sec, each frame melting into the next
+    const n = anims.idle.m.f, ph = (P.t * IDLE_FPS) % n, f = Math.floor(ph);
+    return { a: anims.idle, f, f2: (f + 1) % n, mix: ph - f };
+  }
   if (walk && (LOOP_ARCH[u.tpl.arch] || u.tpl.fly)) return { a: walk, f: Math.floor(P.t * 9) % walk.m.f };
   return null;
 }
@@ -122,6 +127,11 @@ function drawMobSprite(ctx, u, P) {
     const fw = a.im.naturalWidth / m.f, fh = a.im.naturalHeight;
     const k = H / m.bh;
     ctx.drawImage(a.im, f * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
+    if (pick.mix > 0.02) { // cross-fade toward the next frame so a slow idle stays smooth
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * pick.mix;
+      ctx.drawImage(a.im, pick.f2 * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
+      ctx.globalAlpha = ga;
+    }
   } else {
     const k = H / im.naturalHeight;
     const W = im.naturalWidth * k;

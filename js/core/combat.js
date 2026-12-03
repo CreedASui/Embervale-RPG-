@@ -23,7 +23,7 @@ function canAct(u) { return u.alive && !hasFlag(u, 'stun') && !hasFlag(u, 'fear'
 
 function dist(a, b) { return Math.abs(a.x - b.x); }
 function reach(a, b) { return 34 + (a.w + b.w) * 0.36; }
-function inMelee(a, b) { return dist(a, b) <= reach(a, b) && Math.abs(a.y - b.y) < 90; }
+function inMelee(a, b) { return dist(a, b) <= reach(a, b) && sameLevel(a, b); }
 
 function enemiesNear(c, x, r, max) {
   const out = [];
@@ -261,6 +261,7 @@ function dashTo(c, t) {
   const tx = clamp(t.x + side * (reach(c, t) - 8), 16, WORLD_W - 16);
   spawnFx('dash', c.x, c.y, { tx });
   c.x = tx; c.facing = -side;
+  if (!c.fly) { c.y = footY(t); c.gy = c.y; c.vy = 0; c.air = false; } // lands on the target's footing
   SFX.play('charge');
 }
 
@@ -315,7 +316,7 @@ function projColor(kind) {
 
 // ----------------------------------------------------------------- ground effects
 function addGroundEffect(src, x, o) {
-  Game.ground.push(Object.assign({ src, x, el: 0, tickT: 0, ab: AB_CTX }, o));
+  Game.ground.push(Object.assign({ src, x, y: src ? footY(src) : GROUND, el: 0, tickT: 0, ab: AB_CTX }, o));
 }
 
 function updateGround(dt) {

@@ -44,6 +44,7 @@ function makeRng(seed) {
     i: (a, b) => Math.floor(a + r() * (b - a + 1)),
     pick: (arr) => arr[Math.floor(r() * arr.length)],
     chance: (p) => r() < p,
+    shuffle: (arr) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; },
   };
 }
 

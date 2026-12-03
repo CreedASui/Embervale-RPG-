@@ -115,7 +115,7 @@ const MOBS = {
     ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Whirlwind', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.3 }],
   },
   malgrath: {
-    name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's", final: 1,
+    name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's",
     look: { headType: 'skull', skin: '#c8d0d8', bones: 1, crown: '#6a8aff', glowEyes: '#60a0ff', robe: 1, gear: { chest: '#141a2a', legs: '#141a2a', hands: '#2a3a5a', weapon: { sub: 'staff', color: '#2a2a3a', color2: '#60a0ff' } } },
     ranged: { school: 'frost', proj: 'frost', range: 340 }, hpMul: 1.0,
     ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.2 }],
@@ -127,6 +127,27 @@ const MOBS = {
   ironbark: { name: 'Ironbark', arch: 'treant', col: '#5a4028', col2: '#5f8a3a', size: 1.15, pet: 1 },
   pet_skeleton: { name: 'Skeleton', arch: 'humanoid', sprite: 'restless_skeleton', look: { headType: 'skull', skin: '#e0dcc8', bones: 1, w: 0.85, gear: { chest: '#5a5040', weapon: { sub: 'sword', color: '#8a8a80' } } }, size: 0.95, pet: 1 },
   pet_imp: { name: 'Imp', arch: 'imp', col: '#e05020', col2: '#7a1a08', size: 0.75, pet: 1, ranged: { school: 'fire', proj: 'fire', range: 320 } },
+  // ---- Starfall Reach
+  cloud_ray: { name: 'Skyray', arch: 'bat', col: '#2a4a9a', col2: '#60d0ff', size: 1.7, fly: 1, social: 1, junk: ['Ray Fin', 'hide'] },
+  star_stag: { name: 'Starhorn Stag', arch: 'humanoid', size: 1.4, look: { skin: '#e8ecf4' }, ab: [{ t: 'charge', cd: 12 }], junk: ['Starlit Hide', 'hide'] },
+  aether_wisp: { name: 'Aether Wisp', arch: 'imp', col: '#a0d8ff', col2: '#ffffff', size: 1.5, fly: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Fading Spark', 'gem'] },
+  rune_golem: { name: 'Runebound Golem', arch: 'elemental', kind: 'stone', col: '#7a7a70', col2: '#60e0e0', size: 0.86, hpMul: 1.3, speed: 0.82, atkSpeed: 2.5,
+    ab: [{ t: 'stomp', name: 'Rune Slam', cd: 10, r: 100, mult: 1.3 }], junk: ['Cracked Runestone', 'junk'] },
+  eclipse_acolyte: { name: 'Eclipse Acolyte', arch: 'humanoid', size: 1.05, look: { skin: '#b0a0a0', hood: '#1a2250', robe: 1, gear: { chest: '#1a2250', legs: '#1a2250', weapon: { sub: 'staff', color: '#c0a040', color2: '#6080ff' } } },
+    ranged: { school: 'shadow', proj: 'shadow', range: 300 }, ab: [{ t: 'heal', cd: 15, mult: 0.2, cast: 2 }], social: 1, money: 1 },
+  eclipse_knight: { name: 'Eclipse Knight', arch: 'humanoid', size: 1.12, look: { skin: '#a08070', helm: '#1a1a2a', visor: '#60a0ff', gear: { chest: '#1a1a2a', legs: '#141420', hands: '#141420', feet: '#141420', weapon: { sub: 'sword', color: '#60a0ff' }, offhand: { sub: 'shield', color: '#1a1a2a' } } },
+    ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Crescent Bash' }], social: 1, money: 1 },
+  zephyra: {
+    name: 'Zephyra, Storm Matriarch', arch: 'drake', rank: 'boss', size: 1.7, hpMul: 1.3, col: '#8a96a8', col2: '#e0e8f0', lootPrefix: "Zephyra's",
+    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Thunderclap', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.25 }],
+  },
+  vhalor: {
+    name: 'Vhalor, the Eclipse King', arch: 'humanoid', rank: 'boss', size: 1.8, lootPrefix: "Vhalor's", final: 1,
+    look: { skin: '#b0a8a0', helm: '#101018', visor: '#ffc040', crown: '#ffc040', gear: { chest: '#14141c', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'sword', color: '#ffd060' } } },
+    hpMul: 1.1,
+    ab: [{ t: 'stomp', name: 'Starfall', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
+      { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15 }, { t: 'enrage', hp: 0.2 }],
+  },
 };
 
 for (const k in MOBS) MOBS[k].id = k;
