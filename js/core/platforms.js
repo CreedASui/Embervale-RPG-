@@ -124,18 +124,18 @@ function ropeAt(x, y, down) {
   return null;
 }
 
-// Creatures living on the ledges: the screen's ordinary kinds in small packs (a pair, or three on a
-// long ledge), never a lone one; short steps and perches stay free.
+// Creatures living on the ledges: the screen's ordinary kinds, at least one on every ledge. A short
+// step holds one, a ledge one or two, a long ledge two or three.
 function screenPlatSpawns(sc) {
   if (sc._pspawns) return sc._pspawns;
   const out = (sc._pspawns = []);
-  const kinds = (sc.spawns || []).filter(([m]) => MOBS[m] && !MOBS[m].rank);
+  let kinds = (sc.spawns || []).filter(([m]) => MOBS[m] && !MOBS[m].rank), lone = false;
+  if (!kinds.length) { kinds = (sc.spawns || []).filter(([m]) => MOBS[m] && MOBS[m].rank === 'elite'); lone = true; } // a hall of elites posts one to a ledge
   if (!kinds.length) return out;
   const rng = makeRng('pspawn-' + sc.id);
   screenPlats(sc).forEach((p, i) => {
-    if (p.k === 'S' || !rng.chance(p.tier === 2 ? 0.45 : 0.55)) return;
     const [mob, , lv] = rng.pick(kinds);
-    const spots = p.k === 'XL' ? (rng.chance(0.4) ? [-0.3, 0, 0.3] : [-0.24, 0.24]) : [-0.2, 0.2];
+    const spots = lone || p.k === 'S' ? [0] : p.k === 'XL' ? (rng.chance(0.3) ? [-0.3, 0, 0.3] : [-0.24, 0.24]) : rng.chance(0.45) ? [-0.2, 0.2] : [0];
     spots.forEach((f, j) => out.push({ mob, x: Math.round(p.cx + (f + rng.r(-0.04, 0.04)) * p.w), lv, key: 'p' + i + 'abc'[j], plat: p }));
   });
   return out;

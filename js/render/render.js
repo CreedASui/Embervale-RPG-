@@ -449,7 +449,7 @@ const Render = {
     const label = `${u.name}`;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     ctx.strokeText(label, u.x, top - 12);
-    ctx.fillStyle = u.tpl.neutral && u.state !== 'chase' ? '#ffff60' : '#ff5a4a';
+    ctx.fillStyle = mobNameColor(u);
     ctx.fillText(label, u.x, top - 12);
     // level badge
     const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');

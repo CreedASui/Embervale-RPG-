@@ -63,8 +63,8 @@ between discovered towns.
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
 the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
-their back), drop back through, and fight the packs of creatures
-that live up there. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. Creatures chase you up and down.
+their back), drop back through, and deal with the creatures
+that live up there: every ledge has at least one. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. Creatures chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,

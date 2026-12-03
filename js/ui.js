@@ -321,7 +321,8 @@ const UI = {
     const tf = $('#tf', hud), t = p.target;
     if (t && Game.units.includes(t)) {
       tf.classList.remove('hidden');
-      $('.nm', tf).textContent = t.name;
+      const nm = $('.nm', tf); nm.textContent = t.name;
+      nm.style.color = t.kind !== 'mob' || t.tpl.pet ? '' : mobNameColor(t); // yellow: leaves you alone, red: attacks
       const lv = $('.lv', tf); lv.textContent = t.rank === 'boss' ? '☠' : t.level + (t.rank === 'elite' ? '+' : ''); lv.style.color = conColor(t.level, p.level);
       tf.classList.toggle('elite', t.rank !== 'normal');
       setBar($('.hp', tf), t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');

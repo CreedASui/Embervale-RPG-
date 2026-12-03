@@ -42,7 +42,7 @@ const MOBS = {
   // ---------------- Greywood Forest (5-9) ----------------
   timber_wolf: { name: 'Timber Wolf', arch: 'wolf', col: '#5a5a5e', col2: '#38383c', size: 1, social: 1, junk: ['Thick Wolf Pelt', 'hide'] },
   greywood_spider: { name: 'Greywood Spider', arch: 'spider', col: '#5a6a4a', col2: '#2a3420', size: 0.9, ab: [{ t: 'web', cd: 14, dur: 3 }, { t: 'poison', chance: 0.2, mult: 0.7, dur: 9 }], junk: ['Spider Leg', 'junk'] },
-  mossback_bear: { name: 'Mossback Bear', arch: 'bear', col: '#5a4030', col2: '#4a7a3a', size: 1, junk: ['Bear Claw', 'fang'] },
+  mossback_bear: { name: 'Mossback Bear', neutral: 1, arch: 'bear', col: '#5a4030', col2: '#4a7a3a', size: 1, junk: ['Bear Claw', 'fang'] },
   thornling: { name: 'Thornling', arch: 'treant', col: '#6a4a2a', col2: '#4a8a3a', size: 0.8, junk: ['Twisted Bark', 'junk'] },
   withered_cultist: { name: 'Withered Cultist', arch: 'humanoid', look: { skin: '#c0b0a0', hood: '#4a2a5a', robe: 1, gear: { chest: '#3a1a4a', legs: '#3a1a4a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#a060ff' } } }, ranged: { school: 'shadow', proj: 'shadow', range: 300 }, money: 1, social: 1 },
   restless_skeleton: { name: 'Restless Skeleton', arch: 'humanoid', look: { headType: 'skull', skin: '#e0dcc8', bones: 1, w: 0.85, gear: { chest: '#5a5040', weapon: { sub: 'sword', color: '#8a8a80' } } }, money: 1, social: 1 },
@@ -56,7 +56,7 @@ const MOBS = {
   },
 
   // ---------------- Saltmarsh Coast (9-12) ----------------
-  shore_crab: { name: 'Shore Crab', arch: 'crab', col: '#c04a30', col2: '#7a2a18', size: 0.9, junk: ['Cracked Shell', 'junk'] },
+  shore_crab: { name: 'Shore Crab', neutral: 1, arch: 'crab', col: '#c04a30', col2: '#7a2a18', size: 0.9, junk: ['Cracked Shell', 'junk'] },
   mireling: { name: 'Mireling Raider', arch: 'humanoid', look: { headType: 'fish', skin: '#4a9a8a', h: 0.85, fins: '#2a6a7a', gear: { legs: '#5a4030', weapon: { sub: 'dagger', color: '#c0c0c0' } } }, social: 1, flee: 1, money: 1 },
   harpy: { name: 'Saltspray Harpy', arch: 'humanoid', look: { skin: '#d8b8a0', hair: '#8a5a8a', wings: '#7a5a8a', birdLegs: 1, gear: { chest: '#6a4a6a' } }, fly: 1, money: 1, junk: ['Harpy Talon', 'fang'] },
   tidecaller: { name: 'Mireling Tidecaller', arch: 'humanoid', look: { headType: 'fish', skin: '#3a8aaa', h: 0.85, fins: '#2a5a8a', robe: 1, gear: { chest: '#2a4a6a', legs: '#2a4a6a', weapon: { sub: 'staff', color: '#6a5a3a', color2: '#60c0ff' } } }, ranged: { school: 'frost', proj: 'frost', range: 300 }, ab: [{ t: 'heal', cd: 14, mult: 0.25, cast: 2 }], money: 1 },
@@ -74,7 +74,7 @@ const MOBS = {
 
   // ---------------- Duskfen Swamp (12-15) ----------------
   bog_lurker: { name: 'Bog Lurker', arch: 'croc', col: '#4a5a3a', col2: '#2a3420', size: 1, junk: ['Scaly Hide', 'hide'] },
-  fen_ooze: { name: 'Fen Ooze', arch: 'slime', col: '#6a9a3a', col2: '#3a5a1a', size: 0.9, ab: [{ t: 'poison', chance: 0.3, mult: 0.6, dur: 9, name: 'Acidic Slime' }], junk: ['Gooey Residue', 'junk'] },
+  fen_ooze: { name: 'Fen Ooze', neutral: 1, arch: 'slime', col: '#6a9a3a', col2: '#3a5a1a', size: 0.9, ab: [{ t: 'poison', chance: 0.3, mult: 0.6, dur: 9, name: 'Acidic Slime' }], junk: ['Gooey Residue', 'junk'] },
   spore_shambler: { name: 'Spore Shambler', arch: 'treant', col: '#8a7a6a', col2: '#b04a6a', cap: 1, size: 0.95, junk: ['Glowing Spores', 'junk'] },
   bog_witch: { name: 'Bog Witch', arch: 'humanoid', look: { skin: '#8aa070', hair: '#3a3a2a', hood: '#2a3a1a', robe: 1, hunch: 1, gear: { chest: '#2a3a1a', legs: '#2a3a1a', weapon: { sub: 'staff', color: '#3a2a1a', color2: '#80ff40' } } }, ranged: { school: 'nature', proj: 'nature', range: 300 }, ab: [{ t: 'web', cd: 16, dur: 3, name: 'Bog Snare' }], money: 1 },
   gloom_bat: { name: 'Gloom Bat', arch: 'bat', col: '#4a3a4a', col2: '#2a1a2a', size: 0.9, fly: 1, social: 1, junk: ['Leathery Wing', 'hide'] },
@@ -88,7 +88,7 @@ const MOBS = {
   ash_hound: { name: 'Ash Hound', arch: 'wolf', col: '#3a3030', col2: '#1a1414', ember: 1, size: 1, social: 1, junk: ['Charred Pelt', 'hide'] },
   cinder_imp: { name: 'Cinder Imp', arch: 'imp', col: '#d04a20', col2: '#6a1a08', size: 0.9, ranged: { school: 'fire', proj: 'fire', range: 300 }, money: 1, social: 1 },
   magma_elemental: { name: 'Magma Elemental', arch: 'elemental', kind: 'magma', col: '#5a3a30', col2: '#ff6020', size: 1.1, junk: ['Smoldering Rock', 'junk'] },
-  fire_beetle: { name: 'Fire Beetle', arch: 'beetle', col: '#8a2a10', col2: '#ffa030', size: 0.95, junk: ['Glowing Carapace', 'junk'] },
+  fire_beetle: { name: 'Fire Beetle', neutral: 1, arch: 'beetle', col: '#8a2a10', col2: '#ffa030', size: 0.95, junk: ['Glowing Carapace', 'junk'] },
   cinder_ogre: { name: 'Cinder Ogre', arch: 'humanoid', look: { headType: 'ogre', skin: '#a08a6a', h: 1.3, w: 1.45, gear: { legs: '#5a3a20', chest: '#4a3a2a', weapon: { sub: 'mace', color: '#6a5040' } } }, size: 1.1, social: 1, money: 1, ab: [{ t: 'stomp', name: 'Ground Pound', cd: 12, r: 90, mult: 1.3 }] },
   ogre_mystic: { name: 'Ogre Firemystic', arch: 'humanoid', look: { headType: 'ogre', skin: '#b09a7a', h: 1.25, w: 1.35, robe: 1, gear: { chest: '#8a2a1a', legs: '#8a2a1a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#ff6020' } } }, size: 1.05, ranged: { school: 'fire', proj: 'fire', range: 300 }, money: 1 },
   flamescale_drake: { name: 'Flamescale Drake', arch: 'drake', col: '#a03a20', col2: '#5a1a10', size: 1, ab: [{ t: 'nova', name: 'Flame Breath', cd: 14, r: 120, mult: 1.3, cast: 1.5, school: 'fire' }] },
@@ -128,8 +128,8 @@ const MOBS = {
   pet_skeleton: { name: 'Skeleton', arch: 'humanoid', sprite: 'restless_skeleton', look: { headType: 'skull', skin: '#e0dcc8', bones: 1, w: 0.85, gear: { chest: '#5a5040', weapon: { sub: 'sword', color: '#8a8a80' } } }, size: 0.95, pet: 1 },
   pet_imp: { name: 'Imp', arch: 'imp', col: '#e05020', col2: '#7a1a08', size: 0.75, pet: 1, ranged: { school: 'fire', proj: 'fire', range: 320 } },
   // ---- Starfall Reach
-  cloud_ray: { name: 'Skyray', arch: 'bat', col: '#2a4a9a', col2: '#60d0ff', size: 1.7, fly: 1, social: 1, junk: ['Ray Fin', 'hide'] },
-  star_stag: { name: 'Starhorn Stag', arch: 'humanoid', size: 1.4, look: { skin: '#e8ecf4' }, ab: [{ t: 'charge', cd: 12 }], junk: ['Starlit Hide', 'hide'] },
+  cloud_ray: { name: 'Skyray', neutral: 1, arch: 'bat', col: '#2a4a9a', col2: '#60d0ff', size: 1.7, fly: 1, social: 1, junk: ['Ray Fin', 'hide'] },
+  star_stag: { name: 'Starhorn Stag', neutral: 1, arch: 'humanoid', size: 1.4, look: { skin: '#e8ecf4' }, ab: [{ t: 'charge', cd: 12 }], junk: ['Starlit Hide', 'hide'] },
   aether_wisp: { name: 'Aether Wisp', arch: 'imp', col: '#a0d8ff', col2: '#ffffff', size: 1.5, fly: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Fading Spark', 'gem'] },
   rune_golem: { name: 'Runebound Golem', arch: 'elemental', kind: 'stone', col: '#7a7a70', col2: '#60e0e0', size: 0.86, hpMul: 1.3, speed: 0.82, atkSpeed: 2.5,
     ab: [{ t: 'stomp', name: 'Rune Slam', cd: 10, r: 100, mult: 1.3 }], junk: ['Cracked Runestone', 'junk'] },
@@ -152,7 +152,7 @@ const MOBS = {
   vale_hornet: { name: 'Vale Hornet', arch: 'bat', col: '#e0a020', col2: '#2a2018', size: 1.15, fly: 1, social: 1, ab: [{ t: 'poison', chance: 0.25, mult: 0.6, dur: 8, name: 'Sting' }], junk: ['Hornet Wing', 'junk'] },
   scarecrow: { name: 'Harvest Scarecrow', arch: 'humanoid', size: 1.05, look: { skin: '#b89a60', hood: '#8a6a3a', gear: { chest: '#7a5a30', legs: '#5a4428' } }, junk: ['Hexed Straw', 'junk'] },
   mudjaw: { name: 'Mudjaw', arch: 'croc', col: '#6a5238', col2: '#3a2c1c', size: 1.35, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 13 }], junk: ['Muddy Scale', 'hide'] },
-  carrion_vulture: { name: 'Carrion Vulture', arch: 'bat', col: '#4a3a30', col2: '#c08080', size: 1.5, fly: 1, social: 1, junk: ['Ragged Feather', 'junk'] },
+  carrion_vulture: { name: 'Carrion Vulture', neutral: 1, arch: 'bat', col: '#4a3a30', col2: '#c08080', size: 1.5, fly: 1, social: 1, junk: ['Ragged Feather', 'junk'] },
   strix: { name: 'Greywood Strix', arch: 'bear', col: '#7a6a58', col2: '#c0a070', size: 1.15, hpMul: 1.15, ab: [{ t: 'bash', cd: 13, dur: 1.3, name: 'Talon Slam' }], junk: ['Strix Feather', 'hide'] },
   barrow_wight: { name: 'Barrow Wight', arch: 'humanoid', size: 1.05, look: { headType: 'skull', skin: '#8aa0a0', bones: 1, gear: { chest: '#4a6a5a', legs: '#3a4a44', weapon: { sub: 'sword', color: '#8a7a50' } } },
     ab: [{ t: 'poison', chance: 0.25, mult: 0.7, dur: 9, name: 'Grave Rot' }], social: 1, money: 1 },
@@ -163,7 +163,7 @@ const MOBS = {
   rot_treant: { name: 'Rotwood Treant', arch: 'treant', col: '#4a4a2a', col2: '#80e040', size: 1.2, hpMul: 1.2, speed: 0.85, ab: [{ t: 'stomp', name: 'Root Slam', cd: 11, r: 100, mult: 1.5 }], junk: ['Shelf Fungus', 'junk'] },
   glass_scorpion: { name: 'Glass Scorpion', arch: 'scorpion', col: '#1a1a20', col2: '#ff7a20', size: 1.35, ab: [{ t: 'poison', chance: 0.3, mult: 0.8, dur: 9, name: 'Molten Sting' }], junk: ['Glass Splinter', 'gem'] },
   ash_wraith: { name: 'Ash Wraith', arch: 'imp', col: '#5a5a5a', col2: '#ff8030', size: 1.6, fly: 1, ranged: { school: 'fire', proj: 'fire', range: 300 }, junk: ['Warm Ashes', 'junk'] },
-  tusker: { name: 'Woolly Tusker', arch: 'boar', col: '#d8d0c0', col2: '#8a6a4a', size: 1.4, hpMul: 1.2, ab: [{ t: 'charge', cd: 12 }], junk: ['Matted Wool', 'hide'] },
+  tusker: { name: 'Woolly Tusker', neutral: 1, arch: 'boar', col: '#d8d0c0', col2: '#8a6a4a', size: 1.4, hpMul: 1.2, ab: [{ t: 'charge', cd: 12 }], junk: ['Matted Wool', 'hide'] },
   rime_cat: { name: 'Rime Sabercat', arch: 'wolf', col: '#e0ecf4', col2: '#80c0f0', size: 1.1, speed: 1.15, social: 1, junk: ['Saber Fang', 'fang'] },
   prism_stalker: { name: 'Prism Stalker', arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11 }], junk: ['Crystal Whisker', 'gem'] },
   comet_drake: { name: 'Comet Drakeling', arch: 'bat', col: '#2a3a8a', col2: '#80d0ff', size: 1.6, fly: 1, social: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Stardust Scale', 'gem'] },

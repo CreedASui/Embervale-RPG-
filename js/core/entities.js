@@ -83,6 +83,9 @@ function setForm(p, form) {
 }
 
 // ----------------------------------------------------------------- mob AI
+// Name colours: yellow for a creature that leaves you alone until you strike it, red for one that
+// attacks on sight (or a passive one you have provoked).
+function mobNameColor(m) { return m.tpl.neutral && m.state !== 'chase' ? '#ffe04a' : '#ff5a4a'; }
 function aggroMob(m, who) {
   if (!m.alive || m.tpl.pet) return;
   if (m.state === 'evade') return;
