@@ -2,10 +2,12 @@
 // Creature templates. `arch` picks the procedural body drawn by render.js.
 // ab: special abilities (see AI in js/core/entities.js).
 
+// Health and damage by rank. Fights are meant to last: creatures soak more and hit a little
+// softer, and a boss has about three times a common creature's health.
 const RANK = {
-  normal: { hp: 1, dmg: 1, xp: 1, label: '' },
-  elite: { hp: 1.7, dmg: 1.0, xp: 2.5, label: 'Elite' },
-  boss: { hp: 2.1, dmg: 0.92, xp: 6, label: 'Boss' },
+  normal: { hp: 1.2, dmg: 0.9, xp: 1, label: '' },
+  elite: { hp: 2.04, dmg: 0.9, xp: 2.5, label: 'Elite' },
+  boss: { hp: 3.5, dmg: 0.78, xp: 6, label: 'Boss' },
 };
 
 function mobBaseHp(L) { return 70 + 33 * L; }
