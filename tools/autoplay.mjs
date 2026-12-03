@@ -221,7 +221,10 @@ while (Game.t < MAX_HOURS * 3600) {
     else if (p.cls === 'shaman' && p.level >= 12 && !p.auras.some((a) => a.id === 'static') && !p.cast) G.useAbility(p, G.ABIL.s_static);
     else if (!p.cast) {
       taskT -= dt;
-      if (!task || taskT <= 0) { task = plan(); taskT = 1; }
+      // a grind is thought over at every level and every few minutes: with creatures respawning
+      // faster than the bot clears them it would otherwise never look up, and grind grey ones forever
+      if (task && task.kind === 'grind' && (p.level !== task.lvl || Game.t - task.t0 > 240)) task = null;
+      if (!task || taskT <= 0) { task = plan(); taskT = 1; if (task && task.kind === 'grind') { task.lvl = p.level; task.t0 = Game.t; } }
       if (!task) { log('nothing to do'); break; }
       if (task.kind === 'turnin' || task.kind === 'accept') {
         const spot = npcSpot(task.kind === 'turnin' ? G.questFinisher(task.q) : task.q.giver);
@@ -265,6 +268,7 @@ while (Game.t < MAX_HOURS * 3600) {
     if (trail.length > 30) trail.shift();
   }
   const killsBefore = p.kills;
+  if (process.env.TRACE_HOURLY && Math.floor(Game.t / 1800) !== Math.floor((Game.t - dt) / 1800)) console.log(`T ${fmtT(Game.t)} L${p.level} +${Math.round(p.xp)} ${Game.screen.id} task ${task ? task.kind + ' ' + (task.q ? task.q.id : '') + ' ' + (task.mobs || '') + ' @' + task.screen : '-'} kills ${p.kills} deaths ${stats.deaths} quests ${p.done.size} active ${Object.keys(p.quests).join(',')}`);
   Game.update(dt);
   if (process.env.TRACE_DEATH && !p.alive && stats.deaths === 3) { console.log(trail.join('\n')); process.exit(0); }
   if (task && task.kind === 'grind' && p.kills > killsBefore) stats.grindKills++;
