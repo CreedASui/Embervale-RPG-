@@ -37,7 +37,13 @@ function lookForPlayer(p) {
   if (p.hairStyle && p.hairStyle !== 'default') { // the player's chosen hairstyle replaces the race's
     L.hairStyle = p.hairStyle; L.longHair = p.hairStyle === 'long'; L.mohawk = p.hairStyle === 'mohawk';
   }
-  if (e.chest && (e.chest.sub === 'plate' || e.chest.sub === 'mail') && CAPE_COLOR[p.cls]) L.cape = CAPE_COLOR[p.cls];
+  // warriors, dawnknights, hunters and stormcallers wear a cape over plate or mail; any class gets one with a rare or better chest piece
+  if (e.chest && CAPE_COLOR[p.cls] && (CAPE_CLASS[p.cls] ? e.chest.sub === 'plate' || e.chest.sub === 'mail' || e.chest.q >= 3 : e.chest.q >= 3)) {
+    L.cape = CAPE_COLOR[p.cls];
+    if (p.cls === 'rogue') L.capeLen = 'short';
+  }
+  const pieceQ = (it) => (it ? it.q || 0 : 0);
+  L.pq = { head: pieceQ(e.head), chest: pieceQ(e.chest), legs: pieceQ(e.legs), hands: pieceQ(e.hands), feet: pieceQ(e.feet) };
   if (e.chest && e.chest.sub === 'mail') L.tabard = CAPE_COLOR[p.cls] || null;
   if (e.head) {
     const t = e.head.sub;

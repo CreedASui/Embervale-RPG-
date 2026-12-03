@@ -62,7 +62,8 @@ between discovered towns.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
-the rope, vine or chain hanging from each one, drop back through, and fight the packs of creatures
+the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
+their back), drop back through, and fight the packs of creatures
 that live up there. Ore and herbs grow on them too. Creatures chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
@@ -76,7 +77,9 @@ a totem for the Stormcaller, a treant form for the Wildwarden.
 
 **Loot that matters.** Five quality tiers up to legendary, gear effects and procs, one-handed
 and two-handed weapons with distinct swing speeds, shields and orbs, painted item art, and gear
-that shows on your character.
+that shows on your character piece by piece: better helms gain plumes, then horns, wings or
+feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
+glowing stones; and a rare or better chest piece comes with a cape for every class.
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank, and seven professions (mining, herbalism, blacksmithing,
@@ -152,7 +155,7 @@ No build step and no dependencies: every file in `js/` is a plain script loaded 
 js/util.js          helpers
 js/data/            races, classes and abilities, talents, items, creatures, world (zones, screens, NPCs, quests)
 js/core/            formulas, talents, training, combat, creature AI, player, quests, game state and saving
-js/render/          drawing: characters, sprites and animations (anims.js is generated), scenery, icons, frames
+js/render/          drawing: characters (hero.js side view, heroback.js the climb from behind), sprites and animations (anims.js is generated), scenery, icons, frames
 js/audio.js         synthesized effects, ambience and the composed soundtrack (WebAudio)
 js/input.js, ui.js  keyboard/touch input and the interface
 assets/             SpriteCook art (asset IDs in assets/spritecook-assets.json)

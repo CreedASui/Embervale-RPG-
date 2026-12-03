@@ -812,7 +812,7 @@ const UI = {
     w.classList.add('gm');
     $('.wt', w).textContent = 'Game Menu';
     $('.wb', w).innerHTML = `<div class="gm-body">
-      <div class="gm-card"><canvas class="gm-bust" width="120" height="150"></canvas>
+      <div class="gm-card"><canvas class="gm-bust" width="320" height="400"></canvas>
         <div class="gm-name">${escapeHTML(p.name)}</div><div class="gm-lv">${p.level}</div></div>
       <div class="gm-btns">
         <button class="gbtn" id="m-resume">Resume</button>

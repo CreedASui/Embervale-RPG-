@@ -370,10 +370,9 @@ const Render = {
     } else {
       const L = lookForPlayer(p);
       if (p.alive && P.climb != null) {
-        // on a rope: 8 cached frames of the climb, hands on the rope just in front of the body
-        const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 8) % 8;
-        ctx.translate(-6, 0);
-        drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 8 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
+        // on a rope: 12 cached frames of the climb, seen from behind, the rope in the hands
+        const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 12) % 12;
+        drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 12 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
       } else if (p.alive && P.atk < 0 && !P.cast && !P.air) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
