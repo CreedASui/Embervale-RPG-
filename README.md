@@ -67,7 +67,8 @@ that live up there. Ore and herbs grow on them too. Creatures chase you up and d
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
-a four-slot skill wheel and three talent trees.
+a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
+reshape how it plays, and some single-point talents teach a whole new spell.
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
@@ -79,12 +80,19 @@ that shows on your character.
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank, and seven professions (mining, herbalism, blacksmithing,
-leatherworking, tailoring, alchemy, jewelcrafting). A node yields one to three materials; gathering and crafting give experience, and
-top-tier crafted gear keeps growing with your skill.
+leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 across eight material
+tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
+Frostlily, Ashveil and Starblossom herbs, and the hides, cloth and gems of the frozen heights, the
+Citadel and the sky-islands. High-tier recipes add greatswords and warmauls, warbows, signets and
+pendants, the Flask of the Titan and bigger bags. A node yields one to three materials; gathering
+and crafting give experience, and top-tier crafted gear keeps growing with your skill.
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
-painted walk, attack and death animations, and every townsperson has an idle animation.
+painted walk, attack and death animations, and every townsperson has an idle animation. Spells
+cast painted, animated effects: fireballs and bone lances in flight, lightning and holy light
+crashing down on the target, wards and auras around the caster, storms and traps on the ground.
+The game menu and its settings (sound, music, volume) use a painted interface kit of their own.
 
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
 and town has its own theme.
