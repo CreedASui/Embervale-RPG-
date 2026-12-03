@@ -309,7 +309,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0 };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null };
   },
 
   drawUnit(ctx, u) {
@@ -348,8 +348,8 @@ const Render = {
   drawPlayer(ctx, p) {
     ctx.save();
     ctx.translate(p.x, p.y);
-    shadowAt(ctx, p.w * 1.2);
-    if (p.air) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
+    if (!p.climb) shadowAt(ctx, p.w * 1.2);
+    if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
@@ -368,7 +368,12 @@ const Render = {
       if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, BP); } else drawCreature(ctx, fake, BP);
     } else {
       const L = lookForPlayer(p);
-      if (p.alive && P.atk < 0 && !P.cast && !P.air) {
+      if (p.alive && P.climb != null) {
+        // on a rope: 8 cached frames of the climb, hands on the rope just in front of the body
+        const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 8) % 8;
+        ctx.translate(-6, 0);
+        drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 8 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
+      } else if (p.alive && P.atk < 0 && !P.cast && !P.air) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }

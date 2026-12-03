@@ -278,7 +278,9 @@ function drawScarfTails(ctx, col, x, y, H, flow) {
 function drawHumanoid(ctx, L, P) {
   if (L.headType || L.birdLegs || L.wings) { drawHumanoidClassic(ctx, L, P); return; }
   const H = 62 * (L.h || 1), W = L.w || 1;
-  const g = L.gear || {};
+  // climbing a rope (P.climb: the phase of the climb): hands over hand, knees stepping, weapon and off-hand put away
+  const climb = P.climb != null && !P.dead ? P.climb : null, cs = climb == null ? 0 : Math.sin(climb);
+  const g = climb == null ? L.gear || {} : Object.assign({}, L.gear, { weapon: null, offhand: null });
   const skin = L.skin || '#e0b090';
   const t = P.t || 0, ph = P.walk || 0;
   const moving = !!P.moving && !P.dead, air = !!P.air;
@@ -336,8 +338,9 @@ function drawHumanoid(ctx, L, P) {
   // out past the skirt; in a jump the back leg stays tucked under it.
   const leg = (side) => {
     const stride = robe ? 0.32 : 1, lift = robe ? 0.15 : 0.65;
-    const a = air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
-    const bend = air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
+    const ck = (1 + cs * side) / 2; // on a rope: this knee rises as the other leg straightens
+    const a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
+    const bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
     const half = legLen * 0.5;
     // walking, the hips ride forward with the body's lean, and a robe's short
     // steps land a little further forward still, under the middle of the skirt
@@ -434,6 +437,7 @@ function drawHumanoid(ctx, L, P) {
   const armAngle = (front) => {
     const wpn = wpnArm(front);
     if (P.dead) return 0.3;
+    if (climb != null) return 2.72 + 0.3 * cs * (front ? 1 : -1); // reaching up the rope, one hand above the other
     if (P.cast) return wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6; // a shield stays low while the other hand casts
     if (P.atk >= 0 && P.ranged) return front ? 1.57 : 1.3;
     if (P.atk >= 0 && wpn) {
@@ -449,6 +453,7 @@ function drawHumanoid(ctx, L, P) {
     const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
     let elbow = P.cast || (P.atk >= 0 && P.ranged) ? 0 : P.atk >= 0 && wpnArm(front) ? -0.25 : 0.3;
     if (moving && !(P.atk >= 0) && !P.cast) elbow += Math.max(0, Math.sin(a)) * 0.55; // the elbow bends as the arm swings forward
+    if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
     const dim = front ? 0 : -0.24;
     const sleeve = tint(chestCol, dim);
