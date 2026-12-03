@@ -749,11 +749,6 @@ function drawHumanoid(ctx, L, P) {
       ctx.strokeStyle = trim; ctx.lineWidth = 2.6; ctx.stroke();
       ctx.setLineDash([1.2, 2.4]); ctx.strokeStyle = tint(trim, -0.45); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
       if (cls === 'mage') for (const k of [-0.45, -0.1, 0.45]) emblem(ctx, 'star', tw * k + sw * 0.6, hm - H * 0.07, 1.6, tint(trim, 0.25));
-      if (cls === 'warlock') { // runes that glow fel green
-        ctx.save(); ctx.shadowColor = '#7aff5a'; ctx.shadowBlur = 4; ctx.strokeStyle = '#9aff7a'; ctx.lineWidth = 0.9;
-        for (const k of [-0.5, -0.15]) { const x = tw * k + sw * 0.6, y = hm - H * 0.07; ctx.beginPath(); ctx.moveTo(x - 1.5, y - 2); ctx.lineTo(x, y + 2); ctx.lineTo(x + 1.5, y - 2); ctx.moveTo(x - 1.2, y); ctx.lineTo(x + 1.2, y); ctx.stroke(); }
-        ctx.restore();
-      }
       ctx.restore();
     }
     outline(); ink(ctx, front ? 1.3 : 1);
