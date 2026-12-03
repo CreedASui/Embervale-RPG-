@@ -122,3 +122,5 @@ const Store = {
     try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ }
   },
 };
+// [1, 2, ..., n]
+function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }

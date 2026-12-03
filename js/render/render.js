@@ -19,6 +19,7 @@ const Render = {
     };
     loadPaintedBackdrops(onArt);
     loadBuildings(onArt);
+    loadSpellFx();
   },
 
   // The stage is VW wide and scaled to the window. While playing on a screen
@@ -495,6 +496,7 @@ const Render = {
 
   drawProjectiles(ctx) {
     for (const p of Game.projectiles) {
+      if (drawProjectileFx(ctx, p)) continue;
       const c = projColor(p.kind);
       ctx.save(); ctx.translate(p.x, p.y);
       if (p.kind === 'arrow' || p.kind === 'arrowg') { ctx.rotate(p.ang || 0); limb(ctx, -14, 0, 8, 0, 2, '#d8c8a0'); ctx.fillStyle = p.kind === 'arrowg' ? '#60ff40' : '#c0c0c0'; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(6, -3); ctx.lineTo(6, 3); ctx.fill(); ctx.fillStyle = '#e0e0e0'; ctx.fillRect(-15, -2, 4, 4); }
@@ -513,6 +515,7 @@ const Render = {
 
   drawGroundFx(ctx) {
     for (const g of Game.ground) {
+      if (drawGroundSpellFx(ctx, g)) continue;
       const a = 0.25 + Math.sin(Game.t * 5) * 0.08;
       const gy = g.y || GROUND;
       const gr = ctx.createRadialGradient(g.x, gy, 0, g.x, gy, g.r);
@@ -538,6 +541,7 @@ const Render = {
         case 'dash': { ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - k)})`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(f.x, f.y - 15 - i * 15); ctx.lineTo(f.tx, f.y - 15 - i * 15); ctx.stroke(); } break; }
         case 'blink': { for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; circle(ctx, f.x + Math.cos(a) * k * 30, f.y + Math.sin(a) * k * 30, 3 * (1 - k), '#d0a0ff'); } break; }
         case 'summon': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y, 40 * k + 10, 8 * k + 3, 0, 0, TAU); ctx.stroke(); break; }
+        case 'spell': drawSpellFx(ctx, f); break;
         case 'quest': { ctx.fillStyle = `rgba(255,220,60,${1 - k})`; ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center'; ctx.fillText('★', f.x, f.y - 80 - k * 30); break; }
       }
       ctx.restore();

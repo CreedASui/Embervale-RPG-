@@ -238,6 +238,7 @@ function updateAuras(u, dt) {
         withAbCtx(a.ab || null, () => {
           if (a.perTick) dealDamage(src, u, a.perTick, a.school || 'physical', { dot: true });
           if (a.perTickHeal) healUnit(a.src || u, u, a.perTickHeal, { hot: true });
+          if (a.manaPct && u.resType === 'mana') u.res = Math.min(u.st.maxRes, u.res + u.st.maxRes * a.manaPct);
         });
       }
     }
@@ -325,7 +326,10 @@ function updateGround(dt) {
     g.el += dt; g.tickT += dt;
     if (g.tickT >= g.tick) {
       g.tickT -= g.tick;
-      withAbCtx(g.ab || null, () => { for (const e of enemiesNear(g.src, g.x, g.r)) g.fn(e); });
+      withAbCtx(g.ab || null, () => {
+        for (const e of enemiesNear(g.src, g.x, g.r)) g.fn(e);
+        if (g.onSelf && g.src && g.src.alive && Math.abs(g.src.x - g.x) <= g.r) g.onSelf(g.src);
+      });
       if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: GROUND - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });
     }
     if (g.el >= g.dur) Game.ground.splice(i, 1);

@@ -13,6 +13,7 @@ const RANK_STEPS = [4, 8, 12, 16, 20, 24, 28];
 const _ranks = {};
 function abilityRanks(ab) {
   if (_ranks[ab.id]) return _ranks[ab.id];
+  if (ab.talent) return (_ranks[ab.id] = [ab.lvl]); // talent spells: one rank, scaled by level
   const scales = /rl\(c\)/.test(String(ab.run) + String(ab.desc));
   const out = [ab.lvl];
   if (scales) for (const L of RANK_STEPS) if (L >= out[out.length - 1] + 2 && L <= LEVEL_CAP) out.push(L);
@@ -22,7 +23,7 @@ function abilityRanks(ab) {
 // What a rank costs at the trainer: grows with the level it opens at.
 function trainPrice(lvl) { return Math.round(lvl * lvl * 5 + 10); }
 
-function abilityRank(p, ab) { return (p.ranks && p.ranks[ab.id]) || 0; }
+function abilityRank(p, ab) { return ab.talent ? (talentRank(p, ab.talent) > 0 ? 1 : 0) : (p.ranks && p.ranks[ab.id]) || 0; }
 function knowsAbility(p, ab) { return abilityRank(p, ab) > 0; }
 // The level an ability works at for this caster: its trained rank's level.
 function abilityLevel(p, ab) {
@@ -66,7 +67,7 @@ function descRanges(p, txt) {
 // The trainer's list for a player: every class ability with its next rank.
 // state: 'learn' (open to train), 'level' (needs a higher level), 'max'.
 function trainerList(p) {
-  return CLASSES[p.cls].abilities.map((ab) => {
+  return CLASSES[p.cls].abilities.filter((ab) => !ab.talent).map((ab) => {
     const ranks = abilityRanks(ab), cur = abilityRank(p, ab);
     if (cur >= ranks.length) return { ab, cur, max: ranks.length, state: 'max' };
     const lvl = ranks[cur], price = trainPrice(lvl);
@@ -119,5 +120,6 @@ function migrateTraining(ch) {
   }
   if (!Array.isArray(ch.slots)) ch.slots = abs.filter((ab) => ch.ranks[ab.id]).slice(0, WHEEL_SLOTS).map((ab) => ab.id);
   while (ch.slots.length < WHEEL_SLOTS) ch.slots.push(null);
-  ch.slots = ch.slots.slice(0, WHEEL_SLOTS).map((id) => (id && ch.ranks[id] ? id : null));
+  const known = (id) => ABIL[id] && (ABIL[id].talent ? ch.talents && ch.talents[ABIL[id].talent] : ch.ranks[id]);
+  ch.slots = ch.slots.slice(0, WHEEL_SLOTS).map((id) => (id && known(id) ? id : null));
 }

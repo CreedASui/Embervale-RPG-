@@ -367,7 +367,7 @@ function rollLoot(m, p) {
   // bags: the size grows with the zone
   if (Math.random() < (rank === 'boss' ? 0.25 : rank === 'elite' ? 0.1 : 0.02)) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (Math.random() < 0.15 ? 1 : 0))) });
   if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
-    const tier = L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
+    const tier = L >= 28 && rank !== 'normal' ? 6 : L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
   }
   for (const o of questLootFor(p, tpl.id)) if (Math.random() < o.p) out.push({ quest: o, name: o.item });

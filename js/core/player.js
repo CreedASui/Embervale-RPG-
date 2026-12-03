@@ -107,7 +107,7 @@ function checkRange(p, ab, t) {
 
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
-  if (!knowsAbility(p, ab)) return UI.error(p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`);
+  if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`);
   if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned');
   if (hasFlag(p, 'fear')) return UI.error('You are terrified');
   if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
@@ -155,6 +155,7 @@ function executeAbility(p, ab, t) {
   p.finisherCp = 0;
   if (ok === false) return;
   SFX.ability(ab);
+  if (typeof spellFxCast === 'function') spellFxCast(p, ab, t);
   p.lastSchool = ab.school;
   p.res = Math.max(0, p.res - cost);
   if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);

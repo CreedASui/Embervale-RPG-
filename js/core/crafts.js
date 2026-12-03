@@ -191,7 +191,7 @@ function profXP(p, pid, tier) {
 // dungeons, at deterministic spots away from doors, NPCs and the edges.
 function screenNodes(sc) {
   if (sc.safe || sc.zone === 'citadel') return [];
-  const tier = ZONE_TIER[sc.zone] || 1;
+  const tier = screenTier(sc);
   const rng = makeRng('nodes-' + sc.id);
   const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
   const kinds = sc.cave ? ['ore', 'ore'] : ['herb', 'ore'].concat(rng.chance(0.3) ? ['herb'] : []);
@@ -278,14 +278,18 @@ function recipeClasses(r) {
   });
 }
 
+// Item level of a gear recipe at a tier: the tier's, masterwork, and the late recipes' bonus.
+function craftItemLevel(r, skill, tier) { return Math.min(LEVEL_CAP + 1, craftIlvl(skill, tier) + (r.bonusIlvl || 0)); }
+
 // Chance for a crafted piece of gear to come out rare (and, at the top tier, epic).
 function craftQualityOdds(skill, tier) {
   const over = clamp(skill - TIER_REQ[tier - 1], 0, 40);
-  return { rare: 0.1 + over * 0.005, epic: tier >= 5 ? 0.04 : 0 };
+  return { rare: 0.1 + over * 0.005, epic: tier >= 7 ? 0.06 : tier >= 5 ? 0.04 : 0 };
 }
 
 function craftBlock(p, r, tier) {
   if (!profSkill(p, r.prof)) return `Learn ${PROFS[r.prof].name} first`;
+  if (tier < recipeMinTier(r)) return `Needs ${MAT_NAMES[r.mats[0][0]][recipeMinTier(r) - 1]} or better`;
   if (profSkill(p, r.prof) < TIER_REQ[tier - 1]) return `Requires ${PROFS[r.prof].name} ${TIER_REQ[tier - 1]}`;
   if (!Game.screen || !Game.screen.safe) return 'You need a town workshop to craft';
   if (inCombat(p)) return 'You are in combat';
@@ -298,11 +302,11 @@ function craftResult(p, r, tier, forCls) {
   const m = r.make;
   if (m.potion) return makePotion(m.potion + potionTier(p, tier), tier >= 5 ? 3 : 2);
   if (m.elixir) return makeElixir(m.elixir, tier, 1);
-  if (m.bag) return makeBag(zoneBagSize(tier));
+  if (m.bag) return makeBag(tailorBagSize(tier));
   const odds = craftQualityOdds(profSkill(p, r.prof), tier);
   const x = Math.random();
   const q = x < odds.epic ? 4 : x < odds.epic + odds.rare ? 3 : 2;
-  const ilvl = craftIlvl(profSkill(p, r.prof), tier);
+  const ilvl = craftItemLevel(r, profSkill(p, r.prof), tier);
   const it = genEquip({ ilvl, q, cls: forCls, slot: m.slot, sub: m.sub, base: `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name}`, req: itemReq(ilvl) });
   it.crafter = p.name;
   return it;

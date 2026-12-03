@@ -21,7 +21,7 @@
 //   bear thorns charges ........................ class specials
 // Capstones set a flag key (value 1, or a fraction) that combat code checks.
 
-const TALENT_REQ = [0, 5, 10, 13];
+const TALENT_REQ = [0, 5, 10, 13, 16, 19];
 
 const TALENTS = {
   warrior: [
@@ -312,7 +312,7 @@ function talentPlan(cls, treeIdx) {
   const fill = (tree, rows, cap) => {
     for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row)) for (let i = 0; i < t.max; i++) if (order.length < cap) order.push(t.id);
   };
-  fill(main, [0, 1, 2, 3], 16);
-  fill(other, [0, 1], 19);
+  fill(main, [0, 1, 2, 3, 4, 5], 20);
+  fill(other, [0, 1, 2], 29);
   return order;
 }

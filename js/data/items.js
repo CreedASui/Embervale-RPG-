@@ -308,6 +308,9 @@ const POTIONS = {
   mp3: { name: 'Mana Potion', type: 'mp', amount: 380, req: 13, price: 350 },
   mp4: { name: 'Greater Mana Potion', type: 'mp', amount: 600, req: 19, price: 800 },
   mp5: { name: 'Superior Mana Potion', type: 'mp', amount: 880, req: 25, price: 1400 },
+  // brewed by alchemists from the frost tier on, and found on the strongest foes
+  hp6: { name: 'Major Healing Potion', type: 'hp', amount: 1020, req: 28, price: 2000 },
+  mp6: { name: 'Major Mana Potion', type: 'mp', amount: 1150, req: 28, price: 2000 },
 };
 const POTION_CD = 20;
 function makePotion(pid, count) {

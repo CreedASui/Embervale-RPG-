@@ -63,7 +63,7 @@ for (const start of ['bv1', 'sf1']) {
   }
   for (const id of Object.keys(SCREENS)) if (!seen.has(id)) err(`${id} is unreachable from ${start}`);
 }
-for (const c of CLASS_ORDER) { const n = CLASSES[c].abilities.length; if (n < 6 || n > 7) err(`${c}: expected 6 or 7 abilities, has ${n}`); }
+for (const c of CLASS_ORDER) { const n = CLASSES[c].abilities.filter((a) => !a.talent).length, k = CLASSES[c].abilities.length - n; if (n < 6 || n > 7) err(`${c}: expected 6 or 7 trained abilities, has ${n}`); if (k !== 3) err(`${c}: expected 3 talent abilities, has ${k}`); }
 if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8 races and 9 classes');
 
 // training: every ability has ranks from its own level up, each with a price and
@@ -90,8 +90,9 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
   if (old.ranks.m_fire !== 3 || old.ranks.m_ring !== 2 || old.ranks.m_meteor || old.slots.join() !== 'm_fire,m_frost,m_ring,m_burst') err('training migration: ' + JSON.stringify(old));
 }
 
+{ const seen = new Set(); for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c] || []) for (const t of tr.talents) { if (seen.has(t.id)) err(`talent id ${t.id} is used twice`); seen.add(t.id); } }
 // talents: 3 trees x 16 points per class, every description renders, every
-// ability-specific effect names a real ability, and each plan spends 19 points
+// ability-specific effect names a real ability, and each plan spends 29 points
 // on exactly one capstone
 const SCHOOLS = ['fire', 'frost', 'arcane', 'nature', 'shadow', 'holy', 'physical'];
 for (const c of CLASS_ORDER) {
@@ -99,10 +100,12 @@ for (const c of CLASS_ORDER) {
   if (!trees || trees.length !== 3) { err(`${c}: expected 3 talent trees`); continue; }
   for (const tr of trees) {
     const pts = tr.talents.reduce((a, t) => a + t.max, 0);
-    if (pts !== 16) err(`${c}/${tr.id}: ${pts} points, expected 16`);
+    if (pts !== 20) err(`${c}/${tr.id}: ${pts} points, expected 20`);
     const last = G.TALENT_REQ.length - 1;
-    if (tr.talents.filter((t) => t.row === last && t.cap).length !== 1 || tr.talents.some((t) => t.cap && t.row !== last)) err(`${c}/${tr.id}: expected one capstone, in the last row`);
-    for (let row = 0; row < last; row++) if (tr.talents.filter((t) => t.row === row).length !== 2) err(`${c}/${tr.id}: row ${row} needs two talents`);
+    if (tr.talents.filter((t) => t.row === 3 && t.cap).length !== 1 || tr.talents.some((t) => t.cap && t.row !== 3)) err(`${c}/${tr.id}: expected one capstone, in row 3`);
+    if (tr.talents.filter((t) => t.row === last && t.mastery).length !== 1) err(`${c}/${tr.id}: expected one mastery in the last row`);
+    if (tr.talents.filter((t) => t.row === 4 && t.spell && t.max === 1 && G.ABIL[t.spell] && G.ABIL[t.spell].talent === t.id).length !== 1) err(`${c}/${tr.id}: row 4 needs a 1-point talent that teaches a spell`);
+    for (const row of [0, 1, 2, 4]) if (tr.talents.filter((t) => t.row === row).length !== 2) err(`${c}/${tr.id}: row ${row} needs two talents`);
     // the rows below a row must hold enough points to open it
     for (let row = 1; row <= last; row++) { const below = tr.talents.filter((t) => t.row < row).reduce((a, t) => a + t.max, 0); if (below < G.TALENT_REQ[row]) err(`${c}/${tr.id}: row ${row} can never open`); }
     for (const t of tr.talents) {
@@ -112,7 +115,7 @@ for (const c of CLASS_ORDER) {
   }
   for (let i = 0; i < 3; i++) {
     const plan = G.talentPlan(c, i);
-    if (plan.length !== 19) err(`${c}: plan ${i} spends ${plan.length} points`);
+    if (plan.length !== 29) err(`${c}: plan ${i} spends ${plan.length} points`);
     if (plan.filter((id) => G.TALENT_BY_ID[id].cap).length !== 1) err(`${c}: plan ${i} must take one capstone`);
   }
 }

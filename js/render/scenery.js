@@ -65,7 +65,7 @@ const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
-const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'node_herb' + t]),
+const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => ['node_ore' + t, 'node_herb' + t]),
   // quest items on the ground and quest gather nodes
   ...['boar_haunch', 'bone_sigil', 'carapace', 'citadel_key', 'crab_meat', 'frost_shard', 'harpy_plume', 'molten_core', 'ooze_sample', 'sealed_orders', 'spider_silk', 'venom_sac', 'wyrm_idol', 'yeti_pelt'].map((k) => 'q_' + k),
   ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner', 'starshard', 'eclipse_banner'].map((k) => 'g_' + k), 'totem_storm', 'rift',

@@ -47,7 +47,7 @@ const Icons = {
   // Painted talent and talent-tree icons; drawn ones when a painting is missing.
   // The web build carries them inside the page (TALENT_DATA, see tools/build.mjs).
   talentSrc(k) { return typeof TALENT_DATA !== 'undefined' && TALENT_DATA[k] ? TALENT_DATA[k] : 'assets/talents/' + k + '.webp'; },
-  talent(t) { return TALENT_ART.has(t.id) ? this.talentSrc(t.id) : this.get(t.icon[0], t.icon[1], t.icon[2]); },
+  talent(t) { return t.spell && SPELL_ART.has(t.spell) ? this.spell(t.spell) : TALENT_ART.has(t.id) ? this.talentSrc(t.id) : this.get(t.icon[0], t.icon[1], t.icon[2]); },
   tree(cls, tr) { const k = 'tree_' + cls + '_' + tr.id; return TALENT_ART.has(k) ? this.talentSrc(k) : this.get(tr.icon[0], tr.icon[1], tr.icon[2]); },
   // auto attack: melee, bow or wand
   attack(p) { return this.spell(CLASSES[p.cls].auto.ranged ? (p.cls === 'hunter' ? 'shoot' : 'wand') : 'attack'); },
@@ -84,6 +84,10 @@ const SPELL_ART = new Set([
   'wl_bolt', 'wl_imp', 'wl_curse', 'wl_siphon', 'wl_dread', 'wl_rain',
   'd_thorn', 'd_bloom', 'd_moon', 'd_bear', 'd_vines', 'd_tempest',
   'attack', 'shoot', 'wand',
+  // abilities taught by talents (js/data/deep.js)
+  'w_arc', 'w_cyclone', 'w_bastion', 'p_sunburst', 'p_dawnwall', 'p_noon', 'h_pack', 'h_gale', 'h_trap',
+  'r_viper', 'r_cuts', 'r_fang', 'pr_prism', 'pr_nova', 'pr_tendrils', 's_thunderhead', 's_tempest', 's_tide',
+  'm_phoenix', 'm_glacial', 'm_orb', 'wl_swarm', 'wl_hands', 'wl_skull', 'd_moonfall', 'd_maul', 'd_grove',
 ]);
 
 // Talents and talent trees with a painted icon in assets/talents/ (trees are tree_<class>_<tree>).
@@ -109,7 +113,13 @@ const TALENT_ART = new Set((
   'wl_impdmg wl_felsta wl_dom wl_master wl_unholy wl_link tree_warlock_destro wl_bane wl_devast ' +
   'wl_ember wl_mastery wl_embers wl_backlash wl_ruin tree_druid_balance d_impthorn d_moonfury d_veng ' +
   'd_vines d_starlight d_brambles d_eclipse tree_druid_feral d_hide d_savage d_heart d_furor d_predator ' +
-  'd_instinct d_primal tree_druid_restod d_intensity d_gift d_natural d_tranq d_seed d_focus d_swift '
+  'd_instinct d_primal tree_druid_restod d_intensity d_gift d_natural d_tranq d_seed d_focus d_swift ' +
+  // the deeper rows (js/data/deep.js): a passive and a mastery per tree
+  'w_keen w_arcm w_redmist w_cyclm w_stoneguard w_bastm p_chorus p_sunm p_bulwark p_wallm p_zenith p_noonm ' +
+  'h_kinship h_packm h_eagle h_galem h_tracker h_trapm r_toxins r_viperm r_flow r_cutsm r_dusk r_fangm ' +
+  'pr_clarity pr_prismm pr_radiance pr_novam pr_darkness pr_tendm s_charged ss_headm s_gusts ss_tempm s_currents ss_tidem ' +
+  'm_kindle m_phoem m_permafrost m_glacm m_focus m_orbm wl_pestilence wl_swarmm wl_ossify wl_handsm wl_cinders wl_skullm ' +
+  'd_starfire d_moonm d_heartwood d_maulm d_lifebloom d_grovem'
 ).trim().split(' '));
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.
@@ -131,8 +141,8 @@ const ITEM_ART = [
   ]), 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
   'j_fang', 'j_hide', 'j_junk', 'j_sack', 'j_gem', 'j_scroll', 'j_leafq', 'j_totemq',
   // professions: bags, tools, materials, elixirs and profession emblems
-  'bag4', 'bag5', 'bag6', 'bag7', 'bag8', 'tool_pick', 'tool_sickle', 'el_might', 'el_stone', 'el_swift', 'bank_box', 'recipe_book',
-  ...['ore', 'gem', 'herb', 'hide', 'cloth'].flatMap((m) => [1, 2, 3, 4, 5].map((t) => m + t)),
+  'bag4', 'bag5', 'bag6', 'bag7', 'bag8', 'bag9', 'bag10', 'tool_pick', 'tool_sickle', 'el_might', 'el_stone', 'el_swift', 'el_titan', 'bank_box', 'recipe_book',
+  ...['ore', 'gem', 'herb', 'hide', 'cloth'].flatMap((m) => [1, 2, 3, 4, 5, 6, 7, 8].map((t) => m + t)),
   ...['mining', 'herbalism', 'blacksmithing', 'leatherworking', 'tailoring', 'alchemy', 'jewelcrafting'].map((k) => 'pr_' + k),
 ];
 

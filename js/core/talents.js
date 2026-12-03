@@ -50,12 +50,19 @@ function learnTalent(p, id) {
   if (err) return err;
   p.talents[id] = talentRank(p, id) + 1;
   applyTalents(p);
+  const sid = TALENT_BY_ID[id].spell;
+  if (sid) { // a talent that teaches a spell puts it on the wheel if there is room
+    const i = p.slots ? p.slots.indexOf(null) : -1;
+    if (i >= 0) p.slots[i] = sid;
+    if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
+  }
   return null;
 }
 
 function resetTalents(p) {
   p.talents = {};
   applyTalents(p);
+  if (p.slots) p.slots = p.slots.map((id) => (id && ABIL[id] && ABIL[id].talent ? null : id));
   for (const id of ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield']) removeAura(p, id);
 }
 

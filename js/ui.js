@@ -656,7 +656,7 @@ const UI = {
     let html = '';
     if (k === 'attack') html = `<div class="tt-name">Attack</div><div>Start attacking your target with your ${CLASSES[p.cls].auto.ranged ? 'ranged weapon' : 'weapon'}.</div><div class="tt-dim">Key: R</div>`;
     else if (k.startsWith('ab:')) html = abilityTooltip(p, ABIL[k.slice(3)]);
-    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
+    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null); }
     else if (k.startsWith('eq:')) { const it = p.equip[k.slice(3)]; if (it) html = itemTooltipHTML(it, p, null); }
@@ -716,7 +716,7 @@ const UI = {
     wb.innerHTML = `<div class="sw-head"><div class="sw-wheel">${wheel}</div><div class="small dim">Your skill wheel. Use the number buttons on an ability to put it on the wheel.</div></div>
       <div class="spells">${playerAbilities(p).map((ab) => {
         const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length, at = p.slots.indexOf(ab.id);
-        const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${p.level < ab.lvl ? 'a trainer teaches it at level ' + ab.lvl : 'learn it from a class trainer'}</span>`;
+        const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${ab.talent ? 'learned from the ' + TALENT_BY_ID[ab.talent].name + ' talent' : p.level < ab.lvl ? 'a trainer teaches it at level ' + ab.lvl : 'learn it from a class trainer'}</span>`;
         const slots = known ? `<div class="sw-btns">${[0, 1, 2, 3].map((i) => `<button class="sw-b ${at === i ? 'on' : ''}" data-ab="${ab.id}" data-i="${i}">${i + 1}</button>`).join('')}</div>` : '';
         return `<div class="sp-row ${known ? '' : 'locked'}"><img src="${Icons.ability(ab)}"><div class="sp-txt"><div class="sp-n">${ab.name} ${rank}</div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${abilityDesc(p, ab, known ? 0 : 1)}</div></div>${slots}</div>`;
       }).join('')}</div>
@@ -736,7 +736,7 @@ const UI = {
     const node = (t) => {
       const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
       const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
-      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}</span></div>`;
+      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}</span></div>`;
     };
     const tree = (tr) => {
       const spent = treeSpent(p, tr.id);
@@ -754,9 +754,10 @@ const UI = {
         <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
       <div class="tal-trees">${trees.map(tree).join('')}</div>
       <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
-        <div><b class="${t.cap ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${t.cap ? ' · capstone' : ''}</span></div>
+        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${t.cap ? ' · capstone' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
         ${r ? `<div>${t.desc(r)}</div>` : ''}
         ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
+        ${t.spell ? `<div class="small dim">${abilityMeta(p, ABIL[t.spell])}</div><div class="small">${abilityDesc(p, ABIL[t.spell])}</div>` : ''}
         ${blk && blk !== 'Fully learned' ? `<div class="tt-bad small">${blk}</div>` : ''}
       </div><button class="btn gold" id="tal-learn" ${blk ? 'disabled' : ''}>${r >= t.max ? 'Learned' : 'Learn'}</button></div>
     </div>`;
@@ -980,7 +981,7 @@ const UI = {
       const sk = profSkill(p, id) || 1;
       detail = `<div class="pf-desc">${pr.desc}</div>
         <div class="ph sm">Where to find ${pr.gather === 'ore' ? 'ore' : 'herbs'}</div>
-        ${[1, 2, 3, 4, 5].map((t) => { const m = MATS[pr.gather + t], c = skillColor(sk, t); return `<div class="pf-tier"><img src="${itemIcon(makeMat(m.id, 1))}" data-tip="mat:${m.id}"><div><b style="color:${SKILL_COLOR[c]}">${m.name}</b> <span class="small dim">skill ${TIER_REQ[t - 1]} · ${Object.keys(ZONE_TIER).filter((z) => ZONE_TIER[z] === t && z !== 'citadel').map((z) => ZONES[z].name).join(', ')}</span></div></div>`; }).join('')}
+        ${range1(TIERS).map((t) => { const m = MATS[pr.gather + t], c = skillColor(sk, t); return `<div class="pf-tier"><img src="${itemIcon(makeMat(m.id, 1))}" data-tip="mat:${m.id}"><div><b style="color:${SKILL_COLOR[c]}">${m.name}</b> <span class="small dim">skill ${TIER_REQ[t - 1]} · ${tierPlaces(t).join(', ')}</span></div></div>`; }).join('')}
         <div class="small dim pad-t">${hasTool(p, pr.tool) ? `Walk up to a ${pr.gather === 'ore' ? 'vein' : 'plant'} and press E (or tap the action button). They grow back after ${NODE_RESPAWN / 60} minutes.${pr.gather === 'ore' ? ' Veins sometimes hold a gem.' : ''} Orange and yellow ones raise your skill.` : `Buy a ${TOOLS[pr.tool].name} from any town merchant to start.`}</div>`;
     } else if (!profSkill(p, id)) {
       detail = `<div class="pf-desc">${pr.desc}</div><div class="small dim pad-t">You can learn ${MAX_CRAFT_PROFS} crafting professions${known.length ? ` (you know ${known.map((k) => PROFS[k].name).join(' and ')})` : ''}. Learning is free; forgetting one loses its skill.</div>
@@ -989,7 +990,7 @@ const UI = {
       const recs = RECIPES.filter((r) => r.prof === id);
       if (!this.crec || RECIPE_BY_ID[this.crec].prof !== id) this.crec = recs[0].id;
       const r = RECIPE_BY_ID[this.crec], sk = profSkill(p, id);
-      if (!this.ctier) this.ctier = 1;
+      if (!this.ctier || this.ctier < recipeMinTier(r)) this.ctier = recipeMinTier(r);
       const tier = this.ctier;
       const classes = recipeClasses(r);
       if (classes.length && !classes.includes(this.ccls)) this.ccls = classes.includes(p.cls) ? p.cls : classes[0];
@@ -997,12 +998,12 @@ const UI = {
       const blk = craftBlock(p, r, tier);
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
-      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${ELIXIR_TIER[tier - 1]} ${ELIXIRS[r.make.elixir].name} (${ELIXIRS[r.make.elixir].text(tier)})`.trim()
-        : r.make.bag ? `${BAGS[zoneBagSize(tier)].name} (${zoneBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftIlvl(sk, tier)}, requires level ${itemReq(craftIlvl(sk, tier))}${tier >= 5 && craftIlvl(sk, tier) < 29 ? ' (grows with skill)' : ''}`;
+      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}`
+        : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">
-        <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}</div>`).join('')}</div>
+        <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}${x.minTier ? ` <span class="small" style="color:#ffd070">${TIER_REQ[x.minTier - 1]}+</span>` : ''}</div>`).join('')}</div>
         <div class="pf-det">
-          <div class="pf-tiers">${[1, 2, 3, 4, 5].map((t) => { const cc = skillColor(sk, t); return `<button class="tab ${t === tier ? 'on' : ''}" data-tier="${t}" style="color:${SKILL_COLOR[cc]}" title="Needs skill ${TIER_REQ[t - 1]}">${t}</button>`; }).join('')}</div>
+          <div class="pf-tiers">${range1(TIERS).filter((t) => t >= recipeMinTier(r)).map((t) => { const cc = skillColor(sk, t); return `<button class="tab ${t === tier ? 'on' : ''}" data-tier="${t}" style="color:${SKILL_COLOR[cc]}" title="Needs skill ${TIER_REQ[t - 1]}">${t}</button>`; }).join('')}</div>
           <div class="pf-what">${escapeHTML(what)}</div>
           <div class="pf-mats">${mats.map(([mid, n]) => { const have = countMat(p, mid); return `<div class="pf-mat ${have >= n ? '' : 'short'}" data-tip="mat:${mid}"><img src="${itemIcon(makeMat(mid, 1))}"><span>${MATS[mid].name}</span><b>${have}/${n}</b></div>`; }).join('')}</div>
           ${classes.length ? `<div class="pf-for">Made for: <select id="pf-cls">${classes.map((k) => `<option value="${k}" ${k === this.ccls ? 'selected' : ''}>${CLASSES[k].name}</option>`).join('')}</select> <span class="small dim">picks its stats and effects</span></div>` : ''}
@@ -1118,7 +1119,7 @@ function abilityMeta(p, ab) {
 
 function abilityTooltip(p, ab) {
   const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length;
-  return `<div class="tt-name">${ab.name}${known && max > 1 ? ` <span class="tt-dim">Rank ${rk}/${max}</span>` : ''}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${abilityDesc(p, ab, known ? 0 : 1)}</div>${known ? '' : `<div class="tt-bad">Taught by class trainers${p.level < ab.lvl ? ' at level ' + ab.lvl : ''}</div>`}`;
+  return `<div class="tt-name">${ab.name}${known && max > 1 ? ` <span class="tt-dim">Rank ${rk}/${max}</span>` : ''}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${abilityDesc(p, ab, known ? 0 : 1)}</div>${known ? '' : ab.talent ? `<div class="tt-bad">Learned from a talent</div>` : `<div class="tt-bad">Taught by class trainers${p.level < ab.lvl ? ' at level ' + ab.lvl : ''}</div>`}`;
 }
 
 function classTips(p) {
