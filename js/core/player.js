@@ -441,8 +441,8 @@ function equipItem(p, i) {
     p.bags[free >= 0 ? free : i] = p.equip.offhand; p.equip.offhand = null;
     if (free < 0) { p.equip.weapon = it; recalcPlayer(p, false); SFX.play('equip'); UI.dirty(); Game.save(); return; }
   }
-  const old = p.equip[it.slot] || null;
-  p.equip[it.slot] = it;
+  const slot = wornSlot(p, it), old = p.equip[slot] || null;
+  p.equip[slot] = it;
   p.bags[i] = old;
   recalcPlayer(p, false);
   SFX.play('equip');

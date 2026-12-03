@@ -11,7 +11,9 @@ const QUALITY = [
 ];
 
 const SLOTS = ['weapon', 'offhand', 'head', 'chest', 'legs', 'hands', 'feet', 'neck', 'ring'];
-const SLOT_NAME = { weapon: 'Main Hand', offhand: 'Off Hand', head: 'Head', chest: 'Chest', legs: 'Legs', hands: 'Hands', feet: 'Feet', neck: 'Neck', ring: 'Finger' };
+// Where gear is worn. An item's own slot is one of SLOTS; a ring fits either finger.
+const EQUIP_SLOTS = [...SLOTS, 'ring2'];
+const SLOT_NAME = { ring2: 'Finger', weapon: 'Main Hand', offhand: 'Off Hand', head: 'Head', chest: 'Chest', legs: 'Legs', hands: 'Hands', feet: 'Feet', neck: 'Neck', ring: 'Finger' };
 const SLOT_BUDGET = { weapon: 0.6, offhand: 0.6, head: 1, chest: 1, legs: 1, hands: 0.75, feet: 0.75, neck: 0.7, ring: 0.7 };
 const SLOT_WEIGHT = { weapon: 11, offhand: 7, head: 12, chest: 14, legs: 14, hands: 12, feet: 12, neck: 8, ring: 9 };
 const ARMOR_RANK = { cloth: 0, leather: 1, mail: 2, plate: 3 };
@@ -423,7 +425,7 @@ function itemTooltipHTML(it, p, compare) {
     if (compare) {
       const d = itemScoreDiff(p, it, compare);
       if (d.length) h += `<div class="tt-cmp">Compared to equipped:<br>${d.join('<br>')}</div>`;
-    } else if (p && !p.equip[it.slot]) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
+    } else if (p && !wornItem(p, it)) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
   } else if (it.kind === 'potion') {
     const pd = POTIONS[it.pid];
     h += `<div class="tt-stat">Use: Restores ${pd.amount} ${pd.type === 'hp' ? 'health' : 'mana'}.</div><div class="tt-dim">${POTION_CD} sec cooldown</div>`;
@@ -455,6 +457,17 @@ function itemScoreDiff(p, it, eq) {
   for (const s of ['str', 'agi', 'sta', 'int', 'spi']) f((it.stats[s] || 0) - (eq.stats[s] || 0), STAT_NAMES[s]);
   return out;
 }
+
+// The slot an item would go into: a ring takes an empty finger, or else replaces the weaker ring.
+function wornSlot(p, it) {
+  if (it.slot !== 'ring') return it.slot;
+  const a = p.equip.ring, b = p.equip.ring2;
+  if (!a) return 'ring';
+  if (!b) return 'ring2';
+  return itemScore(p.cls, b) < itemScore(p.cls, a) ? 'ring2' : 'ring';
+}
+// What it would replace there (null for an empty slot).
+function wornItem(p, it) { return (it && it.kind === 'equip' && p.equip[wornSlot(p, it)]) || null; }
 
 // Rough value of an item for a class, used for auto-picking vendor junk and "upgrade" arrows.
 function itemScore(clsKey, it) {

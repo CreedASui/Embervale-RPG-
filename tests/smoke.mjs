@@ -226,6 +226,14 @@ const appChecks = await ap.evaluate(() => {
   UI.openNPC(NPCS[q.to || q.giver]); UI.detail = { qid: q.id, mode: 'turnin' }; UI.choice = 0; UI.renderNPC();
   r.rewardIcons = document.querySelectorAll('#w-npc .rw img').length >= 2;
   UI.closeAll();
+  // two rings: the first fills one finger, the second the other, a third replaces the weaker
+  p.equip.ring = p.equip.ring2 = null;
+  const ring = (ilvl) => { const it = genEquip({ ilvl, q: 2, cls: p.cls, slot: 'ring', req: 1 }); p.bags[p.bags.indexOf(null)] = it; equipItem(p, p.bags.indexOf(it)); return it; };
+  const r1 = ring(6), sta1 = p.st.sta, r2 = ring(3), r3 = ring(9);
+  r.twoRings = p.equip.ring === r1 && p.equip.ring2 === r3 && p.bags.includes(r2) && p.st.sta > sta1;
+  UI.openWin('char'); r.ringSlots = document.querySelectorAll('#w-char [data-eq^="ring"] img').length === 2;
+  unequipItem(p, 'ring2'); r.ringOff = !p.equip.ring2 && p.bags.includes(r3);
+  UI.closeAll();
   return r;
 });
 await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });

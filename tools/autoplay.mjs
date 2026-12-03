@@ -128,7 +128,7 @@ function tidyBags() {
   for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
   for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.itemScore(p.cls, p.equip[it.slot]) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.itemScore(p.cls, G.wornItem(p, it)) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
   }
   if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
 }
@@ -230,7 +230,7 @@ while (Game.t < MAX_HOURS * 3600) {
           else {
             const r = G.questRewards(p, task.q);
             let pick = 0, bd = -1e9;
-            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.itemScore(p.cls, p.equip[it.slot]); if (d > bd) { bd = d; pick = i; } });
+            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.itemScore(p.cls, G.wornItem(p, it)); if (d > bd) { bd = d; pick = i; } });
             tidyBags();
             if (G.completeQuest(p, task.q.id, pick)) log('completed', task.q.name);
             tidyBags();

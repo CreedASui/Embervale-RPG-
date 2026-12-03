@@ -538,7 +538,7 @@ const UI = {
     const dps = ((st.wmin + st.wmax) / 2 + (st.ap / 14) * st.wspd) / st.wspd;
     // all equip effects, summed (two items helping the same ability add up)
     const gfx = {};
-    for (const s of SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
+    for (const s of EQUIP_SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
     for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
     const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
     // two tabs: the hero in its gear, and the numbers
@@ -547,7 +547,7 @@ const UI = {
     $('.wb', w).innerHTML = tabs + (tab === 'gear' ? `<div class="charwin">
       <div class="eqcol">${['head', 'neck', 'chest', 'hands', 'ring'].map(slot).join('')}</div>
       <div class="char-model"><canvas id="char-model" width="560" height="480"></canvas></div>
-      <div class="eqcol">${['legs', 'feet', 'weapon', 'offhand'].map(slot).join('')}</div>
+      <div class="eqcol">${['legs', 'feet', 'weapon', 'offhand', 'ring2'].map(slot).join('')}</div>
     </div>` : `<div class="charstats">
       <div class="stats">
         <div><span>Health</span><b>${st.maxHp}</b></div><div><span>${cap(resName(p))}</span><b>${st.maxRes}</b></div>
@@ -637,7 +637,7 @@ const UI = {
       actions.push(['Destroy', () => this.confirm(`Destroy ${it.name}?`, () => destroyItem(p, key))]);
     }
     actions.push(['Cancel', () => {}]);
-    const compare = it.kind === 'equip' && where === 'bag' ? p.equip[it.slot] : null;
+    const compare = where === 'bag' ? wornItem(p, it) : null;
     const el = h(`<div class="ctx panel"><div class="ctx-tip">${itemTooltipHTML(it, p, compare)}</div><div class="ctx-acts"></div></div>`);
     const acts = $('.ctx-acts', el);
     for (const [label, fn] of actions) { const b = h(`<button class="btn sm">${escapeHTML(label)}</button>`); b.onclick = () => { this.closeCtx(); fn(); }; acts.appendChild(b); }
@@ -664,12 +664,12 @@ const UI = {
     else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
     else if (k === 'recall') html = `<div class="tt-name">Town Portal</div><div>Return to ${escapeHTML(SCREENS[recallHub(Game.player)].name)} after a short channel. Moving breaks it off.</div><div class="tt-dim">Key: 9 · not in combat</div>`;
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
-    else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null); }
+    else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)); }
     else if (k.startsWith('eq:')) { const it = p.equip[k.slice(3)]; if (it) html = itemTooltipHTML(it, p, null); }
-    else if (k.startsWith('rw:')) { const it = this.rewardItems && this.rewardItems[+k.slice(3)]; if (it) html = itemTooltipHTML(it, p, p.equip[it.slot]); }
+    else if (k.startsWith('rw:')) { const it = this.rewardItems && this.rewardItems[+k.slice(3)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)); }
     else if (k.startsWith('buy:')) { const e = k.slice(4), it = vendorItem(e); html = (it.kind === 'tool' ? `<div class="tt-name">${it.name}</div><div>Tool for ${PROFS[TOOLS[it.tool].prof].name}. You keep it for good: it takes no bag slot.</div>` : itemTooltipHTML(it, p)) + `<div class="tt-price">Buy: ${fmtMoneyHTML(vendorPrice(e))}</div>`; }
     else if (k.startsWith('bs:')) { const b = p.bagSlots[+k.slice(3)]; html = b ? itemTooltipHTML(b, p) + '<div class="tt-dim">Right-click (or tap) to take it off. It must be empty.</div>' : '<div class="tt-name">Empty bag slot</div><div>Use a bag from your inventory to put it here. Creatures drop bags, and town merchants sell them.</div>'; }
-    else if (k.startsWith('bank:')) { const it = Bank.load()[+k.slice(5)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null) + '<div class="tt-dim">Click to take it.</div>'; }
+    else if (k.startsWith('bank:')) { const it = Bank.load()[+k.slice(5)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)) + '<div class="tt-dim">Click to take it.</div>'; }
     else if (k.startsWith('mat:')) { const m = MATS[k.slice(4)]; html = itemTooltipHTML(makeMat(m.id, 1), p); }
     if (!html) return;
     this.showTip(html, e.clientX, e.clientY);
@@ -705,7 +705,7 @@ const UI = {
     this.rewardItems = r.items;
     w.querySelectorAll('[data-rw]').forEach((el) => {
       const i = +el.dataset.rw;
-      el.onclick = (e) => { if (this.detail && this.detail.mode === 'turnin') { this.choice = i; this.renderNPC(); } else if (Input.touch) this.showTip(itemTooltipHTML(r.items[i], Game.player, Game.player.equip[r.items[i].slot]), e.clientX, e.clientY); };
+      el.onclick = (e) => { if (this.detail && this.detail.mode === 'turnin') { this.choice = i; this.renderNPC(); } else if (Input.touch) this.showTip(itemTooltipHTML(r.items[i], Game.player, wornItem(Game.player, r.items[i])), e.clientX, e.clientY); };
     });
   },
 
@@ -1145,7 +1145,7 @@ function zoneChain(zid) {
 
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
-  return itemScore(p.cls, it) > itemScore(p.cls, p.equip[it.slot]);
+  return itemScore(p.cls, it) > itemScore(p.cls, wornItem(p, it));
 }
 
 function abilityMeta(p, ab) {
@@ -1200,7 +1200,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
 // The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
 function bestRewardIndex(p, items) {
   if (!items.length) return 0;
-  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, p.equip[it.slot]));
+  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, wornItem(p, it)));
   return gain.indexOf(Math.max(...gain));
 }
 

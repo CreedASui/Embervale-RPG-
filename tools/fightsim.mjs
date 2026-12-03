@@ -6,18 +6,19 @@ import { loadGame } from './load.mjs';
 const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
-const { Game, CLASSES, CLASS_ORDER, newCharacter, makePlayer, genEquip, makeMob, SLOTS, useAbility, startAttack, recalcPlayer, summonPet, abilityCost, inMelee } = G;
+const { Game, CLASSES, CLASS_ORDER, newCharacter, makePlayer, genEquip, makeMob, EQUIP_SLOTS, useAbility, startAttack, recalcPlayer, summonPet, abilityCost, inMelee } = G;
 
 const dt = 1 / 30;
 // TALENTS=none for no talents, 0/1/2 for a tree, default: each class's main tree
 const TAL = process.env.TALENTS || 'main';
 
 function gearUp(p, L) {
-  for (const slot of SLOTS) {
+  for (const at of EQUIP_SLOTS) {
+    const slot = at === 'ring2' ? 'ring' : at;
     if (slot === 'offhand' && !CLASSES[p.cls].offhand) continue;
     // realistic mix: about half the slots green, the rest white
     const q = L > 2 && ['weapon', 'chest', 'legs', 'head', 'ring'].includes(slot) ? 2 : 1;
-    p.equip[slot] = genEquip({ ilvl: Math.max(1, L - 1), q, cls: p.cls, slot, rng: G.makeRng(p.cls + slot + L) });
+    p.equip[at] = genEquip({ ilvl: Math.max(1, L - 1), q, cls: p.cls, slot, rng: G.makeRng(p.cls + at + L) });
   }
   recalcPlayer(p); p.hp = p.st.maxHp; p.res = p.resType === 'rage' ? 0 : p.st.maxRes;
 }

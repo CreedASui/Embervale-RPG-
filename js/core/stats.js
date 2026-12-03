@@ -71,7 +71,7 @@ function computeStats(p) {
   }
   const T = p.T || {};
   let armor = 0;
-  for (const slot of SLOTS) {
+  for (const slot of EQUIP_SLOTS) {
     const it = p.equip[slot];
     if (!it) continue;
     for (const k in it.stats) s[k] += it.stats[k];

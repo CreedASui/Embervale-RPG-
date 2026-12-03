@@ -76,7 +76,7 @@ with glowing circles and slams you can dodge or jump over. Pets for hunters and 
 a totem for the Stormcaller, a treant form for the Wildwarden.
 
 **Loot that matters.** Five quality tiers up to legendary, gear effects and procs, one-handed
-and two-handed weapons with distinct swing speeds, shields and orbs, painted item art, and gear
+and two-handed weapons with distinct swing speeds, shields and orbs, two ring fingers, painted item art, and gear
 that shows on your character piece by piece: better helms gain plumes, then horns, wings or
 feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
 glowing stones; and a rare or better chest piece comes with a cape for every class.
