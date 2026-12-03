@@ -65,7 +65,8 @@ creatures, frail and soft-hitting, each worth most of a kill, with a bonus for t
 rarely a Glint Goblin skulks on a map with a sack of loot. It does not fight; hit it and it runs
 in bursts, and it slips away after half a minute. Caught, it drops a fat purse, a rare piece or
 better for your class, materials and potions. Stable masters offer fast travel
-between discovered towns.
+between discovered towns. On a high ledge the view rises with the hero, so nobody
+stands under the health bar, and the sky goes on above the painted backdrop.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb

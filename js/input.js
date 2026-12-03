@@ -72,7 +72,7 @@ const Input = {
       SFX.unlock(); e.preventDefault();
       for (const t of e.changedTouches) {
         // the stick lives in screen space: in a scrolling town the camera must not drag it along
-        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0;
+        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0; g.y += Render.camY || 0;
         if (g.x < VW / 2 && !this.stick && Game.mode === 'play') this.stick = { id: t.identifier, x0: g.x, y0: g.y, cx: t.clientX, cy: t.clientY, t0: performance.now(), on: false, jumped: false };
         else this.onWorldClick(t.clientX, t.clientY, 0);
       }
@@ -83,7 +83,7 @@ const Input = {
       for (const t of e.changedTouches) {
         if (t.identifier !== s.id) continue;
         e.preventDefault();
-        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0;
+        const g = Render.toGame(t.clientX, t.clientY); g.x -= Render.camX || 0; g.y += Render.camY || 0;
         let dx = g.x - s.x0, dy = g.y - s.y0;
         if (!s.on) { if (Math.hypot(dx, dy) < 9) continue; s.on = true; UI.stick(true, s.x0, s.y0); }
         // the base follows the thumb so changing direction is quick

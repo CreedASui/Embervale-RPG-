@@ -6,6 +6,20 @@ const SIGN_FACE = {
   forest: { cx: 0.41, cy: 0.262, mw: 0.64, ink: '#f0e2b4', lip: 'rgba(0,0,0,0.7)' },      // a dark mossy board: pale lettering
   volcanic: { cx: 0.455, cy: 0.288, mw: 0.56, ink: '#24100a', lip: 'rgba(255,170,90,0.4)' }, // between its iron bands
 };
+// The view's rise on high ledges: room kept between the stage's top edge and the hero's head when
+// standing (the top bars are about 70 high) and in a jump, the most it rises, and the height over
+// which the sky above the backdrop melts into one colour.
+const CAM_TOP_ROOM = 84, CAM_AIR_ROOM = 22, CAM_UP_MAX = 240, CAM_SKY_FADE = 150;
+// The average colour of a backdrop's top rows, as "r,g,b"; null where the canvas cannot be read.
+function backdropTopColor(bg) {
+  try {
+    const d = bg.getContext('2d').getImageData(0, 0, bg.width, 2).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4 * 8) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    return `${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)}`;
+  } catch (e) { return null; }
+}
+
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
@@ -54,7 +68,8 @@ const Render = {
   prepareScreen(sc, force) {
     if (!force && this.bgFor === sc.id) return;
     this.bg = buildBackdrop(sc, this.k);
-    this.bgFor = sc.id;
+    if (this.bgFor !== sc.id) this.camY = 0;
+    this.bgFor = sc.id; this.skyTop = undefined;
     const R = makeRng('clouds' + sc.id);
     this.clouds = [];
     const th = sceneTheme(sc);
@@ -65,7 +80,7 @@ const Render = {
   // Screen point (CSS pixels) -> game coordinates
   toGame(cx, cy) {
     const r = this.canvas.getBoundingClientRect();
-    return { x: ((cx - r.left) / r.width) * VW + (this.camX || 0), y: ((cy - r.top) / r.height) * STAGE_H + (VH - STAGE_H) };
+    return { x: ((cx - r.left) / r.width) * VW + (this.camX || 0), y: ((cy - r.top) / r.height) * STAGE_H + (VH - STAGE_H) - (this.camY || 0) };
   },
 
   pick(gx, gy) {
@@ -91,8 +106,11 @@ const Render = {
     if (sh > 0) ctx.translate(rand(-sh, sh), rand(-sh, sh) * 0.6);
     // wide screens (towns) scroll: the backdrop stretches across the whole width
     const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
-    if (this.bg) ctx.drawImage(this.bg, -cam, 0, WORLD_W, VH);
-    else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, VH); }
+    // and the view climbs with the player, so a high ledge is not under the top bars
+    const camY = this.camY = this.followY(dt);
+    ctx.translate(0, camY);
+    if (this.bg) { ctx.drawImage(this.bg, -cam, 0, WORLD_W, VH); this.drawSkyAbove(ctx, cam, camY); }
+    else { ctx.fillStyle = '#000'; ctx.fillRect(0, -VH, VW, VH * 2); }
     this.drawAmbient(ctx, sc, th, dt);
     ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
@@ -123,10 +141,10 @@ const Render = {
       rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * k, 4, 2); ctx.fillStyle = k < 0.3 ? '#e0a01a' : '#3ad04a'; ctx.fill();
     }
     this.drawTexts(ctx);
-    ctx.translate(cam, 0);
+    ctx.translate(cam, -camY); // weather falls across the screen, wherever the view is
     this.drawWeather(ctx, sc, th, dt);
     ctx.restore();
-    ctx.save(); ctx.translate(-cam, 0); this.drawInteractHint(ctx); ctx.restore();
+    ctx.save(); ctx.translate(-cam, camY); this.drawInteractHint(ctx); ctx.restore();
     // vignette / low health
     if (p.alive && p.hp / p.st.maxHp < 0.25) { const a = 0.25 + Math.sin(Game.t * 6) * 0.1; const g = ctx.createRadialGradient(VW / 2, VH / 2, 200, VW / 2, VH / 2, 600); g.addColorStop(0, 'rgba(160,0,0,0)'); g.addColorStop(1, `rgba(160,0,0,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
     if (!p.alive) { ctx.fillStyle = 'rgba(40,40,60,0.45)'; ctx.fillRect(0, 0, VW, VH); }
@@ -135,6 +153,34 @@ const Render = {
   },
 
   // ------------------------------------------------------------ ambient
+  // How far the view is raised (px). At rest the stage shows the world's lower part; standing on a
+  // high ledge, or climbing to one, the hero's head would be under the health bar and the buttons,
+  // so the view rises just enough to keep it below them. A jump lifts it less: the head only has
+  // to stay on screen. It rises quickly and settles back gently.
+  followY(dt) {
+    const p = Game.player, top = VH - STAGE_H, tall = p.h + 12;
+    const stand = p.air && !p.climb ? footY(p) : p.y;
+    const want = clamp(Math.max(CAM_TOP_ROOM - (stand - tall - top), CAM_AIR_ROOM - (p.y - tall - top)), 0, CAM_UP_MAX);
+    const cur = this.camY || 0, y = cur + (want - cur) * Math.min(1, dt * (want > cur ? 9 : 4));
+    return Math.abs(want - y) < 0.4 ? want : y;
+  },
+
+  // The raised view looks over the top of the painted backdrop. The sky goes on there: the
+  // backdrop's top mirrored upward, melting into the colour of its upper edge.
+  drawSkyAbove(ctx, cam, camY) {
+    const h = Math.ceil(camY - (VH - STAGE_H) + 10); // rows above the backdrop in view, and a little for a screen shake
+    if (h <= 0) return;
+    const bg = this.bg;
+    ctx.save(); ctx.scale(1, -1);
+    ctx.drawImage(bg, 0, 0, bg.width, Math.min(bg.height, (h * bg.height) / VH), -cam, 0, WORLD_W, h);
+    ctx.restore();
+    if (this.skyTop === undefined) this.skyTop = backdropTopColor(bg);
+    if (!this.skyTop) return;
+    const g = ctx.createLinearGradient(0, 0, 0, -CAM_SKY_FADE);
+    g.addColorStop(0, `rgba(${this.skyTop},0)`); g.addColorStop(1, `rgba(${this.skyTop},1)`);
+    ctx.fillStyle = g; ctx.fillRect(0, -h, VW, h);
+  },
+
   drawAmbient(ctx, sc, th, dt) {
     for (const c of this.clouds) {
       c.x += c.v * dt; if (c.x > VW + 120) c.x = -120;
@@ -143,7 +189,7 @@ const Render = {
     }
     const painted = isPainted(sc);
     if (sc.theme === 'beach' && !painted) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 6; i++) { const x = ((Game.t * 30 + i * 170) % (VW + 100)) - 50; ctx.fillRect(x, 300 + i * 22 + Math.sin(Game.t + i) * 3, 50, 2); } const y = GROUND - 8 + Math.sin(Game.t * 1.2) * 4; ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, y - 2, VW, 3); }
-    if (th.lava || sc.lava || (sc.feat && sc.feat.includes('lava'))) { ctx.fillStyle = `rgba(255,120,30,${0.06 + Math.sin(Game.t * 2) * 0.03})`; ctx.fillRect(0, 0, VW, VH); }
+    if (th.lava || sc.lava || (sc.feat && sc.feat.includes('lava'))) { ctx.fillStyle = `rgba(255,120,30,${0.06 + Math.sin(Game.t * 2) * 0.03})`; ctx.fillRect(0, -CAM_UP_MAX, VW, VH + CAM_UP_MAX); }
     if (th.inside && !painted) for (const x of interiorTorchXs()) this.drawFlame(ctx, x, 226, 1);
     if (th.fog) { ctx.fillStyle = th.fog; for (let i = 0; i < 3; i++) { const x = ((Game.t * (8 + i * 4) + i * 300) % (VW + 400)) - 200; ctx.beginPath(); ctx.ellipse(x, GROUND - 40 - i * 30, 260, 40, 0, 0, TAU); ctx.fill(); } }
   },
