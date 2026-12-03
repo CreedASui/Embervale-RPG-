@@ -92,7 +92,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
-painted walk, attack and death animations, and every townsperson has an idle animation. Spells
+painted walk, attack and death animations, and every townsperson has a slow 16-frame idle animation of their own (a glance aside, a shift of weight, a hand to the chin), played frame by frame. Spells
 cast painted, animated effects: fireballs and bone lances in flight, lightning and holy light
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
 The game menu and its settings (sound, music, volume) use a painted interface kit of their own.

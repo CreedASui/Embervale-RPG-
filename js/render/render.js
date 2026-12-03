@@ -275,6 +275,25 @@ const Render = {
 
   drawSign(ctx, o) {
     const x = o.x, y = GROUND;
+    const img = BLD.sign_zone;
+    if (img) {
+      // the painted road sign: the place name is lettered on its blank board, a word to a line
+      const hh = 136, w = (hh * img.naturalWidth) / img.naturalHeight, top = y - hh + 8;
+      const left = Math.min(x - w / 2, VW - w - 3); // the arrow's tip stays on the screen
+      ctx.drawImage(img, left, top, w, hh);
+      const words = String(o.text).split(' '), lines = words.length > 2 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : words;
+      const cx = left + w * 0.41, cy = top + hh * 0.276, maxW = w * 0.66;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let px = lines.length > 1 ? 12 : 14;
+      for (; px > 8; px--) { ctx.font = `bold ${px}px Georgia, 'Times New Roman', serif`; if (lines.every((l) => ctx.measureText(l).width <= maxW)) break; }
+      lines.forEach((l, i) => {
+        const ly = cy + (i - (lines.length - 1) / 2) * (px + 1);
+        ctx.fillStyle = 'rgba(255,225,170,0.35)'; ctx.fillText(l, cx, ly + 1); // a lighter lip under each stroke: burnt into the wood
+        ctx.fillStyle = '#2a1608'; ctx.fillText(l, cx, ly);
+      });
+      ctx.textBaseline = 'alphabetic';
+      return;
+    }
     limb(ctx, x, y, x, y - 64, 5, '#5a4028');
     ctx.fillStyle = '#9a7a48'; ctx.beginPath(); ctx.moveTo(x - 50, y - 78); ctx.lineTo(x + 40, y - 78); ctx.lineTo(x + 56, y - 66); ctx.lineTo(x + 40, y - 54); ctx.lineTo(x - 50, y - 54); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#2a1a0a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.text, x - 2, y - 62);
@@ -392,7 +411,10 @@ const Render = {
     if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
     if (p.auras.some((a) => a.thorns)) { const n = p.auras.find((a) => a.thorns).charges; for (let i = 0; i < n; i++) { const a = Game.t * 3 + (i / 3) * TAU; circle(ctx, p.x + Math.cos(a) * 24, p.y - p.h * 0.5 + Math.sin(a) * 10, 3.5, '#a0e0ff'); } }
     // gather progress / cast bar above head (the HUD has the full bar)
-    if (p.cast && p.cast.gather) { const k = p.cast.el / p.cast.total; rr(ctx, p.x - 24, p.y - p.h - 22, 48, 6, 3); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); rr(ctx, p.x - 24, p.y - p.h - 22, 48 * k, 6, 3); ctx.fillStyle = '#ffd040'; ctx.fill(); }
+    if (p.cast && p.cast.gather) { const k = p.cast.el / p.cast.total; rr(ctx, p.x - 24, p.y - p.h - 22, 48, 6, 3); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); rr(ctx, p.x - 24, p.y - p.h - 22, 48 * k, 6, 3); ctx.fillStyle = '#ffd040'; ctx.fill();
+      // what the bar is for, written over it (this is the only bar a gather or a recall shows)
+      ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffe9a8';
+      const label = (p.cast.name || 'Gathering').replace(/\.+$/, ''); ctx.strokeText(label, p.x, p.y - p.h - 26); ctx.fillText(label, p.x, p.y - p.h - 26); }
   },
 
   drawNpc(ctx, n) {

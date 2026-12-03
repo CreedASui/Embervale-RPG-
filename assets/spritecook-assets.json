@@ -1341,5 +1341,136 @@
  },
  "portal_icon": {
   "assets/spells/portal.webp": "d0a4ce52-ba65-4284-b084-b1dd161e500a"
+ },
+ "npc_idle_animations": {
+  "note": "Town NPCs animated four to a 2x2 sheet (pixel-engine-v1.5 detailed, 16 frames: a slow idle with small actions), then split per NPC into assets/mobs/anim/npc_<id>_idle.webp.",
+  "groups": {
+   "grp00": {
+    "job_id": "9f421502-ab45-48f8-a6fd-103781ea5765",
+    "npcs": [
+     "npc_aldous",
+     "npc_bertha",
+     "npc_borga",
+     "npc_brunna"
+    ]
+   },
+   "grp01": {
+    "job_id": "084abc1a-1a66-48f2-bdfc-4e9ed22e8be6",
+    "npcs": [
+     "npc_corwin",
+     "npc_dorran",
+     "npc_elowen",
+     "npc_fizz"
+    ]
+   },
+   "grp02": {
+    "job_id": "8699e4ec-8529-4862-bcc1-5d7244d0e25c",
+    "npcs": [
+     "npc_grakka",
+     "npc_grue",
+     "npc_haldis",
+     "npc_haldor"
+    ]
+   },
+   "grp03": {
+    "job_id": "5410cd39-7a88-4941-9573-0b8b140f3e33",
+    "npcs": [
+     "npc_hesper",
+     "npc_hollis",
+     "npc_isolde",
+     "npc_kael"
+    ]
+   },
+   "grp04": {
+    "job_id": "f3c06165-f6c5-4bc5-b6fd-e55d06b8e68a",
+    "npcs": [
+     "npc_linnea",
+     "npc_marla",
+     "npc_mazzi",
+     "npc_odo"
+    ]
+   },
+   "grp05": {
+    "job_id": "46409476-97e8-471a-93de-dfe64a7c993b",
+    "npcs": [
+     "npc_pell",
+     "npc_quill",
+     "npc_rusk",
+     "npc_sigrun"
+    ]
+   },
+   "grp06": {
+    "job_id": "a5040f5a-9076-484d-9352-6f41d283abb2",
+    "npcs": [
+     "npc_snowpaw",
+     "npc_t_bv",
+     "npc_t_cp",
+     "npc_t_df"
+    ]
+   },
+   "grp07": {
+    "job_id": "72a9b405-de67-4ec0-93ae-385521e737d8",
+    "npcs": [
+     "npc_t_fs",
+     "npc_t_gw",
+     "npc_t_sf",
+     "npc_t_sm"
+    ]
+   },
+   "grp08": {
+    "job_id": "da52b3f2-6633-40ff-9396-c9fa7b84a720",
+    "npcs": [
+     "npc_tazz",
+     "npc_terrik",
+     "npc_tobin",
+     "npc_tom"
+    ]
+   },
+   "grp09": {
+    "job_id": "525a1b51-f43d-4d67-b53e-5045ec4ea916",
+    "npcs": [
+     "npc_vorn",
+     "npc_warden_bv1",
+     "npc_warden_cp2",
+     "npc_warden_df2"
+    ]
+   },
+   "grp10": {
+    "job_id": "98b44ce6-827f-48e8-a38a-9d3387315b15",
+    "npcs": [
+     "npc_warden_fs2",
+     "npc_warden_gw3",
+     "npc_warden_sf1",
+     "npc_warden_sm2"
+    ]
+   },
+   "grp11": {
+    "job_id": "01f3cb93-6d61-4814-9c93-5a144577945f",
+    "npcs": [
+     "npc_wren"
+    ]
+   },
+   "npcA": {
+    "job_id": "b6c7f2b0-bcbc-4442-9b5d-8b71f4cb19bb",
+    "npcs": [
+     "npc_aurelia",
+     "npc_brom",
+     "npc_ilyra",
+     "npc_tink"
+    ]
+   },
+   "npcB": {
+    "job_id": "4be695c8-db3b-4599-a444-3b0bdffe3155",
+    "npcs": [
+     "npc_kestrel",
+     "npc_t_sr",
+     "npc_warden_sr1",
+     "npc_fenwick"
+    ]
+   }
+  }
+ },
+ "zone_sign": {
+  "assets/props/sign_zone.webp": "34140071-3d3d-4fe9-aafb-5331ddf81319"
  }
 }

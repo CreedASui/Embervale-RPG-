@@ -63,6 +63,7 @@ function spriteHeight(tpl) {
 }
 
 const IDLE_FPS = 1.8; // idle frames per second (8 frames a loop)
+const IDLE_STEP_FPS = 5; // long idles: 16 frames, a loop every 3.2 sec
 // Pick the frame animation for a pose, or null for the still sprite.
 function pickAnim(u, P, H) {
   const anims = MobSprites.anim[u.tpl.id];
@@ -82,8 +83,12 @@ function pickAnim(u, P, H) {
     return { a: walk, f: Math.floor(cyc * walk.m.f) % walk.m.f };
   }
   if (anims.idle) {
-    // a slow breath: about one loop every 4.5 sec, each frame melting into the next
-    const n = anims.idle.m.f, ph = (P.t * IDLE_FPS) % n, f = Math.floor(ph);
+    const n = anims.idle.m.f;
+    // a long idle (the townsfolk: 16 frames of looking about and shifting weight) is drawn slow already,
+    // so it is stepped frame by frame: blending two poses leaves a ghost of the old outline
+    if (n > 8) return { a: anims.idle, f: Math.floor(P.t * IDLE_STEP_FPS) % n };
+    // a short one is a slow breath: about one loop every 4.5 sec, each frame melting into the next
+    const ph = (P.t * IDLE_FPS) % n, f = Math.floor(ph);
     return { a: anims.idle, f, f2: (f + 1) % n, mix: ph - f };
   }
   if (walk && (LOOP_ARCH[u.tpl.arch] || u.tpl.fly)) return { a: walk, f: Math.floor(P.t * 9) % walk.m.f };

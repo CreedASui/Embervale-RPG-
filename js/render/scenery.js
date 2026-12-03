@@ -70,7 +70,7 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['boar_haunch', 'bone_sigil', 'carapace', 'citadel_key', 'crab_meat', 'frost_shard', 'harpy_plume', 'molten_core', 'ooze_sample', 'sealed_orders', 'spider_silk', 'venom_sac', 'wyrm_idol', 'yeti_pelt'].map((k) => 'q_' + k),
   ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner', 'starshard', 'eclipse_banner'].map((k) => 'g_' + k), 'totem_storm', 'rift',
   ...['antler_shard', 'aether_core', 'rune_plate', 'eclipse_sigil', 'storm_feather'].map((k) => 'q_' + k),
-  ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost'];
+  ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost', 'sign_zone'];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {

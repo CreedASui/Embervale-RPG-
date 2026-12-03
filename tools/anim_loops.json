@@ -1,23 +1,282 @@
 {
- "spore_shambler_walk": {"keep": [2, 7]},
- "redk_bandit_walk": {"keep": [2, 7]},
- "thornling_walk": {"keep": [2, 7]},
- "greywood_spider_walk": {"keep": [2, 6]},
- "hollow_brigand_walk": {"keep": [2, 6]},
- "mossback_bear_walk": {"frames": 12},
- "drowned_sailor_walk": {"frames": 10},
- "blackscale_walk": {"frames": 10},
- "sandscale_seer_walk": {"frames": 10, "keep": [2, 8]},
- "sizzrak_walk": {"keep": [2, 7]},
- "bramm_walk": {"keep": [2, 7]},
- "obsidian_knight_walk": {"keep": [2, 7]},
- "yeti_walk": {"frames": 10, "keep": [2, 7]},
- "pet_imp_walk": {"keep": [1, 7]},
- "cinder_ogre_walk": {"frames": 10, "keep": [3, 9]},
- "frost_skeleton_walk": {"frames": 10, "keep": [2, 8]},
- "citadel_guard_walk": {"keep": [2, 7]},
- "bone_colossus_walk": {"keep": [1, 7]},
- "ignaroth_walk": {"keep": [1, 7]},
- "vexa_walk": {"keep": [2, 7]},
- "brinescale_walk": {"keep": [1, 7]}
+ "spore_shambler_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "redk_bandit_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "thornling_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "greywood_spider_walk": {
+  "keep": [
+   2,
+   6
+  ]
+ },
+ "hollow_brigand_walk": {
+  "keep": [
+   2,
+   6
+  ]
+ },
+ "mossback_bear_walk": {
+  "frames": 12
+ },
+ "drowned_sailor_walk": {
+  "frames": 10
+ },
+ "blackscale_walk": {
+  "frames": 10
+ },
+ "sandscale_seer_walk": {
+  "frames": 10,
+  "keep": [
+   2,
+   8
+  ]
+ },
+ "sizzrak_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "bramm_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "obsidian_knight_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "yeti_walk": {
+  "frames": 10,
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "pet_imp_walk": {
+  "keep": [
+   1,
+   7
+  ]
+ },
+ "cinder_ogre_walk": {
+  "frames": 10,
+  "keep": [
+   3,
+   9
+  ]
+ },
+ "frost_skeleton_walk": {
+  "frames": 10,
+  "keep": [
+   2,
+   8
+  ]
+ },
+ "citadel_guard_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "bone_colossus_walk": {
+  "keep": [
+   1,
+   7
+  ]
+ },
+ "ignaroth_walk": {
+  "keep": [
+   1,
+   7
+  ]
+ },
+ "vexa_walk": {
+  "keep": [
+   2,
+   7
+  ]
+ },
+ "brinescale_walk": {
+  "keep": [
+   1,
+   7
+  ]
+ },
+ "npc_aldous_idle": {
+  "frames": 16
+ },
+ "npc_bertha_idle": {
+  "frames": 16
+ },
+ "npc_borga_idle": {
+  "frames": 16
+ },
+ "npc_brunna_idle": {
+  "frames": 16
+ },
+ "npc_corwin_idle": {
+  "frames": 16
+ },
+ "npc_dorran_idle": {
+  "frames": 16
+ },
+ "npc_elowen_idle": {
+  "frames": 16
+ },
+ "npc_fizz_idle": {
+  "frames": 16
+ },
+ "npc_grakka_idle": {
+  "frames": 16
+ },
+ "npc_grue_idle": {
+  "frames": 16
+ },
+ "npc_haldis_idle": {
+  "frames": 16
+ },
+ "npc_haldor_idle": {
+  "frames": 16
+ },
+ "npc_hesper_idle": {
+  "frames": 16
+ },
+ "npc_hollis_idle": {
+  "frames": 16
+ },
+ "npc_isolde_idle": {
+  "frames": 16
+ },
+ "npc_kael_idle": {
+  "frames": 16
+ },
+ "npc_linnea_idle": {
+  "frames": 16
+ },
+ "npc_marla_idle": {
+  "frames": 16
+ },
+ "npc_mazzi_idle": {
+  "frames": 16
+ },
+ "npc_odo_idle": {
+  "frames": 16
+ },
+ "npc_pell_idle": {
+  "frames": 16
+ },
+ "npc_quill_idle": {
+  "frames": 16
+ },
+ "npc_rusk_idle": {
+  "frames": 16
+ },
+ "npc_sigrun_idle": {
+  "frames": 16
+ },
+ "npc_snowpaw_idle": {
+  "frames": 16
+ },
+ "npc_t_bv_idle": {
+  "frames": 16
+ },
+ "npc_t_cp_idle": {
+  "frames": 16
+ },
+ "npc_t_df_idle": {
+  "frames": 16
+ },
+ "npc_t_fs_idle": {
+  "frames": 16
+ },
+ "npc_t_gw_idle": {
+  "frames": 16
+ },
+ "npc_t_sf_idle": {
+  "frames": 16
+ },
+ "npc_t_sm_idle": {
+  "frames": 16
+ },
+ "npc_tazz_idle": {
+  "frames": 16
+ },
+ "npc_terrik_idle": {
+  "frames": 16
+ },
+ "npc_tobin_idle": {
+  "frames": 16
+ },
+ "npc_tom_idle": {
+  "frames": 16
+ },
+ "npc_vorn_idle": {
+  "frames": 16
+ },
+ "npc_warden_bv1_idle": {
+  "frames": 16
+ },
+ "npc_warden_cp2_idle": {
+  "frames": 16
+ },
+ "npc_warden_df2_idle": {
+  "frames": 16
+ },
+ "npc_warden_fs2_idle": {
+  "frames": 16
+ },
+ "npc_warden_gw3_idle": {
+  "frames": 16
+ },
+ "npc_warden_sf1_idle": {
+  "frames": 16
+ },
+ "npc_warden_sm2_idle": {
+  "frames": 16
+ },
+ "npc_wren_idle": {
+  "frames": 16
+ },
+ "npc_aurelia_idle": {
+  "frames": 16
+ },
+ "npc_brom_idle": {
+  "frames": 16
+ },
+ "npc_ilyra_idle": {
+  "frames": 16
+ },
+ "npc_tink_idle": {
+  "frames": 16
+ },
+ "npc_kestrel_idle": {
+  "frames": 16
+ },
+ "npc_t_sr_idle": {
+  "frames": 16
+ },
+ "npc_warden_sr1_idle": {
+  "frames": 16
+ },
+ "npc_fenwick_idle": {
+  "frames": 16
+ }
 }

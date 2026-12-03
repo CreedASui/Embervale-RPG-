@@ -334,7 +334,7 @@ const UI = {
     this.renderAuras($('#pbuffs', hud), p.auras.filter((a) => a.icon), false);
     // cast bar
     const cb = $('#castbar', hud);
-    if (p.cast) { cb.classList.remove('hidden'); cb.firstElementChild.style.width = (p.cast.el / p.cast.total) * 100 + '%'; cb.lastElementChild.textContent = p.cast.gather ? p.cast.name : p.cast.ab.name; }
+    if (p.cast && !p.cast.gather) { cb.classList.remove('hidden'); cb.firstElementChild.style.width = (p.cast.el / p.cast.total) * 100 + '%'; cb.lastElementChild.textContent = p.cast.ab.name; } // gathering shows its own small bar over the hero
     else cb.classList.add('hidden');
     // skill wheel: a dark sweep runs round each button while it cools down
     const sweep = (b, frac, txt) => {
