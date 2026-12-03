@@ -1471,6 +1471,19 @@
   }
  },
  "zone_sign": {
-  "assets/props/sign_zone.webp": "34140071-3d3d-4fe9-aafb-5331ddf81319"
+  "note": "Zone-border road signs with a blank board (the name is lettered in code), per biome.",
+  "assets/props/sign_zone.webp": "34140071-3d3d-4fe9-aafb-5331ddf81319",
+  "assets/props/sign_zone_forest.webp": "e9c9ce55-2986-40f2-a7e1-d9f618a51769",
+  "assets/props/sign_zone_volcanic.webp": "fb606adc-e37e-4c78-9042-1664b5bc5e04"
+ },
+ "crossroads_signposts": {
+  "note": "The crossroads signpost restyled per biome from the meadow one (c71e3fb1-438b-4545-b90a-e0308f5b3f7a).",
+  "assets/props/signpost_savanna.webp": "ac6741f7-912f-42e6-8bf3-1a082f9a3e72",
+  "assets/props/signpost_forest.webp": "d550dc47-89a0-43ac-be42-3a6462a2d5d6",
+  "assets/props/signpost_beach.webp": "0a0c22bf-27dc-46b6-8d38-181a3601e9a6",
+  "assets/props/signpost_swamp.webp": "7e5afe0d-b304-424c-87e1-8f1851d83a80",
+  "assets/props/signpost_volcanic.webp": "fec7b61d-5a27-46a1-989d-3b26c9d55146",
+  "assets/props/signpost_snow.webp": "4bddd21e-53ee-4b5b-a0c2-2093a4501a2c",
+  "assets/props/signpost_sky.webp": "26600d39-32f4-49e5-a97d-3f2320259711"
  }
 }

@@ -1,6 +1,11 @@
 'use strict';
 // Frame rendering: backdrop, objects, creatures, player, effects, nameplates.
 
+const SIGN_FACE = {
+  meadow: { cx: 0.41, cy: 0.276, mw: 0.66, ink: '#2a1608', lip: 'rgba(255,225,170,0.35)' },
+  forest: { cx: 0.41, cy: 0.262, mw: 0.64, ink: '#f0e2b4', lip: 'rgba(0,0,0,0.7)' },      // a dark mossy board: pale lettering
+  volcanic: { cx: 0.455, cy: 0.288, mw: 0.56, ink: '#24100a', lip: 'rgba(255,170,90,0.4)' }, // between its iron bands
+};
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
@@ -234,8 +239,8 @@ const Render = {
       ctx.fillStyle = g; ctx.fillRect(x - 70, y - 120, 140, 130);
       ctx.fillStyle = '#f0e0b0'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', x, y - 50 + Math.sin(Game.t * 3) * 3);
     } else if (o.kind === 'road' && BLD.signpost) {
-      // a painted crossroads signpost
-      const img = BLD.signpost, hh = 104, w = (hh * img.naturalWidth) / img.naturalHeight;
+      // a painted crossroads signpost, dressed for the zone it stands in (the meadow one serves where none is painted)
+      const img = BLD['signpost_' + (Game.screen && Game.screen.theme)] || BLD.signpost, hh = 104, w = (hh * img.naturalWidth) / img.naturalHeight;
       ctx.drawImage(img, x - w / 2, y - hh + 7, w, hh);
       artH = hh;
     } else if (o.kind === 'road') {
@@ -275,21 +280,23 @@ const Render = {
 
   drawSign(ctx, o) {
     const x = o.x, y = GROUND;
-    const img = BLD.sign_zone;
+    const theme = Game.screen && Game.screen.theme, img = BLD['sign_zone_' + theme] || BLD.sign_zone;
     if (img) {
+      // where the blank face of each painted board lies (fractions of the image), and the ink that reads on it
+      const face = img === BLD.sign_zone ? SIGN_FACE.meadow : SIGN_FACE[theme] || SIGN_FACE.meadow;
       // the painted road sign: the place name is lettered on its blank board, a word to a line
       const hh = 136, w = (hh * img.naturalWidth) / img.naturalHeight, top = y - hh + 8;
       const left = Math.min(x - w / 2, VW - w - 3); // the arrow's tip stays on the screen
       ctx.drawImage(img, left, top, w, hh);
       const words = String(o.text).split(' '), lines = words.length > 2 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : words;
-      const cx = left + w * 0.41, cy = top + hh * 0.276, maxW = w * 0.66;
+      const cx = left + w * face.cx, cy = top + hh * face.cy, maxW = w * face.mw;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       let px = lines.length > 1 ? 12 : 14;
       for (; px > 8; px--) { ctx.font = `bold ${px}px Georgia, 'Times New Roman', serif`; if (lines.every((l) => ctx.measureText(l).width <= maxW)) break; }
       lines.forEach((l, i) => {
         const ly = cy + (i - (lines.length - 1) / 2) * (px + 1);
-        ctx.fillStyle = 'rgba(255,225,170,0.35)'; ctx.fillText(l, cx, ly + 1); // a lighter lip under each stroke: burnt into the wood
-        ctx.fillStyle = '#2a1608'; ctx.fillText(l, cx, ly);
+        ctx.fillStyle = face.lip; ctx.fillText(l, cx, ly + 1); // a lip under each stroke: burnt or carved into the wood
+        ctx.fillStyle = face.ink; ctx.fillText(l, cx, ly);
       });
       ctx.textBaseline = 'alphabetic';
       return;
