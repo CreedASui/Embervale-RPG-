@@ -437,9 +437,27 @@ function drawHeroHeadBack(ctx, L, x, y, r, o) {
   const mino = race === 'minotaur';
   const wide = race === 'orc' || race === 'troll' ? 1.08 : mino ? 1.12 : 1;
 
-  if (mino && L.horns) for (const s of [-1, 1]) { // horns sweep out and up
-    ctx.beginPath(); ctx.moveTo(s * r * 0.55, -r * 0.75); ctx.quadraticCurveTo(s * r * 1.75, -r * 0.95, s * r * 1.5, -r * 2.0); ctx.quadraticCurveTo(s * r * 1.2, -r * 1.1, s * r * 0.6, -r * 0.3); ctx.closePath();
-    ctx.fillStyle = band(ctx, s * r * 1.5, -r * 2, s * r * 0.5, -r * 0.4, s > 0 ? '#efe4c8' : '#d8ccb0'); ctx.fill(); ink(ctx);
+  if (mino && L.horns) for (const s of [-1, 1]) { // horns sweep out and up, each style its own reach
+    const hs = L.hornStyle || 'default', hc = s > 0 ? '#efe4c8' : '#d8ccb0';
+    if (hs === 'ram') { // a curl at each side of the head
+      ctx.beginPath(); ctx.moveTo(s * r * 0.45, -r * 0.85); ctx.bezierCurveTo(s * r * 1.9, -r * 1.5, s * r * 2.2, r * 0.3, s * r * 1.35, r * 0.35); ctx.quadraticCurveTo(s * r * 1.0, r * 0.3, s * r * 1.1, -r * 0.05); ctx.quadraticCurveTo(s * r * 1.6, -r * 0.1, s * r * 1.45, -r * 0.5); ctx.quadraticCurveTo(s * r * 1.2, -r * 0.8, s * r * 0.6, -r * 0.35); ctx.closePath();
+      ctx.fillStyle = band(ctx, s * r * 1.8, -r, s * r * 0.5, r * 0.3, hc); ctx.fill(); ink(ctx);
+      continue;
+    }
+    const [cx, cy, tx, ty] = { long: [2.15, -1.0, 1.95, -2.55], up: [1.2, -1.2, 0.85, -2.35], back: [1.5, -0.95, 1.15, -1.55], stub: [1.3, -0.9, 1.15, -1.4] }[hs] || [1.75, -0.95, 1.5, -2.0];
+    const ax = 0.55, ay = -0.75, bx = 0.6, by = -0.3, c2x = cx * 0.7, c2y = cy * 1.15;
+    const q = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+    const k = hs === 'broken' && s > 0 ? 0.5 : 1;
+    ctx.beginPath(); ctx.moveTo(s * r * ax, r * ay);
+    ctx.quadraticCurveTo(s * r * (ax + (cx - ax) * k), r * (ay + (cy - ay) * k), s * r * q(ax, cx, tx, k), r * q(ay, cy, ty, k));
+    if (k < 1) ctx.lineTo(s * r * (q(ax, cx, tx, k) - 0.12), r * (q(ay, cy, ty, k) + 0.2));
+    ctx.lineTo(s * r * q(bx, c2x, tx, k), r * q(by, c2y, ty, k));
+    ctx.quadraticCurveTo(s * r * (bx + (c2x - bx) * k), r * (by + (c2y - by) * k), s * r * bx, r * by); ctx.closePath();
+    ctx.fillStyle = band(ctx, s * r * tx, r * ty, s * r * 0.5, -r * 0.4, hc); ctx.fill(); ink(ctx);
+    if (hs === 'banded') for (const t of [0.35, 0.6]) {
+      ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(s * r * q(ax, cx, tx, t), r * q(ay, cy, ty, t)); ctx.lineTo(s * r * q(bx, c2x, tx, t), r * q(by, c2y, ty, t));
+      ctx.strokeStyle = INK; ctx.lineWidth = r * 0.2 + 1.4; ctx.stroke(); ctx.strokeStyle = '#e8c050'; ctx.lineWidth = r * 0.2; ctx.stroke(); ctx.lineCap = 'round';
+    }
   }
   // ears first, so the skull and hair overlap their roots
   const covered = L.helm || L.hood;

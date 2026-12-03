@@ -35,7 +35,9 @@ function lookForPlayer(p) {
   L.legsType = e.legs ? e.legs.sub : null;
   L.longHair = p.race === 'elf' || p.race === 'undead';
   if (p.body === 'f') { L.fem = true; L.beard = false; }
-  const style = p.hairStyle && p.hairStyle !== 'default' ? p.hairStyle : (L.fem && FEM_HAIR[p.race]) || null;
+  const mino = p.race === 'minotaur'; // a minotaur's style is its horns; its hair is always the race's tuft
+  if (mino) L.hornStyle = HORN_STYLES.some(([k]) => k === p.hairStyle) ? p.hairStyle : 'default';
+  const style = mino ? null : p.hairStyle && p.hairStyle !== 'default' ? p.hairStyle : (L.fem && FEM_HAIR[p.race]) || null;
   if (style) { // the player's chosen hairstyle replaces the race's
     L.hairStyle = style; L.longHair = style === 'long' || style === 'wavy'; L.mohawk = style === 'mohawk';
   }

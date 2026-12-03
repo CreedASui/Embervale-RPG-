@@ -15,6 +15,12 @@ const HAIR_STYLES = [
 ];
 // Build: [key, label]. A woman's 'Race style' hair, where it differs from the race's own.
 const BODIES = [['m', 'Male'], ['f', 'Female']];
+// A minotaur chooses horns where the others choose hair: [key, label].
+const HORN_STYLES = [
+  ['default', 'Forward'], ['long', 'Long'], ['up', 'Upright'], ['back', 'Swept back'],
+  ['ram', 'Ram curl'], ['stub', 'Short'], ['broken', 'Broken'], ['banded', 'Gilded'],
+];
+function stylesFor(race) { return race === 'minotaur' ? HORN_STYLES : HAIR_STYLES; }
 const FEM_HAIR = { human: 'ponytail', dwarf: 'braid', gnome: 'pigtails' };
 
 const RACES = {

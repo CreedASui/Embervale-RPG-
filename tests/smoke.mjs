@@ -213,12 +213,15 @@ const appChecks = await ap.evaluate(() => {
   {
     const cv = document.createElement('canvas'); cv.width = 200; cv.height = 200;
     const c2 = cv.getContext('2d'); let n = 0;
-    for (const [b] of BODIES) for (const [st] of HAIR_STYLES) for (const race of ['human', 'minotaur', 'troll']) for (const P of [{}, { climb: 1 }]) {
+    for (const [b] of BODIES) for (const [st] of HAIR_STYLES.concat(HORN_STYLES)) for (const race of ['human', 'minotaur', 'troll']) for (const P of [{}, { climb: 1 }]) {
       c2.setTransform(1, 0, 0, 1, 100, 180);
       drawHumanoid(c2, lookForPlayer({ race, cls: 'rogue', skin: '#e8b08c', hair: '#553322', hairStyle: st, body: b, equip: starterGear('rogue') }), Object.assign({ t: 0.3, walk: 0, moving: false, atk: -1 }, P));
       n++;
     }
-    r.heroBuilds = n === BODIES.length * HAIR_STYLES.length * 6 && HAIR_STYLES.length >= 20;
+    r.heroBuilds = n === BODIES.length * (HAIR_STYLES.length + HORN_STYLES.length) * 6 && HAIR_STYLES.length >= 20;
+    // a minotaur's style is its horns, and it keeps the race's own hair
+    const ml = lookForPlayer({ race: 'minotaur', cls: 'warrior', skin: '#8a6a4a', hair: '#3a2a1a', hairStyle: 'ram', body: 'm', equip: {} });
+    r.hornStyle = ml.hornStyle === 'ram' && !ml.hairStyle && lookForPlayer({ race: 'minotaur', cls: 'warrior', skin: '#8a6a4a', hair: '#3a2a1a', hairStyle: 'ponytail', equip: {} }).hornStyle === 'default' && stylesFor('minotaur') === HORN_STYLES && stylesFor('elf') === HAIR_STYLES;
     const fc = newCharacter('Fem', 'dwarf', 'warrior', '#e8b08c', '#b5562a', 'bob', 'f'), fl = lookForPlayer(makePlayer(fc));
     r.femBody = fc.body === 'f' && fl.fem === true && !fl.beard && fl.hairStyle === 'bob' && p.body === 'm' && !lookForPlayer(p).fem && !!lookForPlayer(p).beard;
   }

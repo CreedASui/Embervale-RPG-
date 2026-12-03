@@ -781,8 +781,8 @@ function drawHumanoid(ctx, L, P) {
       ctx.moveTo(b + tw * 0.03, shY + 4);
       ctx.quadraticCurveTo(-tw * 0.2, shY - 3.2, tw * 0.1, shY - 2.4);
       ctx.quadraticCurveTo(tw * 0.42 * f, shY - 1, tw * 0.46 * f, shY + th * 0.13);
-      ctx.bezierCurveTo(tw * 0.52 * f, shY + th * 0.2, tw * 0.66 * f, shY + th * 0.3, tw * 0.62 * f, shY + th * 0.44);
-      ctx.bezierCurveTo(tw * 0.58 * f, shY + th * 0.56, tw * 0.4, shY + th * 0.56, tw * 0.36, shY + th * 0.66);
+      ctx.bezierCurveTo(tw * 0.5 * f, shY + th * 0.21, tw * 0.6 * f, shY + th * 0.31, tw * 0.57 * f, shY + th * 0.43);
+      ctx.bezierCurveTo(tw * 0.54 * f, shY + th * 0.53, tw * 0.41, shY + th * 0.55, tw * 0.37, shY + th * 0.65);
       ctx.quadraticCurveTo(tw * 0.3, shY + th * 0.78, tw * 0.35, shY + th * 0.88);
       if (robe) { ctx.quadraticCurveTo(tw * 0.4, hipY - 3, tw * 0.4, by); ctx.lineTo(-tw * 0.41, by); }
       else { ctx.quadraticCurveTo(tw * 0.44, hipY - 1, tw * 0.45, hipY + 6); ctx.lineTo(-tw * 0.45, hipY + 6); }
@@ -821,14 +821,14 @@ function drawHumanoid(ctx, L, P) {
   // a woman's chest piece is shaped over the bust: the swell catches the light, and the edge
   // under it is a seam on leather, a rolled edge on plate, a fold in cloth
   const bust = (kind) => {
-    const x0 = tw * 0.62, y0 = shY + th * 0.5, cx = tw * 0.42, cy = shY + th * 0.66, x1 = tw * 0.1, y1 = shY + th * 0.47;
+    const x0 = tw * 0.57, y0 = shY + th * 0.49, cx = tw * 0.4, cy = shY + th * 0.62, x1 = tw * 0.12, y1 = shY + th * 0.47;
     const under = (dy) => { ctx.beginPath(); ctx.moveTo(x0, y0 + dy); ctx.quadraticCurveTo(cx, cy + dy, x1, y1 + dy); };
     // the shadow the bust casts on the ribs
-    ctx.beginPath(); ctx.moveTo(x0 + 2, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.quadraticCurveTo(cx, cy + th * 0.2, x0 + 2, y0 + th * 0.16); ctx.closePath();
-    ctx.fillStyle = 'rgba(14,8,24,0.2)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x0 + 2, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.quadraticCurveTo(cx, cy + th * 0.16, x0 + 2, y0 + th * 0.13); ctx.closePath();
+    ctx.fillStyle = 'rgba(14,8,24,0.17)'; ctx.fill();
     const hl = ctx.createRadialGradient(tw * 0.46, shY + th * 0.3, 0, tw * 0.44, shY + th * 0.34, tw * 0.3);
     hl.addColorStop(0, kind === 'plate' ? 'rgba(255,255,255,0.22)' : 'rgba(255,248,230,0.1)'); hl.addColorStop(1, 'rgba(255,248,230,0)');
-    ctx.fillStyle = hl; ctx.beginPath(); ctx.ellipse(tw * 0.42, shY + th * 0.36, tw * 0.3, th * 0.2, 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = hl; ctx.beginPath(); ctx.ellipse(tw * 0.4, shY + th * 0.36, tw * 0.26, th * 0.18, 0.3, 0, TAU); ctx.fill();
     under(0); ctx.strokeStyle = tintA(tint(chestCol, -0.6), kind === 'plate' ? 0.8 : 0.6); ctx.lineWidth = kind === 'plate' ? 1.1 : 0.9; ctx.stroke();
     if (kind === 'plate') { under(1.3); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.8; ctx.stroke(); }
     if (kind === 'leather') { ctx.setLineDash([1.3, 1.5]); under(1.6); ctx.strokeStyle = tintA(tint(chestCol, 0.45), 0.75); ctx.lineWidth = 0.6; ctx.stroke(); ctx.setLineDash([]); }
@@ -842,7 +842,7 @@ function drawHumanoid(ctx, L, P) {
     // tabard down the front, bordered, with the class emblem
     const tb = L.tabard || accent;
     const tab = fem
-      ? () => { ctx.beginPath(); ctx.moveTo(tw * 0.02, shY + th * 0.12); ctx.lineTo(tw * 0.5, shY + th * 0.1); ctx.bezierCurveTo(tw * 0.8, shY + th * 0.3, tw * 0.74, shY + th * 0.56, tw * 0.3, shY + th * 0.7); ctx.lineTo(tw * 0.36, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.quadraticCurveTo(-tw * 0.04, shY + th * 0.6, tw * 0.02, shY + th * 0.12); ctx.closePath(); }
+      ? () => { ctx.beginPath(); ctx.moveTo(tw * 0.02, shY + th * 0.12); ctx.lineTo(tw * 0.5, shY + th * 0.1); ctx.bezierCurveTo(tw * 0.74, shY + th * 0.3, tw * 0.68, shY + th * 0.54, tw * 0.31, shY + th * 0.68); ctx.lineTo(tw * 0.36, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.quadraticCurveTo(-tw * 0.04, shY + th * 0.6, tw * 0.02, shY + th * 0.12); ctx.closePath(); }
       : () => { ctx.beginPath(); ctx.moveTo(tw * 0.0, shY + th * 0.12); ctx.lineTo(tw * 0.42, shY + th * 0.1); ctx.lineTo(tw * 0.38, hipY + 8); ctx.lineTo(tw * 0.02, hipY + 8); ctx.closePath(); };
     tab(); ctx.fillStyle = band(ctx, tw * 0.42, shY, 0, hipY, tb); ctx.fill();
     ctx.save(); ctx.clip(); tab(); ctx.strokeStyle = trim; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
@@ -877,7 +877,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.lineCap = 'butt';
     const strap = (x0, y0, x1, y1) => {
       ctx.beginPath(); ctx.moveTo(x0, y0);
-      if (fem) ctx.quadraticCurveTo((x0 + x1) / 2 + (x1 > x0 ? tw * 0.16 : -tw * 0.02), (y0 + y1) / 2 - th * 0.06, x1 > x0 ? tw * 0.34 : x1, y1); // over the bust and in to the waist
+      if (fem) ctx.quadraticCurveTo((x0 + x1) / 2 + (x1 > x0 ? tw * 0.12 : -tw * 0.02), (y0 + y1) / 2 - th * 0.06, x1 > x0 ? tw * 0.34 : x1, y1); // over the bust and in to the waist
       else ctx.lineTo(x1, y1);
       ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.stroke();
       ctx.strokeStyle = tint(chestCol, -0.4); ctx.lineWidth = 2.4; ctx.stroke();
@@ -886,7 +886,7 @@ function drawHumanoid(ctx, L, P) {
     if (cls === 'rogue') { strap(tw * 0.4, shY + 1, -tw * 0.42, hipY - 4); circle(ctx, tw * 0.03, shY + th * 0.5, 1.6, '#c8b070'); }
     ctx.lineCap = 'round';
     if (q >= 3) for (const k of [0.2, 0.42, 0.64, 0.86]) { // studs along the strap
-      const x0 = -tw * 0.35, y0 = shY + 1, y1 = hipY - 4, x1 = fem ? tw * 0.34 : tw * 0.48, mx = fem ? (x0 + tw * 0.48) / 2 + tw * 0.16 : (x0 + x1) / 2, my = (y0 + y1) / 2 - (fem ? th * 0.06 : 0), i = 1 - k;
+      const x0 = -tw * 0.35, y0 = shY + 1, y1 = hipY - 4, x1 = fem ? tw * 0.34 : tw * 0.48, mx = fem ? (x0 + tw * 0.48) / 2 + tw * 0.12 : (x0 + x1) / 2, my = (y0 + y1) / 2 - (fem ? th * 0.06 : 0), i = 1 - k;
       circle(ctx, i * i * x0 + 2 * i * k * mx + k * k * x1, i * i * y0 + 2 * i * k * my + k * k * y1, 0.75, tint(trim, 0.25));
     }
     if (q >= 4) gem(ctx, tw * 0.22, shY + th * 0.36, tw * 0.06, QUALITY[q].color, q >= 5); // a clasp at the collar
@@ -1246,11 +1246,8 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   ctx.save(); ctx.translate(x, y);
 
   // ---- behind the head: horns
-  const hornBack = () => {
-    ctx.beginPath(); ctx.moveTo(-r * 0.35, -r * 0.65); ctx.quadraticCurveTo(-r * 1.5, -r * 1.05, -r * 1.05, -r * 2.05); ctx.quadraticCurveTo(-r * 1.0, -r * 1.2, r * 0.05, -r * 0.8); ctx.closePath();
-    ctx.fillStyle = band(ctx, -r, -r * 2, 0, -r * 0.6, '#d8ccb0'); ctx.fill(); ink(ctx);
-  };
-  if (L.horns && race === 'minotaur') hornBack();
+  // the far horn: the near one's twin, a little behind it and in shade
+  if (L.horns && race === 'minotaur') { ctx.save(); ctx.translate(-r * 0.36, r * 0.02); drawHorn(ctx, r, L.hornStyle, true); ctx.restore(); }
 
   // ---- head shape
   if (race === 'minotaur') {
@@ -1376,9 +1373,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     ctx.fillStyle = band(ctx, r, 0, 0, r, L.mask); ctx.fill(); ink(ctx);
   }
   if (L.horns && race === 'minotaur') {
-    // front horn
-    ctx.beginPath(); ctx.moveTo(r * 0.1, -r * 0.75); ctx.quadraticCurveTo(r * 0.2, -r * 1.75, r * 1.05, -r * 1.85); ctx.quadraticCurveTo(r * 0.5, -r * 1.35, r * 0.55, -r * 0.6); ctx.closePath();
-    ctx.fillStyle = band(ctx, r, -r * 1.8, 0, -r * 0.6, '#efe4c8'); ctx.fill(); ink(ctx);
+    drawHorn(ctx, r, L.hornStyle, false); // the near horn
   }
 
   // ---- headgear
@@ -1450,6 +1445,53 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     ctx.fillStyle = metal(ctx, r, -r * 1.5, -r, -r * 0.7, L.crown); ctx.fill(); ink(ctx);
   }
   ctx.restore();
+}
+
+// A minotaur's horn, seen from the side with the face to +x. Shapes are [back of the root, outer
+// control, tip, inner control, front of the root] in head radii. Both horns of a pair are the same
+// shape; the far one is drawn first, behind the head.
+const HORN_SHAPES = {
+  default: [[0.1, -0.75], [0.2, -1.75], [1.05, -1.85], [0.5, -1.35], [0.55, -0.6]],
+  long: [[0.05, -0.75], [-0.05, -2.2], [1.5, -2.35], [0.45, -1.65], [0.55, -0.6]],
+  up: [[0.0, -0.8], [-0.3, -1.75], [0.3, -2.3], [0.3, -1.5], [0.5, -0.68]],
+  back: [[0.5, -0.7], [0.3, -1.7], [-1.25, -1.8], [-0.2, -1.15], [0.0, -0.85]],
+  stub: [[0.12, -0.8], [0.15, -1.35], [0.62, -1.45], [0.5, -1.1], [0.55, -0.65]],
+};
+function drawHorn(ctx, r, style, far) {
+  const col = far ? '#cdbf9f' : '#efe4c8', dark = tintA(tint(col, -0.55), 0.55), gold = far ? '#b89438' : '#e8c050';
+  if (style === 'ram') { // curls back round the ear
+    ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.72);
+    ctx.bezierCurveTo(r * 0.25, -r * 1.65, -r * 1.35, -r * 1.55, -r * 1.2, -r * 0.5);
+    ctx.quadraticCurveTo(-r * 1.1, r * 0.1, -r * 0.5, -r * 0.02);
+    ctx.quadraticCurveTo(-r * 0.86, -r * 0.25, -r * 0.8, -r * 0.65);
+    ctx.bezierCurveTo(-r * 0.75, -r * 1.12, -r * 0.1, -r * 1.2, -r * 0.02, -r * 0.62); ctx.closePath();
+    ctx.fillStyle = band(ctx, r * 0.4, -r * 1.5, -r, 0, col); ctx.fill(); ink(ctx);
+    ctx.strokeStyle = dark; ctx.lineWidth = 0.8;
+    for (const [x0, y0, x1, y1] of [[0.02, -1.38, 0.0, -1.02], [-0.5, -1.5, -0.38, -1.12], [-0.98, -1.2, -0.68, -0.98], [-1.2, -0.6, -0.8, -0.62]]) { ctx.beginPath(); ctx.moveTo(x0 * r, y0 * r); ctx.lineTo(x1 * r, y1 * r); ctx.stroke(); }
+    return;
+  }
+  const S = HORN_SHAPES[style] || HORN_SHAPES.default, [A, C1, T, C2, B] = S;
+  const qp = (a, c, b, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const out = (t) => qp(A, C1, T, t), inn = (t) => qp(B, C2, T, t); // both run from the root (0) to the tip (1)
+  // the horn from the root up to `k` of its length; a broken horn stops short in a jagged end
+  const upTo = (k, jag) => {
+    const o = out(k), i = inn(k), co = mix(A, C1, k), ci = mix(B, C2, k);
+    ctx.beginPath(); ctx.moveTo(A[0] * r, A[1] * r); ctx.quadraticCurveTo(co[0] * r, co[1] * r, o[0] * r, o[1] * r);
+    if (jag) { const m = mix(o, i, 0.5), d = out(k + 0.12), e = out(k - 0.05), f = inn(k + 0.08); ctx.lineTo(mix(m, d, 0.5)[0] * r, mix(m, d, 0.5)[1] * r); ctx.lineTo(mix(m, e, 0.2)[0] * r, mix(m, e, 0.2)[1] * r); ctx.lineTo(mix(i, f, 0.8)[0] * r, mix(i, f, 0.8)[1] * r); }
+    ctx.lineTo(i[0] * r, i[1] * r); ctx.quadraticCurveTo(ci[0] * r, ci[1] * r, B[0] * r, B[1] * r); ctx.closePath();
+  };
+  const broken = style === 'broken' && !far, len = broken ? 0.5 : 1;
+  upTo(len, broken);
+  ctx.fillStyle = band(ctx, T[0] * r, T[1] * r, (A[0] + B[0]) / 2 * r, A[1] * r, col); ctx.fill(); ink(ctx);
+  const ring = (t, c, w) => { const o = out(t), i = inn(t); ctx.beginPath(); ctx.moveTo(o[0] * r, o[1] * r); ctx.lineTo(i[0] * r, i[1] * r); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.stroke(); ctx.lineCap = 'round'; };
+  for (const t of [0.2, 0.36, 0.52]) if (t < len - 0.05) ring(t, dark, 0.8); // growth rings
+  if (style === 'banded') { // gold bands and a capped tip
+    for (const t of [0.28, 0.5]) { ring(t, INK, r * 0.2 + 1.4); ring(t, gold, r * 0.2); }
+    const o = out(0.8), i = inn(0.8), co = mix(C1, T, 0.8), ci = mix(C2, T, 0.8);
+    ctx.beginPath(); ctx.moveTo(o[0] * r, o[1] * r); ctx.quadraticCurveTo(co[0] * r, co[1] * r, T[0] * r, T[1] * r); ctx.quadraticCurveTo(ci[0] * r, ci[1] * r, i[0] * r, i[1] * r); ctx.closePath();
+    ctx.fillStyle = gold; ctx.fill(); ink(ctx, 0.8);
+  }
 }
 
 function drawHeroHair(ctx, L, r, race, hair, t) {

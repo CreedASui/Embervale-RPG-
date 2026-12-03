@@ -100,7 +100,7 @@ const UI = {
     const races = $('.races', el), classes = $('.classes', el);
     for (const r of RACE_ORDER) {
       const b = h(`<button class="pick" data-r="${r}"><span class="pk-name">${RACES[r].name}</span><span class="pk-sub" style="color:${FACTIONS[RACES[r].faction].color}">${FACTIONS[RACES[r].faction].short}</span></button>`);
-      b.onclick = () => { st.race = r; st.skin = 0; st.hair = 0; SFX.play('click'); refresh(); };
+      b.onclick = () => { if ((r === 'minotaur') !== (st.race === 'minotaur')) st.style = 0; st.race = r; st.skin = 0; st.hair = 0; SFX.play('click'); refresh(); }; // horns and hair are different lists
       races.appendChild(b);
     }
     for (const c of CLASS_ORDER) {
@@ -112,10 +112,10 @@ const UI = {
     name.oninput = () => { st.name = name.value; };
     $('#c-skin', el).onclick = () => { st.skin = (st.skin + 1) % RACES[st.race].skins.length; refresh(); };
     $('#c-hair', el).onclick = () => { st.hair = (st.hair + 1) % RACES[st.race].hairs.length; refresh(); };
-    $('#c-style', el).onclick = () => { st.style = (st.style + 1) % HAIR_STYLES.length; SFX.play('click'); refresh(); };
-    $('#c-style-p', el).onclick = () => { st.style = (st.style + HAIR_STYLES.length - 1) % HAIR_STYLES.length; SFX.play('click'); refresh(); };
+    $('#c-style', el).onclick = () => { st.style = (st.style + 1) % stylesFor(st.race).length; SFX.play('click'); refresh(); };
+    $('#c-style-p', el).onclick = () => { const n = stylesFor(st.race).length; st.style = (st.style + n - 1) % n; SFX.play('click'); refresh(); };
     $('#c-body', el).onclick = () => { st.body = st.body === 'f' ? 'm' : 'f'; SFX.play('click'); refresh(); };
-    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); st.style = randi(0, HAIR_STYLES.length - 1); st.body = pick(BODIES)[0]; name.value = st.name = randomName(st.race); refresh(); };
+    $('#c-rand', el).onclick = () => { st.race = pick(RACE_ORDER); st.cls = pick(CLASS_ORDER); st.skin = randi(0, 3); st.hair = randi(0, 3); st.style = randi(0, stylesFor(st.race).length - 1); st.body = pick(BODIES)[0]; name.value = st.name = randomName(st.race); refresh(); };
     $('#c-back', el).onclick = () => { if (loadCharacters().length) this.showTitle(); };
     $('#c-ok', el).onclick = () => this.createChar();
     this.onEnter = () => this.createChar();
@@ -123,7 +123,7 @@ const UI = {
       races.querySelectorAll('.pick').forEach((b) => b.classList.toggle('sel', b.dataset.r === st.race));
       classes.querySelectorAll('.pick').forEach((b) => b.classList.toggle('sel', b.dataset.c === st.cls));
       const R = RACES[st.race], C = CLASSES[st.cls], F = FACTIONS[R.faction];
-      st.skin %= R.skins.length; st.hair %= R.hairs.length;
+      st.skin %= R.skins.length; st.hair %= R.hairs.length; st.style %= stylesFor(st.race).length;
       $('.info', el).innerHTML = `<div class="ph" style="color:${C.color}">${R.name} ${C.name}</div>
         <div class="small"><b>${C.role}</b> · ${C.res === 'mana' ? 'Mana' : C.res === 'rage' ? 'Rage' : 'Energy'} · ${cap(C.armorType)} armor</div>
         <div class="small pad-t">${C.desc}</div>
@@ -132,8 +132,8 @@ const UI = {
         <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>`;
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
-      $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · Hairstyle: ${HAIR_STYLES[st.style][1]}`;
-      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: HAIR_STYLES[st.style][0], body: st.body, level: 1, equip: gear };
+      $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · ${st.race === 'minotaur' ? 'Horns' : 'Hairstyle'}: ${stylesFor(st.race)[st.style][1]}`;
+      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: stylesFor(st.race)[st.style][0], body: st.body, level: 1, equip: gear };
     };
     refresh();
     setTimeout(() => { try { if (!Input.touch) name.focus(); } catch (e) { /* ignore */ } }, 50);
@@ -145,7 +145,7 @@ const UI = {
     if (n.length < 2) { this.flashInput(); return; }
     n = n.charAt(0).toUpperCase() + n.slice(1);
     const R = RACES[st.race];
-    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], HAIR_STYLES[st.style][0], st.body);
+    const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], stylesFor(st.race)[st.style][0], st.body);
     storeCharacter(ch);
     this.sel = ch.id;
     this.play();
