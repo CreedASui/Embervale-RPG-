@@ -50,6 +50,8 @@ const WEAPON_GRIP = {
 };
 // Single-edged paintings whose edge would face back in the hand: these are mirrored across their own
 // grip-to-tip line, so the curve of the blade leads the cut.
+// The carried bow's turn from upright (radians, clockwise): on the ground and in a jump.
+const BOW_CARRY = 1.3, BOW_CARRY_AIR = 0.8;
 // How far (in boot widths) the trailing foot drops from the shin's end in a jump.
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
@@ -1486,7 +1488,9 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   ctx.save();
   ctx.translate(hand.x, hand.y);
   if (w.sub === 'bow') {
-    ctx.rotate(P.atk >= 0 && P.ranged ? 0 : 0.22);
+    // Carried, the bow hangs low at the side, lying almost level: front limb a little raised,
+    // string on top. In a jump it swings up towards upright; drawn or mid-cast it stands upright.
+    ctx.rotate(P.atk >= 0 && P.ranged ? 0 : P.cast ? 0.22 : P.air ? BOW_CARRY_AIR : BOW_CARRY);
     // bow stands upright in the hand (grip-to-tip pointing up), the wood
     // facing forward: mirror first, then turn, so the axis stays upright
     if (grip[4]) ctx.scale(-1, 1);
