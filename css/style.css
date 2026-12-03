@@ -656,6 +656,10 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .title-actions .gm-slider { max-width: 120px; }
 #stage.short #w-menu.gm { top: 50% !important; transform: translate(-50%, -50%) scale(0.86); max-height: none !important; }
 
+/* gold kept in the bank chest */
+.bank-gold { gap: 6px; align-items: center; margin-bottom: 8px; }
+.bank-gold .money { margin-right: auto; }
+.bank-gold input { width: 58px; min-height: 28px; font: inherit; font-size: 13px; color: #fff0c8; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(212, 176, 106, 0.5); border-radius: 4px; padding: 2px 6px; }
 /* bank tabs: one per bought tab, and the offer for the next */
 .bank-tabs { flex-wrap: wrap; row-gap: 2px; }
 .bank-tabs { gap: 2px; }

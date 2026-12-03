@@ -223,6 +223,11 @@ const appChecks = await ap.evaluate(() => {
   bankDeposit(p, p.bags.findIndex((x) => x && x.kind === 'mat')); r.bankTabDeposit = Bank.load().findIndex((x) => x && x.mid === 'ore1') === 30;
   p.money = 10; r.bankTabPoor = !bankBuyTab(p) && Bank.tabs() === 2;
   bankWithdraw(p, 30);
+  // gold goes in and comes out, for another character to take: an amount, or all of it
+  p.money = 25000; document.querySelector('#bank-amt').value = '1.5'; document.querySelector('#bank-put').click();
+  r.bankGoldIn = p.money === 10000 && Bank.gold() === 15000 && Bank.tabs() === 2;
+  document.querySelector('#bank-take').click(); r.bankGoldOut = p.money === 25000 && Bank.gold() === 0;
+  bankMoveGold(p, 1e9); r.bankGoldAll = p.money === 0 && Bank.gold() === 25000 && !bankMoveGold(p, 5); bankMoveGold(p, -1e9);
   UI.closeAll();
   // crafting in town: learn, craft, skill goes up
   learnProf(p, 'tailoring'); addItem(p, makeMat('cloth1', 10)); UI.cprof = 'tailoring'; UI.openWin('crafts'); r.craftWindow = !!document.querySelector('#w-crafts .pf-rec');

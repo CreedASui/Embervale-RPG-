@@ -103,8 +103,26 @@ const Bank = {
     while (slots.length < n) slots.push(null);
     return slots;
   },
-  save(slots, tabs) { Store.set(BANK_KEY, { slots, tabs: tabs || this.tabs() }); },
+  // gold left in the chest (copper), for any character to take
+  gold() { const b = Store.get(BANK_KEY, null); return Math.max(0, Math.floor((b && b.gold) || 0)); },
+  save(slots, tabs, gold) { Store.set(BANK_KEY, { slots, tabs: tabs || this.tabs(), gold: gold == null ? this.gold() : gold }); },
 };
+
+// Move money between the purse and the chest: a positive amount (copper) goes in, a negative one
+// comes out. More than there is moves all there is.
+function bankMoveGold(p, amt) {
+  const held = Bank.gold();
+  amt = Math.trunc(amt) || 0;
+  amt = amt > 0 ? Math.min(amt, p.money) : -Math.min(-amt, held);
+  if (!amt) { UI.error(held || p.money ? 'Enter an amount' : 'No money to move'); return false; }
+  p.money -= amt;
+  Bank.save(Bank.load(), null, held + amt);
+  Game.save();
+  SFX.play('coin');
+  UI.log(amt > 0 ? `You put ${fmtMoney(amt)} in the bank chest.` : `You take ${fmtMoney(-amt)} from the bank chest.`, 'money');
+  UI.dirty();
+  return true;
+}
 
 // What the next tab costs, or null when the chest has them all.
 function bankTabPrice() { const n = Bank.tabs(); return n < BANK_TABS_MAX ? BANK_TAB_PRICE[n - 1] : null; }
