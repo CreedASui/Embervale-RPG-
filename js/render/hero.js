@@ -50,6 +50,8 @@ const WEAPON_GRIP = {
 };
 // Single-edged paintings whose edge would face back in the hand: these are mirrored across their own
 // grip-to-tip line, so the curve of the blade leads the cut.
+// How far (in boot widths) the trailing foot drops from the shin's end in a jump.
+const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
 // Grip-to-tip length per weapon type, in body heights.
 const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2 };
@@ -421,7 +423,10 @@ function drawHumanoid(ctx, L, P) {
       const rot = clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9 + 0.12 * push);
       // (never through the ground: keep the boot's lowest point, toe or heel, above it)
       const low = fw * Math.max(0.45 * Math.cos(rot) + 1.0 * Math.sin(rot), 0.45 * Math.cos(rot) - 0.5 * Math.sin(rot));
-      const pfx = fx - fw * 0.08 * push, py = push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45;
+      // in a jump the trailing foot hangs from the end of the shin: its heel flush with the back
+      // of the shaft, the boot dropping below it with the toe pointing down
+      const hang = air && side < 0 ? clamp((-shin - 0.3) / 0.6, 0, 1) : 0;
+      const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang, py = (push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
       ctx.save();
       ctx.translate(pfx, py);
       ctx.rotate(rot);
@@ -449,8 +454,10 @@ function drawHumanoid(ctx, L, P) {
       ctx.restore();
       // blend the shaft into the foot: cover the seam the foot's outline leaves across the ankle
       const jx = kx + (fx - kx) * 0.7, jy = ky + (fy - ky) * 0.7, jw = legW * 0.54;
-      const dxj = pfx - jx, dyj = py - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
-      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(pfx + nxj, py + nyj); ctx.lineTo(pfx - nxj, py - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
+      // (a hanging foot is covered only just past its top edge, so the patch does not show on the boot)
+      const ex = pfx + Math.sin(rot) * fw * 0.22 * hang, ey = py - Math.cos(rot) * fw * 0.22 * hang;
+      const dxj = ex - jx, dyj = ey - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
+      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(ex + nxj, ey + nyj); ctx.lineTo(ex - nxj, ey - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
       ctx.fillStyle = tint(boots, -0.04); ctx.fill();
     }
     if (isPlate) { // knee cop with a rivet
