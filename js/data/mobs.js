@@ -171,6 +171,11 @@ const MOBS = {
   rime_cat: { name: 'Rime Sabercat', xp: 1.25, arch: 'wolf', col: '#e0ecf4', col2: '#80c0f0', size: 1.1, speed: 1.15, social: 1, junk: ['Saber Fang', 'fang'] },
   prism_stalker: { name: 'Prism Stalker', xp: 1.25, arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11 }], junk: ['Crystal Whisker', 'gem'] },
   comet_drake: { name: 'Comet Drakeling', arch: 'bat', col: '#2a3a8a', col2: '#80d0ff', size: 1.6, fly: 1, social: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Stardust Scale', 'gem'] },
+
+  // ---------------- wandering finds ----------------
+  // Turns up now and then on a map (js/core/events.js). It does not fight: hit it and it runs,
+  // and it gets away with its sack unless brought down in time.
+  glint_goblin: { name: 'Glint Goblin', arch: 'humanoid', size: 1, neutral: 1, runner: 1, hoard: 1, hpMul: 0.75, speed: 0.86, look: { skin: '#6aa040', h: 0.75, gear: { chest: '#6a3a6a', legs: '#5a4028' } } },
 };
 
 for (const k in MOBS) MOBS[k].id = k;

@@ -15,6 +15,7 @@ const Game = {
     this.mode = 'play';
     this.t = 0;
     this.screenState = {};
+    this.swarmT = null; this.swarm = null; this.goblinAt = null;
     this.player = makePlayer(ch);
     this.zoneId = null;
     this.enterScreen(ch.screen in SCREENS ? ch.screen : FACTIONS[RACES[ch.race].faction].start, this.player.x);
@@ -68,6 +69,7 @@ const Game = {
     p.target = null; p.autoAttack = false; p.cast = null;
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
+    resetEvents(); maybeGoblin(sc);
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {
@@ -124,6 +126,7 @@ const Game = {
     for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); withAbCtx(tm.ab || null, tm.fn); }
     this.updateDrops(dt);
     this.updateRespawns();
+    updateEvents(dt);
     this.updateFx(dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
 
@@ -351,6 +354,7 @@ function matDropType(tpl) {
 
 function rollLoot(m, p) {
   const tpl = m.tpl, L = m.level, rank = m.rank;
+  if (tpl.hoard) return hoardLoot(m, p);
   const out = [];
   const beast = !tpl.money;
   if (!beast && Math.random() < (rank === 'normal' ? 0.8 : 1)) out.push({ money: Math.round(randi(L * 3 + 2, L * 7 + 6) * (rank === 'boss' ? 8 : rank === 'elite' ? 3 : 1)) });
@@ -386,10 +390,11 @@ function onMobDeath(m, killer) {
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
   if (!credit || !p.alive) return;
   p.kills++;
-  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : 1));
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
   for (const d of rollLoot(m, p)) if (!m.summoned || d.quest || d.money) dropAt(m, d);
+  if (m.swarm) swarmKill(p);
   if (m.rank === 'boss') { UI.toast(`${m.name} has been defeated!`, 'epic'); shake(10); }
   if (m.tpl.final) setTimeout0(2.5, () => UI.victory(p));
   if (p.target === m) { p.autoAttack = false; }

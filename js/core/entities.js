@@ -147,6 +147,7 @@ function updateMob(m, dt) {
   if (m.anim.hurt > 0) m.anim.hurt -= dt;
   stepFall(m, dt);
   if (!m.alive) { m.deadT += dt; return; }
+  if (m.tpl.hoard && Math.random() < dt * 5) Game.particles.push({ x: m.x + rand(-16, 16), y: m.y - m.h * rand(0.3, 1.1), vx: rand(-10, 10), vy: rand(-45, -15), life: 0.7, t: 0, c: '#ffe070', s: rand(1.5, 2.6) }); // its sack glints
   updateAuras(m, dt);
   if (!m.alive) return;
   if (m.castLock > 0) m.castLock -= dt;
@@ -197,8 +198,9 @@ function updateMob(m, dt) {
 
   // Leave its footing and it gives up. Once a creature has met you on a ledge (or the floor), stepping
   // onto another one, or climbing away up or down a rope, ends the chase after a moment. A jump does
-  // not count, and bosses and their summoned help never forget.
-  if (m.rank !== 'boss' && !m.summoned) {
+  // not count, and bosses, their summoned help and a swarm never forget.
+  if (m.tpl.runner) { updateRunner(m, t, dt, spd, rooted); return; }
+  if (m.rank !== 'boss' && !m.summoned && !m.swarm) {
     const tf = footOf(t), ty = footY(t), hung = !!t.climb;
     if (m.engFoot == null) {
       if (!t.air && !hung && !m.air && (m.fly ? Math.abs(m.y - ty) < 40 : footOf(m) === tf)) { m.engFoot = tf; m.engY = ty; }

@@ -228,12 +228,30 @@ const appChecks = await ap.evaluate(() => {
   UI.closeAll();
   // two rings: the first fills one finger, the second the other, a third replaces the weaker
   p.equip.ring = p.equip.ring2 = null;
-  const ring = (ilvl) => { const it = genEquip({ ilvl, q: 2, cls: p.cls, slot: 'ring', req: 1 }); p.bags[p.bags.indexOf(null)] = it; equipItem(p, p.bags.indexOf(it)); return it; };
+  const ring = (ilvl) => { const it = genEquip({ ilvl, q: 2, cls: p.cls, slot: 'ring', req: 1 }); it.stats.sta = (it.stats.sta || 0) + 2; p.bags[p.bags.indexOf(null)] = it; equipItem(p, p.bags.indexOf(it)); return it; };
   const r1 = ring(6), sta1 = p.st.sta, r2 = ring(3), r3 = ring(9);
   r.twoRings = p.equip.ring === r1 && p.equip.ring2 === r3 && p.bags.includes(r2) && p.st.sta > sta1;
   UI.openWin('char'); r.ringSlots = document.querySelectorAll('#w-char [data-eq^="ring"] img').length === 2;
   unequipItem(p, 'ring2'); r.ringOff = !p.equip.ring2 && p.bags.includes(r3);
   UI.closeAll();
+  // map events. A swarm rushes in frail, and its last kill pays a bonus; a goblin runs when hit,
+  // drops a rare piece or better when caught, and is gone when its time is up
+  const G = window.__game.Game; G.paused = false; G.transition = null; G.enterScreen('sm1', 300);
+  const step = (sec) => { for (let i = 0; i < sec * 30; i++) { p.hp = p.st.maxHp; G.update(1 / 30); } };
+  G.units = G.units.filter((u) => u.kind !== 'mob');
+  r.swarmStart = startSwarm(); const pack = G.swarm.left; step(5);
+  const sw = G.units.filter((u) => u.swarm);
+  r.swarmPack = sw.length === pack && pack >= 5 && sw.every((u) => u.state === 'chase' && u.st.maxHp < mobStats(u.tpl, u.level).maxHp * 0.5);
+  const lv0 = p.level, xp0 = p.xp; for (const u of sw) killUnit(u, p);
+  r.swarmCleared = G.swarm === null && (p.level > lv0 || p.xp > xp0);
+  G.drops = []; p.x = 200;
+  const gb = maybeGoblin(G.screen, true); gb.x = 420; r.goblin = gb.state === 'idle' && eventScreen(G.screen) && !eventScreen(SCREENS.sm2);
+  step(1); r.goblinCalm = gb.state === 'idle'; aggroMob(gb, p); step(1.5);
+  r.goblinRuns = gb.x > 500 && G.units.includes(gb); killUnit(gb, p);
+  r.goblinLoot = G.drops.some((d) => d.item && d.item.kind === 'equip' && d.item.q >= 3) && G.drops.some((d) => d.money > 0);
+  const gb2 = maybeGoblin(G.screen, true); aggroMob(gb2, p); step(0.2); gb2.used.run.left = 0.01; step(0.2);
+  r.goblinEscapes = !G.units.includes(gb2);
+  G.drops = [];
   return r;
 });
 await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });

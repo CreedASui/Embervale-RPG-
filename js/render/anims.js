@@ -88,6 +88,8 @@ const MOB_ANIMS = {"aether_wisp":{"attack":{"bh":198.0,"by":201.0,"cx":111.0,"f"
   "glass_scorpion":{"attack":{"bh":173.4,"by":186.9,"cx":120.5,"f":8},
   "death":{"bh":174.9,"by":176.6,"cx":119.1,"f":8},
   "walk":{"bh":182.2,"by":184.9,"cx":99.1,"f":8}},
+  "glint_goblin":{"death":{"bh":145.0,"by":146.2,"cx":81.6,"f":8},
+  "walk":{"bh":148.5,"by":149.0,"cx":80.7,"f":8}},
   "gloom_bat":{"attack":{"bh":145.3,"by":147.7,"cx":124.8,"f":8},
   "death":{"bh":145.3,"by":147.7,"cx":124.8,"f":8},
   "walk":{"bh":145.3,"by":147.7,"cx":124.8,"f":8}},

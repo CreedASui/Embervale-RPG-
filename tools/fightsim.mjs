@@ -3,7 +3,7 @@
 // Run: node tools/fightsim.mjs  (add --check to fail on unwinnable fights)
 import { loadGame } from './load.mjs';
 
-const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, CLASSES, CLASS_ORDER, newCharacter, makePlayer, genEquip, makeMob, EQUIP_SLOTS, useAbility, startAttack, recalcPlayer, summonPet, abilityCost, inMelee } = G;

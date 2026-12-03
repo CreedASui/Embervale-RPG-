@@ -474,6 +474,11 @@
    "asset_id": "cb01d6cd-edd2-4ddc-b2e3-ec152fa0d62d",
    "label": "Wildwarden Ironbark Form treant",
    "file": "assets/mobs/ironbark.webp"
+  },
+  {
+   "asset_id": "c301c61b-3778-4129-b897-3cabe2b56e92",
+   "label": "Creature: glint_goblin",
+   "file": "assets/mobs/glint_goblin.webp"
   }
  ],
  "sheets": [
@@ -1499,5 +1504,18 @@
   "assets/props/signpost_volcanic.webp": "fec7b61d-5a27-46a1-989d-3b26c9d55146",
   "assets/props/signpost_snow.webp": "4bddd21e-53ee-4b5b-a0c2-2093a4501a2c",
   "assets/props/signpost_sky.webp": "26600d39-32f4-49e5-a97d-3f2320259711"
+ },
+ "glint_goblin_animations": {
+  "note": "Run and death, pixel-engine-v1.5 detailed, 8 frames each.",
+  "walk": {
+   "job_id": "8a69cabd-b576-4c72-bd69-9e6dbd87f908",
+   "asset_id": "bdbffcb8-69f0-44b1-9441-8e6198b28b50",
+   "file": "assets/mobs/anim/glint_goblin_walk.webp"
+  },
+  "death": {
+   "job_id": "f995d378-e6ac-4059-a7fc-8a6a24937578",
+   "asset_id": "dca5fc8d-efba-4e03-a2a2-69ae22c98fb6",
+   "file": "assets/mobs/anim/glint_goblin_death.webp"
+  }
  }
 }

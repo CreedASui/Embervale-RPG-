@@ -58,7 +58,13 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 **A world to explore.** 70 painted screens across eight zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
 main path to extra maps with their own creatures and quests. One creature on each zone's side
-maps is worth a quarter more experience than its level says: an unmarked hunting ground to find. Stable masters offer fast travel
+maps is worth a quarter more experience than its level says: an unmarked hunting ground to find.
+
+**Things happen.** Out in the field a swarm now and then rushes in: five or six of the map's own
+creatures, frail and soft-hitting, each worth most of a kill, with a bonus for the last. And
+rarely a Glint Goblin skulks on a map with a sack of loot. It does not fight; hit it and it runs
+in bursts, and it slips away after half a minute. Caught, it drops a fat purse, a rare piece or
+better for your class, materials and potions. Stable masters offer fast travel
 between discovered towns.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map

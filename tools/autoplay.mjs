@@ -11,7 +11,7 @@ const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
 const QUIET = args.includes('--quiet');
 const MAX_HOURS = +arg('hours', 30);
 
-const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
