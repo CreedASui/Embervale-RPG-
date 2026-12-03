@@ -159,5 +159,16 @@ for (const z of Object.keys(ZONES).filter((z) => z !== 'citadel')) {
 }
 for (let i = 1; i < G.TIER_REQ.length; i++) if (G.TIER_REQ[i] - G.TIER_REQ[i - 1] > 30) err('a tier needs more skill than the tier before can teach');
 
+// rich hunting: every zone with side maps has exactly one creature worth extra experience,
+// it lives only on those side maps, and it is no tougher than an ordinary creature
+for (const z of new Set(Object.values(SCREENS).filter((s) => s.side).map((s) => s.zone))) {
+  const rich = new Set(Object.values(SCREENS).filter((s) => s.zone === z).flatMap((s) => (s.spawns || []).map(([m]) => m)).filter((m) => MOBS[m].xp));
+  if (rich.size !== 1) err(`${z}: ${rich.size} rich creatures, want 1`);
+}
+for (const [id, m] of Object.entries(MOBS)) if (m.xp) {
+  if (m.rank || m.hpMul || !(m.xp > 1 && m.xp <= 1.5)) err(`${id}: a rich creature is an ordinary one with a modest bonus`);
+  if (Object.values(SCREENS).some((s) => !s.side && (s.spawns || []).some(([k]) => k === id))) err(`${id}: rich creature off the side maps`);
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

@@ -386,7 +386,7 @@ function onMobDeath(m, killer) {
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
   if (!credit || !p.alive) return;
   p.kills++;
-  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.summoned ? 0.3 : 1));
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : 1));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
   for (const d of rollLoot(m, p)) if (!m.summoned || d.quest || d.money) dropAt(m, d);

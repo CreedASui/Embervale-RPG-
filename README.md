@@ -57,7 +57,8 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 **A world to explore.** 70 painted screens across eight zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
-main path to extra maps with their own creatures and quests. Stable masters offer fast travel
+main path to extra maps with their own creatures and quests. One creature on each zone's side
+maps is worth a quarter more experience than its level says: an unmarked hunting ground to find. Stable masters offer fast travel
 between discovered towns.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map

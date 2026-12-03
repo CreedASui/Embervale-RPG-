@@ -1,6 +1,8 @@
 'use strict';
 // Creature templates. `arch` picks the procedural body drawn by render.js.
 // ab: special abilities (see AI in js/core/entities.js).
+// xp: a creature worth more experience than its level says. One lives on each zone's side maps,
+// unmarked: a good hunting ground is for the player to find.
 
 // Health and damage by rank. Fights are meant to last: creatures soak more and hit a little
 // softer, and a boss has about three times a common creature's health.
@@ -152,22 +154,22 @@ const MOBS = {
   },
   // ---- side roads: two more kinds in every zone (js/data/world.js, SIDE_ROADS)
   vale_hornet: { name: 'Vale Hornet', arch: 'bat', col: '#e0a020', col2: '#2a2018', size: 1.15, fly: 1, social: 1, ab: [{ t: 'poison', chance: 0.25, mult: 0.6, dur: 8, name: 'Sting' }], junk: ['Hornet Wing', 'junk'] },
-  scarecrow: { name: 'Harvest Scarecrow', arch: 'humanoid', size: 1.05, look: { skin: '#b89a60', hood: '#8a6a3a', gear: { chest: '#7a5a30', legs: '#5a4428' } }, junk: ['Hexed Straw', 'junk'] },
+  scarecrow: { name: 'Harvest Scarecrow', xp: 1.25, arch: 'humanoid', size: 1.05, look: { skin: '#b89a60', hood: '#8a6a3a', gear: { chest: '#7a5a30', legs: '#5a4428' } }, junk: ['Hexed Straw', 'junk'] },
   mudjaw: { name: 'Mudjaw', arch: 'croc', col: '#6a5238', col2: '#3a2c1c', size: 1.35, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 13 }], junk: ['Muddy Scale', 'hide'] },
-  carrion_vulture: { name: 'Carrion Vulture', neutral: 1, arch: 'bat', col: '#4a3a30', col2: '#c08080', size: 1.5, fly: 1, social: 1, junk: ['Ragged Feather', 'junk'] },
+  carrion_vulture: { name: 'Carrion Vulture', xp: 1.25, neutral: 1, arch: 'bat', col: '#4a3a30', col2: '#c08080', size: 1.5, fly: 1, social: 1, junk: ['Ragged Feather', 'junk'] },
   strix: { name: 'Greywood Strix', arch: 'bear', col: '#7a6a58', col2: '#c0a070', size: 1.15, hpMul: 1.15, ab: [{ t: 'bash', cd: 13, dur: 1.3, name: 'Talon Slam' }], junk: ['Strix Feather', 'hide'] },
-  barrow_wight: { name: 'Barrow Wight', arch: 'humanoid', size: 1.05, look: { headType: 'skull', skin: '#8aa0a0', bones: 1, gear: { chest: '#4a6a5a', legs: '#3a4a44', weapon: { sub: 'sword', color: '#8a7a50' } } },
+  barrow_wight: { name: 'Barrow Wight', xp: 1.25, arch: 'humanoid', size: 1.05, look: { headType: 'skull', skin: '#8aa0a0', bones: 1, gear: { chest: '#4a6a5a', legs: '#3a4a44', weapon: { sub: 'sword', color: '#8a7a50' } } },
     ab: [{ t: 'poison', chance: 0.25, mult: 0.7, dur: 9, name: 'Grave Rot' }], social: 1, money: 1 },
-  tide_siren: { name: 'Tide Siren', arch: 'humanoid', size: 1.12, look: { headType: 'fish', skin: '#3a9a9a', fins: '#2a6a7a', robe: 1, gear: { chest: '#2a5a4a', legs: '#2a5a4a', weapon: { sub: 'staff', color: '#8a6a4a', color2: '#ffb0a0' } } },
+  tide_siren: { name: 'Tide Siren', xp: 1.25, arch: 'humanoid', size: 1.12, look: { headType: 'fish', skin: '#3a9a9a', fins: '#2a6a7a', robe: 1, gear: { chest: '#2a5a4a', legs: '#2a5a4a', weapon: { sub: 'staff', color: '#8a6a4a', color2: '#ffb0a0' } } },
     ranged: { school: 'frost', proj: 'frost', range: 300 }, ab: [{ t: 'web', cd: 16, dur: 3, name: 'Siren Song' }], money: 1 },
   snapper: { name: 'Barnacle Snapper', arch: 'croc', col: '#6a7a4a', col2: '#c06a6a', size: 1.45, hpMul: 1.3, speed: 0.8, atkSpeed: 2.4, junk: ['Barnacled Shell', 'junk'] },
-  fen_strider: { name: 'Fen Strider', arch: 'humanoid', size: 1.3, look: { skin: '#2a6a6a', birdLegs: 1 }, speed: 1.1, ab: [{ t: 'charge', cd: 12 }], junk: ['Strider Plume', 'junk'] },
+  fen_strider: { name: 'Fen Strider', xp: 1.25, arch: 'humanoid', size: 1.3, look: { skin: '#2a6a6a', birdLegs: 1 }, speed: 1.1, ab: [{ t: 'charge', cd: 12 }], junk: ['Strider Plume', 'junk'] },
   rot_treant: { name: 'Rotwood Treant', arch: 'treant', col: '#4a4a2a', col2: '#80e040', size: 1.2, hpMul: 1.2, speed: 0.85, ab: [{ t: 'stomp', name: 'Root Slam', cd: 11, r: 100, mult: 1.5 }], junk: ['Shelf Fungus', 'junk'] },
   glass_scorpion: { name: 'Glass Scorpion', arch: 'scorpion', col: '#1a1a20', col2: '#ff7a20', size: 1.35, ab: [{ t: 'poison', chance: 0.3, mult: 0.8, dur: 9, name: 'Molten Sting' }], junk: ['Glass Splinter', 'gem'] },
-  ash_wraith: { name: 'Ash Wraith', arch: 'imp', col: '#5a5a5a', col2: '#ff8030', size: 1.6, fly: 1, ranged: { school: 'fire', proj: 'fire', range: 300 }, junk: ['Warm Ashes', 'junk'] },
+  ash_wraith: { name: 'Ash Wraith', xp: 1.25, arch: 'imp', col: '#5a5a5a', col2: '#ff8030', size: 1.6, fly: 1, ranged: { school: 'fire', proj: 'fire', range: 300 }, junk: ['Warm Ashes', 'junk'] },
   tusker: { name: 'Woolly Tusker', neutral: 1, arch: 'boar', col: '#d8d0c0', col2: '#8a6a4a', size: 1.4, hpMul: 1.2, ab: [{ t: 'charge', cd: 12 }], junk: ['Matted Wool', 'hide'] },
-  rime_cat: { name: 'Rime Sabercat', arch: 'wolf', col: '#e0ecf4', col2: '#80c0f0', size: 1.1, speed: 1.15, social: 1, junk: ['Saber Fang', 'fang'] },
-  prism_stalker: { name: 'Prism Stalker', arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11 }], junk: ['Crystal Whisker', 'gem'] },
+  rime_cat: { name: 'Rime Sabercat', xp: 1.25, arch: 'wolf', col: '#e0ecf4', col2: '#80c0f0', size: 1.1, speed: 1.15, social: 1, junk: ['Saber Fang', 'fang'] },
+  prism_stalker: { name: 'Prism Stalker', xp: 1.25, arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11 }], junk: ['Crystal Whisker', 'gem'] },
   comet_drake: { name: 'Comet Drakeling', arch: 'bat', col: '#2a3a8a', col2: '#80d0ff', size: 1.6, fly: 1, social: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Stardust Scale', 'gem'] },
 };
 
