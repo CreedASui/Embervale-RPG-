@@ -174,6 +174,14 @@ function updateCast(p, dt) {
   const c = p.cast;
   if (!c) return;
   if (c.gather) {
+    if (c.obj && !c.recall) { // chips fly as the pick lands; leaves as the sickle cuts
+      const ore = c.obj.t === 'node' && c.obj.kind === 'ore', step = ore ? 0.6 : 0.35, at = ore ? 0.3 : 0.15;
+      if (Math.floor((c.el - at) / step) !== Math.floor((c.el + dt - at) / step) && c.el + dt >= at) {
+        const y = (c.obj.y || GROUND) - (ore ? 16 : 8);
+        if (ore) { burstParticles(c.obj.x, y, '#ffe2a0', 4); burstParticles(c.obj.x, y, '#8f8a84', 3); SFX.play('gather'); shake(1.5); }
+        else burstParticles(c.obj.x, y, c.obj.t === 'node' ? '#7ac050' : '#e8e0b0', 2);
+      }
+    }
     c.el += dt;
     if (c.el >= c.total) { p.cast = null; if (c.recall) finishRecall(p, c.recall); else finishGather(p, c.obj); }
     return;

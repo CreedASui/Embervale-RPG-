@@ -255,6 +255,7 @@ function nodeBlock(p, o) {
 function startNode(p, o) {
   const err = nodeBlock(p, o);
   if (err) { UI.error(err); return; }
+  if (Math.abs(o.x - p.x) > 4) p.facing = o.x > p.x ? 1 : -1; // turn to the work
   p.cast = { gather: true, obj: o, el: 0, total: 1.8, name: o.kind === 'ore' ? 'Mining...' : 'Gathering...' };
   SFX.play('gather');
 }

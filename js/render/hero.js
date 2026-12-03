@@ -45,9 +45,11 @@ const WEAPON_GRIP = {
   sword9: [0.853, 0.165, 0.094, 1.036], sword10: [0.843, 0.147, 0.022, 0.982],
   axe7: [0.229, 0.743, 0.847, 0.049], axe8: [0.227, 0.749, 0.846, 0.059], mace7: [0.242, 0.736, 0.892, 0.039], mace8: [0.234, 0.749, 0.882, 0.085],
   greatsword9: [0.178, 0.812, 0.979, 0.018], greatmace9: [0.263, 0.726, 0.901, 0.083],
+  // the gathering tools, in the hand while mining or cutting herbs
+  tool_pick: [0.74, 0.72, 0.44, 0.11], tool_sickle: [0.57, 0.76, 0.93, 0.44, 0.39, 0.92],
 };
 // Grip-to-tip length per weapon type, in body heights.
-const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34 };
+const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2 };
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
@@ -310,7 +312,9 @@ function drawHumanoid(ctx, L, P) {
   const moving = !!P.moving && !P.dead, air = !!P.air;
   const swing = moving ? Math.sin(ph) * 0.62 : 0;
   const breath = moving || P.dead ? 0 : Math.sin(t * 2.1);
-  const bob = moving ? -Math.abs(Math.cos(ph)) * H * 0.024 : breath * H * 0.005;
+  // gathering (P.work): 'mine' swings the pick like a weapon; 'herb' and 'pick' crouch and reach for the ground
+  const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine';
+  const bob = (moving ? -Math.abs(Math.cos(ph)) * H * 0.024 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -363,8 +367,8 @@ function drawHumanoid(ctx, L, P) {
   const leg = (side) => {
     const stride = robe ? 0.32 : 1, lift = robe ? 0.15 : 0.65;
     const ck = (1 + cs * side) / 2; // on a rope: this knee rises as the other leg straightens
-    const a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
-    const bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
+    const a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : crouch ? (side > 0 ? 0.62 : 0.45) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
+    const bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : crouch ? (side > 0 ? 1.24 : 1.07) : air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
     const half = legLen * 0.5;
     // walking, the hips ride forward with the body's lean, and a robe's short
     // steps land a little further forward still, under the middle of the skirt
@@ -474,6 +478,7 @@ function drawHumanoid(ctx, L, P) {
     const wpn = wpnArm(front);
     if (P.dead) return 0.3;
     if (climb != null) return 2.72 + 0.3 * cs * (front ? 1 : -1); // reaching up the rope, one hand above the other
+    if (crouch) return wpn ? 0.95 + Math.sin(wk * 9) * 0.32 : 0.7 + Math.sin(wk * 9 + 1.4) * 0.1; // one hand cuts or plucks, the other steadies the plant
     if (P.cast) return wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6; // a shield stays low while the other hand casts
     if (P.atk >= 0 && P.ranged) return front ? 1.57 : 1.3;
     if (P.atk >= 0 && wpn) {
@@ -1499,7 +1504,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));
   // the first axe paintings have the blade on the wrong side of the haft: flip the image
   // across the haft line (butt to grip, listed after the tip) so the pose stays and the edge faces out
-  if (w.sub === 'axe' && grip.length > 5) {
+  if ((w.sub === 'axe' || w.sub === 'sickle') && grip.length > 5) {
     const phi = Math.atan2(gy - grip[5] * ih, gx - grip[4] * iw);
     ctx.rotate(phi); ctx.scale(1, -1); ctx.rotate(-phi);
   }

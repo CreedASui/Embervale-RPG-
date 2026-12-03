@@ -303,14 +303,16 @@ const Render = {
   // ------------------------------------------------------------ units
   poseFor(u) {
     const ranged = u.kind === 'player' ? autoAttackInfo(u).ranged : !!(u.tpl && u.tpl.ranged);
-    let cast = !!u.cast && !u.cast.gather;
+    let cast = !!u.cast && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
+    // gathering: mining swings a pick, herbs are cut with the sickle, quest finds are picked up
+    const job = u.kind === 'player' && u.cast && u.cast.gather && u.cast.obj ? (u.cast.obj.t !== 'node' ? 'pick' : u.cast.obj.kind === 'ore' ? 'mine' : 'herb') : null;
     let castColor = '#ffffff';
     if (u.kind === 'player' && u.cast && u.cast.ab) castColor = SCHOOL_COLOR[u.cast.ab.school] || '#fff';
     if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job ? u.cast.el : 0 };
   },
 
   drawUnit(ctx, u) {
@@ -373,11 +375,16 @@ const Render = {
         // on a rope: 12 cached frames of the climb, seen from behind, the rope in the hands
         const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 12) % 12;
         drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 12 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
-      } else if (p.alive && P.atk < 0 && !P.cast && !P.air) {
+      } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
         else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
+      } else if (p.alive && P.work && !P.air) {
+        // at work: the tool in hand instead of weapon and shield; a pick swing every 0.6 s
+        const tool = P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
+        const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null }) });
+        drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
       } else drawHumanoidLive(ctx, L, P);
     }
     ctx.filter = 'none';

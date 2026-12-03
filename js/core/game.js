@@ -217,6 +217,7 @@ const Game = {
     } else if (it.kind === 'gather') {
       if (p.cast) return;
       if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You are in combat'); return; }
+      if (Math.abs(it.o.x - p.x) > 4) p.facing = it.o.x > p.x ? 1 : -1;
       p.cast = { gather: true, obj: it.o, el: 0, total: 1.4, name: `${GATHER[it.o.g].verb}...` };
       SFX.play('gather');
     } else if (it.kind === 'node') {

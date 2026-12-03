@@ -10,6 +10,7 @@
 // Abilities without art keep the code-drawn effects.
 
 const FX_IMG = {};
+const FX_SIZE = 0.8; // every painted burst, bolt and ground effect is drawn at this share of its authored size
 function loadSpellFx() {
   if (typeof Image === 'undefined' || typeof SPELL_FX_META === 'undefined') return;
   const load = (data) => {
@@ -44,7 +45,7 @@ function spellFxCast(c, ab, t) {
   const m = spellFx(ab.id);
   if (!m || (m.mode !== 'hit' && m.mode !== 'self')) return;
   const u = m.mode === 'hit' && t && t !== c && t.alive !== undefined ? t : c;
-  const h = Math.max(70, u.h) * (m.s || 1.3);
+  const h = Math.max(70, u.h) * (m.s || 1.3) * FX_SIZE;
   const y = m.ay > 0.65 ? footY(u) + 4 : u.y - u.h * 0.5; // ground-standing art sits on the feet
   Game.fx.push({ type: 'spell', ab: ab.id, x: u.x, y, h, flip: c.facing < 0, t: 0, life: m.life || 0.8 });
 }
@@ -65,7 +66,7 @@ function drawProjectileFx(ctx, p) {
   const left = Math.cos(ang) < 0;
   ctx.save(); ctx.translate(p.x, p.y);
   ctx.rotate(left ? ang - Math.PI : ang);
-  drawFxFrame(ctx, p.ab, Game.t * 14, 0, 0, 46 * (m.s || 1), left, 1);
+  drawFxFrame(ctx, p.ab, Game.t * 14, 0, 0, 46 * (m.s || 1) * FX_SIZE, left, 1);
   ctx.restore();
   return true;
 }
@@ -75,7 +76,7 @@ function drawGroundSpellFx(ctx, g) {
   const m = spellFx(g.ab);
   if (!m || m.mode !== 'ground') return false;
   const a = Math.min(1, g.el / 0.25, (g.dur - g.el) / 0.4);
-  const w = g.r * 2.3 * (m.s || 1), h = w * (m.h / m.w);
+  const w = g.r * 2.3 * (m.s || 1) * (0.5 + FX_SIZE * 0.5), h = w * (m.h / m.w);
   drawFxFrame(ctx, g.ab, Game.t * 12, g.x, (g.y || GROUND) + 4, h, false, Math.max(0, a));
   return true;
 }
