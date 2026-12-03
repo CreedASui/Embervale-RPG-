@@ -9,7 +9,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
 const QUIET = args.includes('--quiet');
-const MAX_HOURS = +arg('hours', 14);
+const MAX_HOURS = +arg('hours', 30);
 
 const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
