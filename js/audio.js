@@ -429,14 +429,15 @@ const SOUND_GAIN = {
 };
 
 const SFX = {
-  ctx: null, enabled: true, musicOn: true, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
+  ctx: null, enabled: true, musicOn: true, volume: 1, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
   session: null, old: [], wantMood: null, wantT: 0, fight: false, beds: [], ambName: null, ambEv: {}, ambNext: {}, tOff: 0,
 
   init() {
     const s = Store.get('embervale.settings', {});
     this.enabled = s.sfx !== false; this.musicOn = s.music !== false;
+    this.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 1;
   },
-  saveSettings() { Store.set('embervale.settings', { sfx: this.enabled, music: this.musicOn }); },
+  saveSettings() { Store.set('embervale.settings', { sfx: this.enabled, music: this.musicOn, volume: this.volume }); },
 
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -455,7 +456,8 @@ const SFX = {
     this.ctx = c; this.ksCache = {}; this.session = null; this.old = []; this.beds = []; this.ambName = null;
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.25;
-    comp.connect(c.destination);
+    this.out = c.createGain(); this.out.gain.value = this.volume; // the menu's volume slider
+    comp.connect(this.out); this.out.connect(c.destination);
     this.verb = c.createConvolver(); this.verb.buffer = this.impulse(2.2);
     const wet = c.createGain(); wet.gain.value = 0.8; this.verb.connect(wet); wet.connect(comp);
     this.master = c.createGain(); this.master.gain.value = this.enabled ? 0.9 : 0; this.master.connect(comp);
@@ -675,6 +677,11 @@ const SFX = {
   setMusic(on) {
     this.musicOn = on;
     if (this.musicBus) this.musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, this.ctx.currentTime, 0.2);
+    this.saveSettings();
+  },
+  setVolume(v) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.out) this.out.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.05);
     this.saveSettings();
   },
   setSfx(on) {

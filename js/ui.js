@@ -31,11 +31,11 @@ const UI = {
     const el = h(`<div class="screen" id="title">
       <div class="logo"><div class="logo-main">EMBERVALE</div><div class="logo-sub">LEGENDS</div></div>
       <div class="panel charlist"><div class="ph">Characters</div><div class="list"></div>
-        <button class="btn gold" id="t-new">Create New Character</button></div>
+        <button class="gbtn gold" id="t-new">Create New Character</button></div>
       <div class="panel title-actions">
-        <button class="btn big gold" id="t-play">Enter World</button>
-        <button class="btn" id="t-del">Delete Character</button>
-        <div class="sound-row"><label><input type="checkbox" id="t-sfx"> Sound</label><label><input type="checkbox" id="t-mus"> Music</label></div>
+        <button class="gbtn gold big" id="t-play">Enter World</button>
+        <button class="gbtn" id="t-del">Delete Character</button>
+        <div class="gm-set">${this.settingsHTML()}</div>
         <div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 8 zones, level 1-30.</div>
       </div></div>`);
     this.root.appendChild(el);
@@ -61,9 +61,7 @@ const UI = {
       if (!c) return;
       this.confirm(`Delete ${c.name}, level ${c.level} ${CLASSES[c.cls].name}? This cannot be undone.`, () => { deleteCharacter(c.id); const cs = loadCharacters(); this.sel = cs.length ? cs[0].id : null; renderList(); });
     };
-    const sfx = $('#t-sfx', el), mus = $('#t-mus', el);
-    sfx.checked = SFX.enabled; mus.checked = SFX.musicOn;
-    sfx.onchange = () => SFX.setSfx(sfx.checked); mus.onchange = () => SFX.setMusic(mus.checked);
+    this.bindSettings(el);
     this.onEnter = () => this.play();
     if (!loadCharacters().length) this.showCreate();
   },
@@ -810,21 +808,23 @@ const UI = {
 
   // ---------------------------------------------------------------- menu
   renderMenu() {
-    const w = this.wins.menu;
+    const w = this.wins.menu, p = Game.player;
+    w.classList.add('gm');
     $('.wt', w).textContent = 'Game Menu';
-    $('.wb', w).innerHTML = `<div class="menu">
-      <button class="btn" id="m-resume">Resume</button>
-      <button class="btn" id="m-help">Controls & Help</button>
-      <label class="chk"><input type="checkbox" id="m-sfx"> Sound effects</label>
-      <label class="chk"><input type="checkbox" id="m-mus"> Music</label>
-      ${IS_APP ? '' : '<button class="btn" id="m-fs">Toggle Fullscreen</button>'}
-      <button class="btn" id="m-unstuck">Return to last town</button>
-      <button class="btn gold" id="m-quit">Save & Exit to Characters</button></div>`;
+    $('.wb', w).innerHTML = `<div class="gm-body">
+      <div class="gm-card"><canvas class="gm-bust" width="120" height="150"></canvas>
+        <div class="gm-name">${escapeHTML(p.name)}</div><div class="gm-lv">${p.level}</div></div>
+      <div class="gm-btns">
+        <button class="gbtn" id="m-resume">Resume</button>
+        <button class="gbtn" id="m-help">Controls & Help</button>
+        <button class="gbtn" id="m-unstuck">Return to Town</button>
+        ${IS_APP ? '' : '<button class="gbtn" id="m-fs">Fullscreen</button>'}
+        <button class="gbtn gold" id="m-quit">Save & Exit</button></div>
+      <div class="gm-set"><div class="gm-sh">Settings</div>${this.settingsHTML()}</div></div>`;
+    this.drawBust($('.gm-bust', w), p);
+    this.bindSettings(w);
     $('#m-resume', w).onclick = () => this.closeWin('menu');
     $('#m-help', w).onclick = () => { this.closeWin('menu'); this.intro(Game.player, true); };
-    const sfx = $('#m-sfx', w), mus = $('#m-mus', w);
-    sfx.checked = SFX.enabled; mus.checked = SFX.musicOn;
-    sfx.onchange = () => SFX.setSfx(sfx.checked); mus.onchange = () => SFX.setMusic(mus.checked);
     if ($('#m-fs', w)) $('#m-fs', w).onclick = () => {
       try {
         const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
@@ -833,6 +833,40 @@ const UI = {
     };
     $('#m-unstuck', w).onclick = () => { const p = Game.player; if (inCombat(p)) return this.error('Cannot do that while in combat'); this.closeWin('menu'); Game.goScreen(p.lastHub, 120); };
     $('#m-quit', w).onclick = () => { Game.quit(); this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove()); this.wins = {}; this.hud = null; this.showTitle(); };
+  },
+
+  // The sound settings, shared by the game menu and the character screen:
+  // painted switches for effects and music, and a volume slider.
+  settingsHTML() {
+    return `<div class="gm-row"><span>Sound Effects</span><button class="gm-sw" data-k="sfx"></button></div>
+      <div class="gm-row"><span>Music</span><button class="gm-sw" data-k="mus"></button></div>
+      <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div>`;
+  },
+  bindSettings(el) {
+    const sws = el.querySelectorAll('.gm-sw');
+    const show = () => { for (const b of sws) b.classList.toggle('on', b.dataset.k === 'sfx' ? SFX.enabled : SFX.musicOn); };
+    for (const b of sws) b.onclick = () => { if (b.dataset.k === 'sfx') SFX.setSfx(!SFX.enabled); else SFX.setMusic(!SFX.musicOn); SFX.play('click'); show(); };
+    show();
+    const sl = $('.gm-slider', el);
+    if (!sl) return;
+    const paint = () => { const v = SFX.volume * 100; $('.gm-fill', sl).style.width = v + '%'; $('.gm-knob', sl).style.left = v + '%'; };
+    const set = (e) => { const r = sl.getBoundingClientRect(); SFX.setVolume(clamp((e.clientX - r.left) / r.width, 0, 1)); paint(); };
+    sl.onpointerdown = (e) => { e.preventDefault(); sl.setPointerCapture(e.pointerId); set(e); sl.onpointermove = set; };
+    sl.onpointerup = sl.onpointercancel = () => { sl.onpointermove = null; };
+    paint();
+  },
+  // Head and shoulders of a hero, for the menu's portrait card.
+  drawBust(cv, p) {
+    if (!cv) return;
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W / 2, H * 0.4, 6, W / 2, H * 0.5, H * 0.7); g.addColorStop(0, '#5a6a80'); g.addColorStop(1, '#141820');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const L = lookForPlayer(p), hp = heroHeadPos(L);
+    const sc = (W * 0.2) / hp.r;
+    ctx.save(); ctx.translate(W / 2 - hp.r * 0.3 * sc, H * 0.42 - hp.y * sc); ctx.scale(sc, sc);
+    drawHumanoid(ctx, L, { t: 0, walk: 0, moving: false, atk: -1 });
+    ctx.restore();
   },
 
   // ---------------------------------------------------------------- NPC dialog

@@ -608,3 +608,46 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .ttgt { right: 20px; bottom: 198px; width: 42px; height: 42px; }
 .ll.old { opacity: 0; transition: opacity 1.5s; }
 .blue-t { color: #4aa8ff; }
+
+/* ---- Game menu and character screen settings (SpriteCook "Embervale menus" kit, assets/ui/gm_*) */
+.gbtn { font: inherit; font-family: Georgia, serif; font-size: 15px; letter-spacing: 0.5px; color: #eaf0fa; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.6);
+  min-height: 42px; padding: 0 30px; cursor: pointer; background: none;
+  border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_mbtn.webp) 22 36 fill / 21px 32px stretch; }
+.gbtn:hover:not(:disabled) { border-image-source: url(../assets/ui/gm_mbtn_hover.webp); }
+.gbtn:active:not(:disabled) { border-image-source: url(../assets/ui/gm_mbtn_down.webp); transform: translateY(1px); }
+.gbtn:disabled { border-image-source: url(../assets/ui/gm_mbtn_off.webp); color: #8a8f98; cursor: default; }
+.gbtn.gold { border-image-source: url(../assets/ui/gm_gbtn.webp); color: #2e1804; font-weight: bold; text-shadow: 0 1px 0 rgba(255, 236, 190, 0.6); }
+.gbtn.gold:hover:not(:disabled) { border-image-source: url(../assets/ui/gm_gbtn_hover.webp); }
+.gbtn.gold:disabled { border-image-source: url(../assets/ui/gm_gbtn_off.webp); color: #4a4234; text-shadow: none; }
+.gbtn.big { min-height: 52px; font-size: 18px; }
+
+.gm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; font-family: Georgia, serif; color: #f0e2c0; text-shadow: 0 1px 2px #000; }
+.gm-sw { width: 58px; height: 32px; flex: none; border: none; padding: 0; cursor: pointer; background: url(../assets/ui/gm_switch_off.webp) center / contain no-repeat; }
+.gm-sw.on { background-image: url(../assets/ui/gm_switch_on.webp); }
+.gm-slider { position: relative; flex: 1; max-width: 150px; height: 18px; margin: 0 10px; cursor: pointer; touch-action: none;
+  border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_track.webp) 0 17 fill / 0 9px stretch; }
+.gm-fill { position: absolute; left: 3px; top: 3px; bottom: 3px; max-width: calc(100% - 6px); border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_fill.webp) 0 14 fill / 0 7px stretch; pointer-events: none; }
+.gm-knob { position: absolute; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); background: url(../assets/ui/gm_knob.webp) center / contain no-repeat; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+
+#w-menu.gm { top: 50%; transform: translate(-50%, -50%); width: 720px; max-height: none; padding: 0;
+  border-width: 34px 30px 30px; border-image: url(../assets/ui/gm_panel.webp) 60 fill / 34px 30px 30px stretch; }
+#w-menu.gm::before { display: none; }
+#w-menu.gm .wh { position: absolute; left: 0; right: 0; top: -78px; height: 0; margin: 0; padding: 0; justify-content: center; }
+#w-menu.gm .wt { width: 300px; height: 104px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px;
+  background: url(../assets/ui/gm_banner.webp) center / contain no-repeat; font-size: 22px; color: #4a2a0c; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6); letter-spacing: 1px; }
+#w-menu.gm .x { position: absolute; right: -22px; top: 52px; width: 38px; height: 38px; background-image: url(../assets/ui/gm_close.webp); }
+#w-menu.gm .x:active { background-image: url(../assets/ui/gm_close_down.webp); }
+#w-menu.gm .wb { padding: 22px 6px 4px; overflow: visible; }
+.gm-body { display: flex; gap: 16px; align-items: flex-start; }
+.gm-card { position: relative; flex: none; width: 128px; height: 241px; background: url(../assets/ui/gm_portrait.webp) center / 100% 100% no-repeat; }
+.gm-bust { position: absolute; left: 10%; top: 7%; width: 82%; height: 58%; border-radius: 50px 50px 2px 2px; z-index: -1; }
+.gm-card { isolation: isolate; }
+.gm-name { position: absolute; left: 8%; right: 8%; top: 67%; height: 12%; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 13px; font-weight: bold; color: #3a2208; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5); overflow: hidden; white-space: nowrap; }
+.gm-lv { position: absolute; left: 50%; top: 87.5%; transform: translate(-50%, -50%); font-family: Georgia, serif; font-size: 18px; font-weight: bold; color: #ffe0a0; text-shadow: 0 1px 2px #000; }
+.gm-btns { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.gm-set { flex: none; width: 240px; padding: 12px 14px; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_section.webp) 25 fill / 18px stretch; }
+.gm-sh { text-align: center; font-family: Georgia, serif; color: #e8c27a; letter-spacing: 1px; padding-bottom: 26px; margin-bottom: 2px; background: url(../assets/ui/gm_divider.webp) center bottom / 130px auto no-repeat; }
+.title-actions .gm-set { width: auto; }
+.charlist .gbtn { font-size: 13px; padding: 0 20px; }
+.title-actions .gm-slider { max-width: 120px; }
+#stage.short #w-menu.gm { top: 50% !important; transform: translate(-50%, -50%) scale(0.86); max-height: none !important; }

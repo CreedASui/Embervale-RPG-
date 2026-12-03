@@ -633,6 +633,7 @@ function drawImp(ctx, s, c1, c2, P) {
 // The Stormcaller's Storm Pylon: a carved standing stone with a storm crackling at its crown.
 function drawTotemUnit(ctx, t) {
   const k = t.anim.t, img = typeof BLD !== 'undefined' && BLD.totem_storm;
+  if (spellFx('s_totem')) { drawFxFrame(ctx, 's_totem', k * 10, 0, 0, 78, false, 1); return; } // animated pylon (SpriteCook)
   const H = img ? 66 : 50;
   if (img) {
     // painted pylon (SpriteCook), its runes pulsing with a soft glow
