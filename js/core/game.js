@@ -54,7 +54,7 @@ const Game = {
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
     this.units = [];
-    this.plats = screenPlats(sc);
+    this.plats = screenPlats(sc); this.ropes = screenRopes(sc);
     for (const sp of allSpawns(sc)) {
       if (ss.dead[sp.key] && ss.dead[sp.key] > this.t) continue;
       delete ss.dead[sp.key];
@@ -64,7 +64,7 @@ const Game = {
     this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > WORLD_W / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
     this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc));
     // player & companions
-    p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.gy = GROUND; p.air = false; p.dropT = 0; p.vx = 0; p.vy = 0;
+    p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.gy = GROUND; p.air = false; p.dropT = 0; p.vx = 0; p.vy = 0; p.climb = null;
     p.target = null; p.autoAttack = false; p.cast = null;
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
@@ -196,7 +196,7 @@ const Game = {
       if (o.t === 'door') consider('door', o, o.x, 46);
       else if (o.t === 'gather' && !this.screenState[this.screen.id].gathered[o.key] && questNeedsGather(p, o.g)) consider('gather', o, o.x, 40);
       else if (o.t === 'sign') consider('sign', o, o.x, 40);
-      else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key]) consider('node', o, o.x, 44);
+      else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key] && Math.abs(footY(p) - (o.y || GROUND)) < 30) consider('node', o, o.x, 44);
       else if (o.t === 'bank') consider('bank', o, o.x, 50);
     }
     return best;

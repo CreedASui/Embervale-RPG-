@@ -700,6 +700,10 @@
   {
    "asset_id": "2faabcd5-ce04-47f0-8002-384ad805cb2b",
    "label": "Quest items: Raider's Map, Waterlogged Logbook"
+  },
+  {
+   "asset_id": "782e9d75-36ee-46ec-a4c8-3026bd479274",
+   "label": "Climbing ropes (hemp rope, vine, iron chain)"
   }
  ],
  "ui_kit": {

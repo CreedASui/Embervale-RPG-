@@ -92,8 +92,40 @@ function screenPlats(sc) {
   return out;
 }
 
-// Creatures living on the ledges: the screen's ordinary kinds, two on a long ledge, one on a
-// middle one, none on a short step or perch (those stay free to stand on).
+// Ropes: every ledge has one hanging from near an end down to the floor below it, the longest
+// drop first, so a ledge that is a long way up can always be climbed to.
+const CLIMB_V = 165;
+const ROPE_ART = { forest: 'rope_vine', swamp: 'rope_vine', volcanic: 'rope_chain', stone: 'rope_chain' };
+function screenRopes(sc) {
+  if (sc._ropes) return sc._ropes;
+  const out = (sc._ropes = []), plats = screenPlats(sc);
+  const busy = (sc.objects || []).filter((o) => o.t === 'door').map((o) => o.x).concat((sc.npcs || []).map((n) => NPCS[n].x));
+  const art = ROPE_ART[platBiome(sc)] || 'rope_hemp';
+  for (const p of plats) {
+    const ends = [p.x1 + 18, p.x2 - 18].map((x) => {
+      x = Math.round(x);
+      let bot = GROUND;
+      for (const q of plats) if (q.y > p.y && q.y < bot && x >= q.x1 + 6 && x <= q.x2 - 6) bot = q.y;
+      const room = Math.min(1e9, ...busy.map((b) => Math.abs(b - x)));
+      return { x, top: p.y, bot, art, room };
+    }).filter((r) => out.every((o) => Math.abs(o.x - r.x) > 40));
+    ends.sort((a, b) => (b.bot - b.top) - (a.bot - a.top) || b.room - a.room);
+    if (ends[0]) out.push(ends[0]);
+  }
+  return out;
+}
+function ropesNow() { return (typeof Game !== 'undefined' && Game.ropes) || []; }
+// The rope a unit at (x, feet y) can take hold of: going up from anywhere along it, or down from its top.
+function ropeAt(x, y, down) {
+  for (const r of ropesNow()) {
+    if (Math.abs(x - r.x) > 18) continue;
+    if (down ? Math.abs(y - r.top) < 4 : y > r.top + 2 && y <= r.bot + 2) return r;
+  }
+  return null;
+}
+
+// Creatures living on the ledges: the screen's ordinary kinds in small packs (a pair, or three on a
+// long ledge), never a lone one; short steps and perches stay free.
 function screenPlatSpawns(sc) {
   if (sc._pspawns) return sc._pspawns;
   const out = (sc._pspawns = []);
@@ -101,12 +133,10 @@ function screenPlatSpawns(sc) {
   if (!kinds.length) return out;
   const rng = makeRng('pspawn-' + sc.id);
   screenPlats(sc).forEach((p, i) => {
-    if (p.k === 'S') return;
-    (p.k === 'XL' ? [-0.24, 0.24] : [0]).forEach((f, j) => {
-      if (!rng.chance(p.tier === 2 ? 0.65 : 0.8)) return;
-      const [mob, , lv] = rng.pick(kinds);
-      out.push({ mob, x: Math.round(p.cx + (f + rng.r(-0.1, 0.1)) * p.w), lv, key: 'p' + i + (j ? 'b' : ''), plat: p });
-    });
+    if (p.k === 'S' || !rng.chance(p.tier === 2 ? 0.45 : 0.55)) return;
+    const [mob, , lv] = rng.pick(kinds);
+    const spots = p.k === 'XL' ? (rng.chance(0.4) ? [-0.3, 0, 0.3] : [-0.24, 0.24]) : [-0.2, 0.2];
+    spots.forEach((f, j) => out.push({ mob, x: Math.round(p.cx + (f + rng.r(-0.04, 0.04)) * p.w), lv, key: 'p' + i + 'abc'[j], plat: p }));
   });
   return out;
 }

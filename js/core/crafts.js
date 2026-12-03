@@ -202,6 +202,18 @@ function screenNodes(sc) {
       if (taken.every((t) => Math.abs(t - x) >= 90)) { taken.push(x); out.push({ t: 'node', kind, tier, x, key: 'node' + out.length }); break; }
     }
   }
+  // some grow or crop out up on the ledges instead, one to a ledge, clear of its rope
+  if (typeof screenPlats === 'function') {
+    const free = screenPlats(sc).slice(), ropes = screenRopes(sc);
+    for (const o of out) {
+      if (!free.length || !rng.chance(0.45)) continue;
+      const p = free.splice(rng.i(0, free.length - 1), 1)[0];
+      for (let tries = 0; tries < 12; tries++) {
+        const x = Math.round(p.cx + rng.r(-0.3, 0.3) * (p.x2 - p.x1));
+        if (ropes.every((r) => Math.abs(r.x - x) > 40)) { o.x = x; o.y = p.y; break; }
+      }
+    }
+  }
   return out;
 }
 

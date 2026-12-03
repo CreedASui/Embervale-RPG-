@@ -54,11 +54,14 @@ function loadPaintedBackdrops(onLoad) {
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
 // Painted ledges (three sizes per biome): how far down each image its walking surface lies, as a share of its height.
+// Ropes (assets/buildings/rope_*.webp): drawn ROPE_H tall, strand centre at ROPE_CX of the width.
+const ROPE_H = 300;
+const ROPE_CX = { rope_hemp: 0.473, rope_vine: 0.494, rope_chain: 0.471 };
 const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1, 'plat_meadow_XL': 0.162, 'plat_forest_XL': 0.308, 'plat_swamp_XL': 0.204, 'plat_savanna_XL': 0.285, 'plat_beach_XL': 0.084, 'plat_snow_XL': 0.098, 'plat_volcanic_XL': 0.056, 'plat_stone_XL': 0.069, 'plat_sky_XL': 0.091};
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',
-  ...Object.keys(PLAT_TOP)];
+  ...Object.keys(PLAT_TOP), ...Object.keys(ROPE_CX)];
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -146,6 +149,13 @@ function buildBackdrop(sc, k) {
     if (!img) { ctx.fillStyle = 'rgba(40,30,20,0.85)'; rr(ctx, p.x1, p.y, p.x2 - p.x1, 12, 5); ctx.fill(); continue; }
     const h = p.w * img.naturalHeight / img.naturalWidth;
     ctx.drawImage(img, p.cx - p.w / 2, p.y - (PLAT_TOP[p.art] || 0.1) * h, p.w, h);
+  }
+  // ropes hang over a ledge's lip down to the floor below, at the painted proportions (ROPE_H tall), cut off at the floor
+  for (const r of screenRopes(sc)) {
+    const img = BLD[r.art], top = r.top - 10, len = r.bot - top + 4;
+    if (!img) { ctx.fillStyle = '#8a6a3a'; ctx.fillRect(r.x - 2, r.top, 4, r.bot - r.top); continue; }
+    const s = ROPE_H / img.naturalHeight, w = img.naturalWidth * s;
+    ctx.drawImage(img, 0, 0, img.naturalWidth, Math.min(img.naturalHeight, len / s), r.x - w * ROPE_CX[r.art], top, w, Math.min(ROPE_H, len));
   }
   return cv;
 }

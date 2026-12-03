@@ -296,6 +296,30 @@ function updatePlayer(p, dt) {
   if (feared) dir = p.facing;
   if (rooted || stunned) dir = 0;
   const speed = p.st.speed * aMod(p, 'speed');
+  // Ropes: hold Up at one (or Down at its top) to take hold, climb with Up and Down, and step off at
+  // either end; Left or Right lets go, Jump leaps off.
+  if (!p.climb && !stunned && !rooted && !feared && !Game.transition && !UI.blocking()) {
+    const r = (I.up && ropeAt(p.x, p.y, false)) || (I.down && !p.air && ropeAt(p.x, footY(p), true));
+    if (r) {
+      p.climb = r; p.x = r.x; p.vx = 0; p.vy = 0; p.air = false; p.dropT = 0;
+      if (p.y < r.top + 6) p.y = r.top + 6;
+      I.jumpPressed = false; I.dropPressed = false;
+      if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
+    }
+  }
+  if (p.climb) {
+    const r = p.climb, v = stunned || feared ? 0 : (I.up ? -1 : 0) + (I.down ? 1 : 0);
+    if (I.jumpPressed && !stunned && !UI.blocking()) { p.climb = null; p.vy = JUMP_V * 0.6; p.air = true; p.vx = dir * speed; if (dir) p.facing = dir; SFX.play('jump'); }
+    else if (dir !== 0 && v === 0) { p.climb = null; p.air = true; p.vy = 0; p.facing = dir; }
+    else {
+      p.y += v * CLIMB_V * dt; p.anim.walk += Math.abs(v) * dt * 6;
+      if (p.y <= r.top) { p.y = r.top; p.climb = null; }        // up onto the ledge
+      else if (p.y >= r.bot) { p.y = r.bot; p.climb = null; }   // down on the floor below
+      p.gy = p.y; p.vy = 0; p.air = false;
+    }
+    I.jumpPressed = false; I.dropPressed = false;
+  }
+  if (!p.climb) {
   p.vx = dir * speed;
   if (dir !== 0) {
     p.facing = dir;
@@ -312,6 +336,7 @@ function updatePlayer(p, dt) {
   p.x += p.vx * dt;
   stepFall(p, dt);
   if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.055;
+  }
 
   updateCast(p, dt);
   updateAutoAttack(p, dt);

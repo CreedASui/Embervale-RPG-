@@ -179,11 +179,11 @@ const Render = {
   },
 
   // A painted prop `w` units wide standing on the ground at x (or a fallback).
-  drawProp(ctx, id, x, w, fallback) {
+  drawProp(ctx, id, x, w, fallback, y = GROUND) {
     const img = BLD[id];
     if (!img) { fallback(); return; }
     const h = (w * img.naturalHeight) / img.naturalWidth;
-    ctx.drawImage(img, x - w / 2, GROUND - h + 4, w, h);
+    ctx.drawImage(img, x - w / 2, y - h + 4, w, h);
   },
   drawChestFallback(ctx, x) {
     const y = GROUND;
@@ -193,14 +193,14 @@ const Render = {
   },
   // Ore veins and herbs. Ones you can gather sparkle.
   drawNode(ctx, o, can) {
-    const x = o.x, y = GROUND, col = MAT_COLOR[o.kind][o.tier - 1];
+    const x = o.x, y = o.y || GROUND, col = MAT_COLOR[o.kind][o.tier - 1];
     if (o.kind === 'ore') this.drawProp(ctx, 'node_ore' + o.tier, x, 74, () => {
       ctx.fillStyle = '#4a4440'; ctx.beginPath(); ctx.moveTo(x - 30, y); ctx.lineTo(x - 20, y - 26); ctx.lineTo(x + 2, y - 34); ctx.lineTo(x + 24, y - 20); ctx.lineTo(x + 30, y); ctx.fill();
       circle(ctx, x - 8, y - 16, 5, col); circle(ctx, x + 10, y - 12, 4, col); circle(ctx, x + 2, y - 26, 3.5, col);
-    });
+    }, y);
     else this.drawProp(ctx, 'node_herb' + o.tier, x, 52, () => {
       for (let i = -1; i <= 1; i++) { limb(ctx, x + i * 7, y, x + i * 10, y - 22 + Math.abs(i) * 4, 2.2, '#3a6a2a'); circle(ctx, x + i * 10, y - 24 + Math.abs(i) * 4, 6, col); }
-    });
+    }, y);
     if (can) {
       const a = 0.45 + Math.sin(Game.t * 3 + x) * 0.3;
       for (let i = 0; i < 3; i++) { const t = (Game.t * 0.6 + i / 3) % 1; circle(ctx, x + Math.sin(i * 2.3 + Game.t) * 16, y - 14 - t * 40, 2, `rgba(255,250,200,${(1 - t) * a})`); }

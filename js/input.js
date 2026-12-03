@@ -2,8 +2,8 @@
 // Keyboard, mouse and touch input.
 
 const Input = {
-  left: false, right: false, jumpPressed: false, dropPressed: false, touch: false,
-  keys: {}, touchLeft: false, touchRight: false,
+  left: false, right: false, up: false, down: false, jumpPressed: false, dropPressed: false, touch: false,
+  keys: {}, touchLeft: false, touchRight: false, touchUp: false, touchDown: false,
 
   init() {
     this.touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -57,6 +57,8 @@ const Input = {
     const K = this.keys;
     this.left = !!(K.a || K.ArrowLeft) || this.touchLeft;
     this.right = !!(K.d || K.ArrowRight) || this.touchRight;
+    this.up = !!(K.w || K.ArrowUp) || this.touchUp;      // held: climb a rope
+    this.down = !!(K.s || K.ArrowDown) || this.touchDown;
   },
 
   // Floating stick (touch screens): a touch that starts on the left half of the
@@ -86,7 +88,7 @@ const Input = {
         // the base follows the thumb so changing direction is quick
         const d = Math.hypot(dx, dy), R = this.STICK_R;
         if (d > R) { s.x0 += dx * (1 - R / d); s.y0 += dy * (1 - R / d); dx = g.x - s.x0; dy = g.y - s.y0; }
-        this.touchLeft = dx < -R * 0.28; this.touchRight = dx > R * 0.28; this.sync();
+        this.touchLeft = dx < -R * 0.28; this.touchRight = dx > R * 0.28; this.touchUp = dy < -R * 0.45; this.touchDown = dy > R * 0.45; this.sync();
         if (dy < -R * 0.62) { if (!s.jumped && !UI.blocking()) this.jumpPressed = true; s.jumped = true; } else if (dy > -R * 0.3) s.jumped = false;
         // pulling the stick down drops through the ledge you stand on
         if (dy > R * 0.7) { if (!s.dropped) this.dropPressed = true; s.dropped = true; } else if (dy < R * 0.35) s.dropped = false;
@@ -99,7 +101,7 @@ const Input = {
       for (const t of e.changedTouches) {
         if (t.identifier !== s.id) continue;
         if (!s.on && performance.now() - s.t0 < 450) this.onWorldClick(s.cx, s.cy, 0);
-        this.stick = null; this.touchLeft = false; this.touchRight = false; this.sync();
+        this.stick = null; this.touchLeft = false; this.touchRight = false; this.touchUp = false; this.touchDown = false; this.sync();
         UI.stick(false);
       }
     };

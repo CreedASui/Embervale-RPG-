@@ -61,8 +61,9 @@ main path to extra maps with their own creatures and quests. Stable masters offe
 between discovered towns.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
-of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath, drop
-back through, and fight the creatures that live up there. They chase you up and down.
+of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
+the rope, vine or chain hanging from each one, drop back through, and fight the packs of creatures
+that live up there. Ore and herbs grow on them too. Creatures chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
@@ -125,6 +126,7 @@ gathering and crafting cover the rest, so there is time to work each zone's prof
 |---|---|---|
 | Move / jump | `A` `D` or arrows, `W` or `Space` | Drag anywhere on the left half; push up to jump |
 | Drop from a ledge | `S` or `↓` | Pull the stick down |
+| Climb a rope | Hold `W`/`↑` or `S`/`↓` at the rope; `A`/`D` lets go, `Space` leaps off | Hold the stick up or down at the rope; push sideways to let go |
 | Attack / abilities | `R`, `1`–`4` | Attack button and the skill wheel |
 | Target | Click a creature, `Tab` for the next | Tap a creature, or the target button |
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |
