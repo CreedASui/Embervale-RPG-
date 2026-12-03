@@ -92,7 +92,8 @@ function screenPlats(sc) {
   return out;
 }
 
-// Creatures living on the ledges: the screen's ordinary kinds, two on a long ledge, none on a step.
+// Creatures living on the ledges: the screen's ordinary kinds, two on a long ledge, one on a
+// middle one, none on a short step or perch (those stay free to stand on).
 function screenPlatSpawns(sc) {
   if (sc._pspawns) return sc._pspawns;
   const out = (sc._pspawns = []);
@@ -100,7 +101,7 @@ function screenPlatSpawns(sc) {
   if (!kinds.length) return out;
   const rng = makeRng('pspawn-' + sc.id);
   screenPlats(sc).forEach((p, i) => {
-    if (p.k === 'S' && p.tier === 1) return;
+    if (p.k === 'S') return;
     (p.k === 'XL' ? [-0.24, 0.24] : [0]).forEach((f, j) => {
       if (!rng.chance(p.tier === 2 ? 0.65 : 0.8)) return;
       const [mob, , lv] = rng.pick(kinds);
