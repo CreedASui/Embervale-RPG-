@@ -1205,5 +1205,138 @@
    "g4_attack": "ec02ebe5-28ea-4959-9ff4-1a7024c080d9",
    "g4_death": "7833c0c3-64dc-4dc5-b0ea-37f2d6d35eb7"
   }
+ },
+ "backdrops_hq": {
+  "note": "2K high-quality SpriteCook repaints of every backdrop (edits of the earlier ones), resized to 1920x1080 webp",
+  "assets": [
+   {
+    "asset_id": "91adf87a-42fc-4642-b099-f89e44dd7995",
+    "file": "assets/bg/astral.webp"
+   },
+   {
+    "asset_id": "50efaddd-5ad6-48ae-b669-f710e6dd3841",
+    "file": "assets/bg/barrows.webp"
+   },
+   {
+    "asset_id": "0022c97a-a421-49e2-ada4-e466016b2745",
+    "file": "assets/bg/beach.webp"
+   },
+   {
+    "asset_id": "d611e63a-47ec-4294-89e4-4dd80770197f",
+    "file": "assets/bg/cave.webp"
+   },
+   {
+    "asset_id": "3ec3ac44-9e93-4663-8003-2205fa5c8651",
+    "file": "assets/bg/citadel.webp"
+   },
+   {
+    "asset_id": "545aa226-6be7-4e70-8e06-ad6eb9ef6e1c",
+    "file": "assets/bg/crypt.webp"
+   },
+   {
+    "asset_id": "04390b45-4166-4b06-9d46-dd5d249df934",
+    "file": "assets/bg/forest.webp"
+   },
+   {
+    "asset_id": "56f739e1-1fe3-4638-bfe2-d56825f6dcd8",
+    "file": "assets/bg/forest_river.webp"
+   },
+   {
+    "asset_id": "6bd53b07-ce56-483e-b894-02c79ee26e40",
+    "file": "assets/bg/glass.webp"
+   },
+   {
+    "asset_id": "e61b7346-c327-415a-8a31-8f50fcac9bd7",
+    "file": "assets/bg/graveyard.webp"
+   },
+   {
+    "asset_id": "2526d6c6-3902-44da-a8e0-1446ee237267",
+    "file": "assets/bg/hold.webp"
+   },
+   {
+    "asset_id": "73f652bc-c5e8-4fbe-bb9c-90e1ab0286b0",
+    "file": "assets/bg/meadow.webp"
+   },
+   {
+    "asset_id": "05ce3c63-5cef-41ca-af2c-08f4d3c40494",
+    "file": "assets/bg/orchard.webp"
+   },
+   {
+    "asset_id": "bfc97b06-9aaa-4b78-873d-3eb1c338132e",
+    "file": "assets/bg/prism.webp"
+   },
+   {
+    "asset_id": "3e8c8e47-36fb-4a81-827c-79413cd5ffac",
+    "file": "assets/bg/rotwood.webp"
+   },
+   {
+    "asset_id": "e33a8b10-5646-46b7-8fa7-74bfbbfd752d",
+    "file": "assets/bg/savanna.webp"
+   },
+   {
+    "asset_id": "9d798c66-41b5-474f-aeb1-7a2e224b6d5c",
+    "file": "assets/bg/shoals.webp"
+   },
+   {
+    "asset_id": "f10af2a1-4316-4ddd-854f-ecc2d0498196",
+    "file": "assets/bg/sky.webp"
+   },
+   {
+    "asset_id": "65fa789c-a62c-4b0c-8246-385ab9b2cccf",
+    "file": "assets/bg/snow.webp"
+   },
+   {
+    "asset_id": "4f12e57a-a1d9-4982-a307-2c8566ef4fde",
+    "file": "assets/bg/swamp.webp"
+   },
+   {
+    "asset_id": "938ed662-5329-4d31-a052-ab1a255687a1",
+    "file": "assets/bg/temple.webp"
+   },
+   {
+    "asset_id": "b01a84e6-831d-4989-a102-3fd25a5b6da8",
+    "file": "assets/bg/town_abbey.webp"
+   },
+   {
+    "asset_id": "db7d14cc-8293-4eca-b23d-bcb4714c5f12",
+    "file": "assets/bg/town_forge.webp"
+   },
+   {
+    "asset_id": "1f732776-e289-4916-b1e3-522eccdef5e0",
+    "file": "assets/bg/town_lodge.webp"
+   },
+   {
+    "asset_id": "fbd31353-9cb8-4f80-b492-85ad9abf5ec6",
+    "file": "assets/bg/town_port.webp"
+   },
+   {
+    "asset_id": "239c0e7e-fba6-4fc6-b42b-0f7ddad63b90",
+    "file": "assets/bg/town_skyport.webp"
+   },
+   {
+    "asset_id": "cac47a22-55cb-4169-98d1-1070e19dc935",
+    "file": "assets/bg/town_stilts.webp"
+   },
+   {
+    "asset_id": "6da6369b-e458-4408-95f8-f20b03eb3707",
+    "file": "assets/bg/town_tents.webp"
+   },
+   {
+    "asset_id": "ead873e4-944a-4622-b9e0-a61263a1c593",
+    "file": "assets/bg/town_village.webp"
+   },
+   {
+    "asset_id": "4b9b0a37-296b-4093-b35c-85fa9c50305b",
+    "file": "assets/bg/tundra.webp"
+   },
+   {
+    "asset_id": "187d05e8-0cd9-419e-bb2e-a5815b508a57",
+    "file": "assets/bg/volcanic.webp"
+   },
+   {
+    "asset_id": "f7dfc813-d67d-4bfe-8573-9d0ba8eb1e38",
+    "file": "assets/bg/wallow.webp"
+   }
+  ]
  }
 }
