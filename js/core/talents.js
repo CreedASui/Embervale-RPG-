@@ -194,7 +194,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     }
     if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot) {
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
-      for (const e of enemiesNear(op, tgt.x, 95)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
+      for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
     if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
   } else if (src.kind === 'pet' && T.spiritBond && amt > 0) healUnit(op, op, amt * 0.15, { hot: true });

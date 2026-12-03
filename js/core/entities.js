@@ -94,7 +94,7 @@ function aggroMob(m, who) {
     m.state = 'chase';
     if (m.tpl.neutral || m.rank !== 'normal') SFX.play('aggro');
     if (m.tpl.social) {
-      for (const o of Game.units) if (o !== m && o.kind === 'mob' && o.alive && o.state === 'idle' && o.tpl.id === m.tpl.id && Math.abs(o.x - m.x) < 125) {
+      for (const o of Game.units) if (o !== m && o.kind === 'mob' && o.alive && o.state === 'idle' && o.tpl.id === m.tpl.id && Math.abs(o.x - m.x) < 95 && sharesFooting(o, m)) { // the pack answers from its own footing only
         o.threat.set(who, 1); o.state = 'chase';
       }
     }
@@ -181,8 +181,8 @@ function updateMob(m, dt) {
     if (!m.tpl.neutral && p && p.alive && !Game.transition) {
       const d = Math.abs(p.x - m.x);
       const stealth = hasFlag(p, 'stealth');
-      const r = stealth ? 34 : clamp(118 + 12 * (m.level - p.level), 60, 220) * (m.rank === 'boss' ? 1.4 : 1);
-      if (d < r && Math.abs(footY(p) - footY(m)) < 40) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); } // only what shares its footing
+      const r = stealth ? 30 : clamp(84 + 9 * (m.level - p.level), 48, 150) * (m.rank === 'boss' ? 1.6 : 1);
+      if (d < r && !p.climb && sharesFooting(m, p)) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); } // only what shares its footing
     }
     return;
   }
@@ -216,8 +216,7 @@ function updateMob(m, dt) {
       const ab = m.tele.ab, tx = m.tele.x; m.tele = null;
       shake(6); SFX.play('slam');
       spawnFx('ring', tx, m.y, { color: '#ff6040', r: ab.r });
-      for (const e of enemiesNear(m, tx, ab.r)) {
-        if (Math.abs(footY(e) - footY(m)) > 40 && !e.fly) continue; // a slam shakes its own footing only
+      for (const e of enemiesNear(m, tx, ab.r)) { // a slam shakes its own level only
         if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
         mobHit(m, e, ab.mult);
       }

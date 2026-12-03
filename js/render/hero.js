@@ -48,6 +48,9 @@ const WEAPON_GRIP = {
   // the gathering tools, in the hand while mining or cutting herbs
   tool_pick: [0.74, 0.72, 0.44, 0.11], tool_sickle: [0.57, 0.76, 0.93, 0.44, 0.39, 0.92],
 };
+// Single-edged paintings whose edge would face back in the hand: these are mirrored across their own
+// grip-to-tip line, so the curve of the blade leads the cut.
+const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
 // Grip-to-tip length per weapon type, in body heights.
 const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2 };
 
@@ -1508,6 +1511,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     const phi = Math.atan2(gy - grip[5] * ih, gx - grip[4] * iw);
     ctx.rotate(phi); ctx.scale(1, -1); ctx.rotate(-phi);
   }
+  if (WEAPON_FLIP[key]) { const phi = Math.atan2(ty - gy, tx - gx); ctx.rotate(phi); ctx.scale(1, -1); ctx.rotate(-phi); }
   // rare and better weapons glow in their quality's colour, pulsing; epic and legendary ones sparkle at the tip
   const pt = (P && P.t) || 0;
   if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 7 + 5 * Math.sin(pt * 4); }

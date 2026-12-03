@@ -25,13 +25,15 @@ function dist(a, b) { return Math.abs(a.x - b.x); }
 function reach(a, b) { return 34 + (a.w + b.w) * 0.36; }
 function inMelee(a, b) { return dist(a, b) <= reach(a, b) && sameLevel(a, b); }
 
-function enemiesNear(c, x, r, max) {
-  const out = [];
+// Everything hostile to c within r of x, on the level of `at` (a unit or a height; c's own by default):
+// a blast on the floor does not reach a ledge overhead, nor the other way.
+function enemiesNear(c, x, r, max, at) {
+  const out = [], y = at == null ? footY(c) : typeof at === 'number' ? at : footY(at);
   for (const u of Game.units) {
     if (!u.alive || u.kind === 'totem' || !isHostile(c, u)) continue;
-    if (Math.abs(u.x - x) <= r + u.w * 0.4) out.push(u);
+    if (Math.abs(u.x - x) <= r + u.w * 0.4 && levelWith(u, y)) out.push(u);
   }
-  if (Game.player && isHostile(c, Game.player) && Game.player.alive && Math.abs(Game.player.x - x) <= r) out.push(Game.player);
+  if (Game.player && isHostile(c, Game.player) && Game.player.alive && Math.abs(Game.player.x - x) <= r && levelWith(Game.player, y)) out.push(Game.player);
   out.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
   return max ? out.slice(0, max) : out;
 }
@@ -317,7 +319,7 @@ function projColor(kind) {
 
 // ----------------------------------------------------------------- ground effects
 function addGroundEffect(src, x, o) {
-  Game.ground.push(Object.assign({ src, x, y: src ? footY(src) : GROUND, el: 0, tickT: 0, ab: AB_CTX }, o));
+  Game.ground.push(Object.assign({ src, x, y: o.at ? footY(o.at) : src ? footY(src) : GROUND, el: 0, tickT: 0, ab: AB_CTX }, o, { at: null }));
 }
 
 function updateGround(dt) {
@@ -327,7 +329,7 @@ function updateGround(dt) {
     if (g.tickT >= g.tick) {
       g.tickT -= g.tick;
       withAbCtx(g.ab || null, () => {
-        for (const e of enemiesNear(g.src, g.x, g.r)) g.fn(e);
+        for (const e of enemiesNear(g.src, g.x, g.r, 0, g.y)) g.fn(e);
         if (g.onSelf && g.src && g.src.alive && Math.abs(g.src.x - g.x) <= g.r) g.onSelf(g.src);
       });
       if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: GROUND - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });

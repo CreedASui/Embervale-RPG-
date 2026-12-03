@@ -78,7 +78,7 @@ const DEEP = {
         const base = 22 + 8 * rl(c) + c.st.sp * 0.7;
         spellDamage(c, t, base, 'holy', { canCrit: true });
         addAura(t, { id: 'stun', name: 'Judged', dur: 1, flags: { stun: 1 }, debuff: 1, icon: ['sun', '#ffb020', '#602000'] }, c);
-        if (tal(c, 'p_noonm')) for (const e of enemiesNear(c, t.x, 100)) if (e !== t) spellDamage(c, e, base * 0.5, 'holy');
+        if (tal(c, 'p_noonm')) for (const e of enemiesNear(c, t.x, 100, 0, t)) if (e !== t) spellDamage(c, e, base * 0.5, 'holy');
         shake(5); return true;
       } },
       passive: { id: 'p_zenith', name: 'Zenith Strikes', max: 2, icon: ['holy', '#ffc040', '#603010'], fx: { crit: 0.02, dmg_holy: 0.05 }, desc: (r) => `+${2 * r}% critical strike chance and Holy damage +${5 * r}%.` },
@@ -115,8 +115,8 @@ const DEEP = {
       desc: (c) => `Throw a fire trap under the target: it roots enemies there for 2 sec and burns for ${R(5 + 2 * rl(c) + c.st.rap * 0.08)} Fire damage every second for 5 sec.`,
       run: (c, t) => {
         const x = t.x;
-        addGroundEffect(c, x, { r: 80, dur: tal(c, 'h_trapm') ? 8 : 5, tick: 1, color: '#ff8030', fn: (e) => spellDamage(c, e, 5 + 2 * rl(c) + c.st.rap * 0.08, 'fire') });
-        for (const e of enemiesNear(c, x, 80)) addAura(e, { id: 'root', name: 'Snared', dur: 2, debuff: 1, flags: { root: 1 }, icon: ['burst', '#ff8030', '#401000'] }, c);
+        addGroundEffect(c, x, { at: t, r: 80, dur: tal(c, 'h_trapm') ? 8 : 5, tick: 1, color: '#ff8030', fn: (e) => spellDamage(c, e, 5 + 2 * rl(c) + c.st.rap * 0.08, 'fire') });
+        for (const e of enemiesNear(c, x, 80, 0, t)) addAura(e, { id: 'root', name: 'Snared', dur: 2, debuff: 1, flags: { root: 1 }, icon: ['burst', '#ff8030', '#401000'] }, c);
         return true;
       } },
       passive: { id: 'h_tracker', name: 'Trailblazer', max: 2, icon: ['boot', '#c0a060', '#302010'], fx: { speed: 0.04, dodge: 0.02 }, desc: (r) => `+${4 * r}% movement speed and +${2 * r}% dodge.` },
@@ -189,7 +189,7 @@ const DEEP = {
       id: 'pr_tendrils', name: 'Void Tendrils', icon: ['vine', '#8040c0', '#200030'], cost: mc(20, 4), cd: 15, range: 380, school: 'shadow',
       desc: (c) => `Void tendrils burst from the ground under the target, rooting enemies there for 3 sec and dealing ${R(14 + 5 * rl(c) + c.st.sp * 0.55)} Shadow damage.`,
       run: (c, t) => {
-        for (const e of enemiesNear(c, t.x, 90)) {
+        for (const e of enemiesNear(c, t.x, 90, 0, t)) {
           spellDamage(c, e, 14 + 5 * rl(c) + c.st.sp * 0.55, 'shadow', { canCrit: true });
           addAura(e, { id: 'root', name: 'Void Tendrils', dur: tal(c, 'pr_tendm') ? 4 : 3, debuff: 1, flags: { root: 1 }, icon: ['vine', '#8040c0', '#200030'] }, c);
           if (tal(c, 'pr_tendm')) addAura(e, { id: 'voidrot', name: 'Void Rot', dur: 6, tick: 2, debuff: 1, school: 'shadow', perTick: (6 + 2 * rl(c) + c.st.sp * 0.2) / 3, icon: ['vine', '#8040c0', '#200030'] }, c);
@@ -205,7 +205,7 @@ const DEEP = {
       id: 's_thunderhead', name: 'Thunderhead', icon: ['bolt', '#a0c0ff', '#102040'], cost: mc(26, 5), cd: 14, range: 380, school: 'nature',
       desc: (c) => `Call a storm cloud over the target: lightning strikes enemies under it every second for 4 sec, ${R(7 + 2.8 * rl(c) + c.st.sp * 0.3)} Nature damage each.`,
       run: (c, t) => {
-        addGroundEffect(c, t.x, { r: 100, dur: tal(c, 'ss_headm') ? 6 : 4, tick: 1, color: '#a0c0ff', fn: (e) => spellDamage(c, e, 7 + 2.8 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }) });
+        addGroundEffect(c, t.x, { at: t, r: 100, dur: tal(c, 'ss_headm') ? 6 : 4, tick: 1, color: '#a0c0ff', fn: (e) => spellDamage(c, e, 7 + 2.8 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }) });
         return true;
       } },
       passive: { id: 's_charged', name: 'Charged Air', max: 2, icon: ['bolt', '#c0e0ff', '#203060'], fx: { scrit: 0.03, dmg_nature: 0.05 }, desc: (r) => `+${3 * r}% spell critical chance and Nature damage +${5 * r}%.` },
@@ -246,7 +246,7 @@ const DEEP = {
         fireProjectile(c, t, 'fire', (tt) => {
           const base = 20 + 7.5 * rl(c) + c.st.sp * 0.75;
           let done = spellDamage(c, tt, base, 'fire', { canCrit: true });
-          for (const e of enemiesNear(c, tt.x, 100)) if (e !== tt) done += spellDamage(c, e, base * 0.5, 'fire');
+          for (const e of enemiesNear(c, tt.x, 100, 0, tt)) if (e !== tt) done += spellDamage(c, e, base * 0.5, 'fire');
           if (tal(c, 'm_phoem') && done > 0) healUnit(c, c, done * 0.1, { hot: true });
         });
         return true;
@@ -267,7 +267,7 @@ const DEEP = {
       id: 'm_orb', name: 'Arcane Orb', icon: ['star', '#d080ff', '#300040'], cost: mc(24, 5), cd: 8, range: 420, school: 'arcane',
       desc: (c) => `Send a slow orb of arcane power at the target: ${R(18 + 6.5 * rl(c) + c.st.sp * 0.65)} Arcane damage to it and every enemy near it.${tal(c, 'm_orbm') ? ' Refunds 30% of its mana cost.' : ''}`,
       run: (c, t) => {
-        fireProjectile(c, t, 'arcane', (tt) => { for (const e of enemiesNear(c, tt.x, 90)) spellDamage(c, e, 18 + 6.5 * rl(c) + c.st.sp * 0.65, 'arcane', { canCrit: true }); });
+        fireProjectile(c, t, 'arcane', (tt) => { for (const e of enemiesNear(c, tt.x, 90, 0, tt)) spellDamage(c, e, 18 + 6.5 * rl(c) + c.st.sp * 0.65, 'arcane', { canCrit: true }); });
         if (tal(c, 'm_orbm')) c.res = Math.min(c.st.maxRes, c.res + playerCost(c, ABIL.m_orb) * 0.3);
         return true;
       } },
@@ -280,7 +280,7 @@ const DEEP = {
       id: 'wl_swarm', name: 'Plague Swarm', icon: ['eye', '#80c040', '#102000'], cost: mc(20, 4), cd: 10, range: 400, school: 'shadow',
       desc: (c) => `Loose a swarm of plague locusts on the target: ${R(18 + 6 * rl(c) + c.st.sp * 0.6)} Shadow damage over 9 sec, spreading to ${tal(c, 'wl_swarmm') ? 3 : 2} enemies near it.`,
       run: (c, t) => {
-        const list = [t].concat(enemiesNear(c, t.x, 110).filter((e) => e !== t).slice(0, tal(c, 'wl_swarmm') ? 3 : 2));
+        const list = [t].concat(enemiesNear(c, t.x, 110, 0, t).filter((e) => e !== t).slice(0, tal(c, 'wl_swarmm') ? 3 : 2));
         for (const e of list) addAura(e, { id: 'swarm', name: 'Plague Swarm', dur: 9, tick: 3, debuff: 1, school: 'shadow', perTick: (18 + 6 * rl(c) + c.st.sp * 0.6) / 3, icon: ['eye', '#80c040', '#102000'] }, c);
         return true;
       } },
@@ -290,7 +290,7 @@ const DEEP = {
       id: 'wl_hands', name: 'Grave Hands', icon: ['fist', '#80c0a0', '#102018'], cost: mc(18, 4), cd: 14, range: 400, school: 'shadow',
       desc: (c) => `Skeletal hands claw up under the target: ${R(12 + 4.5 * rl(c) + c.st.sp * 0.45)} Shadow damage and rooted for 3 sec to every enemy there. Your skeleton is healed for 20% of its health.`,
       run: (c, t) => {
-        for (const e of enemiesNear(c, t.x, 90)) {
+        for (const e of enemiesNear(c, t.x, 90, 0, t)) {
           spellDamage(c, e, 12 + 4.5 * rl(c) + c.st.sp * 0.45, 'shadow', { canCrit: true });
           addAura(e, { id: 'root', name: 'Grave Hands', dur: 3, debuff: 1, flags: { root: 1 }, icon: ['fist', '#80c0a0', '#102018'] }, c);
         }

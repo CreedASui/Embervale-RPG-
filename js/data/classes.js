@@ -304,7 +304,7 @@ const CLASSES = {
         desc: (c) => `Lightning falls from the sky and leaps between up to 3 enemies, ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Nature damage to the first and 30% less per leap.`,
         run: (c, t) => {
           let src = { x: c.x + c.facing * 14, y: c.y - 44 }, amt = 8 + 5 * rl(c) + c.st.sp * 0.5;
-          const hit = [t, ...enemiesNear(c, t.x, 200).filter((e) => e !== t)].slice(0, 3);
+          const hit = [t, ...enemiesNear(c, t.x, 200, 0, t).filter((e) => e !== t)].slice(0, 3);
           for (const e of hit) { spawnFx('lightning', src.x, src.y, { tx: e.x, ty: e.y - e.h * 0.5 }); spellDamage(c, e, amt, 'nature', { canCrit: true }); src = { x: e.x, y: e.y - e.h * 0.5 }; amt *= 0.7; }
           return true;
         },
@@ -359,7 +359,7 @@ const CLASSES = {
           fireProjectile(c, t, 'meteor', (tt) => {
             const base = 25 + 10 * rl(c) + c.st.sp * 1.0; shake(8);
             spellDamage(c, tt, base, 'fire', { canCrit: true });
-            for (const e of enemiesNear(c, tt.x, 110)) if (e !== tt) spellDamage(c, e, base * 0.5, 'fire');
+            for (const e of enemiesNear(c, tt.x, 110, 0, tt)) if (e !== tt) spellDamage(c, e, base * 0.5, 'fire');
             spawnFx('ring', tt.x, tt.y, { color: '#ff8030', r: 110 });
           }, { fromSky: true });
           return true;
@@ -406,7 +406,7 @@ const CLASSES = {
       {
         id: 'wl_rain', name: 'Bone Storm', icon: ['meteor', '#ff4000', '#200000'], lvl: 16, cost: mc(30, 6), cd: 12, range: 400, school: 'shadow',
         desc: (c) => `A storm of whirling bone shards tears around the target for 3 sec, dealing ${R(6 + 3.2 * rl(c) + c.st.sp * 0.26)} Shadow damage each second to enemies there.`,
-        run: (c, t) => { addGroundEffect(c, t.x, { r: 120, dur: 3, tick: 1, color: '#c8a0ff', rain: true, fn: (e) => spellDamage(c, e, 6 + 3.2 * rl(c) + c.st.sp * 0.26, 'shadow') }); return true; },
+        run: (c, t) => { addGroundEffect(c, t.x, { at: t, r: 120, dur: 3, tick: 1, color: '#c8a0ff', rain: true, fn: (e) => spellDamage(c, e, 6 + 3.2 * rl(c) + c.st.sp * 0.26, 'shadow') }); return true; },
       },
     ],
   },

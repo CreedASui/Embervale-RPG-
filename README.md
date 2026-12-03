@@ -64,7 +64,7 @@ between discovered towns.
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
 the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
 their back), drop back through, and deal with the creatures
-that live up there: every ledge has at least one. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. A creature fighting you gives up the chase when you step onto another ledge or climb away (bosses never do).
+that live up there: every ledge has at least one. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight, but only from close by and only what stands on its own footing: a creature on the floor ignores you on a ledge overhead, a pack answers a call only from its own ledge, and area spells strike one level. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. A creature fighting you gives up the chase when you step onto another ledge or climb away (bosses never do).
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,

@@ -167,6 +167,14 @@ function footOf(u) {
   for (let again = true; again;) { again = false; for (const q of ps) if (q !== p && q.y === p.y && q.x1 < p.x1 && q.x2 >= p.x1 - 8) { p = q; again = true; } }
   return ps.indexOf(p) + 1;
 }
+// Standing on the very same footing (a flier: hovering at the other's height). What notices and calls
+// for help go by: a ledge overhead or the floor below is out of it.
+function sharesFooting(a, b) {
+  if (a.fly || b.fly) return Math.abs((a.fly ? a.y : footY(a)) - (b.fly ? b.y : footY(b))) < 46;
+  return footOf(a) === footOf(b);
+}
+// Is a unit level with a height (an area effect's)? Bosses are tall enough to be caught anywhere.
+function levelWith(u, y) { return u.rank === 'boss' || Math.abs((u.fly ? u.y : footY(u)) - y) < (u.fly ? 90 : 60); }
 // The footing straight below a point: the highest ledge under it, else the ground.
 function floorBelow(x, y) { let f = GROUND; for (const p of platsNow()) if (p.y >= y - 2 && p.y < f && x >= p.x1 && x <= p.x2) f = p.y; return f; }
 // Two units can trade blows when they share a footing, or their bodies overlap in height (a tall boss).
