@@ -280,6 +280,25 @@ const appChecks = await ap.evaluate(() => {
   const gb2 = maybeGoblin(G.screen, true); aggroMob(gb2, p); step(0.2); gb2.used.run.left = 0.01; step(0.2);
   r.goblinEscapes = !G.units.includes(gb2);
   G.drops = [];
+  // auto-target keeps to the player's footing: a calm creature on a ledge above is passed over,
+  // even when it is the nearest, and taken only once it has joined the fight
+  {
+    for (const u of G.units) if (u.kind === 'mob') u.gone = true;
+    step(0.05);
+    const id = G.screen.spawns.find(([k]) => !MOBS[k].rank)[0];
+    p.x = 400; p.y = GROUND; p.gy = GROUND; p.vy = 0; p.air = false; p.facing = 1; p.target = null;
+    const up = makeMob(id, p.level, 440, null), flat = makeMob(id, p.level, 640, null);
+    up.y = up.gy = GROUND - PLAT_STEP; flat.y = flat.gy = GROUND;
+    G.units.push(up, flat);
+    r.targetSameFloor = !sameLevel(p, up) && autoTarget(p, 460) === flat;
+    flat.alive = false;
+    r.targetSkipsLedge = autoTarget(p, 460) === null;
+    up.state = 'chase';
+    r.targetLedgeFighter = autoTarget(p, 460) === up;
+    flat.alive = true; flat.x = 900;
+    r.cycleSameFloorFirst = (cycleTarget(p), p.target === flat);
+    up.gone = flat.gone = true; p.target = null;
+  }
   return r;
 });
 await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });

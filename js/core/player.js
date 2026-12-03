@@ -69,14 +69,18 @@ function resName(p) { return { mana: 'mana', rage: 'rage', energy: 'energy' }[p.
 
 function validEnemy(p, t) { return t && t.alive && t.kind === 'mob' && Game.units.includes(t); }
 
-// Choose a target in front of the player (or nearest overall).
+// Choose a target in front of the player (or nearest overall), among the creatures on the player's
+// own footing. One on another ledge is chosen only when it is already in the fight, and then last;
+// to pick a calm one up there, tap it or use the target button.
 function autoTarget(p, range) {
   let best = null, bd = 1e9;
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
     const dx = u.x - p.x, d = Math.abs(dx);
     if (range && d > range) continue;
-    const score = d + (sign(dx) === p.facing ? 0 : 260) - (u.state === 'chase' ? 120 : 0);
+    const level = sameLevel(p, u);
+    if (!level && u.state !== 'chase') continue;
+    const score = d + (sign(dx) === p.facing ? 0 : 260) - (u.state === 'chase' ? 120 : 0) + (level ? 0 : 600);
     if (score < bd) { bd = score; best = u; }
   }
   return best;
@@ -89,7 +93,9 @@ function setTarget(p, t) {
 }
 
 function cycleTarget(p) {
-  const list = Game.units.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+  // nearest first, those on the player's footing before those on other ledges
+  const far = (u) => Math.abs(u.x - p.x) + (sameLevel(p, u) ? 0 : 10000);
+  const list = Game.units.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => far(a) - far(b));
   if (!list.length) { setTarget(p, null); return; }
   const i = list.indexOf(p.target);
   setTarget(p, list[(i + 1) % list.length]);
