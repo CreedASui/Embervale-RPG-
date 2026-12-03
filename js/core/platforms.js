@@ -159,6 +159,14 @@ function placeOnSpawn(m, s) {
 function footY(u) { return u.gy == null ? GROUND : u.gy; }
 function platsNow() { return (typeof Game !== 'undefined' && Game.plats) || []; }
 function platUnder(x, y) { for (const p of platsNow()) if (Math.abs(p.y - y) < 3 && x >= p.x1 && x <= p.x2) return p; return null; }
+// Which footing a unit stands on: 0 for the floor, else a number shared by a ledge and any ledge that
+// abuts it at the same height (those read as one walkway).
+function footOf(u) {
+  const ps = platsNow(); let p = platUnder(u.x, footY(u));
+  if (!p) return 0;
+  for (let again = true; again;) { again = false; for (const q of ps) if (q !== p && q.y === p.y && q.x1 < p.x1 && q.x2 >= p.x1 - 8) { p = q; again = true; } }
+  return ps.indexOf(p) + 1;
+}
 // The footing straight below a point: the highest ledge under it, else the ground.
 function floorBelow(x, y) { let f = GROUND; for (const p of platsNow()) if (p.y >= y - 2 && p.y < f && x >= p.x1 && x <= p.x2) f = p.y; return f; }
 // Two units can trade blows when they share a footing, or their bodies overlap in height (a tall boss).

@@ -113,6 +113,7 @@ function mobTarget(m) {
 
 function evadeMob(m) {
   m.state = 'evade'; m.threat.clear(); m.cast = null; m.tele = null;
+  m.engFoot = null; m.lostT = 0;
   m.auras = m.auras.filter((a) => !a.debuff);
 }
 
@@ -193,6 +194,20 @@ function updateMob(m, dt) {
   if (t.kind === 'player') enterCombat(t);
   const d = Math.abs(t.x - m.x);
   m.facing = sign(t.x - m.x) || m.facing;
+
+  // Leave its footing and it gives up. Once a creature has met you on a ledge (or the floor), stepping
+  // onto another one, or climbing away up or down a rope, ends the chase after a moment. A jump does
+  // not count, and bosses and their summoned help never forget.
+  if (m.rank !== 'boss' && !m.summoned) {
+    const tf = footOf(t), ty = footY(t), hung = !!t.climb;
+    if (m.engFoot == null) {
+      if (!t.air && !hung && !m.air && (m.fly ? Math.abs(m.y - ty) < 40 : footOf(m) === tf)) { m.engFoot = tf; m.engY = ty; }
+    } else if (hung ? Math.abs(t.y - m.engY) > 30 : !t.air && tf !== m.engFoot) {
+      m.lostT = (m.lostT || 0) + dt; m.cast = null; m.tele = null;
+      if (m.lostT > 0.5) { ftext(m, '?', '#ffe04a', 1.1); evadeMob(m); }
+      return; // it stops and looks about first
+    } else m.lostT = 0;
+  }
 
   // telegraphed slam in progress
   if (m.tele) {
