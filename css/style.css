@@ -520,6 +520,8 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-pot { width: 42px; height: 42px; }
 .wh-pot.hp { right: 227px; bottom: 26px; }
 .wh-pot.mp { right: 275px; bottom: 26px; }
+.wh-tp { width: 42px; height: 42px; right: 275px; bottom: 26px; }
+.wh-tp.far-l { right: 323px; }
 .wh-pot .cnt { position: absolute; right: -3px; top: -4px; font-size: 11px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 /* the touch-only buttons sit on an outer ring of the wheel */
 .tj { right: 149px; bottom: 198px; width: 54px; height: 54px; font-size: 20px; }

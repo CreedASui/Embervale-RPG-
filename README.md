@@ -64,7 +64,7 @@ between discovered towns.
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
 the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
 their back), drop back through, and fight the packs of creatures
-that live up there. Ore and herbs grow on them too. Creatures chase you up and down.
+that live up there. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. Creatures chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
@@ -143,6 +143,7 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Target | Click a creature, `Tab` for the next | Tap a creature, or the target button |
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |
 | Potions | `7` `8` | Potion buttons |
+| Town portal (back to the zone's village, out of combat) | `9` | Portal button beside the potions |
 | Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` talents, `O` crafts, `M` map, `Esc` menu | Top bar |
 
 ---

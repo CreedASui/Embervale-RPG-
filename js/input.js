@@ -41,6 +41,7 @@ const Input = {
       case 'r': case 'q': startAttack(p); break;
       case '7': case 'h': usePotion(p, 'hp'); break;
       case '8': case 'n': usePotion(p, 'mp'); break;
+      case '9': startRecall(p); break;
       case 'Tab': e.preventDefault(); cycleTarget(p); break;
       case 'c': UI.toggle('char'); break;
       case 'b': case 'i': UI.toggle('bags'); break;

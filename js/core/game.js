@@ -62,7 +62,7 @@ const Game = {
     }
     // npcs and objects
     this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > WORLD_W / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
-    this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc));
+    this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc, ss));
     // player & companions
     p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.gy = GROUND; p.air = false; p.dropT = 0; p.vx = 0; p.vy = 0; p.climb = null;
     p.target = null; p.autoAttack = false; p.cast = null;
@@ -161,7 +161,8 @@ const Game = {
       if (ss.gathered[k] > this.t) continue;
       delete ss.gathered[k];
       const o = this.objects.find((x) => String(x.key) === k); // it grows back with a little sparkle
-      if (o) burstParticles(o.x, GROUND - 18, o.t === 'gather' ? GATHER[o.g].color : '#fff4c0', 10);
+      if (o && o.t === 'node') regrowNode(sc, ss, o, this.objects);
+      if (o) burstParticles(o.x, (o.y || GROUND) - 18, o.t === 'gather' ? GATHER[o.g].color : '#fff4c0', 10);
     }
   },
 

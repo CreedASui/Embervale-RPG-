@@ -216,6 +216,10 @@ const UI = {
       press(b, () => usePotion(Game.player, type));
       wheel.appendChild(b);
     }
+    // the way home, beside the potions
+    const tp = h(`<div class="wh-btn wh-tp${p.resType === 'mana' ? ' far-l' : ''}" data-tip="recall"><img src="${Icons.spell('portal')}"><div class="cdm"></div><span class="kb">9</span></div>`);
+    press(tp, () => startRecall(Game.player));
+    wheel.appendChild(tp);
     this.renderWheel();
     this.buildTouch();
     this.drawPortrait(p);
@@ -354,6 +358,8 @@ const UI = {
       b.classList.toggle('nores', n === 0);
       sweep(b, p.potionCd > 0 ? p.potionCd / POTION_CD : 0, '');
     }
+    const tp = $('#wheel .wh-tp', hud);
+    if (tp) { tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
     const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
     // xp
     const xb = $('#xpbar', hud);
@@ -655,6 +661,7 @@ const UI = {
     if (k === 'attack') html = `<div class="tt-name">Attack</div><div>Start attacking your target with your ${CLASSES[p.cls].auto.ranged ? 'ranged weapon' : 'weapon'}.</div><div class="tt-dim">Key: R</div>`;
     else if (k.startsWith('ab:')) html = abilityTooltip(p, ABIL[k.slice(3)]);
     else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
+    else if (k === 'recall') html = `<div class="tt-name">Town Portal</div><div>Return to ${escapeHTML(SCREENS[recallHub(Game.player)].name)} after a short channel. Moving breaks it off.</div><div class="tt-dim">Key: 9 · not in combat</div>`;
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, it.kind === 'equip' ? p.equip[it.slot] : null); }
     else if (k.startsWith('eq:')) { const it = p.equip[k.slice(3)]; if (it) html = itemTooltipHTML(it, p, null); }

@@ -175,7 +175,7 @@ function updateCast(p, dt) {
   if (!c) return;
   if (c.gather) {
     c.el += dt;
-    if (c.el >= c.total) { p.cast = null; finishGather(p, c.obj); }
+    if (c.el >= c.total) { p.cast = null; if (c.recall) finishRecall(p, c.recall); else finishGather(p, c.obj); }
     return;
   }
   if (c.t !== p && !c.t.alive) { p.cast = null; UI.error('Target died'); return; }
@@ -190,6 +190,28 @@ function updateCast(p, dt) {
     if (p.res < cost) return UI.error(`Not enough ${resName(p)}`);
     executeAbility(p, c.ab, c.t);
   }
+}
+
+// The portal button: a short channel, then you stand in the village of the zone you are in (or the
+// last village you visited, if you have not found this zone's yet). Moving breaks it off.
+function recallHub(p) {
+  const z = Game.screen && ZONES[Game.screen.zone];
+  return z && p.hubs.has(z.hub) ? z.hub : p.lastHub;
+}
+function startRecall(p) {
+  if (!p.alive || Game.transition || UI.blocking()) return;
+  if (p.cast && p.cast.recall) return;
+  if (inCombat(p)) return UI.error('Cannot do that while in combat');
+  if (p.air || p.climb) return UI.error('Cannot do that right now');
+  const hub = recallHub(p);
+  if (Game.screen.id === hub) return UI.error('You are already in ' + SCREENS[hub].name);
+  p.cast = { gather: true, recall: hub, el: 0, total: 2.5, name: 'Returning to ' + SCREENS[hub].name + '...' };
+  SFX.play('gather');
+}
+function finishRecall(p, hub) {
+  if (inCombat(p)) return UI.error('Cannot do that while in combat');
+  spawnFx('summon', p.x, p.y, { color: '#8fb4ff' });
+  Game.goScreen(hub, 120);
 }
 
 function cancelCast(p, msg) {

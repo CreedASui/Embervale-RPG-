@@ -1338,5 +1338,8 @@
     "file": "assets/bg/wallow.webp"
    }
   ]
+ },
+ "portal_icon": {
+  "assets/spells/portal.webp": "d0a4ce52-ba65-4284-b084-b1dd161e500a"
  }
 }

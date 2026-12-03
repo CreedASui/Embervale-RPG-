@@ -189,34 +189,56 @@ function profXP(p, pid, tier) {
 // ----------------------------------------------------------------- gathering
 // One herb and one ore vein on most outdoor screens, two veins in caves and
 // dungeons, at deterministic spots away from doors, NPCs and the edges.
-function screenNodes(sc) {
-  if (sc.safe || sc.zone === 'citadel') return [];
-  const tier = screenTier(sc);
-  const rng = makeRng('nodes-' + sc.id);
+// Where a vein or a herb can sit: on the floor or up on any ledge, never two on the same ledge and
+// clear of the ropes. `others` are the nodes already placed on the map.
+function nodeSpot(sc, rng, others) {
+  const plats = typeof screenPlats === 'function' ? screenPlats(sc) : [], ropes = plats.length ? screenRopes(sc) : [];
   const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
-  const kinds = sc.cave ? ['ore', 'ore'] : ['herb', 'ore'].concat(rng.chance(0.3) ? ['herb'] : []);
-  const out = [], bridge = (sc.feat || []).includes('bridge');
-  for (const kind of kinds) {
-    for (let tries = 0; tries < 40; tries++) {
-      const x = Math.round(rng.r(170, 800));
-      // nothing grows or lies on a bridge (the painted bridge spans about x 300..700)
-      if (bridge && x > 280 && x < 720) continue;
-      if (taken.every((t) => Math.abs(t - x) >= 90)) { taken.push(x); out.push({ t: 'node', kind, tier, x, key: 'node' + out.length }); break; }
-    }
-  }
-  // some grow or crop out up on the ledges instead, one to a ledge, clear of its rope
-  if (typeof screenPlats === 'function') {
-    const free = screenPlats(sc).slice(), ropes = screenRopes(sc);
-    for (const o of out) {
-      if (!free.length || !rng.chance(0.45)) continue;
-      const p = free.splice(rng.i(0, free.length - 1), 1)[0];
-      for (let tries = 0; tries < 12; tries++) {
-        const x = Math.round(p.cx + rng.r(-0.3, 0.3) * (p.x2 - p.x1));
-        if (ropes.every((r) => Math.abs(r.x - x) > 40)) { o.x = x; o.y = p.y; break; }
+  const bridge = (sc.feat || []).includes('bridge');
+  const free = plats.filter((p) => !others.some((o) => o.y === p.y && o.x >= p.x1 && o.x <= p.x2));
+  const gap = (x) => Math.min(1e9, ...ropes.map((r) => Math.abs(r.x - x)));
+  for (let tries = 0; tries < 60; tries++) {
+    if (free.length && rng.chance(0.6)) {
+      // a ledge: the spot along it that keeps furthest from the ropes
+      const p = rng.pick(free);
+      let best = null;
+      for (let k = 0; k < 8; k++) {
+        const x = Math.round(p.x1 + 16 + rng.r(0, 1) * (p.x2 - p.x1 - 32));
+        if (!best || gap(x) > gap(best)) best = x;
+        if (gap(best) > 40) break;
       }
+      return { x: best, y: p.y };
     }
+    const x = Math.round(rng.r(170, 800));
+    if (bridge && x > 280 && x < 720) continue;
+    const room = tries < 40 ? 90 : 55; // a crowded map settles for a tighter fit
+    if (taken.every((t) => Math.abs(t - x) >= room) && others.every((o) => o.y || Math.abs(o.x - x) >= room)) return { x };
   }
+  return null;
+}
+
+// At most two to a map: a herb and a vein outdoors, two veins underground. `ss` (the screen's state)
+// remembers where each one stands, since a node moves to a new spot every time it grows back.
+function screenNodes(sc, ss) {
+  if (sc.safe || sc.zone === 'citadel') return [];
+  const tier = screenTier(sc), out = [], at = ss ? ss.nodeAt || (ss.nodeAt = {}) : {};
+  (sc.cave ? ['ore', 'ore'] : ['herb', 'ore']).forEach((kind, i) => {
+    const key = 'node' + i;
+    const spot = at[key] || nodeSpot(sc, makeRng('node-' + sc.id + '-' + i), out);
+    if (!spot) return;
+    at[key] = spot;
+    out.push(Object.assign({ t: 'node', kind, tier, key }, spot));
+  });
   return out;
+}
+
+// A gathered node grows back somewhere else on the map, so every ledge gets its turn.
+function regrowNode(sc, ss, o, objects) {
+  const spot = nodeSpot(sc, makeRng('node-' + sc.id + '-' + o.key + '-' + Math.random()), objects.filter((x) => x.t === 'node' && x !== o));
+  if (!spot) return;
+  o.x = spot.x;
+  if (spot.y) o.y = spot.y; else delete o.y;
+  (ss.nodeAt || (ss.nodeAt = {}))[o.key] = spot;
 }
 
 function nodeProf(o) { return o.kind === 'ore' ? 'mining' : 'herbalism'; }
