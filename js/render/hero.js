@@ -552,23 +552,38 @@ function drawHumanoid(ctx, L, P) {
 
   // Shoulder pieces: riveted plate pauldrons, mail caps, leather guards, robe
   // mantles; a warlock's spikes, a shaman's fur, a druid's leaves.
+  // Each piece is strapped to the upper arm: it pivots about the shoulder joint as the arm swings,
+  // reaches or strikes (about half the arm's angle, so a raised arm tips it back without flipping it).
+  let shRot = 0;
   const shoulder = (front, h) => {
+    const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3;
+    shRot = P.dead || !h ? 0 : clamp(-(h.ua - 0.14) * 0.5, -0.95, 0.4);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
+    shoulderArt(front, h);
+    ctx.restore();
+  };
+  const shoulderArt = (front, h) => {
     const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3, dim = front ? 0 : -0.24, u = H / 62;
-    if (cls === 'shaman' && !plate) { // a ruff of fur over the shoulders
-      if (!front) return;
-      // a fur mantle around the neck, over both shoulders, tufted at the edge
-      const u = H / 62, fur = '#bfa888', cx = hunch * 0.6, x0 = cx - tw * 0.52, x1 = cx + tw * 0.44;
-      const ruff = () => {
-        ctx.beginPath(); ctx.moveTo(x0, py + 3 * u);
-        ctx.quadraticCurveTo(cx - tw * 0.1, py - 9 * u, x1, py + 1 * u);
-        const n = 8;
-        for (let i = n; i >= 0; i--) { const k = i / n, x = x0 + k * (x1 - x0), y = py + (4.5 + Math.sin(k * Math.PI) * 1.5) * u - (1 - k) * 1.5 * u; ctx.quadraticCurveTo(x + (x1 - x0) / n * 0.5, y + 3 * u, x, y); }
-        ctx.closePath();
-      };
-      ruff(); ctx.fillStyle = band(ctx, cx, py - 7 * u, cx, py + 7 * u, fur, 0.28, -0.4); ctx.fill();
-      ctx.save(); ctx.clip(); ctx.strokeStyle = tintA(tint(fur, -0.5), 0.55); ctx.lineWidth = 0.6;
-      for (let i = 0; i < 9; i++) { const x = x0 + (i + 0.5) / 9 * (x1 - x0); ctx.beginPath(); ctx.moveTo(x - 0.5, py - 4 * u); ctx.quadraticCurveTo(x + 1, py, x + 0.5, py + 5 * u); ctx.stroke(); }
-      ctx.restore(); ruff(); ink(ctx, 0.9);
+    if (cls === 'shaman' && !plate) { // a hide-and-mail guard on each shoulder: fur under the rim, a fang on finer sets
+      const rx = tw * 0.27, ry = H * 0.052, rot = -0.25, cy = py + 1, fur = '#cbb894';
+      const on = (th) => ({ x: px + rx * Math.cos(th) * Math.cos(rot) - ry * Math.sin(th) * Math.sin(rot), y: cy + rx * Math.cos(th) * Math.sin(rot) + ry * Math.sin(th) * Math.cos(rot) });
+      const A = on(Math.PI * 0.98), B = on(Math.PI * 2.08);
+      for (let i = 0; i < 5; i++) { // short tufts of fur hanging from under the rim
+        const k = i / 4, fx = lerp(A.x, B.x, 0.08 + k * 0.84), fy = lerp(A.y, B.y, 0.08 + k * 0.84) - 0.4 * u, len = (2.6 + Math.sin(k * Math.PI) * 1.1) * u;
+        ctx.beginPath(); ctx.moveTo(fx - 1.7 * u, fy); ctx.quadraticCurveTo(fx - 0.9 * u, fy + len * 0.9, fx + 0.2 * u, fy + len); ctx.quadraticCurveTo(fx + 1.3 * u, fy + len * 0.6, fx + 1.7 * u, fy); ctx.closePath();
+        ctx.fillStyle = band(ctx, fx, fy, fx, fy + len, tint(fur, dim + (i % 2 ? -0.1 : 0.06)), 0.2, -0.35); ctx.fill(); ink(ctx, 0.6);
+      }
+      if (q >= 3) for (const k of q >= 4 ? [-0.12, 0.1] : [0]) { // fangs curving up from the cap
+        const bx = px + tw * k, by = py - ry * 0.55 + Math.abs(k) * 5 * u, tall = (q >= 5 ? 5.4 : 4.4) * u;
+        ctx.beginPath(); ctx.moveTo(bx - 1.2 * u, by); ctx.quadraticCurveTo(bx - 1.6 * u, by - tall * 0.7, bx - 2.2 * u, by - tall); ctx.quadraticCurveTo(bx + 0.6 * u, by - tall * 0.55, bx + 1.2 * u, by); ctx.closePath();
+        ctx.fillStyle = band(ctx, bx + 1, by - tall, bx - 1, by, tint('#efe6cf', dim)); ctx.fill(); ink(ctx, 0.7);
+      }
+      const cap = (a0, a1) => { ctx.beginPath(); ctx.ellipse(px, cy, rx, ry, rot, Math.PI * a0, Math.PI * a1); };
+      cap(0.98, 2.08); ctx.closePath();
+      ctx.fillStyle = (mail ? metal : band)(ctx, px - rx, py - 6, px + rx, py + 6, tint(mail ? chestCol : '#6a4a2e', dim)); ctx.fill(); ink(ctx, 0.9);
+      cap(1.0, 2.06); ctx.strokeStyle = tint(q >= 2 ? trim : '#6a4424', dim); ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(px, cy - 0.3 * u, rx * 0.62, ry * 0.6, rot, Math.PI * 1.06, Math.PI * 1.98); ctx.strokeStyle = tint(accent, dim + 0.15); ctx.lineWidth = 1.3; ctx.stroke(); // the storm-blue band
+      if (q >= 4 && front) gem(ctx, px + tw * 0.02, py - ry * 0.4, 1.3 * u, '#6ac8ff', q >= 5);
       return;
     }
     if (cls === 'druid' && !plate) { // a mantle of leaves
@@ -594,7 +609,7 @@ function drawHumanoid(ctx, L, P) {
     }
     if (plate || L.pauldrons) {
       const u = H / 62;
-      const ua = h ? h.ua : 0.1, dx = Math.sin(ua), dy = Math.cos(ua);
+      const ua = (h ? h.ua : 0.1) + shRot, dx = Math.sin(ua), dy = Math.cos(ua); // shRot: back out the pivot, so the lames lie along the arm
       for (let k = 2; k >= 1; k--) { // two lames down the upper arm, under the dome
         const lx = px + dx * k * 3 * u, ly = py + 1.5 * u + dy * k * 3 * u;
         ctx.beginPath(); ctx.ellipse(lx, ly, tw * (0.25 - k * 0.025), H * (0.05 - k * 0.005), -ua, 0, TAU);

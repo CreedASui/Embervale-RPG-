@@ -353,7 +353,6 @@ function drawHumanoidBack(ctx, L, P) {
   // ---- shoulders
   const shoulder = (s) => {
     const px = s * sw * 0.46, py = shY + 3 * u, dim = s < 0 ? -0.14 : 0, k = (1 - cs * s) / 2, tilt = s * (0.3 + 0.25 * k);
-    if (cls === 'shaman' && !plate) return; // the fur ruff below covers both
     if (plate || L.pauldrons) {
       const f = 1 + 0.07 * Math.max(0, q - 2);
       ctx.save(); ctx.translate(px, py - k * 2 * u); ctx.rotate(tilt);
@@ -371,6 +370,7 @@ function drawHumanoidBack(ctx, L, P) {
       return;
     }
     if (cls === 'druid') {
+      ctx.save(); ctx.translate(px, py - k * 1.5 * u); ctx.rotate(s * 0.25 * k); ctx.translate(-px, -py);
       for (const [row, n] of [[0, 4], [1, 3]]) for (let i = 0; i < n; i++) {
         const t = (i + row * 0.5) / 3.5, lx = px - sw * 0.2 + t * sw * 0.4, ly = py - 2 * u + row * 2.6 * u - Math.sin(t * Math.PI) * 2 * u;
         ctx.save(); ctx.translate(lx, ly); ctx.rotate(s * (0.5 - t * 0.2));
@@ -378,26 +378,22 @@ function drawHumanoidBack(ctx, L, P) {
         ctx.fillStyle = band(ctx, 1, 0, -1, 4 * u, tint((i + row) % 2 ? '#4e6e2c' : '#66863a', dim - row * 0.08)); ctx.fill(); ink(ctx, 0.55);
         ctx.restore();
       }
+      ctx.restore();
       return;
     }
-    const cap = (rx, ry, col, m) => { ctx.save(); ctx.translate(px, py - k * 1.5 * u); ctx.rotate(tilt); ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI * 0.98, Math.PI * 2.02); ctx.quadraticCurveTo(0, ry * 0.4, -rx, ry * 0.12); ctx.closePath(); ctx.fillStyle = (m ? metal : band)(ctx, rx, -ry, -rx, ry * 0.4, col); ctx.fill(); ink(ctx, 0.9); if (q >= 2) { ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI * 1.0, Math.PI * 2.0); ctx.strokeStyle = tint(trim, dim); ctx.lineWidth = 1.3; ctx.stroke(); } ctx.restore(); };
-    if (mail) cap(sw * 0.25, H * 0.06, tint(chestCol, dim), true);
-    else if (leather) cap(sw * 0.23, H * 0.055, tint(chestCol, dim - 0.08), false);
+    const cap = (rx, ry, col, m, fur) => { ctx.save(); ctx.translate(px, py - k * 1.5 * u); ctx.rotate(tilt);
+      if (fur) for (let i = 0; i < 5; i++) { // tufts of fur under the rim
+        const t = i / 4, fx = -rx * 0.84 + t * rx * 1.68, fy = ry * (0.1 + Math.sin(t * Math.PI) * 0.22) - 0.4 * u, len = (2.6 + Math.sin(t * Math.PI) * 1.1) * u;
+        ctx.beginPath(); ctx.moveTo(fx - 1.7 * u, fy); ctx.quadraticCurveTo(fx - 0.9 * u, fy + len * 0.9, fx, fy + len); ctx.quadraticCurveTo(fx + 1.1 * u, fy + len * 0.6, fx + 1.7 * u, fy); ctx.closePath();
+        ctx.fillStyle = band(ctx, fx, fy, fx, fy + len, tint(fur, dim + (i % 2 ? -0.1 : 0.06)), 0.2, -0.35); ctx.fill(); ink(ctx, 0.6);
+      }
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI * 0.98, Math.PI * 2.02); ctx.quadraticCurveTo(0, ry * 0.4, -rx, ry * 0.12); ctx.closePath(); ctx.fillStyle = (m ? metal : band)(ctx, rx, -ry, -rx, ry * 0.4, col); ctx.fill(); ink(ctx, 0.9); if (q >= 2) { ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, Math.PI * 1.0, Math.PI * 2.0); ctx.strokeStyle = tint(trim, dim); ctx.lineWidth = 1.3; ctx.stroke(); } ctx.restore(); };
+    const fur = cls === 'shaman' ? '#cbb894' : null; // a stormcaller's guards are fur-trimmed
+    if (mail) cap(sw * 0.25, H * 0.06, tint(chestCol, dim), true, fur);
+    else if (leather || fur) cap(sw * 0.23, H * 0.055, tint(fur ? '#6a4a2e' : chestCol, dim - 0.08), false, fur);
     else if (robe && (cls === 'warlock' || q >= 2)) cap(sw * 0.24, H * 0.052, cls === 'warlock' ? tint('#2a1a36', dim) : tint(chestCol, dim + 0.06), false);
   };
   shoulder(-1); shoulder(1);
-  if (cls === 'shaman' && !plate) { // the fur ruff, all the way round the neck
-    const fur = '#bfa888', py = shY + 3 * u, x0 = -sw * 0.56, x1 = sw * 0.56;
-    const ruff = () => {
-      ctx.beginPath(); ctx.moveTo(x0, py + 3 * u); ctx.quadraticCurveTo(0, py - 10 * u, x1, py + 3 * u);
-      const n = 9; for (let i = n; i >= 0; i--) { const t = i / n, x = x0 + t * (x1 - x0), y = py + (5 + Math.sin(t * Math.PI) * 3) * u; ctx.quadraticCurveTo(x + ((x1 - x0) / n) * 0.5, y + 3 * u, x, y); }
-      ctx.closePath();
-    };
-    ruff(); ctx.fillStyle = band(ctx, 0, py - 7 * u, 0, py + 9 * u, fur, 0.28, -0.4); ctx.fill();
-    ctx.save(); ctx.clip(); ctx.strokeStyle = tintA(tint(fur, -0.5), 0.55); ctx.lineWidth = 0.6;
-    for (let i = 0; i < 11; i++) { const x = x0 + ((i + 0.5) / 11) * (x1 - x0); ctx.beginPath(); ctx.moveTo(x - 0.5, py - 4 * u); ctx.quadraticCurveTo(x + 1, py, x + 0.5, py + 7 * u); ctx.stroke(); }
-    ctx.restore(); ruff(); ink(ctx, 0.9);
-  }
   if (cls === 'mage') { // the tall collar, standing round the neck
     const col = () => { ctx.beginPath(); ctx.moveTo(-sw * 0.3, shY + 2 * u); ctx.quadraticCurveTo(-sw * 0.4, shY - H * 0.1, -sw * 0.2, shY - H * 0.13); ctx.quadraticCurveTo(0, shY - H * 0.08, sw * 0.2, shY - H * 0.13); ctx.quadraticCurveTo(sw * 0.4, shY - H * 0.1, sw * 0.3, shY + 2 * u); ctx.quadraticCurveTo(0, shY + 5 * u, -sw * 0.3, shY + 2 * u); ctx.closePath(); };
     col(); ctx.fillStyle = band(ctx, sw * 0.3, shY - H * 0.13, -sw * 0.3, shY, accent); ctx.fill(); ctx.strokeStyle = trim; ctx.lineWidth = 1.4; ctx.stroke(); ink(ctx, 1);
