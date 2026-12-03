@@ -258,6 +258,9 @@ function genEquip(opts) {
     it.armor = Math.round((ARMOR_B[sub] + ilvl * ARMOR_A[sub]) * ARMOR_SLOT[slot] * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
     // epic gear is violet and silver, legendary crimson and gold, like its art
     it.color = q >= 5 ? LEGEND_TINT[sub] : q === 4 ? EPIC_TINT[sub] : rng.pick(TINTS[sub]);
+    // from Saltmarsh on, some ordinary pieces come in a second painted style: starweave cloth,
+    // wildhide leather, stormscale mail, embersteel plate (art keys <slot>_<armor>5), coloured to match
+    if (q <= 3 && ilvl >= 10 && rng.chance(0.4)) { it.look = `${slot}_${sub}5`; it.color = STYLE5_TINT[sub]; }
   }
 
   // stats
@@ -316,7 +319,10 @@ function makeJunk(name, price, icon) {
   return { uid: uid(), kind: 'junk', name, q: 0, price: Math.max(1, Math.round(price)), icon: icon || 'junk', count: 1, stack: 20 };
 }
 
-const EXTRA_LOOKS = { staff: [5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), sword: ['sword5', 'sword6', 'sword7', 'sword8'], axe: ['axe5', 'axe6'], mace: ['mace5', 'mace6'] };
+const EXTRA_LOOKS = { staff: [5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), sword: ['sword5', 'sword6', 'sword7', 'sword8', 'sword9'], axe: ['axe5', 'axe6', 'axe7'], mace: ['mace5', 'mace6', 'mace7'], dagger: ['dagger5'], bow: ['bow5'] };
+// Showier looks, kept for rare or higher-level weapons.
+const FINE_LOOKS = { sword: ['sword10'], axe: ['axe8'], mace: ['mace8'], dagger: ['dagger6', 'dagger7', 'dagger8'], bow: ['bow6', 'bow7', 'bow8'] };
+const STYLE5_TINT = { cloth: '#2c3a8c', leather: '#4c5c36', mail: '#3a8c8a', plate: '#3c3438' };
 
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
@@ -331,12 +337,14 @@ function itemArtKey(it) {
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
   // legendary and epic gear have art of their own; the rest picks the finer
   // of two looks for rare or high-level items
-  // two-handers: eight painted looks; legendary and epic ones have their own, the rest pick by name
+  // two-handers: nine painted looks; legendary and epic ones have their own, the rest pick by name
   if (TWO_HAND[base]) {
     if (it.q >= 5) return base + '8';
     if (it.q === 4) return base + '7';
     let h2 = 0; for (const ch of String(it.name || it.uid)) h2 = (h2 * 31 + ch.charCodeAt(0)) | 0;
-    return base + (1 + (Math.abs(h2) % 6));
+    // the flame-bladed greatsword is for rare or higher-level ones, the stone maul for any
+    const looks = [1, 2, 3, 4, 5, 6, ...(base === 'greatmace' || (it.q || 0) >= 3 || (it.ilvl || 0) >= 12 ? [9] : [])];
+    return base + looks[Math.abs(h2) % looks.length];
   }
   if (it.q >= 5) return base + '4';
   if (it.q === 4) return base + '3';
@@ -345,7 +353,7 @@ function itemArtKey(it) {
   // weapons have extra looks; each item keeps the one its name picks
   const extra = EXTRA_LOOKS[base];
   if (extra) {
-    const pool = [base + two, ...extra];
+    const pool = [base + two, ...extra, ...(fine ? FINE_LOOKS[base] || [] : [])];
     let h = 0; for (const ch of String(it.name || it.uid)) h = (h * 31 + ch.charCodeAt(0)) | 0;
     return pool[Math.abs(h) % pool.length];
   }

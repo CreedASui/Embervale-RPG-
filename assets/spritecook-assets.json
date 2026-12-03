@@ -628,6 +628,74 @@
   {
    "asset_id": "29f6cf51-82f8-47f6-92c0-15492b83cf80",
    "label": "Class rework talent icons (Bonecraft, Ironbark, Dawnknight, Deathcaller)"
+  },
+  {
+   "asset_id": "6e48f4f6-a61c-40d6-88ba-19c1c92bae04",
+   "label": "Side-road creatures A (hornet, scarecrow, mudjaw, vulture, strix, wight, siren, snapper)"
+  },
+  {
+   "asset_id": "95fd0340-e77a-4926-b582-c068e7cb8e1e",
+   "label": "Side-road creatures B (strider, rot treant, glass scorpion, ash wraith, tusker, sabercat, prism stalker, comet drakeling)"
+  },
+  {
+   "asset_id": "20e809b0-ae9f-46b7-898a-803741d67f6b",
+   "label": "Weapon looks 4 (daggers, bows, swords, axes, maces, greatsword, greatmace)"
+  },
+  {
+   "asset_id": "b83296e2-0248-4e18-9e3f-27c5ae8a9fb3",
+   "label": "Armor look 5 (cloth, leather, mail, plate)"
+  },
+  {
+   "asset_id": "fcf4d9df-796e-4781-a003-39a704b35eb2",
+   "label": "Side-road quest items"
+  },
+  {
+   "asset_id": "729fd414-4858-40d2-bba6-c2900484b3bc",
+   "label": "Long ledges (meadow, forest, swamp)"
+  },
+  {
+   "asset_id": "914f3d01-86b7-4c33-adc1-e795e8e6d407",
+   "label": "Long ledges (savanna, beach, snow)"
+  },
+  {
+   "asset_id": "7422e1be-7bb4-4de2-a1fd-f6bac0a658ed",
+   "label": "Long ledges (volcanic, stone, sky)"
+  },
+  {
+   "asset_id": "d27101e9-517e-41fc-87af-9a68eac6a241",
+   "label": "Backdrop: orchard (Brightvale side road)"
+  },
+  {
+   "asset_id": "a85185a9-1d88-4c4e-94f2-584aa53ba701",
+   "label": "Backdrop: wallow (Scorchfield side road)"
+  },
+  {
+   "asset_id": "c4fe0a2f-debe-48b8-9d97-9d8380976659",
+   "label": "Backdrop: barrows (Greywood side road)"
+  },
+  {
+   "asset_id": "6a76bfb0-1377-4dc4-811a-e4de1ffc6a35",
+   "label": "Backdrop: shoals (Saltmarsh side road)"
+  },
+  {
+   "asset_id": "92c1ec58-b249-4f5d-b822-f84ff6f6ff55",
+   "label": "Backdrop: rotwood (Duskfen side road)"
+  },
+  {
+   "asset_id": "7d50cb98-4aac-4045-8265-085df6df2248",
+   "label": "Backdrop: glass field (Cinderpeak side road)"
+  },
+  {
+   "asset_id": "7feee176-b892-4b94-934e-ed27d02d9104",
+   "label": "Backdrop: tundra (Frostspire side road)"
+  },
+  {
+   "asset_id": "6277264f-2bce-4af3-904a-bd715363fca3",
+   "label": "Backdrop: prism gardens (Starfall side road)"
+  },
+  {
+   "asset_id": "c71e3fb1-438b-4545-b90a-e0308f5b3f7a",
+   "label": "Road signpost"
   }
  ],
  "ui_kit": {
@@ -1079,6 +1147,55 @@
   "ratkin_digger": {
    "job_id": "78bcef93-1a87-4bbc-9f30-03024c82e47a",
    "file": "assets/mobs/anim/ratkin_digger_attack.webp"
+  }
+ },
+ "group_animations_2": {
+  "note": "Four creatures animated together on a 2x2 sheet, then split per creature.",
+  "groups": {
+   "g1": [
+    "vale_hornet",
+    "scarecrow",
+    "mudjaw",
+    "carrion_vulture"
+   ],
+   "g2": [
+    "strix",
+    "barrow_wight",
+    "tide_siren",
+    "snapper"
+   ],
+   "g3": [
+    "fen_strider",
+    "rot_treant",
+    "glass_scorpion",
+    "ash_wraith"
+   ],
+   "g4": [
+    "tusker",
+    "rime_cat",
+    "prism_stalker",
+    "comet_drake"
+   ]
+  },
+  "group_assets": {
+   "g1": "8669a399-e86c-425d-bdb4-f145fcbc44b9",
+   "g2": "739f5ff8-2bc8-4e54-9391-03abe424136c",
+   "g3": "adeb962f-8e95-415b-adba-fa3305ac46a7",
+   "g4": "8d9fc02b-ddba-4478-9b66-a61b16252ecf"
+  },
+  "jobs": {
+   "g1_walk": "c41cb687-b004-41e4-9caa-aa143a6b85c6",
+   "g1_attack": "d365a5ff-4f03-4512-9617-6edc4ecc3329",
+   "g1_death": "76837f73-0030-40be-a042-73ec44979fb0",
+   "g2_walk": "c9c724f0-f653-4fc0-be43-a6aa85e490aa",
+   "g2_attack": "0d052885-9492-4f07-ba2f-e06e7a3d8ceb",
+   "g2_death": "817ff451-4ef3-4bb9-a019-03843a6f730b",
+   "g3_walk": "146e3e59-c53e-4389-ab67-2873fb9fbe1e",
+   "g3_attack": "00eeafbe-b94d-44a0-a26f-d6699c56969d",
+   "g3_death": "75c061b0-1dc7-40c8-b759-e59a3880815f",
+   "g4_walk": "fd2317de-4595-4a90-991d-cc37da6a2bf1",
+   "g4_attack": "ec02ebe5-28ea-4959-9ff4-1a7024c080d9",
+   "g4_death": "7833c0c3-64dc-4dc5-b0ea-37f2d6d35eb7"
   }
  }
 }

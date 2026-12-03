@@ -1,50 +1,98 @@
 'use strict';
 // Platforms: ledges above the ground that you jump onto from below and drop from
 // with Down. Every unit stands on a footing (u.gy): the ground, or a ledge's top.
-// Ledges come in two painted sizes per biome (assets/buildings/plat_<biome>_<L|S>.webp)
-// and are laid out per screen from a seeded generator, clear of doors, townsfolk and
-// landmark scenery. Towns, bridges and boss lairs stay flat.
+// Ledges come in three painted sizes per biome (assets/buildings/plat_<biome>_<XL|L|S>.webp)
+// and are laid out in named shapes: every wild map of a zone gets a different one, placed
+// clear of doors, townsfolk and landmark scenery. Towns, bridges and boss lairs stay flat.
 
 const PLAT_STEP = 128;          // height of one tier above the one below
 const JUMP_V = -715;            // a jump peaks about 150 high: one tier, with room to spare
 const GRAVITY = 1700;
-const PLAT_W = { L: 260, S: 140 };  // drawn width of the long and the short ledge
+const PLAT_W = { XL: 400, L: 260, S: 140 };  // drawn width of the three painted pieces
 const PLAT_BIOME = { meadow: 'meadow', forest: 'forest', swamp: 'swamp', savanna: 'savanna', beach: 'beach', snow: 'snow', volcanic: 'volcanic', sky: 'sky' };
 // Landmark scenery a ledge must not hang in front of: screen x from..to.
 const PLAT_KEEP_OUT = { farm: [540, 900], camp: [490, 830], hut: [630, 890], ruins: [140, 500], wreck: [330, 790] };
+// The shapes: [piece, its centre's offset from the shape's centre, tier]. A higher piece always starts
+// over or right beside a lower one, so everything is climbed one tier at a time, and a short piece
+// is only ever a step or a perch on something bigger.
+const PLAT_LAYOUTS = {
+  causeway: [['XL', 0, 1]],                                   // one long raised road
+  summit: [['XL', 0, 1], ['L', 0, 2]],                        // a hill: wide base, a peak over its middle
+  towers: [['XL', 0, 1], ['S', -130, 2], ['S', 130, 2]],      // a wall with a lookout at each end
+  overlook: [['XL', 0, 1], ['S', 135, 2]],                    // a long ledge with a perch at one end
+  highroad: [['S', -255, 1], ['XL', 0, 2]],                   // a step up to a long high road
+  stairs: [['L', -120, 1], ['L', 120, 2]],                    // two flights
+  arch: [['L', -185, 1], ['S', 0, 2], ['L', 185, 1]],         // two ledges and a keystone over the gap
+  terraces: [['L', -250, 1], ['L', 0, 2], ['L', 250, 1]],     // low, high, low
+  gap: [['L', -165, 1], ['L', 165, 1]],                       // a broken span to leap
+  knoll: [['L', 0, 1], ['S', 0, 2]],                          // a small rise with a cap
+  shelf: [['L', 0, 1]],                                       // a single ledge, for crowded maps
+};
+const PLAT_MIRRORED = ['overlook', 'highroad', 'stairs'];     // these also come facing the other way ('name~')
+const PLAT_PLANS = {};
 
 function platBiome(sc) { return PLAT_BIOME[sc.theme] || 'stone'; }
-
-function screenPlats(sc) {
-  if (sc._plats) return sc._plats;
-  const out = (sc._plats = []);
+function platLayout(name) {
+  const flip = name.endsWith('~');
+  return PLAT_LAYOUTS[flip ? name.slice(0, -1) : name].map(([k, dx, tier]) => [k, flip ? -dx : dx, tier]);
+}
+function platsAllowed(sc) {
   const bossy = (sc.spawns || []).some(([m]) => MOBS[m] && MOBS[m].rank === 'boss');
-  if (sc.town || sc.safe || sc.throne || bossy || sc.noPlats || (sc.feat || []).includes('bridge')) return out;
-  const rng = makeRng('plats-' + sc.id);
+  return !(sc.town || sc.safe || sc.throne || bossy || sc.noPlats || (sc.feat || []).includes('bridge'));
+}
+function platBlocked(sc) {
   const blocked = [];
   for (const o of sc.objects || []) if (o.t === 'door') blocked.push([o.x - 125, o.x + 125]);
   for (const n of sc.npcs || []) blocked.push([NPCS[n].x - 70, NPCS[n].x + 70]);
   for (const f of sc.feat || []) if (PLAT_KEEP_OUT[f]) blocked.push(PLAT_KEEP_OUT[f]);
-  const free = (a, b, tier) => blocked.every(([x1, x2]) => b < x1 || a > x2) && out.every((p) => p.tier !== tier || b + 40 < p.x1 || a - 40 > p.x2);
-  const add = (k, cx, tier) => {
-    const w = PLAT_W[k], half = w * 0.46;
-    out.push({ k, cx, w, tier, y: GROUND - PLAT_STEP * tier, x1: cx - half, x2: cx + half, art: 'plat_' + platBiome(sc) + '_' + k });
-  };
-  const want = sc.cave ? rng.i(1, 2) : sc.theme === 'sky' ? rng.i(3, 4) : rng.i(2, 3);
-  for (let n = 0, tries = 0; n < want && tries < 80; tries++) {
-    const k = rng.chance(0.6) ? 'L' : 'S', w = PLAT_W[k];
-    const cx = Math.round(rng.r(70 + w / 2, VW - 130 - w / 2));
-    if (!free(cx - w / 2, cx + w / 2, 1)) continue;
-    add(k, cx, 1); n++;
+  return blocked;
+}
+// Every centre x where a shape hangs clear of what must stay visible.
+function platFits(name, blocked) {
+  const pieces = platLayout(name), fits = [];
+  for (let c = 80; c <= VW - 80; c += 10) {
+    if (pieces.every(([k, dx]) => {
+      const a = c + dx - PLAT_W[k] / 2, b = c + dx + PLAT_W[k] / 2;
+      return a >= 70 && b <= VW - 130 && blocked.every(([x1, x2]) => b < x1 || a > x2);
+    })) fits.push(c);
   }
-  // a second tier over one of the long ledges, reached from it
-  const base = out.filter((p) => p.k === 'L');
-  if (base.length && rng.chance(sc.theme === 'sky' ? 0.9 : 0.55)) add('S', Math.round(rng.pick(base).cx + rng.r(-50, 50)), 2);
+  return fits;
+}
+// One shape per map, no two alike in a zone: the most crowded maps choose first.
+function zonePlatPlan(zone) {
+  if (PLAT_PLANS[zone]) return PLAT_PLANS[zone];
+  const plan = (PLAT_PLANS[zone] = {});
+  const rng = makeRng('platplan-' + zone);
+  const names = Object.keys(PLAT_LAYOUTS).flatMap((n) => (PLAT_MIRRORED.includes(n) ? [n, n + '~'] : [n]));
+  for (let i = names.length - 1; i > 0; i--) { const j = rng.i(0, i); [names[i], names[j]] = [names[j], names[i]]; }
+  const maps = Object.keys(SCREENS).filter((id) => SCREENS[id].zone === zone && platsAllowed(SCREENS[id]))
+    .map((id) => { const blocked = platBlocked(SCREENS[id]); return { id, fits: names.map((n) => [n, platFits(n, blocked)]).filter(([, f]) => f.length) }; })
+    .sort((a, b) => a.fits.length - b.fits.length);
+  const used = new Set();
+  for (const m of maps) {
+    const pick = m.fits.find(([n]) => !used.has(n)) || m.fits[0];
+    if (!pick) continue;
+    used.add(pick[0]);
+    plan[m.id] = { name: pick[0], cx: rng.pick(pick[1]) };
+  }
+  return plan;
+}
+
+function screenPlats(sc) {
+  if (sc._plats) return sc._plats;
+  const out = (sc._plats = []);
+  const plan = platsAllowed(sc) && zonePlatPlan(sc.zone)[sc.id];
+  if (!plan) return out;
+  sc._platName = plan.name;
+  for (const [k, dx, tier] of platLayout(plan.name)) {
+    const w = PLAT_W[k], cx = plan.cx + dx, half = w * 0.46;
+    out.push({ k, cx, w, tier, y: GROUND - PLAT_STEP * tier, x1: cx - half, x2: cx + half, art: 'plat_' + platBiome(sc) + '_' + k });
+  }
   out.sort((a, b) => a.x1 - b.x1);
   return out;
 }
 
-// Creatures living on the ledges: one of the screen's ordinary kinds on most of them.
+// Creatures living on the ledges: the screen's ordinary kinds, two on a long ledge, none on a step.
 function screenPlatSpawns(sc) {
   if (sc._pspawns) return sc._pspawns;
   const out = (sc._pspawns = []);
@@ -52,9 +100,12 @@ function screenPlatSpawns(sc) {
   if (!kinds.length) return out;
   const rng = makeRng('pspawn-' + sc.id);
   screenPlats(sc).forEach((p, i) => {
-    if (!rng.chance(p.tier === 2 ? 0.6 : 0.8)) return;
-    const [mob, , lv] = rng.pick(kinds);
-    out.push({ mob, x: Math.round(p.cx + rng.r(-p.w * 0.25, p.w * 0.25)), lv, key: 'p' + i, plat: p });
+    if (p.k === 'S' && p.tier === 1) return;
+    (p.k === 'XL' ? [-0.24, 0.24] : [0]).forEach((f, j) => {
+      if (!rng.chance(p.tier === 2 ? 0.65 : 0.8)) return;
+      const [mob, , lv] = rng.pick(kinds);
+      out.push({ mob, x: Math.round(p.cx + (f + rng.r(-0.1, 0.1)) * p.w), lv, key: 'p' + i + (j ? 'b' : ''), plat: p });
+    });
   });
   return out;
 }

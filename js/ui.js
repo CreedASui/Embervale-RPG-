@@ -794,11 +794,14 @@ const UI = {
     const rows = ZONE_ORDER.map((zid) => {
       const z = ZONES[zid];
       const chain = zoneChain(zid);
-      const cells = chain.map((id) => {
+      const cells = chain.map((id, i) => {
         const s = SCREENS[id];
-        const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && SCREENS[o.to].cave).map((o) => SCREENS[o.to].name);
-        return `<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.length ? `<em>⤓ ${escapeHTML(doors[0])}</em>` : ''}</div>`;
-      }).join('<b>›</b>');
+        // doors: a cave below (⤓), or a side road (⤷) to the maps listed at the end of the row
+        const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && (SCREENS[o.to].cave || (SCREENS[o.to].side && !s.side)))
+          .map((o) => (SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name);
+        const sep = i === 0 ? '' : s.side && !SCREENS[chain[i - 1]].side ? '<b>⤷</b>' : '<b>›</b>';
+        return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.map((d) => `<em>${escapeHTML(d)}</em>`).join('')}</div>`;
+      }).join('');
       return `<div class="mz ${zid === Game.screen.zone ? 'cur' : ''}"><div class="mz-n" style="color:${conColor(Math.round((z.lvl[0] + z.lvl[1]) / 2), p.level)}">${z.name} <small>${z.lvl[0]}-${z.lvl[1]}</small></div><div class="mz-cells">${cells}</div><div class="small dim">${z.blurb}</div></div>`;
     }).join('');
     $('.wb', w).innerHTML = `<div class="map">${rows}</div><div class="small dim pad-t">Brightvale and Scorchfield both lead to Greywood Forest. The road from Scorchfield's Canyon Road joins at the Forest Edge.</div>`;
@@ -1092,7 +1095,7 @@ function zoneChain(zid) {
   const out = [];
   let cur = start;
   while (cur && SCREENS[cur] && SCREENS[cur].zone === zid && !out.includes(cur)) { out.push(cur); cur = SCREENS[cur].right; }
-  for (const id of ids) if (!out.includes(id)) out.push(id);
+  for (const id of ids) if (!out.includes(id)) out.push(id); // side roads come last
   if (zid === 'citadel') return ['oc1', 'oc2', 'oc3'];
   return out;
 }

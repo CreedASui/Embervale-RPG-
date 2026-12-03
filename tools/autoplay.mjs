@@ -197,7 +197,7 @@ while (Game.t < MAX_HOURS * 3600) {
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
-    stats.deaths++;
+    stats.deaths++; stats.diedAt = stats.diedAt || {}; stats.diedAt[Game.screen.id] = (stats.diedAt[Game.screen.id] || 0) + 1;
     const last = recent.filter((r) => Game.t - r.t < 12);
     const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
     log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by));
@@ -277,5 +277,6 @@ while (Game.t < MAX_HOURS * 3600) {
 
 const won = p.done.has('sr_vhalor');
 console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades`);
+if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);

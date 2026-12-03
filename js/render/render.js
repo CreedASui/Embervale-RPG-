@@ -232,6 +232,11 @@ const Render = {
       g.addColorStop(0, 'rgba(255,250,220,0.55)'); g.addColorStop(1, 'rgba(255,250,220,0)');
       ctx.fillStyle = g; ctx.fillRect(x - 70, y - 120, 140, 130);
       ctx.fillStyle = '#f0e0b0'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('◀', x, y - 50 + Math.sin(Game.t * 3) * 3);
+    } else if (o.kind === 'road' && BLD.signpost) {
+      // a painted crossroads signpost
+      const img = BLD.signpost, hh = 104, w = (hh * img.naturalWidth) / img.naturalHeight;
+      ctx.drawImage(img, x - w / 2, y - hh + 7, w, hh);
+      artH = hh;
     } else if (o.kind === 'road') {
       limb(ctx, x, y, x, y - 70, 5, '#5a4028');
       rr(ctx, x - 40, y - 84, 80, 24, 4); ctx.fillStyle = '#8a6a40'; ctx.fill();

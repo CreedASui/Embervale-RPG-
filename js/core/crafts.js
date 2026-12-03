@@ -228,7 +228,7 @@ function finishNode(p, o) {
   if (ss.gathered[o.key]) return;
   ss.gathered[o.key] = Game.t + NODE_RESPAWN;
   const pid = nodeProf(o);
-  const got = [makeMat(o.kind + o.tier, 1 + (Math.random() < 0.5 ? 1 : 0))];
+  const got = [makeMat(o.kind + o.tier, randi(1, 3))];
   if (o.kind === 'ore' && Math.random() < 0.2) got.push(makeMat('gem' + o.tier, 1));
   for (const it of got) {
     if (addItem(p, it)) UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);

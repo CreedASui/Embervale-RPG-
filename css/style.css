@@ -288,6 +288,7 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .mc { font-size: 10.5px; padding: 3px 6px; border: 1px solid #4a4038; border-radius: 4px; background: #1a1620; }
 .mc em { display: block; font-size: 9px; color: #c0a0ff; font-style: normal; }
 .mc.town { border-color: #4a8a4a; }
+.mc.side { border-style: dashed; border-color: #8a7a4a; }
 .mc.here { border-color: var(--gold); box-shadow: 0 0 6px var(--gold); color: var(--gold); }
 .menu { display: flex; flex-direction: column; gap: 8px; }
 .chk { display: flex; gap: 8px; align-items: center; }

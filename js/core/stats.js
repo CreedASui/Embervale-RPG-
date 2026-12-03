@@ -3,15 +3,15 @@
 // No DOM access here, so tools/balance.mjs can load it in Node.
 
 const LEVEL_CAP = 30;
-const QUEST_XP_SCALE = 0.32;
+const QUEST_XP_SCALE = 0.28;
 const KILL_XP_SCALE = 0.6;
 
-// Each level is worth roughly (12 + 3.3*L) same-level kills at full kill XP. Kills
+// Each level is worth roughly (14 + 4.3*L) same-level kills at full kill XP. Kills
 // are scaled down and quests carry most of the weight. A zone's quests alone cover
 // about four fifths of its level range (tools/balance.mjs); the rest comes from the
 // creatures fought along the way, daily bounties, gathering and crafting, so there
 // is time to work a zone's professions before outgrowing it.
-function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((mobXP(L) * (12 + 3.3 * L)) / 10) * 10; }
+function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
 function xpLevelMult(mobL, pL) {

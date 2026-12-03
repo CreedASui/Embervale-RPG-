@@ -14,7 +14,8 @@ const block = html.match(/<!-- build:scripts -->([\s\S]*?)<!-- \/build:scripts -
 const files = [...block[1].matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
 const js = files.map((f) => `// ---- ${f}\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 // --artifact: the host caps how many files one page may publish, so the
-// talent, spell and item icons and small props travel inside the page as data URLs (Icons reads them).
+// talent, spell and item icons, small props, buildings and ledges travel inside the page as data URLs
+// (Icons and loadBuildings read them), and so do the interface images the stylesheet uses.
 let inline = '';
 if (process.argv.includes('--artifact')) {
   const pack = (sub, tag = '') => {
@@ -22,7 +23,9 @@ if (process.argv.includes('--artifact')) {
     return Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).sort()
       .map((f) => [f.slice(0, -5), 'data:image/webp' + tag + ';base64,' + fs.readFileSync(path.join(dir, f)).toString('base64')]));
   };
-  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst PROP_DATA = ${JSON.stringify(pack('props'))};\n`;
+  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst PROP_DATA = ${JSON.stringify(pack('props'))};\nconst BUILDING_DATA = ${JSON.stringify(pack('buildings'))};\n`;
+  const ui = pack('ui');
+  html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
 }
 html = html.replace(block[0], () => `<script>\n${inline}${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });

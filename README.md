@@ -55,11 +55,13 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 ## Features
 
-**A world to explore.** 54 painted screens across eight zones, each with its own town, quests,
-creatures, music and ambience, ending in a boss and a dungeon. Stable masters offer fast travel
+**A world to explore.** 70 painted screens across eight zones, each with its own town, quests,
+creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
+main path to extra maps with their own creatures and quests. Stable masters offer fast travel
 between discovered towns.
 
-**Ledges to climb.** Painted platforms hang over the wild screens: jump up from underneath, drop
+**Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
+of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath, drop
 back through, and fight the creatures that live up there. They chase you up and down.
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
@@ -74,9 +76,9 @@ a totem for the Stormcaller, a treant form for the Wildwarden.
 and two-handed weapons with distinct swing speeds, shields and orbs, painted item art, and gear
 that shows on your character.
 
-**More to do.** 95+ quests (kill, collect, gather, delivery and bosses), daily bounties with
+**More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank, and seven professions (mining, herbalism, blacksmithing,
-leatherworking, tailoring, alchemy, jewelcrafting). Gathering and crafting give experience, and
+leatherworking, tailoring, alchemy, jewelcrafting). A node yields one to three materials; gathering and crafting give experience, and
 top-tier crafted gear keeps growing with your skill.
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
