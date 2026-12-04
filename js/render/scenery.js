@@ -70,7 +70,7 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['boar_haunch', 'bone_sigil', 'carapace', 'citadel_key', 'crab_meat', 'frost_shard', 'harpy_plume', 'molten_core', 'ooze_sample', 'sealed_orders', 'spider_silk', 'venom_sac', 'wyrm_idol', 'yeti_pelt'].map((k) => 'q_' + k),
   ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner', 'starshard', 'eclipse_banner'].map((k) => 'g_' + k), 'totem_storm', 'rift',
   ...['antler_shard', 'aether_core', 'rune_plate', 'eclipse_sigil', 'storm_feather'].map((k) => 'q_' + k),
-  ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost', 'sign_zone',
+  ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost', 'sign_zone', 'dais',
   // signs dressed for their zone: the crossroads post per biome, the zone-border board where one stands
   ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic'];
 function loadBuildings(onLoad) {
@@ -135,7 +135,7 @@ function drawBridge(ctx, part) {
   ctx.drawImage(rail, x + 4, top + BRIDGE.front * s - rh, rw, rh);
 }
 
-function buildBackdrop(sc, k) {
+function buildBackdrop(sc, k, bare) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(VW * k); cv.height = Math.round(VH * k);
   const ctx = cv.getContext('2d');
@@ -145,6 +145,7 @@ function buildBackdrop(sc, k) {
   if (sc.town && TOWN_IMAGES[sc.town]) drawPainted(ctx, sc, th, R, TOWN_IMAGES[sc.town], PAINTED_TOWN[sc.town], true);
   else if (BG_IMAGES[sc.bg || sc.theme]) drawPainted(ctx, sc, th, R, BG_IMAGES[sc.bg || sc.theme], PAINTED_BG[sc.bg || sc.theme]);
   else if (th.inside) drawInterior(ctx, sc, th, R); else drawOutdoor(ctx, sc, th, R);
+  if (bare) return cv; // a view of the place alone, for the menus
   // ledges, each drawn at its painted proportions with its walking surface on the footing line
   for (const p of screenPlats(sc)) {
     const img = BLD[p.art];

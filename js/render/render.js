@@ -33,7 +33,7 @@ const Render = {
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     // swap in painted backdrops as they finish loading
     const onArt = (theme) => {
-      if (theme === 'meadow') this.titleBg = null;
+      this.titleBgs = null; // the menu's backdrops are painted again with the new art
       if (Game.screen && (theme === '*' || Game.screen.theme === theme || Game.screen.town === theme)) this.prepareScreen(Game.screen, true);
     };
     loadPaintedBackdrops(onArt);
@@ -671,11 +671,24 @@ const Render = {
   },
 
   // ------------------------------------------------------------ title backdrop
+  // Behind the menus: the painting of wherever the chosen hero stands (the meadow when
+  // there is none), fading from one to the next and darkened towards the edges.
   drawTitleBackdrop(ctx, dt) {
-    if (!this.titleBg) { this.titleBg = buildBackdrop({ id: 'title', theme: 'meadow', feat: ['flowers'] }, this.k); this.titleT = 0; }
     this.titleT = (this.titleT || 0) + dt;
-    ctx.drawImage(this.titleBg, 0, 0, VW, VH);
-    ctx.fillStyle = 'rgba(10,8,20,0.45)'; ctx.fillRect(0, 0, VW, VH);
-    if (UI.preview) UI.drawPreview(ctx, this.titleT);
+    const pv = UI.preview, sc = pv && pv.screen && SCREENS[pv.screen], key = sc ? sc.id : 'title';
+    const bgs = this.titleBgs || (this.titleBgs = {});
+    if (!bgs[key]) {
+      if (Object.keys(bgs).length > 6) for (const k in bgs) if (k !== this.titleKey) delete bgs[k];
+      bgs[key] = buildBackdrop(sc || { id: 'title', theme: 'meadow', feat: ['flowers'] }, this.k, true);
+    }
+    if (key !== this.titleKey) { this.titleFrom = bgs[this.titleKey] || null; this.titleKey = key; this.titleFade = this.titleFrom ? 0 : 1; }
+    this.titleFade = Math.min(1, (this.titleFade == null ? 1 : this.titleFade) + dt / 0.5);
+    if (this.titleFade < 1 && this.titleFrom) { ctx.drawImage(this.titleFrom, 0, 0, VW, VH); ctx.globalAlpha = this.titleFade; } else this.titleFrom = null;
+    ctx.drawImage(bgs[key], 0, 0, VW, VH);
+    ctx.globalAlpha = 1;
+    const g = ctx.createRadialGradient(VW / 2, VH * 0.56, 120, VW / 2, VH * 0.56, 640);
+    g.addColorStop(0, 'rgba(8,6,16,0.08)'); g.addColorStop(0.45, 'rgba(8,6,16,0.5)'); g.addColorStop(1, 'rgba(6,4,12,0.88)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+    if (pv) UI.drawPreview(ctx, this.titleT);
   },
 };

@@ -479,6 +479,11 @@
    "asset_id": "c301c61b-3778-4129-b897-3cabe2b56e92",
    "label": "Creature: glint_goblin",
    "file": "assets/mobs/glint_goblin.webp"
+  },
+  {
+   "asset_id": "64f89336-16d9-422c-8f65-e45438bf9fe8",
+   "label": "Prop: hero selection dais",
+   "file": "assets/props/dais.webp"
   }
  ],
  "sheets": [

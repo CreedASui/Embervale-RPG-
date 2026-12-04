@@ -27,35 +27,58 @@ const UI = {
     if (Render.canvas) Render.resize(); // back to the full 16:9 stage for menus
     this.clearScreens();
     const chars = loadCharacters();
-    this.sel = chars.length ? chars[0].id : null;
+    if (!chars.some((c) => c.id === this.sel)) this.sel = chars.length ? chars[0].id : null;
+    this.stage = { x: 480, y: 398, s: 2.6, dais: 320 };
     const el = h(`<div class="screen" id="title">
       <div class="logo"><div class="logo-main">EMBERVALE</div><div class="logo-sub">LEGENDS</div></div>
-      <div class="panel charlist"><div class="ph">Characters</div><div class="list"></div>
-        <button class="gbtn gold" id="t-new">Create New Character</button></div>
+      <div class="t-plate"><div class="t-name"></div><div class="t-sub"></div></div>
+      <div class="panel charlist"><div class="ph">Your Heroes</div><div class="list"></div>
+        <button class="gbtn gold" id="t-new">New Hero</button></div>
       <div class="panel title-actions">
-        <button class="gbtn gold big" id="t-play">Enter World</button>
-        <button class="gbtn" id="t-del">Delete Character</button>
-        <div class="gm-set">${this.settingsHTML()}</div>
-        <div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 8 zones, level 1-30.</div>
-      </div></div>`);
+        <div class="t-detail"></div>
+        <div class="gm-set t-set" hidden>${this.settingsHTML()}</div>
+        <div class="t-btns"><button class="gbtn" id="t-opt">Settings</button><button class="gbtn" id="t-del">Delete</button></div>
+      </div>
+      <button class="gbtn gold big" id="t-play">Enter World</button></div>`);
     this.root.appendChild(el);
     const list = $('.list', el);
+    const where = (c) => (SCREENS[c.screen] ? ZONES[SCREENS[c.screen].zone].name : 'Unknown');
     const renderList = () => {
       const cs = loadCharacters();
-      list.innerHTML = cs.length ? '' : '<div class="dim small pad">No characters yet. Create one to begin your journey.</div>';
+      list.innerHTML = cs.length ? '' : '<div class="dim small pad">No heroes yet. Create one to begin your journey.</div>';
       for (const c of cs) {
-        const row = h(`<div class="charrow ${c.id === this.sel ? 'sel' : ''}"><div class="cr-name" style="color:${CLASSES[c.cls].color}">${escapeHTML(c.name)}</div><div class="cr-sub">Level ${c.level} ${RACES[c.race].name} ${CLASSES[c.cls].name}</div><div class="cr-loc">${escapeHTML(SCREENS[c.screen] ? ZONES[SCREENS[c.screen].zone].name : '')}</div></div>`);
-        row.onclick = () => { this.sel = c.id; SFX.play('click'); renderList(); };
+        const row = h(`<div class="charrow ${c.id === this.sel ? 'sel' : ''}"><canvas class="cr-bust" width="96" height="96"></canvas><div class="cr-txt"><div class="cr-name" style="color:${CLASSES[c.cls].color}">${escapeHTML(c.name)}</div><div class="cr-sub">Level ${c.level} ${CLASSES[c.cls].name}</div><div class="cr-loc">${escapeHTML(where(c))}</div></div></div>`);
+        this.drawBust($('.cr-bust', row), c, true);
+        row.onclick = () => { if (this.sel === c.id) return; this.sel = c.id; SFX.play('click'); renderList(); };
         row.ondblclick = () => this.play();
         list.appendChild(row);
       }
       const c = cs.find((x) => x.id === this.sel);
-      this.preview = c ? { race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, body: c.body, level: c.level, equip: c.equip } : null;
+      const was = this.preview && this.preview.id;
+      this.preview = c ? { id: c.id, race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, body: c.body, level: c.level, equip: c.equip, screen: c.screen } : null;
+      if (c && was !== c.id) this.previewAt = Render.titleT || 0; // a flourish of light as the hero steps up
       $('#t-play', el).disabled = !c; $('#t-del', el).disabled = !c;
+      $('.t-plate', el).style.visibility = c ? '' : 'hidden';
+      if (!c) { $('.t-detail', el).innerHTML = '<div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 8 zones, level 1-30.</div>'; return; }
+      const C = CLASSES[c.cls], R = RACES[c.race], F = FACTIONS[R.faction];
+      $('.t-name', el).textContent = c.name; $('.t-name', el).style.color = C.color;
+      $('.t-sub', el).innerHTML = `Level ${c.level} ${R.name} ${C.name} <span class="t-dot">◆</span> ${escapeHTML(where(c))}`;
+      const eq = Object.values(c.equip || {}).filter(Boolean), il = eq.length ? Math.round(eq.reduce((n, it) => n + (it.ilvl || 0), 0) / eq.length) : 0;
+      const t = Math.floor(c.played || 0), played = t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m` : `${Math.floor(t / 60)}m`;
+      const profs = Object.keys(c.prof || {}).filter((id) => PROFS[id]).map((id) => `<div class="t-prof"><span>${PROFS[id].name}</span><b>${c.prof[id]}</b></div>`).join('');
+      $('.t-detail', el).innerHTML = `<div class="t-head"><img src="${Icons.ability(C.abilities[0])}"><div><div class="t-cls" style="color:${C.color}">${C.name}</div><div class="small">${C.role}</div></div></div>
+        <div class="t-fac" style="color:${F.color}">${F.name}</div>
+        <div class="t-stats"><div><span>Level</span><b>${c.level}</b></div><div><span>Item level</span><b>${il}</b></div>
+          <div><span>Quests done</span><b>${(c.done || []).length}</b></div><div><span>Foes slain</span><b>${c.kills || 0}</b></div>
+          <div><span>Deaths</span><b>${c.deaths || 0}</b></div><div><span>Played</span><b>${played}</b></div></div>
+        <div class="t-gold"><span>Purse</span><b>${fmtMoneyHTML(c.money || 0)}</b></div>
+        <div class="t-gear">${SLOTS.map((sl) => { const it = c.equip && c.equip[sl]; return it ? `<div class="slot q${it.q}"><img src="${itemIcon(it)}"></div>` : '<div class="slot empty"></div>'; }).join('')}</div>
+        ${profs ? `<div class="t-profs">${profs}</div>` : ''}`;
     };
     renderList();
     $('#t-new', el).onclick = () => { SFX.play('click'); this.showCreate(); };
     $('#t-play', el).onclick = () => this.play();
+    $('#t-opt', el).onclick = () => { SFX.play('click'); const on = $('.t-set', el).hidden; $('.t-set', el).hidden = !on; $('.t-detail', el).hidden = on; $('#t-opt', el).textContent = on ? 'Back' : 'Settings'; };
     $('#t-del', el).onclick = () => {
       const c = loadCharacters().find((x) => x.id === this.sel);
       if (!c) return;
@@ -87,6 +110,7 @@ const UI = {
   // ================================================================= creation
   showCreate() {
     this.clearScreens();
+    this.stage = { x: 480, y: 376, s: 2.4, dais: 250 };
     const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, style: 0, body: 'm', name: '' };
     const el = h(`<div class="screen" id="create">
       <div class="panel cr-left"><div class="ph">Race</div><div class="grid races"></div><div class="ph">Class</div><div class="grid classes"></div></div>
@@ -133,7 +157,7 @@ const UI = {
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
       $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · ${st.race === 'minotaur' ? 'Horns' : 'Hairstyle'}: ${stylesFor(st.race)[st.style][1]}`;
-      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: stylesFor(st.race)[st.style][0], body: st.body, level: 1, equip: gear };
+      this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: stylesFor(st.race)[st.style][0], body: st.body, level: 1, equip: gear, screen: F.start };
     };
     refresh();
     setTimeout(() => { try { if (!Input.touch) name.focus(); } catch (e) { /* ignore */ } }, 50);
@@ -153,15 +177,49 @@ const UI = {
 
   flashInput() { const i = $('#c-name'); if (!i) return; i.classList.add('bad'); i.placeholder = 'Name needs 2+ letters'; setTimeout(() => i.classList.remove('bad'), 600); SFX.play('error'); },
 
+  // The hero on show: a painted dais under a shaft of light, runes and embers in the
+  // class colour, and a burst of light when another hero steps up.
   drawPreview(ctx, t) {
     const pv = this.preview;
     if (!pv) return;
+    const st = this.stage || { x: 480, y: 400, s: 2.6, dais: 320 }, col = CLASSES[pv.cls].color;
     const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, body: pv.body, equip: pv.equip || {} };
+    const since = t - (this.previewAt == null ? -9 : this.previewAt), burst = since >= 0 && since < 0.7 ? 1 - since / 0.7 : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.7), rx = st.dais * 0.5;
     ctx.save();
-    ctx.translate(480, 400);
-    ellipse(ctx, 0, 0, 70, 12, 'rgba(0,0,0,0.35)');
-    ctx.scale(2.6, 2.6);
-    drawHumanoid(ctx, lookForPlayer(fake), { t, walk: 0, moving: false, atk: -1, cast: Math.sin(t * 0.8) > 0.92, castColor: CLASSES[pv.cls].color, ranged: false });
+    ctx.translate(st.x, st.y);
+    // the shaft of light from above
+    ctx.globalCompositeOperation = 'lighter';
+    let g = ctx.createLinearGradient(0, -st.y, 0, 10);
+    g.addColorStop(0, rgba('#fff2d0', 0.02)); g.addColorStop(0.55, rgba('#fff2d0', 0.1 + 0.03 * pulse + 0.18 * burst)); g.addColorStop(1, rgba(col, 0.16 + 0.22 * burst));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-rx * 0.3, -st.y); ctx.lineTo(rx * 0.3, -st.y); ctx.lineTo(rx * 0.74, 8); ctx.lineTo(-rx * 0.74, 8); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    const img = typeof BLD !== 'undefined' && BLD.dais;
+    if (img) { const dh = st.dais * img.naturalHeight / img.naturalWidth; ctx.drawImage(img, -rx, -dh * 0.22, st.dais, dh); }
+    else ellipse(ctx, 0, 6, rx * 0.8, rx * 0.16, 'rgba(60,56,70,0.9)');
+    // the runes on the dais wake in the hero's colour
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.scale(1, 0.24);
+    g = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx * 0.78);
+    g.addColorStop(0, rgba(col, 0.2 + 0.14 * pulse + 0.4 * burst)); g.addColorStop(0.7, rgba(col, 0.1 + 0.08 * pulse + 0.25 * burst)); g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx * 0.78, 0, TAU); ctx.fill();
+    if (burst) { ctx.strokeStyle = rgba('#fff6dc', burst * 0.8); ctx.lineWidth = 10 * burst + 2; ctx.beginPath(); ctx.arc(0, 0, rx * (0.2 + 0.75 * (1 - burst)), 0, TAU); ctx.stroke(); }
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+    ellipse(ctx, 0, 1, 24 * st.s, 4.2 * st.s, 'rgba(0,0,0,0.4)');
+    ctx.save(); ctx.scale(st.s, st.s);
+    drawHumanoid(ctx, lookForPlayer(fake), { t, walk: 0, moving: false, atk: -1, cast: Math.sin(t * 0.8) > 0.92, castColor: col, ranged: false });
+    ctx.restore();
+    // embers drift up around the hero
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const a = i * 12.9898, life = (((t * (0.09 + 0.07 * ((i * 7) % 5) / 4) + i * 0.137) % 1) + 1) % 1;
+      const x = Math.sin(a) * rx * (0.82 - 0.25 * life) + Math.sin(t * 0.9 + a) * 7, y = 6 - life * st.y * 0.62;
+      const al = Math.sin(Math.PI * life) * (0.55 + 0.35 * burst), r = 1.1 + ((i * 5) % 4) * 0.45;
+      ctx.fillStyle = rgba(i % 3 ? col : '#ffe2a0', al * 0.3); ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgba('#fff4d8', al); ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, TAU); ctx.fill();
+    }
     ctx.restore();
   },
 
@@ -868,15 +926,15 @@ const UI = {
     paint();
   },
   // Head and shoulders of a hero, for the menu's portrait card.
-  drawBust(cv, p) {
+  drawBust(cv, p, round) {
     if (!cv) return;
     const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
     const g = ctx.createRadialGradient(W / 2, H * 0.4, 6, W / 2, H * 0.5, H * 0.7); g.addColorStop(0, '#5a6a80'); g.addColorStop(1, '#141820');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const L = lookForPlayer(p), hp = heroHeadPos(L);
-    const sc = (W * 0.2) / hp.r;
-    ctx.save(); ctx.translate(W / 2 - hp.r * 0.3 * sc, H * 0.42 - hp.y * sc); ctx.scale(sc, sc);
+    const sc = (W * (round ? 0.27 : 0.2)) / hp.r; // a round portrait is the face alone
+    ctx.save(); ctx.translate(W / 2 - hp.r * 0.3 * sc, H * (round ? 0.47 : 0.42) - hp.y * sc); ctx.scale(sc, sc);
     drawHumanoid(ctx, L, { t: 0, walk: 0, moving: false, atk: -1 });
     ctx.restore();
   },
