@@ -265,7 +265,7 @@ function genEquip(opts) {
   if (slot === 'weapon') {
     const sub = opts.sub || (cls ? rng.pick(cls.weapons) : rng.pick(Object.keys(WEAPON_BASES)));
     const b = WEAPON_BASES[sub];
-    it.sub = sub; it.hb = 1;
+    it.sub = sub; it.hb = 1; it.lk = 2;
     const dps = (1.5 + 0.75 * ilvl) * QUALITY[q].dps * b.dpsMul;
     it.speed = b.speed;
     const avg = dps * b.speed;
@@ -363,6 +363,10 @@ function makeJunk(name, price, icon) {
 const EXTRA_LOOKS = { staff: [5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), sword: ['sword5', 'sword6', 'sword7', 'sword8', 'sword9'], axe: ['axe5', 'axe6', 'axe7'], mace: ['mace5', 'mace6', 'mace7'], dagger: ['dagger5'], bow: ['bow5'] };
 // Showier looks, kept for rare or higher-level weapons.
 const FINE_LOOKS = { sword: ['sword10'], axe: ['axe8'], mace: ['mace8'], dagger: ['dagger6', 'dagger7', 'dagger8'], bow: ['bow6', 'bow7', 'bow8'] };
+// The second set of one-handers (weapons made since it arrived, marked lk 2, may wear them;
+// older ones keep the look they had): plain ones for any weapon, showy ones as above.
+const EXTRA_LOOKS2 = { sword: ['sword11', 'sword12'], axe: ['axe9', 'axe10'], mace: ['mace9', 'mace10'], dagger: ['dagger9', 'dagger10', 'dagger11'] };
+const FINE_LOOKS2 = { sword: ['sword13', 'sword14'], axe: ['axe11', 'axe12'], mace: ['mace11'], dagger: ['dagger12', 'dagger13'] };
 const STYLE5_TINT = { cloth: '#2c3a8c', leather: '#4c5c36', mail: '#3a8c8a', plate: '#3c3438' };
 
 // Painted icon for an item, or null to draw one.
@@ -398,7 +402,7 @@ function itemArtKey(it) {
   // weapons have extra looks; each item keeps the one its name picks
   const extra = EXTRA_LOOKS[base];
   if (extra) {
-    const pool = [base + two, ...extra, ...(fine ? FINE_LOOKS[base] || [] : [])];
+    const pool = [base + two, ...extra, ...(fine ? FINE_LOOKS[base] || [] : []), ...(it.lk >= 2 ? [...(EXTRA_LOOKS2[base] || []), ...(fine ? FINE_LOOKS2[base] || [] : [])] : [])];
     let h = 0; for (const ch of String(it.name || it.uid)) h = (h * 31 + ch.charCodeAt(0)) | 0;
     return pool[Math.abs(h) % pool.length];
   }

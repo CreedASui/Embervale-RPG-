@@ -135,6 +135,7 @@ const ITEM_ART = [
   'neck', 'neck2', 'ring', 'ring2',
   ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => ['greatsword' + n, 'greatmace' + n]), 'sword5', 'sword6', 'sword7', 'sword8', 'axe5', 'axe6', 'mace5', 'mace6',
   'sword9', 'sword10', 'axe7', 'axe8', 'mace7', 'mace8', 'dagger5', 'dagger6', 'dagger7', 'dagger8', 'bow5', 'bow6', 'bow7', 'bow8', 'greatsword9', 'greatmace9',
+  'sword11', 'sword12', 'sword13', 'sword14', 'axe9', 'axe10', 'axe11', 'axe12', 'mace9', 'mace10', 'mace11', 'dagger9', 'dagger10', 'dagger11', 'dagger12', 'dagger13',
   // a second painted style for ordinary armor (starweave, wildhide, stormscale, embersteel)
   ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}5`)),
   // the back of every shield, shown when its bearer faces left

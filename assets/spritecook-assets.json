@@ -792,6 +792,10 @@
   {
    "asset_id": "06399f01-80e6-41eb-814e-97b2efbab249",
    "label": "Props sheet (Rift gate, Rift cache, trial arch)"
+  },
+  {
+   "asset_id": "bbc75369-af12-4e7f-9cc5-95d27a4f4e64",
+   "label": "Weapon looks 5 (16 one-handers: swords 11-14, axes 9-12, maces 9-11, daggers 9-13)"
   }
  ],
  "ui_kit": {
