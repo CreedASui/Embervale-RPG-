@@ -172,8 +172,8 @@ function executeAbility(p, ab, t) {
   if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
   if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
   if (ab.cast) p.anim.castDone = 0.25;
-  else p.anim.atk = ab.range === 'melee' ? 0 : p.anim.atk;
-  if (ab.range !== 'melee' && !ab.cast) p.anim.castDone = 0.25;
+  else if (ab.range === 'melee') startSwing(p);
+  if (ab.range !== 'melee' && !ab.cast) { if (usesBow(p) && t && t !== p && t.kind === 'mob') startShot(p, false); else p.anim.castDone = 0.3; }
 }
 
 function updateCast(p, dt) {
@@ -234,6 +234,26 @@ function cancelCast(p, msg) {
   if (msg) UI.error(msg);
 }
 
+// The hero's attack animations. anim.atk runs 0..1 at anim.atkRate a second.
+//  - a melee swing lasts SWING_T: the wind-up is its first quarter and the blow the next, so an
+//    auto-attack starts it SWING_LEAD early and the damage lands in the middle of the blow
+//  - a bow shot lasts SHOT_T: bow up, draw, loose at the half, bow down; an auto-shot starts
+//    SHOT_LEAD early with an arrow on the string, a shot from an ability just brings the bow up
+const SWING_T = 0.42, SWING_LEAD = 0.16, SHOT_T = 0.62, SHOT_LEAD = 0.31;
+function startSwing(p) {
+  const a = p.anim;
+  if (a.atk >= 0 && a.atk < 0.45 && !a.shot) return; // already winding up for this blow
+  a.atk = 0; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
+}
+// nock: the draw is shown from the start (the arrow leaves at the half). Without it the shot is
+// already on its way, so the bow only comes up and goes down again.
+function startShot(p, nock) {
+  const a = p.anim;
+  if (a.atk >= 0 && a.shot) { if (!nock && a.nock) { a.atk = Math.max(a.atk, 0.5); a.nock = false; } return; } // the drawn arrow is loosed now
+  a.atk = nock ? 0 : 0.08; a.atkRate = 1 / SHOT_T; a.shot = true; a.nock = !!nock;
+}
+function usesBow(p) { return p.cls === 'hunter' && !p.form; }
+
 // Basic attack button: start attacking the current/nearest target.
 function startAttack(p) {
   if (!p.alive) return;
@@ -257,12 +277,18 @@ function updateAutoAttack(p, dt) {
   if (p.cast || !canAct(p)) return;
   const a = autoAttackInfo(p);
   p.swing -= dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
-  if (p.swing > 0) return;
+  if (p.swing > 0) { // about to strike: begin the wind-up, or the draw of the bow, so it ends as the blow lands
+    if (p.anim.atk < 0 && !p.climb) {
+      if (a.ranged) { if (usesBow(p) && p.swing <= SHOT_LEAD && Math.abs(t.x - p.x) <= a.range) { if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing; startShot(p, true); } }
+      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p);
+    }
+    return;
+  }
   if (a.ranged) {
     if (Math.abs(t.x - p.x) > a.range) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
-    p.anim.castDone = 0.2;
+    if (usesBow(p)) startShot(p, false); else p.anim.castDone = 0.3;
     if (p.cls === 'hunter') {
       fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true }));
       if (tal(p, 'doubleShot') && Math.random() < 0.25) setTimeout0(0.15, () => { if (validEnemy(p, t)) fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true, mult: 0.7 })); });
@@ -312,7 +338,7 @@ function updateRegen(p, dt) {
 
 function updatePlayer(p, dt) {
   p.anim.t += dt;
-  if (p.anim.atk >= 0) { p.anim.atk += dt * 4.5; if (p.anim.atk > 1) p.anim.atk = -1; }
+  if (p.anim.atk >= 0) { p.anim.atk += dt * (p.anim.atkRate || 1 / SWING_T); if (p.anim.atk > 1) { p.anim.atk = -1; p.anim.shot = false; p.anim.nock = false; } }
   if (p.anim.hurt > 0) p.anim.hurt -= dt;
   if (p.anim.castDone > 0) p.anim.castDone -= dt;
   if (!p.alive) return;

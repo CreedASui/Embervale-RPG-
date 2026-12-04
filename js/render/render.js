@@ -97,6 +97,7 @@ const Render = {
   },
 
   frame(dt) {
+    this.dt = dt;
     const ctx = this.ctx, k = this.k;
     ctx.setTransform(k, 0, 0, k, 0, (STAGE_H - VH) * k); // a short stage shows the world's lower part
     if (Game.mode !== 'play' || !Game.screen) { this.drawTitleBackdrop(ctx, dt); return; }
@@ -384,7 +385,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job ? u.cast.el : 0 };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job ? u.cast.el : 0 };
   },
 
   drawUnit(ctx, u) {
@@ -431,7 +432,7 @@ const Render = {
     if (hasFlag(p, 'immune')) { ellipse(ctx, 0, -p.h * 0.5 / US, p.h * 0.55 / US, p.h * 0.62 / US, 'rgba(255,240,150,0.25)'); }
     if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
     if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
-    const P = this.poseFor(p);
+    let P = this.poseFor(p);
     if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
@@ -443,6 +444,13 @@ const Render = {
       if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, BP); } else drawCreature(ctx, fake, BP);
     } else {
       const L = lookForPlayer(p);
+      // the casting hand is raised and lowered over a few frames instead of snapping to its pose
+      const ca = this.castAim || (this.castAim = { k: 0, color: null });
+      ca.k = clamp(ca.k + (P.cast && p.alive ? 11 : -6.5) * Math.min(0.05, this.dt || 0.016), 0, 1);
+      if (P.cast) ca.color = P.castColor;
+      else if (ca.k > 0.02 && p.alive && P.atk < 0 && !P.work && P.climb == null) P = Object.assign({}, P, { cast: true, fade: true, castColor: ca.color });
+      else ca.k = P.cast ? ca.k : 0;
+      if (P.cast) P = Object.assign({}, P, { aim: ca.k * ca.k * (3 - 2 * ca.k) });
       if (p.alive && P.climb != null) {
         // on a rope: 12 cached frames of the climb, seen from behind, the rope in the hands
         const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 12) % 12;

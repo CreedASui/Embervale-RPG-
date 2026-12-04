@@ -299,6 +299,17 @@ const appChecks = await ap.evaluate(() => {
     r.cycleSameFloorFirst = (cycleTarget(p), p.target === flat);
     up.gone = flat.gone = true; p.target = null;
   }
+  // an auto-attack's swing starts ahead of the blow and takes its time: the wind-up is under way when the damage lands
+  {
+    const id = G.screen.spawns.find(([k]) => !MOBS[k].rank)[0], m = makeMob(id, p.level, p.x + 40, null);
+    m.y = m.gy = GROUND; m.st.maxHp = m.hp = 1e6; m.st.hitMin = m.st.hitMax = 0; G.units.push(m);
+    p.facing = 1; p.target = m; p.swing = 0.5; p.anim.atk = -1; startAttack(p);
+    // the blow is the frame the swing timer starts over (a dodge still counts)
+    let early = false, atHit = -1, frames = 0, sw = p.swing;
+    for (let i = 0; i < 90; i++) { p.hp = p.st.maxHp; G.update(1 / 60); const blow = p.swing > sw; sw = p.swing; if (blow && atHit < 0) atHit = p.anim.atk; if (p.anim.atk >= 0) { frames++; if (atHit < 0) early = true; } }
+    r.swingWindsUp = early && atHit > 0.2 && atHit < 0.55 && frames >= 20;
+    p.autoAttack = false; p.target = null; m.gone = true;
+  }
   return r;
 });
 await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });

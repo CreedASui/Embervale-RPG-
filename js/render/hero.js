@@ -307,6 +307,17 @@ function drawScarfTails(ctx, col, x, y, H, flow) {
   }
 }
 
+// How far into its pose an attack or a cast is, 0..1, easing in and out so no limb jumps.
+//  - a melee swing (P.atk 0..1): wind-up to 0.24, the blow to 0.5, then the follow-through
+//  - a bow shot (P.atk 0..1, P.ranged): the bow comes up, is drawn (P.nock: an arrow on the string),
+//    looses at 0.5 and is lowered again
+//  - a cast: P.aim, the raise of the casting hand (absent: fully raised)
+function easeStep(a, b, x) { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }
+function swingPose(P) { return P.atk >= 0 && !P.ranged ? easeStep(0, 0.2, P.atk) * (1 - easeStep(0.7, 1, P.atk)) : 0; }
+function bowAim(P) { return P.atk >= 0 && P.ranged ? easeStep(0, 0.22, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0; }
+function bowPull(P) { return P.atk >= 0 && P.ranged && P.nock && P.atk < 0.5 ? easeStep(0.14, 0.46, P.atk) : 0; }
+function castRaise(P) { return P.cast ? (P.aim == null ? 1 : P.aim) : 0; }
+
 function drawHumanoid(ctx, L, P) {
   if (L.headType || L.birdLegs || L.wings) { drawHumanoidClassic(ctx, L, P); return; }
   if (P.climb != null && !P.dead && typeof drawHumanoidBack === 'function') { drawHumanoidBack(ctx, L, P); return; } // on a rope: seen from behind
@@ -502,20 +513,23 @@ function drawHumanoid(ctx, L, P) {
     if (P.dead) return 0.3;
     if (climb != null) return 2.72 + 0.3 * cs * (front ? 1 : -1); // reaching up the rope, one hand above the other
     if (crouch) return wpn ? 0.95 + Math.sin(wk * 9) * 0.32 : 0.7 + Math.sin(wk * 9 + 1.4) * 0.1; // one hand cuts or plucks, the other steadies the plant
-    if (P.cast) return wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6; // a shield stays low while the other hand casts
-    if (P.atk >= 0 && P.ranged) return front ? 1.57 : 1.3;
+    const rest = (moving ? -swing * (front ? 1 : -1) * 0.8 : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
+    if (P.cast) return lerp(rest, wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6, castRaise(P)); // a shield stays low while the other hand casts
+    if (P.atk >= 0 && P.ranged) return lerp(rest, front ? 1.57 : 1.3, bowAim(P));
     if (P.atk >= 0 && wpn) {
-      if (P.atk < 0.4) { const k = P.atk / 0.4; return lerp(3.64, 0.8, k * k * (3 - 2 * k)); }
-      return lerp(0.8, 0.17, (P.atk - 0.4) / 0.6);
+      // back and up behind the shoulder, down through the blow gathering speed, then easing to rest
+      if (P.atk < 0.24) return lerp(rest, 3.3, easeStep(0, 0.24, P.atk));
+      if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(3.3, 0.7, k * k); }
+      const k = (P.atk - 0.5) / 0.5; return lerp(0.7, rest, 1 - (1 - k) * (1 - k));
     }
-    return (moving ? -swing * (front ? 1 : -1) * 0.8 : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
+    return rest;
   };
   const armLen = H * 0.36;
   const arm = (front) => {
     const a = armAngle(front);
     const sx = hunch + (front ? tw * 0.05 : -tw * 0.08), sy = shY + 3;
     const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
-    let elbow = P.cast || (P.atk >= 0 && P.ranged) ? 0 : P.atk >= 0 && wpnArm(front) ? -0.25 : 0.3;
+    let elbow = P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
     if (moving && !(P.atk >= 0) && !P.cast) elbow += Math.max(0, Math.sin(a)) * 0.55; // the elbow bends as the arm swings forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
@@ -1104,7 +1118,7 @@ function drawHumanoid(ctx, L, P) {
   shoulder(true, fh);
   if (swap && shield) shieldOn(fh, false); // near arm: the shield's face, over the whole arm and its pauldron
   if (swap && orb) drawOrb(ctx, fh.x + 5, fh.y - 12, H, orb.color, t, orb.art, orb.q);
-  if (P.cast) {
+  if (P.cast && !P.fade) {
     const c = P.castColor || '#ffffff';
     const gr = ctx.createRadialGradient(fh.x, fh.y, 0, fh.x, fh.y, H * 0.24);
     gr.addColorStop(0, tintA(c, 0.95)); gr.addColorStop(0.4, tintA(c, 0.45)); gr.addColorStop(1, tintA(c, 0));
@@ -1702,17 +1716,18 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   if (w.sub === 'bow') {
     // Carried, the bow hangs low at the side, lying almost level: front limb a little raised,
     // string on top. In a jump it swings up towards upright; drawn or mid-cast it stands upright.
-    ctx.rotate(P.atk >= 0 && P.ranged ? 0 : P.cast ? 0.22 : P.air ? BOW_CARRY_AIR : BOW_CARRY);
+    const carry = P.air ? BOW_CARRY_AIR : BOW_CARRY, bowRot = P.cast ? lerp(carry, 0.22, castRaise(P)) : lerp(carry, 0, bowAim(P));
+    ctx.rotate(bowRot);
     // bow stands upright in the hand (grip-to-tip pointing up), the wood
     // facing forward: mirror first, then turn, so the axis stays upright
     if (grip[4]) ctx.scale(-1, 1);
     ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));
     ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
     ctx.restore();
-    if (P.atk >= 0 && P.ranged) {
-      // arrow on the string
-      const k = Math.sin(Math.min(1, P.atk * 2) * Math.PI);
-      ctx.save(); ctx.translate(hand.x, hand.y);
+    if (bowAim(P) > 0.5 && P.nock && P.atk < 0.5) {
+      // arrow on the string, drawn back until it is loosed
+      const k = bowPull(P);
+      ctx.save(); ctx.translate(hand.x, hand.y); ctx.rotate(bowRot);
       ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-H * 0.2 * k - 4, 0); ctx.lineTo(H * 0.16, 0); ctx.stroke();
       ctx.fillStyle = '#d0d0d8'; ctx.beginPath(); ctx.moveTo(H * 0.16, -2.2); ctx.lineTo(H * 0.2, 0); ctx.lineTo(H * 0.16, 2.2); ctx.fill();
       ctx.restore();
@@ -1721,7 +1736,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   }
   if (w.sub === 'staff') {
     const melee = P.atk >= 0 && !P.ranged;
-    ctx.rotate(melee ? Math.PI - (hand.a + 1.4) : P.cast ? 0.32 : 0.12);
+    ctx.rotate(melee ? lerp(0.12, Math.PI - (hand.a + 1.4), swingPose(P)) : lerp(0.12, 0.32, castRaise(P)));
   } else {
     // blades and hafts are gripped across the forearm
     ctx.rotate(Math.PI - (hand.a + 1.4));

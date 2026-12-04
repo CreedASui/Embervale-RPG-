@@ -136,7 +136,7 @@ function rollDodge(src, tgt) {
 // Player/pet weapon strike. o: {mult, bonus, auto, noRage, ignoreRange}
 function meleeStrike(c, t, o = {}) {
   if (!t || !t.alive) return 0;
-  c.anim.atk = 0;
+  if (c.kind === 'player') startSwing(c); else c.anim.atk = 0;
   if (rollDodge(c, t)) return 0;
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
