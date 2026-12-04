@@ -230,10 +230,10 @@ while (Game.t < MAX_HOURS * 3600) {
     // rest until mostly topped up, like a player would
     stop();
     resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < 0.85);
-    if ((p.cls === 'hunter' || p.cls === 'warlock') && p.level >= 3 && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);
+    if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);
   } else {
-    if ((p.cls === 'hunter' || p.cls === 'warlock') && p.level >= 3 && !(p.pet && p.pet.alive) && !p.cast && !G.inCombat(p)) { stop(); G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); }
-    else if (p.cls === 'shaman' && p.level >= 12 && !p.auras.some((a) => a.id === 'static') && !p.cast) G.useAbility(p, G.ABIL.s_static);
+    if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast && !G.inCombat(p)) { stop(); G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); }
+    else if (p.cls === 'shaman' && G.knowsAbility(p, G.ABIL.s_static) && !p.auras.some((a) => a.id === 'static') && !p.cast) G.useAbility(p, G.ABIL.s_static);
     else if (!p.cast) {
       taskT -= dt;
       // a grind is thought over at every level and every few minutes: with creatures respawning
