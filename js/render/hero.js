@@ -353,7 +353,7 @@ function drawHumanoid(ctx, L, P) {
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
   const sleeveMetal = plate || mail;
-  const lean = moving ? 0.1 + 0.028 * stride * (L.robe ? 0.5 : 1) : 0;
+  const lean = moving ? 0.075 + 0.024 * stride * (L.robe ? 0.5 : 1) : 0;
   const pq = heroPieceQ(L), q = pq.chest;
   const trim = TRIM[q];
   const cls = L.cls || null;
@@ -823,15 +823,15 @@ function drawHumanoid(ctx, L, P) {
   ctx.translate(hunch * 0.6, 0);
   ctx.rotate(lean);
   const torsoPath = () => {
-    const f = plate ? 1.06 : 1, fx = tw * 0.52 * f, bx = -tw * 0.47 * f;
+    const f = plate ? 1.05 : 1, fx = tw * 0.465 * f, bx = -tw * 0.47 * f;
     ctx.beginPath();
     if (fem) { // narrower shoulders, the bust on the front, a waist drawn in above the hips
       const by = hipY - 1 + 0.8 * (H / 62), b = -tw * 0.45 * f;
       ctx.moveTo(b + tw * 0.03, shY + 4);
       ctx.quadraticCurveTo(-tw * 0.2, shY - 3.2, tw * 0.1, shY - 2.4);
       ctx.quadraticCurveTo(tw * 0.42 * f, shY - 1, tw * 0.46 * f, shY + th * 0.13);
-      ctx.bezierCurveTo(tw * 0.5 * f, shY + th * 0.21, tw * 0.6 * f, shY + th * 0.31, tw * 0.57 * f, shY + th * 0.43);
-      ctx.bezierCurveTo(tw * 0.54 * f, shY + th * 0.53, tw * 0.41, shY + th * 0.55, tw * 0.37, shY + th * 0.65);
+      ctx.bezierCurveTo(tw * 0.48 * f, shY + th * 0.21, tw * 0.545 * f, shY + th * 0.31, tw * 0.52 * f, shY + th * 0.43);
+      ctx.bezierCurveTo(tw * 0.5 * f, shY + th * 0.53, tw * 0.4, shY + th * 0.55, tw * 0.37, shY + th * 0.65);
       ctx.quadraticCurveTo(tw * 0.3, shY + th * 0.78, tw * 0.35, shY + th * 0.88);
       if (robe) { ctx.quadraticCurveTo(tw * 0.4, hipY - 3, tw * 0.4, by); ctx.lineTo(-tw * 0.41, by); }
       else { ctx.quadraticCurveTo(tw * 0.44, hipY - 1, tw * 0.45, hipY + 6); ctx.lineTo(-tw * 0.45, hipY + 6); }
