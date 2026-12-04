@@ -9,7 +9,7 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
 const QUIET = args.includes('--quiet');
-const MAX_HOURS = +arg('hours', 30);
+const MAX_HOURS = +arg('hours', 45);
 
 const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
@@ -28,6 +28,8 @@ const ch = G.newCharacter('Bot', RACE, CLS, '#ccc', '#333');
 Game.start(ch);
 const p = Game.player;
 const dt = 1 / 30;
+// PACE=1.5 tries a longer road: every level asks that many times the experience
+if (process.env.PACE) { const k = +process.env.PACE, lp = G.levelPace; G.levelPace = (L) => lp(L) * k; }
 const log = (...a) => { if (!QUIET) console.log(`[${fmtT(Game.t)} L${p.level}]`, ...a); };
 function fmtT(t) { const m = Math.floor(t / 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`; }
 
@@ -223,6 +225,7 @@ while (Game.t < MAX_HOURS * 3600) {
   if (z !== curZone && !SCREENS[Game.screen.id].cave) { curZone = z; zoneLog.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arriveLvl: +(p.level + (p.xp / (G.xpToNext(p.level) || 1))).toFixed(2), time: fmtT(Game.t) }); log('== entered', ZONES[z].name); }
 
   const foes = attackers();
+  stats.tFight = (stats.tFight || 0) + (foes.length ? dt : 0); stats.tRest = (stats.tRest || 0) + (!foes.length && resting ? dt : 0);
   if (foes.length && !Game.transition) {
     foes.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     fight(p.target && p.target.alive && foes.includes(p.target) ? p.target : foes[0]);
@@ -296,6 +299,7 @@ while (Game.t < MAX_HOURS * 3600) {
 
 const won = p.done.has('sr_vhalor');
 console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
+console.log(`time: fighting ${fmtT(stats.tFight || 0)}, resting ${fmtT(stats.tRest || 0)}, travel and the rest ${fmtT(Game.t - (stats.tFight || 0) - (stats.tRest || 0))}`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);
