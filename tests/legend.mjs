@@ -68,7 +68,7 @@ R.qmLocked = await page.evaluate(() => document.querySelectorAll('#w-qm .v-row.l
 // buy a gem (rank 1) and try the locked standard (rank 3)
 await page.evaluate(() => document.querySelector('#w-qm .v-row[data-qb="0"]').click());
 R.boughtGem = await page.evaluate(() => window.__game.Game.player.bags.some((b) => b && b.kind === 'gem'));
-await page.evaluate(() => { const p = window.__game.Game.player; gainRep(p, 'scorchfield', 3000); });
+await page.evaluate(() => { const p = window.__game.Game.player; gainRep(p, 'scorchfield', REP_RANKS[4].at); });
 await wait(200);
 await page.evaluate(() => { const rows = [...document.querySelectorAll('#w-qm .v-row')]; for (const r of rows) r.click(); });
 await wait(200);
