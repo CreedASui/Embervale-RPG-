@@ -169,7 +169,7 @@ for (const id of ['wolf', 'strider', 'stag']) {
 }
 await page.evaluate(() => { const C = Chron.get(); delete C.mounts.stag; UI.closeAll(); UI.chronTab = 'coll'; UI.openWin('chron'); });
 await wait(400);
-R.mountRows = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-list .mt-row')]; return r.length === 4 && r.filter((x) => x.classList.contains('lock')).length === 1 && r.filter((x) => x.classList.contains('on')).length === 1; });
+R.mountRows = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-list .mt-row')]; return r.length === Object.keys(MOUNTS).length && r.filter((x) => x.classList.contains('lock')).length === 2 && r.filter((x) => x.classList.contains('on')).length === 1; });
 await shot('an17-mount-list');
 await page.evaluate(() => { grantMount(window.__game.Game.player, 'stag'); UI.closeAll(); });
 R.combatOff = await page.evaluate(() => { const G = window.__game.Game, p = G.player; p.mounted = 'courser'; p.combatT = G.t; updateAngler(0.016); const off = !p.mounted; p.combatT = -99; return off && /combat/.test(mountBlock(Object.assign(p, { combatT: G.t })) || '') && ((p.combatT = -99), true); });
@@ -213,6 +213,6 @@ console.log(JSON.stringify(R, null, 1));
 if (errors.length) { console.log('ERRORS:\n' + errors.slice(0, 12).join('\n')); process.exit(1); }
 const flat = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v).map(([a, b]) => [k + '.' + a, b]) : [[k, v]]));
 const bad = flat(R).filter(([k, v]) => k !== 'reqs' && v !== true);
-if (R.reqs !== '1,1,15,30,45,60,75,90') bad.push(['reqs', R.reqs]);
+if (R.reqs !== '1,1,15,30,45,60,60,75,90') bad.push(['reqs', R.reqs]);
 if (bad.length) { console.log('FAILED: ' + bad.map(([k, v]) => `${k}=${v}`).join(', ')); process.exit(1); }
 console.log('angler ok, screenshots in ' + OUT);

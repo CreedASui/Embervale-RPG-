@@ -796,6 +796,42 @@
   {
    "asset_id": "bbc75369-af12-4e7f-9cc5-95d27a4f4e64",
    "label": "Weapon looks 5 (16 one-handers: swords 11-14, axes 9-12, maces 9-11, daggers 9-13)"
+  },
+  {
+   "asset_id": "90e5ed2a-7301-47c9-9205-2222f93f875b",
+   "label": "Thunderfern Basin creatures A"
+  },
+  {
+   "asset_id": "d216f915-02a7-41a8-9170-c759793036c8",
+   "label": "Thunderfern Basin creatures B"
+  },
+  {
+   "asset_id": "8dda6065-990c-4bd6-9b52-42c6ac08b6cf",
+   "label": "Thunderfern Basin townsfolk"
+  },
+  {
+   "asset_id": "ecfa459e-66fb-4461-bd3b-ace20c3e3856",
+   "label": "Weapon looks 6 (staffs 13-15, bows 9-11, greatswords 10-11, greatmaces 10-11, swords 15-16, axe 13, mace 12, daggers 14-15)"
+  },
+  {
+   "asset_id": "c13235b8-30a7-42bc-93f6-c6ef4e70a125",
+   "label": "Armor style 7 (plumeweave, raptorhide, hornback, sunstone)"
+  },
+  {
+   "asset_id": "3c7f910c-838a-45d2-bc47-1e90a1db179d",
+   "label": "Thunderfern quest items"
+  },
+  {
+   "asset_id": "b26bec1a-b2ea-4aff-8a45-878cd7b61034",
+   "label": "Thunderfern props (gather nodes, jungle signs, town standard)"
+  },
+  {
+   "asset_id": "5fc2f77e-e951-48f9-8c59-0f8c34658cec",
+   "label": "Lotus Lagoon fish"
+  },
+  {
+   "asset_id": "23d7aa36-557c-4fd9-b9ee-5280516f4109",
+   "label": "Jewellery and off-hand looks (rings 5-10, amulets 5-10, orbs 5-8)"
   }
  ],
  "ui_kit": {
@@ -1691,5 +1727,74 @@
   "note": "3x3 sheet of the nine class crests, cut with tools/slice_tiles.py into assets/spells/cls_<class>.webp.",
   "sheet": "782d169b-1c4e-4d7c-8d09-9f7b84cfb1a4",
   "job_id": "8324b102-95c8-4298-8e87-417a6d6c3eab"
+ },
+ "thunderfern_basin": {
+  "note": "The jungle zone: backdrops, then creatures and townsfolk animated in groups (2x2 sheets; g7 is two rows; n3 mixes two idles and two walks) and split per creature.",
+  "backdrops": {
+   "jungle": "afffe149-9f0a-425e-ba41-89476ac608c9",
+   "zigg": "73b4cc12-05c4-4ef8-84a8-ce9989f31ba3",
+   "falls": "999f7e90-e66a-4f6e-a5da-69e53da2c2d2",
+   "town_canopy": "34cd3845-16ff-47be-bb4d-ed4fa1a4b7bb",
+   "sunken": "b237b6b1-52a9-45d6-bfd2-5304dc313a18",
+   "fish_tb": "d8275f68-041a-4755-939e-617ce8074c0d"
+  },
+  "groups": {
+   "g5": [
+    "fern_raptor",
+    "hornback",
+    "skyscreamer",
+    "snapvine"
+   ],
+   "g6": [
+    "vinemask_stalker",
+    "vinemask_hexer",
+    "sailback",
+    "sunstone_idol"
+   ],
+   "g7": [
+    "tyrannox",
+    "shriekmother"
+   ],
+   "n1": [
+    "npc_t_tb",
+    "npc_odalys",
+    "npc_bruni",
+    "npc_zuri"
+   ],
+   "n2": [
+    "npc_quibble",
+    "npc_okka",
+    "npc_wug",
+    "npc_warden_tb1"
+   ],
+   "n3": [
+    "npc_qm_tb1",
+    "npc_angler_tb",
+    "mnt_raptor",
+    "cmp_hornling"
+   ]
+  },
+  "group_assets": {
+   "g5": "afa273f4-1c41-4ef1-973a-763f7e4880b9",
+   "g6": "0bf71df4-b17c-4b78-93e3-26943638c447",
+   "g7": "6840c147-3fc4-424b-a4d6-0cf1af70dd8d",
+   "n1": "1c58d3e7-d27e-475b-be11-e1557f2d6efb",
+   "n2": "a163b20c-a9ff-4f57-9e12-99dc222533a3",
+   "n3": "f0c2dff5-16ad-45d7-ad62-55edd627e9ee"
+  },
+  "animations": {
+   "g5_walk": "f7b70f40-7405-417c-aa9d-c893fdb83acf",
+   "g5_attack": "caa6358a-5eab-411d-8972-3953fc8419ef",
+   "g5_death": "f746d5c0-5f2c-4f7d-8558-b969841f46c7",
+   "g6_walk": "94d6cd06-2707-42d5-bc41-f2182c131077",
+   "g6_attack": "5607abd6-ee79-4d89-886d-2c32dfd1900c",
+   "g6_death": "d812e4cd-202d-4035-92a9-0398bc1509a9",
+   "g7_walk": "cd1bc378-9cdb-4526-9502-3f042326f0bb",
+   "g7_attack": "ed174a45-f58f-44d8-8821-1753de2569a3",
+   "g7_death": "08fa9570-de31-4261-8a6b-f245ad96af5c",
+   "n1_idle": "f2f35d5b-5673-41e0-affa-6c97cf59aefc",
+   "n2_idle": "df17fe08-caf2-4692-872a-5d16759e2152",
+   "n3_mix": "57e6f28d-fb02-4dc1-9fbc-61a0a29cd1bf"
+  }
  }
 }

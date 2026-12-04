@@ -20,7 +20,7 @@ function questZone(q) { return SCREENS[NPCS[q.giver].screen].zone; }
 
 function run(faction, verbose) {
   const start = faction === 'concord' ? 'brightvale' : 'scorchfield';
-  const path = [start, 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire', 'starfall'];
+  const path = [start, 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'];
   const p = { level: 1, xp: 0 };
   const human = faction === 'concord'; // human gets +5% XP: ignore for worst case
   const done = new Set();

@@ -14,6 +14,7 @@ const FISH_SPOTS = [
   { zz: 'sm', zone: 'saltmarsh', id: 'smf', name: 'Gullwatch Pier', from: 'sm1', npc: ['Salty Brine', 'dwarf', "Tide's in, lines out. Mind the gulls, they are thieves."] },
   { zz: 'df', zone: 'duskfen', id: 'dff', name: 'Lanternmere', from: 'df1', npc: ['Mama Zuzu', 'troll', 'De lanterns bring dem up from de deep, darlin. Den we cook.'] },
   { zz: 'cp', zone: 'cinderpeak', id: 'cpf', name: 'Ember Springs', from: 'cp1', npc: ['Sootbeard', 'dwarf', 'Hot springs, lad. The fish come out half cooked already.'] },
+  { zz: 'tb', zone: 'thunderfern', id: 'tbf', name: 'Lotus Lagoon', from: 'tb2', npc: ['Old Baku', 'minotaur', 'Slow water, slow fish, slow me. Sit. Nothing down here is in a hurry except the things that eat you.'] },
   { zz: 'fs', zone: 'frostspire', id: 'fsf', name: 'Frostmirror Lake', from: 'fs1', npc: ['Ingrid Icehook', 'human', 'The ice sings before a big one bites. Listen for it.'] },
   { zz: 'sr', zone: 'starfall', id: 'srf', name: 'Cloudfall Pool', from: 'sr2', npc: ['Nib', 'gnome', 'They swim down from the stars! I have charts. Many charts.'] },
 ];
@@ -27,6 +28,7 @@ const FISH_NAMES = {
   sm: ['Silver Herring', 'Reef Snapper', 'Stormfin Mackerel', "The Captain's Marlin"],
   df: ['Bog Gudgeon', 'Lantern Eel', 'Glowcap Catfish', 'Grandmother Gar'],
   cp: ['Ashfin', 'Cinder Bass', 'Obsidian Sturgeon', 'Emberjaw'],
+  tb: ['Fernfin Guppy', 'Lotus Gourami', 'Sailfin Snapper', 'The Old Fossil'],
   fs: ['Icefin Smelt', 'Glacier Char', 'Rimescale Salmon', 'The White Pike'],
   sr: ['Cloud Darter', 'Starscale Ray', 'Comet Koi', 'The Wishing Fish'],
 };
@@ -114,6 +116,7 @@ const PETS = {
   strawling: { name: 'Strawling', size: 0.62, from: 'rare:brightvale' }, vulture: { name: 'Vulture Chick', size: 0.6, from: 'rare:scorchfield' },
   wisp: { name: 'Barrow Wisp', size: 0.62, fly: 1, from: 'rare:greywood' }, snapling: { name: 'Snapling', size: 0.5, from: 'rare:saltmarsh' },
   sproutling: { name: 'Sproutling', size: 0.6, from: 'rare:duskfen' }, mote: { name: 'Cinder Mote', size: 0.56, fly: 1, from: 'rare:cinderpeak' },
+  hornling: { name: 'Hornling', size: 0.6, from: 'rare:thunderfern' },
   kitten: { name: 'Rime Kitten', size: 0.6, from: 'rare:frostspire' }, cub: { name: 'Prism Cub', size: 0.62, from: 'rare:starfall' },
   voidpup: { name: 'Void Pup', size: 0.66, from: 'world' }, whelp: { name: 'Gargoyle Whelp', size: 0.68, from: 'heroic' },
   hopper: { name: 'Pond Hopper', size: 0.56, from: 'fish' }, glintling: { name: 'Glintling', size: 0.62, from: 'hoard' },
@@ -134,6 +137,7 @@ const MOUNTS = {
   courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
   wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
   strider: { name: 'Riftstrider', size: 1.8, seat: [-0.02, 0.55], face: [0.86, 0.2, 0.32], shards: 300, how: 'The Riftwarden trades it for 300 Rift Shards.' },
+  raptor: { name: 'Fernclaw Runner', size: 1.6, seat: [0.0, 0.58], face: [0.86, 0.2, 0.32], how: 'Handler Okka raises one for you in Thunderfern Basin: bring her eggs from Thunder Flats.' },
   stag: { name: 'Starfall Stag', size: 1.9, seat: [0, 0.5], face: [0.87, 0.33, 0.34], how: 'A rare prize from Voidmaw, the world boss.' },
 };
 for (const id in MOUNTS) { const m = MOUNTS[id]; m.id = id; m.tpl = { id: 'mnt_' + id, arch: 'mount', size: m.size }; }
@@ -185,9 +189,9 @@ ACH_CATS.fish = 'Angling';
   add({ id: 'fish1', cat: 'fish', name: 'First Bite', desc: 'Catch a fish.', pts: 5, test: (S) => (S.C.n.fish || 0) >= 1 });
   for (const [n, name, pts] of [[100, 'A Full Creel', 10], [500, 'Empty the Lake', 20]]) add({ id: 'fish' + n, cat: 'fish', name, desc: `Catch ${n} fish.`, pts, test: (S) => (S.C.n.fish || 0) >= n, prog: (S) => [S.C.n.fish || 0, n] });
   add({ id: 'fish_half', cat: 'fish', name: 'Well Travelled Line', desc: 'Catch 16 kinds of fish.', pts: 15, test: (S) => species(S) >= 16, prog: (S) => [species(S), 16] });
-  add({ id: 'fish_all', cat: 'fish', name: 'Every Fish in Embervale', desc: 'Catch all 32 kinds of fish.', pts: 30, title: 'the Angler', test: (S) => species(S) >= FISHES.length, prog: (S) => [species(S), FISHES.length] });
+  add({ id: 'fish_all', cat: 'fish', name: 'Every Fish in Embervale', desc: `Catch all ${FISHES.length} kinds of fish.`, pts: 30, title: 'the Angler', test: (S) => species(S) >= FISHES.length, prog: (S) => [species(S), FISHES.length] });
   add({ id: 'fish_trophy', cat: 'fish', name: 'The One That Did Not Get Away', desc: 'Land a trophy fish.', pts: 10, test: (S) => trophies(S) >= 1 });
-  add({ id: 'fish_trophies', cat: 'fish', name: 'Wall of Legends', desc: 'Land the trophy fish of every land.', pts: 30, title: 'Fisher of Legends', test: (S) => trophies(S) >= 8, prog: (S) => [trophies(S), 8] });
+  add({ id: 'fish_trophies', cat: 'fish', name: 'Wall of Legends', desc: 'Land the trophy fish of every land.', pts: 30, title: 'Fisher of Legends', test: (S) => trophies(S) >= FISH_SPOTS.length, prog: (S) => [trophies(S), FISH_SPOTS.length] });
   add({ id: 'fish_skill', cat: 'fish', name: 'Master Angler', desc: `Reach ${SKILL_MAX} in Fishing.`, pts: 15, test: (S) => (S.p.prof.fishing || 0) >= SKILL_MAX, prog: (S) => [S.p.prof.fishing || 0, SKILL_MAX] });
   add({ id: 'cook1', cat: 'fish', name: 'Supper is Served', desc: 'Cook a meal.', pts: 5, test: (S) => (S.C.n.cook || 0) >= 1 });
   add({ id: 'cook50', cat: 'fish', name: 'Camp Cook', desc: 'Cook 50 meals.', pts: 10, test: (S) => (S.C.n.cook || 0) >= 50, prog: (S) => [S.C.n.cook || 0, 50] });

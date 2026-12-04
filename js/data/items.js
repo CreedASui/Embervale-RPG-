@@ -289,7 +289,7 @@ function genEquip(opts) {
   if (slot === 'weapon') {
     const sub = opts.sub || (cls ? rng.pick(cls.weapons) : rng.pick(Object.keys(WEAPON_BASES)));
     const b = WEAPON_BASES[sub];
-    it.sub = sub; it.hb = 1; it.lk = 2;
+    it.sub = sub; it.hb = 1; it.lk = 3;
     const dps = (1.5 + 0.75 * ilvl) * QUALITY[q].dps * b.dpsMul;
     it.speed = b.speed;
     const avg = dps * b.speed;
@@ -300,12 +300,12 @@ function genEquip(opts) {
     it.color2 = sub === 'staff' ? rng.pick(TINTS.orb) : rng.pick(TINTS.metal);
   } else if (slot === 'offhand') {
     const sub = opts.sub || (cls && cls.offhand) || rng.pick(['shield', 'orb']);
-    it.sub = sub;
+    it.sub = sub; it.lk = 3;
     baseName = OFFHAND_NAMES[sub][clamp(Math.floor((ilvl - 1) / 4.2), 0, 4)];
     if (sub === 'shield') it.armor = Math.round((20 + ilvl * 14) * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
     it.color = rng.pick(TINTS[sub]);
   } else if (slot === 'neck' || slot === 'ring') {
-    it.sub = slot;
+    it.sub = slot; it.lk = 3;
     baseName = JEWEL_NAMES[slot][clamp(Math.floor((ilvl - 1) / 5.5), 0, 3)];
     it.color = rng.pick(['#e0c050', '#c0c0d0', '#e06060', '#60c0e0', '#80e080']);
   } else {
@@ -349,6 +349,9 @@ function genEquip(opts) {
   else if (q === 0) it.name = `${rng.pick(['Cracked', 'Rusty', 'Tattered', 'Bent'])} ${baseName}`;
   else it.name = `${COMMON_PREFIX[tier]} ${baseName}`;
   if (opts.name) it.name = opts.name;
+  // from the high teens on, some ordinary armor comes in a third painted style, by its name: plumeweave
+  // cloth, raptorhide leather, hornback mail, sunstone plate (art keys <slot>_<armor>7)
+  if (STYLE7_TINT[it.sub] && SLOTS_ARMOR7.includes(slot) && !it.look && q <= 3 && ilvl >= 16 && nameHash(it.name) % 100 < 30) { it.look = `${slot}_${it.sub}7`; it.color = STYLE7_TINT[it.sub]; }
   // sockets: room for a cut gem. Legendaries have two, epics one or two, a rare now and then one.
   const ns = opts.sockets != null ? opts.sockets : q >= 5 ? 2 : q === 4 ? (rng.chance(0.2) ? 2 : 1) : q === 3 && rng.chance(0.25) ? 1 : 0;
   if (ns > 0) it.sockets = new Array(ns).fill(null);
@@ -392,6 +395,15 @@ const FINE_LOOKS = { sword: ['sword10'], axe: ['axe8'], mace: ['mace8'], dagger:
 const EXTRA_LOOKS2 = { sword: ['sword11', 'sword12'], axe: ['axe9', 'axe10'], mace: ['mace9', 'mace10'], dagger: ['dagger9', 'dagger10', 'dagger11'] };
 const FINE_LOOKS2 = { sword: ['sword13', 'sword14'], axe: ['axe11', 'axe12'], mace: ['mace11'], dagger: ['dagger12', 'dagger13'] };
 const STYLE5_TINT = { cloth: '#2c3a8c', leather: '#4c5c36', mail: '#3a8c8a', plate: '#3c3438' };
+const STYLE7_TINT = { cloth: '#c8a030', leather: '#3f7a40', mail: '#7a8a6a', plate: '#d8c070' };
+const SLOTS_ARMOR7 = ['head', 'chest', 'legs', 'hands', 'feet'];
+// The third set (marked lk 3): bone, vine and sun-gold arms from Thunderfern Basin, and more
+// rings, amulets and off-hand pieces. Plain ones for any item, showy ones for rare or higher-level ones.
+const EXTRA_LOOKS3 = { staff: ['staff13', 'staff15'], bow: ['bow9', 'bow10'], sword: ['sword15'], axe: ['axe13'], mace: ['mace12'], dagger: ['dagger14'],
+  ring: ['ring5', 'ring6', 'ring7'], neck: ['neck5', 'neck6', 'neck7'], orb: ['orb5', 'orb7'] };
+const FINE_LOOKS3 = { staff: ['staff14'], bow: ['bow11'], sword: ['sword16'], dagger: ['dagger15'], ring: ['ring8', 'ring9', 'ring10'], neck: ['neck8', 'neck9', 'neck10'], orb: ['orb6', 'orb8'] };
+const TWO_HAND_LOOKS3 = { greatsword: [10, 11], greatmace: [10, 11] };
+function nameHash(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
 
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
@@ -416,7 +428,7 @@ function itemArtKey(it) {
     if (it.q === 4) return base + '7';
     let h2 = 0; for (const ch of String(it.name || it.uid)) h2 = (h2 * 31 + ch.charCodeAt(0)) | 0;
     // the flame-bladed greatsword is for rare or higher-level ones, the stone maul for any
-    const looks = [1, 2, 3, 4, 5, 6, ...(base === 'greatmace' || (it.q || 0) >= 3 || (it.ilvl || 0) >= 12 ? [9] : [])];
+    const looks = [1, 2, 3, 4, 5, 6, ...(base === 'greatmace' || (it.q || 0) >= 3 || (it.ilvl || 0) >= 12 ? [9] : []), ...(it.lk >= 3 ? TWO_HAND_LOOKS3[base] || [] : [])];
     return base + looks[Math.abs(h2) % looks.length];
   }
   if (it.q >= 5) return base + '4';
@@ -424,9 +436,10 @@ function itemArtKey(it) {
   const fine = (it.q || 0) >= 3 || (it.ilvl || 0) >= 12;
   const two = fine && !['hands', 'feet'].includes(it.slot) ? '2' : '';
   // weapons have extra looks; each item keeps the one its name picks
-  const extra = EXTRA_LOOKS[base];
+  const extra = EXTRA_LOOKS[base] || (it.lk >= 3 && EXTRA_LOOKS3[base] ? [] : null);
   if (extra) {
-    const pool = [base + two, ...extra, ...(fine ? FINE_LOOKS[base] || [] : []), ...(it.lk >= 2 ? [...(EXTRA_LOOKS2[base] || []), ...(fine ? FINE_LOOKS2[base] || [] : [])] : [])];
+    const pool = [base + two, ...extra, ...(fine ? FINE_LOOKS[base] || [] : []), ...(it.lk >= 2 ? [...(EXTRA_LOOKS2[base] || []), ...(fine ? FINE_LOOKS2[base] || [] : [])] : []),
+      ...(it.lk >= 3 ? [...(EXTRA_LOOKS3[base] || []), ...(fine ? FINE_LOOKS3[base] || [] : [])] : [])];
     let h = 0; for (const ch of String(it.name || it.uid)) h = (h * 31 + ch.charCodeAt(0)) | 0;
     return pool[Math.abs(h) % pool.length];
   }

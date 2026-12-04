@@ -9,6 +9,7 @@ const THEMES = {
   graveyard: { sky: ['#1e2040', '#4c4c70'], moon: '#e8ecff', far: '#262a3c', mid: '#1e2230', top: '#3a4a3a', ground: '#2a3428', dirt: '#2e2620', tree: 'dead', leaf: ['#2a2a2a'], fog: 'rgba(160,170,200,0.14)', night: 1 },
   beach: { sky: ['#58b2ee', '#c8eeff'], sun: '#fffbe0', sea: '#2a8cc4', far: '#7ab0c8', top: '#efdba0', ground: '#e2c98a', dirt: '#c8a868', tree: 'palm', leaf: ['#3a8a3a', '#4a9a40'], clouds: 1 },
   swamp: { sky: ['#2e3c30', '#76866a'], far: '#3a4a36', mid: '#2a3a28', top: '#4a5a2c', ground: '#3a4426', dirt: '#2a2a1a', water: '#3e5034', tree: 'swamp', leaf: ['#3a5a2a', '#4a6a30'], fog: 'rgba(150,190,120,0.2)' },
+  jungle: { sky: ['#3f8a8a', '#c8f0d0'], sun: '#fff8d0', far: '#2f6a4a', mid: '#1f5236', top: '#4a9a3a', ground: '#2f6a2a', dirt: '#4a3420', tree: 'palm', leaf: ['#1e6a2e', '#2a7a34', '#38903a'], fog: 'rgba(200,240,210,0.14)', clouds: 1 },
   volcanic: { sky: ['#2a0c0a', '#a8401a'], far: '#2a1614', mid: '#1e1010', top: '#4a3632', ground: '#342826', dirt: '#241a18', tree: 'rock', lava: '#ff5a1a', embers: 1 },
   snow: { sky: ['#86acd6', '#e2f0ff'], sun: '#ffffff', far: '#d0deec', mid: '#a8bcd0', top: '#ffffff', ground: '#e8f0f8', dirt: '#b8c6d6', tree: 'snowpine', leaf: ['#2a4a3a', '#33584a'], snow: 1, clouds: 1 },
   sky: { sky: ['#3a2a7a', '#e8a0c8'], sun: '#fff0ff', far: '#6a5aa8', mid: '#4a4a8a', top: '#9ad0c0', ground: '#5a7a8a', dirt: '#3a3a5a', tree: 'rock', clouds: 1 },
@@ -30,11 +31,12 @@ const PAINTED_BG = {
   meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93, sky: 0.89, astral: 0.81,  // the side roads' own paintings (a screen picks one with bg:)
   orchard: 0.89, wallow: 0.89, barrows: 0.89, shoals: 0.9, rotwood: 0.9, glass: 0.9, tundra: 0.9, prism: 0.9,
+  jungle: 0.885, zigg: 0.9, falls: 0.895, sunken: 0.89, // Thunderfern Basin: the trail, the causeway, the cascades and the Basin King's hall
   rift: 0.84, // the Rift Terrace, the echo's hall and the Star-Eater's Crater
 };
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
-const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87 };
+const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87, canopy: 0.92 };
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -42,12 +44,12 @@ function loadPaintedBackdrops(onLoad) {
   for (const theme in PAINTED_BG) {
     const img = new Image();
     img.onload = () => { BG_IMAGES[theme] = img; onLoad(theme); };
-    img.src = 'assets/bg/' + theme + '.webp';
+    artSrc(img, 'assets/bg/' + theme + '.webp');
   }
   for (const kind in PAINTED_TOWN) {
     const img = new Image();
     img.onload = () => { TOWN_IMAGES[kind] = img; onLoad(kind); };
-    img.src = 'assets/bg/town_' + kind + '.webp';
+    artSrc(img, 'assets/bg/town_' + kind + '.webp');
   }
 }
 
@@ -72,21 +74,22 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['nightshade', 'glowcap', 'grain', 'crate', 'totem', 'ore', 'banner', 'starshard', 'eclipse_banner'].map((k) => 'g_' + k), 'totem_storm', 'rift',
   ...['antler_shard', 'aether_core', 'rune_plate', 'eclipse_sigil', 'storm_feather'].map((k) => 'q_' + k),
   ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost', 'sign_zone', 'dais',
+  ...['raptor_plume', 'hornback_horn', 'snap_bulb', 'vinemask', 'sail_fin', 'sunstone', 'tyrant_tooth', 'sun_key'].map((k) => 'q_' + k), ...['fossil', 'nest', 'idol', 'supplies', 'drum'].map((k) => 'g_' + k),
   // signs dressed for their zone: the crossroads post per biome, the zone-border board where one stands
-  ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic',
+  ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky', 'jungle'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic', 'sign_zone_jungle',
   // the legend systems: town standards carried on the back, the Rift gate and cache, the trial arch
-  ...['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire', 'starfall'].map((z) => 'std_' + z), 'riftgate', 'riftcache', 'trialarch'];
+  ...['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'].map((z) => 'std_' + z), 'riftgate', 'riftcache', 'trialarch'];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
     const img = new Image();
     img.onload = () => { BLD[id] = img; onLoad('*'); };
-    img.src = typeof BUILDING_DATA !== 'undefined' && BUILDING_DATA[id] ? BUILDING_DATA[id] : 'assets/buildings/' + id + '.webp';
+    artSrc(img, 'assets/buildings/' + id + '.webp');
   }
   for (const id of PROP_ART) {
     const img = new Image();
     img.onload = () => { BLD[id] = img; };
-    img.src = typeof PROP_DATA !== 'undefined' && PROP_DATA[id] ? PROP_DATA[id] : 'assets/props/' + id + '.webp';
+    artSrc(img, 'assets/props/' + id + '.webp');
   }
 }
 // The image for a building, recoloured once per filter (e.g. a cave mouth in red rock).

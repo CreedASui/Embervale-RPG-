@@ -14,8 +14,8 @@ const block = html.match(/<!-- build:scripts -->([\s\S]*?)<!-- \/build:scripts -
 const files = [...block[1].matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
 const js = files.map((f) => `// ---- ${f}\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 // --artifact: the host caps how many files one page may publish, so the
-// talent, spell and item icons, small props, buildings and ledges travel inside the page as data URLs
-// (Icons and loadBuildings read them), and so do the interface images the stylesheet uses.
+// talent, spell and item icons travel inside the page as data URLs
+// (Icons reads them), and so do the interface images the stylesheet uses.
 let inline = '';
 if (process.argv.includes('--artifact')) {
   const pack = (sub, tag = '') => {
@@ -23,10 +23,27 @@ if (process.argv.includes('--artifact')) {
     return Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.webp')).sort()
       .map((f) => [f.slice(0, -5), 'data:image/webp' + tag + ';base64,' + fs.readFileSync(path.join(dir, f)).toString('base64')]));
   };
-  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst PROP_DATA = ${JSON.stringify(pack('props'))};\nconst BUILDING_DATA = ${JSON.stringify(pack('buildings'))};\nconst FX_PACK = 'fxpack.json';\n`;
+  inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst FX_PACK = 'fxpack.json';\n`;
   // the spell-effect strips are too big to inline (the page caps at 16 MB): one JSON file beside the page
   fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'dist', 'fxpack.json'), JSON.stringify(pack('fx')));
+  // The host also caps how many files one artifact may hold. tools/artifact-files.json lists the
+  // backdrops and creature art published one file each; every other one, and all the props,
+  // buildings and ledges, travel in a few JSON packs beside the page (ART_PACKED names them;
+  // artSrc in js/util.js waits for its pack). Scenery goes first, so it is there soonest.
+  const published = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'artifact-files.json'), 'utf8')));
+  const loose = ['buildings', 'props', 'bg', 'mobs', 'mobs/anim'].flatMap((sub) => fs.readdirSync(path.join(ROOT, 'assets', sub)).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/${sub}/${f}`)).filter((p) => !published.has(p));
+  const packs = []; let cur = {}, size = 0;
+  for (const p of loose) {
+    const buf = fs.readFileSync(path.join(ROOT, p));
+    if (size && size + buf.length > 7.5e6) { packs.push(cur); cur = {}; size = 0; }
+    cur[p] = 'data:image/webp;base64,' + buf.toString('base64'); size += buf.length;
+  }
+  if (size) packs.push(cur);
+  for (const f of fs.readdirSync(path.join(ROOT, 'dist'))) if (/^artpack\d+\.json$/.test(f)) fs.unlinkSync(path.join(ROOT, 'dist', f));
+  packs.forEach((pk, i) => fs.writeFileSync(path.join(ROOT, 'dist', `artpack${i + 1}.json`), JSON.stringify(pk)));
+  inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(loose.map((p) => [p, 1])))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\n`;
+  console.log(`art packs: ${loose.length} images in ${packs.length} files (${packs.map((pk) => (JSON.stringify(pk).length / 1048576).toFixed(1) + ' MB').join(', ')})`);
   const ui = pack('ui');
   html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
 }

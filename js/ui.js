@@ -1294,6 +1294,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const rewards = `<div class="ph sm">Rewards</div>
     ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
+    ${q.reward && q.reward.mount && MOUNTS[q.reward.mount] ? `<div class="small" style="color:${QUALITY[4].color}">Mount: ${escapeHTML(MOUNTS[q.reward.mount].name)}${ownMount(q.reward.mount) ? ' <span class="dim">(already in your stable)</span>' : ''}</div>` : ''}
     <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
   return `<div class="ph" style="color:${conColor(q.lvl, p.level)}">${escapeHTML(q.name)} <span class="small dim">level ${q.lvl}</span></div>
     <div class="qtext">${escapeHTML(text)}</div>

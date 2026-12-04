@@ -39,7 +39,7 @@ const MobSprites = {
     for (const id of ids) {
       const im = new Image();
       im.onload = () => { this.img[id] = im; };
-      im.src = 'assets/mobs/' + src(id) + '.webp';
+      artSrc(im, 'assets/mobs/' + src(id) + '.webp');
     }
     const A = typeof MOB_ANIMS === 'undefined' ? {} : MOB_ANIMS;
     for (const id of ids) {
@@ -47,7 +47,7 @@ const MobSprites = {
       if (A[s]) for (const name in A[s]) {
         const im = new Image();
         im.onload = () => { (this.anim[id] = this.anim[id] || {})[name] = { im, m: A[s][name] }; };
-        im.src = `assets/mobs/anim/${s}_${name}.webp`;
+        artSrc(im, `assets/mobs/anim/${s}_${name}.webp`);
       }
     }
   },
@@ -105,7 +105,7 @@ function pickAnim(u, P, H) {
     const ph = (P.t * IDLE_FPS) % n, f = Math.floor(ph);
     return { a: anims.idle, f, f2: (f + 1) % n, mix: ph - f };
   }
-  if (walk && (LOOP_ARCH[u.tpl.arch] || u.tpl.fly)) return { a: walk, f: Math.floor(P.t * 9) % walk.m.f };
+  if (walk && ((LOOP_ARCH[u.tpl.arch] && !u.tpl.still) || u.tpl.fly)) return { a: walk, f: Math.floor(P.t * 9) % walk.m.f };
   return null;
 }
 

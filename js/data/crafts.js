@@ -26,7 +26,7 @@ function craftIlvl(skill, tier) { return TIER_ILVL[tier - 1] + (tier >= TIERS ? 
 const NODE_RESPAWN = 120; // seconds before a gathered vein or herb grows back
 const MAX_CRAFT_PROFS = 2;
 
-const ZONE_TIER = { brightvale: 1, scorchfield: 1, greywood: 2, saltmarsh: 3, duskfen: 4, cinderpeak: 5, frostspire: 6, citadel: 7, starfall: 7 };
+const ZONE_TIER = { brightvale: 1, scorchfield: 1, greywood: 2, saltmarsh: 3, duskfen: 4, cinderpeak: 5, thunderfern: 5, frostspire: 6, citadel: 7, starfall: 7 };
 // the far half of Starfall Reach, past the Runefield, holds the top tier
 const SCREEN_TIER = { sr4: 8, sr5: 8, sr6: 8, sr6c: 8, sr8: 8 };
 function screenTier(sc) { return SCREEN_TIER[sc.id] || ZONE_TIER[sc.zone] || 1; }

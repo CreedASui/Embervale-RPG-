@@ -136,6 +136,10 @@ const ITEM_ART = [
   ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => 'staff' + n), ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => ['greatsword' + n, 'greatmace' + n]), 'sword5', 'sword6', 'sword7', 'sword8', 'axe5', 'axe6', 'mace5', 'mace6',
   'sword9', 'sword10', 'axe7', 'axe8', 'mace7', 'mace8', 'dagger5', 'dagger6', 'dagger7', 'dagger8', 'bow5', 'bow6', 'bow7', 'bow8', 'greatsword9', 'greatmace9',
   'sword11', 'sword12', 'sword13', 'sword14', 'axe9', 'axe10', 'axe11', 'axe12', 'mace9', 'mace10', 'mace11', 'dagger9', 'dagger10', 'dagger11', 'dagger12', 'dagger13',
+  // Thunderfern Basin's arms, jewellery and off-hand pieces, and its armor style (plumeweave, raptorhide, hornback, sunstone)
+  'staff13', 'staff14', 'staff15', 'bow9', 'bow10', 'bow11', 'greatsword10', 'greatsword11', 'greatmace10', 'greatmace11', 'sword15', 'sword16', 'axe13', 'mace12', 'dagger14', 'dagger15',
+  ...[5, 6, 7, 8, 9, 10].flatMap((n) => ['ring' + n, 'neck' + n]), 'orb5', 'orb6', 'orb7', 'orb8',
+  ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}7`)),
   // a second painted style for ordinary armor (starweave, wildhide, stormscale, embersteel)
   ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}5`)),
   // the back of every shield, shown when its bearer faces left

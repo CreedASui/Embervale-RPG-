@@ -329,5 +329,29 @@
  },
  "npc_angler_sr_idle": {
   "frames": 16
+ },
+ "npc_t_tb_idle": {
+  "frames": 16
+ },
+ "npc_odalys_idle": {
+  "frames": 16
+ },
+ "npc_bruni_idle": {
+  "frames": 16
+ },
+ "npc_zuri_idle": {
+  "frames": 16
+ },
+ "npc_quibble_idle": {
+  "frames": 16
+ },
+ "npc_okka_idle": {
+  "frames": 16
+ },
+ "npc_wug_idle": {
+  "frames": 16
+ },
+ "npc_warden_tb1_idle": {
+  "frames": 16
  }
 }

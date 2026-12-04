@@ -1,6 +1,6 @@
 'use strict';
 // Legends: what a hero grows into beside and after the story.
-//  - Renown: standing with the eight towns, and a quartermaster in each.
+//  - Renown: standing with every town, and a quartermaster in each.
 //  - Gems and settings: cut gems for the sockets of rare and better gear.
 //  - Class sets: five Riftforged pieces per class with two- and four-piece bonuses.
 //  - The Rift: a climbing run of rooms from level 30, and the Heroic Citadel.
@@ -11,7 +11,7 @@
 // ----------------------------------------------------------------- renown
 const REP_RANKS = [{ name: 'Stranger', at: 0 }, { name: 'Wayfarer', at: 300 }, { name: 'Friend', at: 900 }, { name: 'Trusted', at: 2000 }, { name: 'Champion', at: 3600 }];
 const REP_GAIN = { kill: 4, grey: 1, elite: 14, boss: 60, rare: 90, quest: 90, bounty: 200, trial: 150 };
-const REP_ZONES = ['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire', 'starfall'];
+const REP_ZONES = ['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'];
 // the Citadel stands in Frostspire's shadow: what is done there is to the Lodge's credit
 function repZone(zone) { return zone === 'citadel' ? 'frostspire' : REP_ZONES.includes(zone) ? zone : null; }
 function repRank(v) { let r = 0; for (let i = 0; i < REP_RANKS.length; i++) if ((v || 0) >= REP_RANKS[i].at) r = i; return r; }
@@ -108,7 +108,7 @@ function riftMods(tier) {
 }
 function riftScale(tier) { return { hp: 1 + RIFT.hp * (tier - 1), dmg: 1 + RIFT.dmg * (tier - 1) }; }
 function riftShards(tier) { return RIFT.shards + RIFT.shardsTier * tier; }
-const ZONE_THEME = { brightvale: 'meadow', scorchfield: 'savanna', greywood: 'forest', saltmarsh: 'beach', duskfen: 'swamp', cinderpeak: 'volcanic', frostspire: 'snow', starfall: 'sky' };
+const ZONE_THEME = { brightvale: 'meadow', scorchfield: 'savanna', greywood: 'forest', saltmarsh: 'beach', duskfen: 'swamp', cinderpeak: 'volcanic', thunderfern: 'jungle', frostspire: 'snow', starfall: 'sky' };
 // The ordinary creatures of a zone's open maps, and the bosses of its lairs (the Citadel's count for Frostspire).
 const ZONE_CREATURES = {}, ZONE_BOSSES = {};
 for (const id in SCREENS) {
@@ -160,6 +160,7 @@ const RARES = {
   saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2 }, { t: 'enrage', hp: 0.25 }] },
   duskfen: { id: 'rare_rot', base: 'rot_treant', screen: 'df7', name: 'Grandfather Rot', prefix: "Grandfather's", lvl: 19, ab: [{ t: 'stomp', name: 'Root Slam', cd: 9, r: 120, mult: 1.6 }, { t: 'heal', cd: 14, mult: 0.12, cast: 2 }] },
   cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", lvl: 23, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
+  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", lvl: 25, ab: [{ t: 'charge', cd: 9 }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
   frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", lvl: 25, ab: [{ t: 'charge', cd: 8 }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
   starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", lvl: 30, ab: [{ t: 'charge', cd: 8 }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
 };
@@ -203,6 +204,7 @@ const QUARTERMASTERS = {
   sm2: { name: 'Harbormaster Durn', race: 'dwarf', x: 668, recipes: [] },
   df2: { name: 'Quartermaster Zul', race: 'troll', x: 945, recipes: ['jc_setting'] },
   cp2: { name: 'Quartermaster Hilda', race: 'dwarf', x: 945, recipes: ['bs_setting'] },
+  tb1: { name: 'Quartermaster Rhea', race: 'elf', x: 945, recipes: [] },
   fs2: { name: 'Quartermaster Ivar', race: 'human', x: 459, recipes: ['lw_satchel'] },
   sr1: { name: 'Quartermaster Pip', race: 'gnome', x: 277, recipes: ['tl_satchel'] },
 };
@@ -300,7 +302,7 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
   ach({ id: 'heroic', cat: 'boss', name: 'Heroic: The Obsidian Citadel', desc: 'Defeat Malgrath the Undying in the Heroic Citadel.', pts: 30, title: 'the Undaunted', test: (S) => (S.C.n.heroic || 0) >= 1 });
   // bestiary
   for (const z in RARES) ach({ id: RARES[z].id, cat: 'beast', icon: 'rare_eye', name: `${RARES[z].name}`, desc: `Find and defeat ${RARES[z].name}, the rare terror of ${ZONES[z].name}.`, pts: 10, test: (S) => (S.C.kills[RARES[z].id] || 0) >= 1 });
-  ach({ id: 'rare_all', cat: 'beast', icon: 'rare_eye', name: 'The Long Hunt', desc: 'Defeat the rare creature of every land.', pts: 30, title: 'the Huntsman', test: (S) => Object.values(RARES).every((r) => S.C.kills[r.id]), prog: (S) => [Object.values(RARES).filter((r) => S.C.kills[r.id]).length, 8] });
+  ach({ id: 'rare_all', cat: 'beast', icon: 'rare_eye', name: 'The Long Hunt', desc: 'Defeat the rare creature of every land.', pts: 30, title: 'the Huntsman', test: (S) => Object.values(RARES).every((r) => S.C.kills[r.id]), prog: (S) => [Object.values(RARES).filter((r) => S.C.kills[r.id]).length, Object.keys(RARES).length] });
   for (const [n, name, pts] of [[20, 'Naturalist', 5], [50, 'Zoologist', 15]]) ach({ id: 'seen' + n, cat: 'beast', name, desc: `Enter ${n} creatures in the bestiary.`, pts, test: (S) => S.seen >= n, prog: (S) => [S.seen, n] });
   ach({ id: 'seen_all', cat: 'beast', name: 'Nothing Left Unnamed', desc: 'Enter every creature in the bestiary.', pts: 30, title: 'the Naturalist', test: (S) => S.seen >= BESTIARY.length, prog: (S) => [S.seen, BESTIARY.length] });
   for (const [n, name, pts, aura] of [[5, 'A Keen Eye', 5], [20, 'Expert Tracker', 15], [40, 'Apex Predator', 30, 'aura_leaf']]) ach({ id: 'master' + n, cat: 'beast', name, desc: `Master ${n} creatures (50 kills each).`, pts, aura, test: (S) => S.mastered >= n, prog: (S) => [S.mastered, n] });

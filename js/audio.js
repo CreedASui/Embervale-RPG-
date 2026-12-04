@@ -45,6 +45,8 @@ const DRUMS = {
   tavern: { hand: 'x..o..', tamb: '.oo.oo' },
   forge: { anvil: 'x.......o.......', kick: 'x.......x.......' },
   swamp: { hand: 'x.....o...x.....', tek: '....o.......o.o.' },
+  jungle: { hand: 'x..x..x.x..x..o.', tek: '..o...o...o.o...', shaker: 'o.o.o.o.o.o.o.o.' },
+  jungleFight: { taiko: 'x..x..x.x..x..x.', hand: 'x.xx.ox.x.xx.ox.', shaker: 'oooooooooooooooo' },
 };
 
 // Themes. key: MIDI tonic of the melody; A/B: chord progressions (scale degrees,
@@ -131,6 +133,13 @@ const TUNES = {
   town_skyport: { key: 69, mode: 'lydian', bpm: 76, meter: 3, A: [1, 5, 6, 4, 1, 5, 2, 1], B: [4, 5, 6, 1, 4, 2, 5, 5], form: 'AABA',
     lead: { inst: 'flute', rhythm: 'waltz', vel: 0.65 }, acc: { inst: 'harp', pattern: 'waltz', oct: -12, vel: 0.42 },
     pad: { inst: 'strings', oct: -12, vel: 0.35 }, bass: { inst: 'bass', pattern: 'root', oct: -24, vel: 0.42 } },
+  // Thunderfern Basin: marimba over hand drums on the trail, a lazy flute for the watch in the treetops
+  jungle: { key: 64, mode: 'mixolydian', bpm: 104, meter: 4, A: [1, 7, 1, 4, 1, 7, 4, 1], B: [4, 1, 7, 1, 4, 5, 7, 7], form: 'AABA',
+    lead: { inst: 'marimba', rhythm: 'active', vel: 0.75, rest: 0.12 }, echo: { inst: 'flute', oct: 12, vel: 0.22 },
+    acc: { inst: 'pbass', pattern: 'broken', oct: -12, vel: 0.38 }, bass: { inst: 'bass', pattern: 'pulse', oct: -24, vel: 0.5 }, drums: 'jungle', fight: 'jungleFight' },
+  town_canopy: { key: 67, mode: 'mixolydian', bpm: 92, meter: 4, A: [1, 4, 1, 7, 1, 4, 5, 1], B: [4, 1, 7, 4, 4, 1, 5, 5], form: 'AABA',
+    lead: { inst: 'flute', rhythm: 'lyrical', vel: 0.7, rest: 0.1 }, acc: { inst: 'marimba', pattern: 'arp', oct: -12, vel: 0.45 },
+    bass: { inst: 'pbass', pattern: 'half', oct: -24, vel: 0.5 }, drums: 'swamp' },
 };
 
 // Loudness trims per theme (measured), and the music level under the effects.
@@ -138,7 +147,7 @@ const TUNE_GAIN = {
   title: 0.96, meadow: 0.83, forest: 1, savanna: 1.13, beach: 0.88, swamp: 1.19, volcanic: 0.99, snow: 1.12,
   graveyard: 1.31, crypt: 1.05, cave: 1.13, hold: 1.06, temple: 1.26, citadel: 1, boss: 0.85, town_abbey: 1,
   town_village: 0.89, town_tents: 0.97, town_port: 1.12, town_stilts: 1.17, town_forge: 1.09, town_lodge: 0.95,
-  sky: 1.1, astral: 1, town_skyport: 0.95,
+  sky: 1.1, astral: 1, town_skyport: 0.95, jungle: 1, town_canopy: 1,
 };
 const MUSIC_VOL = 0.4;
 
@@ -167,6 +176,8 @@ const AMB = {
   sky: { bed: 'wind', ev: { howl: 26, bird: 9 } },
   astral: { bed: 'drone', ev: { crackle: 6 } },
   town_skyport: { bed: 'breeze', ev: { bird: 4, creak: 10 } },
+  jungle: { bed: 'swamp', ev: { bird: 2.4, frog: 6, rustle: 8, cicada: 7 } },
+  town_canopy: { bed: 'breeze', ev: { bird: 2.8, creak: 12 } },
 };
 
 // Abilities whose effect plays no sound of its own (projectiles, heals, charges,

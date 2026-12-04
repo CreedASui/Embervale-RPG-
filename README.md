@@ -4,7 +4,7 @@
 
 **A hand-painted, side-scrolling fantasy RPG for the browser and Android.**
 
-Quest across eight zones from level 1 to 30, master one of nine classes, gear up from village blades
+Quest across nine zones from level 1 to 30, master one of nine classes, gear up from village blades
 to legendary arms, storm the Obsidian Citadel, then follow the rift to the sky-islands of Starfall Reach.
 
 [**Download for Android**](../../releases/latest) · [Play in the browser](#play) · [Screenshots](#screenshots) · [Features](#features) · [For developers](#for-developers)
@@ -59,7 +59,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 ## Features
 
-**A world to explore.** 70 painted screens across eight zones, each with its own town, quests,
+**A world to explore.** 80 painted screens across nine zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
 main path to extra maps with their own creatures and quests. One creature on each zone's side
 maps is worth a quarter more experience than its level says: an unmarked hunting ground to find.
@@ -133,12 +133,13 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,
   45, 60, 75, 90). Cast, hook the fish when the float dips, then stop the marker in the green
   band: once for a common fish, up to four times for a trophy; three misses snap the line.
-  Each water holds four fish of its own (32 in all), plus junk, sunken chests and bottles.
+  Each water holds four fish of its own (36 in all), plus junk, sunken chests and bottles.
   Cooking is free to learn and turns fish into grilled fish, stew and feasts, which give a
   half-hour buff. The Chronicle has a fish page with counts and record weights.
-- *Companions and mounts.* Twelve small companions drop from rare creatures, bosses, the
-  world boss, Rift caches and fishing, and follow whichever hero you call them with. Four
-  mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw) carry
+- *Companions and mounts.* Thirteen small companions drop from rare creatures, bosses, the
+  world boss, Rift caches and fishing, and follow whichever hero you call them with. Five
+  mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw, and a
+  Fernclaw Runner raised from the egg in a Thunderfern Basin quest) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
@@ -171,9 +172,14 @@ and town has its own theme.
 | Saltmarsh Coast | 10–14 | Port Gullwatch | Sunken Hold |
 | Duskfen Swamp | 14–18 | Rookmire | Drowned Temple |
 | Cinderpeak Foothills | 18–22 | Forgeholt | Furnace Depths |
+| Thunderfern Basin (off the Ashen Road) | 18–24 | Canopy Watch | Hall of the Basin King |
 | Frostspire Heights | 22–24 | Frosthearth Lodge | Citadel Approach |
 | Obsidian Citadel | 24–25 | — | Malgrath the Undying |
 | Starfall Reach | 25–30 | Skyhaven | Vhalor, the Eclipse King |
+
+Thunderfern Basin is a side country: a lost jungle crater of great lizards reached by a trail
+off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
+Tyrannox, the Basin King, behind a door that needs the Sun Key.
 
 The road to level 30 is paced for about 20 hours. Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add

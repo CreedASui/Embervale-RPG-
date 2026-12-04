@@ -102,6 +102,25 @@ const MOBS = {
     ab: [{ t: 'nova', name: 'Eruption', cd: 12, r: 175, mult: 2.0, cast: 2.2, school: 'fire' }, { t: 'stomp', name: 'Magma Slam', cd: 9, r: 110, mult: 1.5 }, { t: 'summon', at: [0.65, 0.35], mob: 'cinder_imp', n: 2 }, { t: 'enrage', hp: 0.2 }],
   },
 
+  // ---------------- Thunderfern Basin (18-24) ----------------
+  fern_raptor: { name: 'Fernclaw Raptor', arch: 'wolf', col: '#3a8a4a', col2: '#e0a030', size: 1.5, speed: 1.15, social: 1, ab: [{ t: 'charge', cd: 11, name: 'Pounce' }], junk: ['Raptor Claw', 'fang'] },
+  snapvine: { name: 'Snapvine', arch: 'treant', col: '#2a6a3a', col2: '#d04a70', size: 1.05, speed: 0.8, ab: [{ t: 'poison', chance: 0.3, mult: 0.7, dur: 9, name: 'Digestive Sap' }, { t: 'web', cd: 16, dur: 2.5, name: 'Grasping Vines' }], junk: ['Sticky Tendril', 'junk'] },
+  hornback: { name: 'Hornback', neutral: 1, arch: 'boar', col: '#7a8a5a', col2: '#e8dcc0', size: 1.7, hpMul: 1.25, speed: 0.9, ab: [{ t: 'charge', cd: 12 }], junk: ['Thick Frill Scale', 'hide'] },
+  skyscreamer: { name: 'Skyscreamer', arch: 'bat', col: '#b06a3a', col2: '#f0d080', size: 1.7, fly: 1, social: 1, ab: [{ t: 'bash', cd: 14, dur: 1.2, name: 'Piercing Shriek' }], junk: ['Leathery Wing', 'hide'] },
+  sailback: { name: 'Sailback', xp: 1.25, arch: 'croc', col: '#4a6a7a', col2: '#e07a40', size: 2, speed: 0.9, ab: [{ t: 'charge', cd: 13, name: 'Lunge' }], junk: ['Sail Spine', 'fang'] },
+  vinemask_stalker: { name: 'Vinemask Stalker', arch: 'humanoid', look: { skin: '#5a8a4a', h: 0.9, hood: '#8a5a2a', gear: { chest: '#4a6a2a', legs: '#5a4028', weapon: { sub: 'dagger', color: '#d8d0b0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'poison', chance: 0.3, mult: 0.7, dur: 8, name: 'Dart Venom' }] },
+  vinemask_hexer: { name: 'Vinemask Hexer', arch: 'humanoid', look: { skin: '#5a8a4a', h: 0.95, hood: '#d0a030', robe: 1, gear: { chest: '#3a5a2a', legs: '#3a5a2a', weapon: { sub: 'staff', color: '#6a4a2a', color2: '#60e080' } } }, ranged: { school: 'nature', proj: 'nature', range: 300 }, ab: [{ t: 'web', cd: 16, dur: 3, name: 'Hex of Roots' }], money: 1 },
+  sunstone_idol: { name: 'Sunstone Idol', arch: 'elemental', still: 1, col: '#8a8a70', col2: '#ffd040', size: 0.95, hpMul: 1.1, speed: 0.85, ab: [{ t: 'stomp', name: 'Temple Quake', cd: 11, r: 100, mult: 1.4 }], junk: ['Chipped Sunstone', 'gem'] },
+  shriekmother: {
+    name: 'The Shriekmother', arch: 'bat', rank: 'elite', col: '#8a4a2a', col2: '#f0d080', size: 2.8, fly: 1, lootPrefix: "Shriekmother's",
+    ab: [{ t: 'nova', name: 'Storm Shriek', cd: 13, r: 150, mult: 1.5, cast: 1.8, school: 'nature' }, { t: 'charge', cd: 11, name: 'Dive' }, { t: 'summon', at: [0.5], mob: 'skyscreamer', n: 2 }],
+  },
+  tyrannox: {
+    name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
+    ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14 },
+      { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.25 }],
+  },
+
   // ---------------- Frostspire Heights (18-20) ----------------
   frost_wolf: { name: 'Frostfang Wolf', arch: 'wolf', col: '#d8e0e8', col2: '#9aa8b8', size: 1.05, social: 1, junk: ['Frosted Pelt', 'hide'] },
   yeti: { name: 'Shaggy Yeti', arch: 'humanoid', look: { headType: 'yeti', skin: '#e8eef0', fur: 1, h: 1.25, w: 1.4, gear: {} }, size: 1.1, junk: ['Yeti Fur', 'hide'], ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Pummel' }] },

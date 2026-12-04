@@ -124,3 +124,19 @@ const Store = {
 };
 // [1, 2, ..., n]
 function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
+
+// Art that travels in packs on the single-page web build (tools/build.mjs --artifact names the
+// packed paths in ART_PACKED and the pack files in ART_PACKS): a packed image waits for its pack,
+// every other image loads from its own file.
+const ART_DATA = {}, ART_WAIT = [];
+function artSrc(im, path) {
+  if (typeof ART_PACKED === 'undefined' || !ART_PACKED[path]) { im.src = path; return; }
+  if (ART_DATA[path]) im.src = ART_DATA[path]; else ART_WAIT.push([im, path]);
+}
+(function loadArtPacks() {
+  if (typeof ART_PACKS === 'undefined' || typeof fetch === 'undefined') return;
+  for (const url of ART_PACKS) fetch(url).then((r) => r.json()).then((d) => {
+    Object.assign(ART_DATA, d);
+    for (let i = ART_WAIT.length - 1; i >= 0; i--) { const [im, p] = ART_WAIT[i]; if (d[p]) { im.src = d[p]; ART_WAIT.splice(i, 1); } }
+  }).catch(() => {});
+})();

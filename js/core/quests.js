@@ -167,6 +167,7 @@ function completeQuest(p, qid, choice) {
     for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':')) delete _rewardCache[k]; // later offers see the new history
   }
   for (const [pid, n] of r.potions) giveReward(p, makePotion(pid, n));
+  if (q.reward && q.reward.mount && typeof grantMount === 'function') grantMount(p, q.reward.mount); // a mount raised for you (kept by the whole account)
   p.money += r.money;
   UI.log(`Quest complete: ${q.name}`, 'quest');
   UI.log(`Received ${fmtMoney(r.money)}.`, 'money');

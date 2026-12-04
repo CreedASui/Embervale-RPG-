@@ -5,6 +5,7 @@ const SIGN_FACE = {
   meadow: { cx: 0.41, cy: 0.276, mw: 0.66, ink: '#2a1608', lip: 'rgba(255,225,170,0.35)' },
   forest: { cx: 0.41, cy: 0.262, mw: 0.64, ink: '#f0e2b4', lip: 'rgba(0,0,0,0.7)' },      // a dark mossy board: pale lettering
   volcanic: { cx: 0.455, cy: 0.288, mw: 0.56, ink: '#24100a', lip: 'rgba(255,170,90,0.4)' }, // between its iron bands
+  jungle: { cx: 0.47, cy: 0.2, mw: 0.56, ink: '#f4e8c0', lip: 'rgba(0,0,0,0.7)' },          // a dark vine-hung board
 };
 // The view's rise on high ledges: room kept between the stage's top edge and the hero's head when
 // standing (the top bars are about 70 high) and in a jump, the most it rises, and the height over
@@ -211,7 +212,7 @@ const Render = {
 
   drawWeather(ctx, sc, th, dt) {
     const w = this.weather;
-    const want = th.snow ? 70 : th.embers ? 45 : sc.theme === 'forest' || sc.theme === 'swamp' ? 18 : sc.theme === 'graveyard' ? 14 : 0;
+    const want = th.snow ? 70 : th.embers ? 45 : sc.theme === 'forest' || sc.theme === 'swamp' || sc.theme === 'jungle' ? 18 : sc.theme === 'graveyard' ? 14 : 0;
     while (w.length < want) w.push({ x: rand(0, VW), y: rand(-VH, VH), v: rand(20, 60), s: rand(1, 3), ph: rand(0, 6) });
     for (const q of w) {
       if (th.snow) { q.y += q.v * dt; q.x += Math.sin(Game.t + q.ph) * 12 * dt; if (q.y > VH) { q.y = -10; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s, 'rgba(255,255,255,0.9)'); }
@@ -366,7 +367,7 @@ const Render = {
     const x = o.x, y = GROUND, G = GATHER[o.g];
     ctx.save();
     const gi = BLD['g_' + o.g];
-    if (gi) { const h = { banner: 96, totem: 70, ore: 44, crate: 40, grain: 40 }[o.g] || 42, w = h * gi.naturalWidth / gi.naturalHeight; ctx.drawImage(gi, x - w / 2, y + 3 - h, w, h); }
+    if (gi) { const h = { banner: 96, totem: 70, ore: 44, crate: 40, grain: 40, drum: 58, idol: 52, nest: 38 }[o.g] || 42, w = h * gi.naturalWidth / gi.naturalHeight; ctx.drawImage(gi, x - w / 2, y + 3 - h, w, h); }
     else if (o.g === 'grain') { ellipse(ctx, x, y - 12, 14, 14, '#d8b060'); ctx.fillStyle = '#a08040'; ctx.fillRect(x - 4, y - 28, 8, 6); }
     else if (o.g === 'crate') { ctx.fillStyle = '#9a6a3a'; ctx.fillRect(x - 15, y - 28, 30, 28); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3; ctx.strokeRect(x - 15, y - 28, 30, 28); ctx.beginPath(); ctx.moveTo(x - 15, y - 28); ctx.lineTo(x + 15, y); ctx.stroke(); }
     else if (o.g === 'nightshade' || o.g === 'glowcap') {
