@@ -243,6 +243,7 @@ const Game = {
     Object.assign(ch, {
       level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: Math.round(p.hp), res: Math.round(p.res),
       equip: p.equip, bags: p.bags, bagSlots: p.bagSlots, prof: p.prof, tools: p.tools, talents: p.talents, ranks: p.ranks, slots: p.slots, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
+      tonic: p.tonic ? Object.assign({}, p.tonic, { left: Math.round(p.tonic.left) }) : null,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
     });
     this.playT = 0;

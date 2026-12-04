@@ -141,7 +141,7 @@ const ITEM_ART = [
   ]), 'pot_hp', 'pot_mp', 'pot_hp2', 'pot_mp2',
   'j_fang', 'j_hide', 'j_junk', 'j_sack', 'j_gem', 'j_scroll', 'j_leafq', 'j_totemq',
   // professions: bags, tools, materials, elixirs and profession emblems
-  'bag4', 'bag5', 'bag6', 'bag7', 'bag8', 'bag9', 'bag10', 'tool_pick', 'tool_sickle', 'el_might', 'el_stone', 'el_swift', 'el_titan', 'bank_box', 'recipe_book',
+  'bag4', 'bag5', 'bag6', 'bag7', 'bag8', 'bag9', 'bag10', 'tool_pick', 'tool_sickle', 'el_might', 'el_stone', 'el_swift', 'el_titan', 'el_str', 'el_agi', 'el_sta', 'el_int', 'el_spi', 'bank_box', 'recipe_book',
   ...['ore', 'gem', 'herb', 'hide', 'cloth'].flatMap((m) => [1, 2, 3, 4, 5, 6, 7, 8].map((t) => m + t)),
   ...['mining', 'herbalism', 'blacksmithing', 'leatherworking', 'tailoring', 'alchemy', 'jewelcrafting'].map((k) => 'pr_' + k),
 ];

@@ -41,6 +41,7 @@ function makePlayer(ch) {
     autoAttack: false, potionCd: 0, lastSpendT: -99, kills: ch.kills || 0, deaths: ch.deaths || 0,
     talents: Object.assign({}, ch.talents || {}), ranks: Object.assign({}, ch.ranks), slots: ch.slots.slice(),
     bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
+    tonic: ch.tonic && ELIXIRS[ch.tonic.eid] && ch.tonic.left > 0 ? Object.assign({}, ch.tonic) : null,
   });
   const look = RACES[ch.race].look;
   p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
@@ -347,6 +348,10 @@ function updatePlayer(p, dt) {
   if (p.gcd > 0) p.gcd = Math.max(0, p.gcd - dt);
   for (const k in p.cds) if (p.cds[k] > 0) p.cds[k] = Math.max(0, p.cds[k] - dt);
   if (p.potionCd > 0) p.potionCd -= dt;
+  if (p.tonic) { // a stat elixir runs out after its hour of play
+    p.tonic.left -= dt;
+    if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
+  }
   if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Presence of Mind', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
   if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
 

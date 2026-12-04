@@ -310,6 +310,16 @@ const appChecks = await ap.evaluate(() => {
     r.swingWindsUp = early && atHit > 0.2 && atHit < 0.55 && frames >= 20;
     p.autoAttack = false; p.target = null; m.gone = true;
   }
+  // a stat elixir adds its stat for an hour of play, is saved with the character, and wears off
+  {
+    const i = Math.max(0, p.bags.findIndex((b) => !b)), held = p.bags[i], before = p.st.str;
+    p.bags[i] = makeElixir('brawn', 3, 1); useItem(p, i); p.bags[i] = held;
+    const up = p.st.str - before;
+    G.save();
+    const kept = !!p.ch.tonic && p.ch.tonic.eid === 'brawn' && p.ch.tonic.left > 3500;
+    p.tonic.left = 0.001; G.update(1 / 60);
+    r.statElixir = up >= ELIXIRS.brawn.amt(3) && kept && !p.tonic && p.st.str === before && RECIPES.filter((x) => x.make.elixir && ELIXIRS[x.make.elixir].stat).length === 5;
+  }
   return r;
 });
 await ap.screenshot({ path: path.join(OUT, 'a1-app-file.png') });

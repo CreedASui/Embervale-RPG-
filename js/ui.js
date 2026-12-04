@@ -333,7 +333,9 @@ const UI = {
       else tc.classList.add('hidden');
       this.renderAuras($('#tbuffs', hud), t.auras.filter((a) => a.icon), true);
     } else { tf.classList.add('hidden'); $('#tbuffs', hud).innerHTML = ''; }
-    this.renderAuras($('#pbuffs', hud), p.auras.filter((a) => a.icon), false);
+    const buffs = p.auras.filter((a) => a.icon);
+    if (p.tonic) buffs.push({ id: 'tonic', name: `${p.tonic.name} (${ELIXIRS[p.tonic.eid].text(p.tonic.tier)})`, dur: p.tonic.left, mins: true, icon: ['drop', ELIXIRS[p.tonic.eid].color, '#201810'] });
+    this.renderAuras($('#pbuffs', hud), buffs, false);
     // cast bar
     const cb = $('#castbar', hud);
     if (p.cast && !p.cast.gather) { cb.classList.remove('hidden'); cb.firstElementChild.style.width = (p.cast.el / p.cast.total) * 100 + '%'; cb.lastElementChild.textContent = p.cast.ab.name; } // gathering shows its own small bar over the hero
@@ -378,10 +380,10 @@ const UI = {
   },
 
   renderAuras(el, auras, debuffView) {
-    const key = auras.map((a) => a.id + Math.ceil(a.dur)).join(',');
+    const key = auras.map((a) => a.id + (a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : 'x')).join(',');
     if (el.dataset.k === key) return;
     el.dataset.k = key;
-    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.get(a.icon[0], a.icon[1], a.icon[2])}"><span>${a.dur < 100 ? Math.ceil(a.dur) : ''}</span></div>`).join('');
+    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.get(a.icon[0], a.icon[1], a.icon[2])}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
   },
 
   refreshDirty() {
@@ -1055,7 +1057,7 @@ const UI = {
       const blk = craftBlock(p, r, tier);
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
-      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}`
+      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
         : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">
         <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}${x.minTier ? ` <span class="small" style="color:#ffd070">${TIER_REQ[x.minTier - 1]}+</span>` : ''}</div>`).join('')}</div>

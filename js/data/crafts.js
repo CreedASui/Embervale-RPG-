@@ -99,6 +99,20 @@ const ELIXIRS = {
   // the frost tier on: might and stoneskin in one flask
   titan: { name: 'Flask of the Titan', art: 'el_titan', minTier: 6, mods: (t) => ({ dmg: 1.02 + 0.012 * t, taken: 1 - (0.02 + 0.012 * t) }), text: (t) => `+${Math.round((0.02 + 0.012 * t) * 1000) / 10}% damage and ${Math.round((0.02 + 0.012 * t) * 1000) / 10}% less damage taken` },
 };
+// Stat elixirs: one main stat, for an hour of play. They run beside a battle elixir (one of each
+// at a time), last through death and are saved with the character.
+const STAT_ELIXIR_DUR = 3600;
+const STAT_ELIXIRS = [['brawn', 'str', 'Elixir of Brawn', 1, '#ff9030'], ['grace', 'agi', 'Elixir of Grace', 1, '#40d0c8'], ['vigor', 'sta', 'Elixir of Vigor', 1.5, '#e04838'],
+  ['insight', 'int', 'Elixir of Insight', 1, '#8878ff'], ['serenity', 'spi', 'Elixir of Serenity', 1.5, '#f0e0a0']];
+for (const [eid, stat, name, k, color] of STAT_ELIXIRS) {
+  const amt = (t) => Math.round((2 + 2 * t) * k);
+  ELIXIRS[eid] = { name, art: 'el_' + stat, stat, color, dur: STAT_ELIXIR_DUR, amt, text: (t) => `+${amt(t)} ${STAT_NAMES[stat]}` };
+}
+// What a character's running stat elixir adds: { stat, amt }, or null.
+function tonicBonus(p) {
+  const e = p.tonic && ELIXIRS[p.tonic.eid];
+  return e && e.stat ? { stat: e.stat, amt: e.amt(p.tonic.tier) } : null;
+}
 function makeElixir(eid, tier, count) {
   const e = ELIXIRS[eid];
   return { uid: uid(), kind: 'elixir', eid, tier, name: e.minTier ? `${e.name} (${ELIXIR_TIER[tier - 1]})` : `${ELIXIR_TIER[tier - 1]} ${e.name}`.trim(), q: 1, count: count || 1, stack: 10, price: 6 * MAT_PRICE[tier - 1] };
@@ -147,6 +161,7 @@ addRecipe({ id: 'tl_bag', prof: 'tailoring', name: 'Bag', make: { bag: 1 }, mats
 addRecipe({ id: 'al_hp', prof: 'alchemy', name: 'Healing Potion', make: { potion: 'hp' }, mats: [['herb', 2]] });
 addRecipe({ id: 'al_mp', prof: 'alchemy', name: 'Mana Potion', make: { potion: 'mp' }, mats: [['herb', 2]] });
 for (const eid of ['might', 'stoneskin', 'swiftness']) addRecipe({ id: 'al_' + eid, prof: 'alchemy', name: ELIXIRS[eid].name, make: { elixir: eid }, mats: [['herb', 3]] });
+for (const [eid] of STAT_ELIXIRS) addRecipe({ id: 'al_' + eid, prof: 'alchemy', name: ELIXIRS[eid].name, make: { elixir: eid }, mats: [['herb', 4]] });
 addRecipe({ id: 'al_titan', prof: 'alchemy', name: ELIXIRS.titan.name, make: { elixir: 'titan' }, mats: [['herb', 5], ['gem', 1]], minTier: 6 });
 for (const [slot, sub, noun, ore, gem] of [['ring', 'ring', 'Ring', 3, 1], ['neck', 'neck', 'Amulet', 3, 1], ['offhand', 'orb', 'Orb', 4, 2], ['weapon', 'staff', 'Staff', 6, 2]]) {
   addRecipe({ id: 'jc_' + sub, prof: 'jewelcrafting', name: noun, make: { slot, sub }, mats: [['ore', ore], ['gem', gem]], adj: 'gem' });

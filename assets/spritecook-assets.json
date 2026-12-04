@@ -709,6 +709,10 @@
   {
    "asset_id": "782e9d75-36ee-46ec-a4c8-3026bd479274",
    "label": "Climbing ropes (hemp rope, vine, iron chain)"
+  },
+  {
+   "asset_id": "f68549e0-81d0-44fc-844a-3af410475989",
+   "label": "Icon sheet (stat elixirs: brawn, grace, vigor, insight, serenity)"
   }
  ],
  "ui_kit": {

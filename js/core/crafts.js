@@ -394,10 +394,15 @@ function craft(p, r, tier, forCls) {
 function drinkElixir(p, i) {
   const it = p.bags[i];
   const e = ELIXIRS[it.eid];
-  removeAura(p, 'elixir');
-  addAura(p, { id: 'elixir', name: it.name, dur: ELIXIR_DUR, mods: e.mods(it.tier), icon: ['drop', '#ffd060', '#402000'] }, p);
-  ftext(p, e.text(it.tier), '#ffd060', 0.9);
-  spawnFx('glow', p.x, p.y, { color: '#ffd060' });
+  if (e.stat) { // a stat elixir: an hour, beside any battle elixir
+    p.tonic = { eid: it.eid, tier: it.tier, name: it.name, left: e.dur };
+    recalcPlayer(p);
+  } else {
+    removeAura(p, 'elixir');
+    addAura(p, { id: 'elixir', name: it.name, dur: ELIXIR_DUR, mins: true, mods: e.mods(it.tier), icon: ['drop', '#ffd060', '#402000'] }, p);
+  }
+  ftext(p, e.text(it.tier), e.color || '#ffd060', 0.9);
+  spawnFx('glow', p.x, p.y, { color: e.color || '#ffd060' });
   SFX.play('potion');
   it.count--;
   if (it.count <= 0) p.bags[i] = null;

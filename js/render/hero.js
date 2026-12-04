@@ -334,9 +334,11 @@ function drawHumanoid(ctx, L, P) {
   const breath = moving || P.dead ? 0 : Math.sin(t * 2.1);
   // gathering (P.work): 'mine' swings the pick like a weapon; 'herb' and 'pick' crouch and reach for the ground
   const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine';
-  // running (see the legs): the hips sink as each foot takes the weight and rise as the body leaves the ground
+  // running (see the legs): the whole body sinks as each foot takes the weight and lifts as it
+  // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
-  const bob = (run ? H * 0.235 * (0.055 + 0.035 * Math.cos(2 * ph - RUN_STANCE * TAU)) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
+  const stride = run ? Math.cos(2 * ph - RUN_STANCE * TAU) : 0; // 1 with the weight on a foot, -1 in the air between steps
+  const bob = (run ? H * (0.01 + 0.019 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -351,7 +353,7 @@ function drawHumanoid(ctx, L, P) {
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
   const sleeveMetal = plate || mail;
-  const lean = moving ? 0.1 : 0;
+  const lean = moving ? 0.1 + 0.028 * stride * (L.robe ? 0.5 : 1) : 0;
   const pq = heroPieceQ(L), q = pq.chest;
   const trim = TRIM[q];
   const cls = L.cls || null;

@@ -96,7 +96,7 @@ leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 acros
 tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
 Frostlily, Ashveil and Starblossom herbs, and the hides, cloth and gems of the frozen heights, the
 Citadel and the sky-islands. High-tier recipes add greatswords and warmauls, warbows, signets and
-pendants, the Flask of the Titan and bigger bags. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
+pendants, the Flask of the Titan and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
 and crafting give experience, and top-tier crafted gear keeps growing with your skill.
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and

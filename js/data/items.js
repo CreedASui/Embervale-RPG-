@@ -438,7 +438,8 @@ function itemTooltipHTML(it, p, compare) {
   } else if (it.kind === 'bag') {
     h += `<div>${it.size} Slot Bag</div><div class="tt-stat">Use: put it in a bag slot for ${it.size} more inventory slots.</div>`;
   } else if (it.kind === 'elixir') {
-    h += `<div class="tt-stat">Use: ${ELIXIRS[it.eid].text(it.tier)} for ${ELIXIR_DUR / 60} min. One elixir at a time.</div>`;
+    if (ELIXIRS[it.eid].stat) h += `<div class="tt-stat">Use: ${ELIXIRS[it.eid].text(it.tier)} for 1 hour. One stat elixir at a time; it runs beside a battle elixir and lasts through death.</div>`;
+    else h += `<div class="tt-stat">Use: ${ELIXIRS[it.eid].text(it.tier)} for ${ELIXIR_DUR / 60} min. One elixir at a time.</div>`;
   } else if (it.kind === 'tool') {
     h += `<div>Tool for ${PROFS[TOOLS[it.tool].prof].name}. You keep it for good: it takes no bag slot.</div>`;
   }
