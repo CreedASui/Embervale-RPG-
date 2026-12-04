@@ -42,6 +42,7 @@ const Input = {
       case '7': case 'h': usePotion(p, 'hp'); break;
       case '8': case 'n': usePotion(p, 'mp'); break;
       case '9': startRecall(p); break;
+      case 'x': case 'z': toggleMount(p); break;
       case 'Tab': e.preventDefault(); cycleTarget(p); break;
       case 'c': UI.toggle('char'); break;
       case 'b': case 'i': UI.toggle('bags'); break;
@@ -115,6 +116,7 @@ const Input = {
   onWorldClick(cx, cy, button) {
     if (Game.mode !== 'play' || !Game.player) return;
     UI.closeCtx();
+    if (Game.player.fish && !UI.blocking()) { fishPress(Game.player); return; } // a line is out: any tap on the world works the reel
     const g = Render.toGame(cx, cy);
     const hit = Render.pick(g.x, g.y);
     const p = Game.player;

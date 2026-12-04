@@ -127,7 +127,9 @@ const Render = {
     for (const u of list) if (u.alive && u.tpl && (u.tpl.rare || u.tpl.world)) drawRareGlow(ctx, u);
     for (const u of list) this.drawUnit(ctx, u);
     drawHeroLegend(ctx, p);
+    drawAnglerBack(ctx, p);
     this.drawPlayer(ctx, p);
+    drawAnglerFront(ctx, p);
     this.drawDrops(ctx);
     // scenery in front of the walkers: the bridge's near rail
     if (Game.screen.feat && Game.screen.feat.includes('bridge') && !Game.screen.town) { ctx.save(); ctx.scale(WORLD_W / VW, 1); drawBridge(ctx, 'front'); ctx.restore(); }
@@ -232,6 +234,7 @@ const Render = {
         if (!ss.gathered[o.key]) this.drawNode(ctx, o, !nodeBlock(p, o));
       } else if (o.t === 'bank') this.drawProp(ctx, 'chest', o.x, 74, () => this.drawChestFallback(ctx, o.x));
       else if (o.t === 'cache' || o.t === 'trophy') drawLegendObject(ctx, o);
+      else if (o.t === 'deco' || o.t === 'cookfire' || o.t === 'fishspot') drawAnglerObject(ctx, o);
     }
   },
 
@@ -275,6 +278,7 @@ const Render = {
       if (o.kind === 'gate' && !Game.player.done.has(o.needs)) { ctx.fillStyle = 'rgba(10,10,20,0.45)'; rr(ctx, x - 34, y - artH * 0.62, 68, artH * 0.62, 30); ctx.fill(); }
     }
     if (o.kind === 'riftgate' || o.kind === 'trial') artH = drawLegendDoor(ctx, o);
+    if (o.kind === 'fish') artH = drawFishDoor(ctx, o);
     if (o.kind === 'rift') {
       // a tear in the air: dim and still until the way is earned, then alive
       const open = !o.needs || Game.player.done.has(o.needs), img = BLD.rift, w = 104, hh = img ? (w * img.naturalHeight) / img.naturalWidth : 160;
@@ -383,14 +387,14 @@ const Render = {
     const ranged = u.kind === 'player' ? autoAttackInfo(u).ranged : !!(u.tpl && u.tpl.ranged);
     let cast = !!u.cast && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
     // gathering: mining swings a pick, herbs are cut with the sickle, quest finds are picked up
-    const job = u.kind === 'player' && u.cast && u.cast.gather && u.cast.obj ? (u.cast.obj.t !== 'node' ? 'pick' : u.cast.obj.kind === 'ore' ? 'mine' : 'herb') : null;
+    const job = u.kind === 'player' && u.fish ? 'fish' : u.kind === 'player' && u.cast && u.cast.gather && u.cast.obj ? (u.cast.obj.t !== 'node' ? 'pick' : u.cast.obj.kind === 'ore' ? 'mine' : 'herb') : null;
     let castColor = '#ffffff';
     if (u.kind === 'player' && u.cast && u.cast.ab) castColor = SCHOOL_COLOR[u.cast.ab.school] || '#fff';
     if (u.kind === 'mob' && u.cast) castColor = SCHOOL_COLOR[(u.cast.ab && u.cast.ab.school) || (u.tpl.ranged && u.tpl.ranged.school)] || '#fff';
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job ? u.cast.el : 0 };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
   },
 
   drawUnit(ctx, u) {
@@ -431,6 +435,7 @@ const Render = {
     ctx.translate(p.x, p.y);
     if (!p.climb) shadowAt(ctx, p.w * 1.2);
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
+    if (p.mounted) ctx.translate(0, -rideLift(p));
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
@@ -460,6 +465,8 @@ const Render = {
         // on a rope: 12 cached frames of the climb, seen from behind, the rope in the hands
         const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 12) % 12;
         drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 12 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
+      } else if (p.alive && P.ride) {
+        drawHumanoidLive(ctx, L, Object.assign({}, P, { moving: false, air: false, t: P.t }));
       } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
@@ -467,7 +474,7 @@ const Render = {
         else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
       } else if (p.alive && P.work && !P.air) {
         // at work: the tool in hand instead of weapon and shield; a pick swing every 0.6 s
-        const tool = P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
+        const tool = P.work === 'fish' ? { sub: 'rod', art: 'rod_cast', q: 0 } : P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
         const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null }) });
         drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
       } else drawHumanoidLive(ctx, L, P);
@@ -666,7 +673,7 @@ const Render = {
     const it = Game.nearestInteractable();
     if (!it) return;
     const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '')
-      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : it.kind === 'cache' ? 'Open the Rift Cache' : 'Read';
+      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : it.kind === 'cache' ? 'Open the Rift Cache' : it.kind === 'fishspot' ? fishHint(p) : it.kind === 'cookfire' ? 'Cook' : 'Read';
     const key = Input.touch ? '' : '[E] ';
     const x = it.kind === 'npc' ? it.o.x : it.o.x, y = GROUND + 26;
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';

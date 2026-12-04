@@ -134,6 +134,7 @@ const Game = {
     this.updateRespawns();
     updateEvents(dt);
     updateLegend(dt);
+    updateAngler(dt);
     this.updateFx(dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
 
@@ -210,6 +211,8 @@ const Game = {
       else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key] && Math.abs(footY(p) - (o.y || GROUND)) < 30) consider('node', o, o.x, 44);
       else if (o.t === 'bank') consider('bank', o, o.x, 50);
       else if (o.t === 'cache' && !o.open) consider('cache', o, o.x, 56);
+      else if (o.t === 'fishspot') consider('fishspot', o, o.x, 64);
+      else if (o.t === 'cookfire') consider('cookfire', o, o.x, 44);
     }
     return best;
   },
@@ -217,6 +220,7 @@ const Game = {
   interact() {
     const p = this.player;
     if (!p.alive || this.transition || UI.blocking()) return;
+    if (p.fish) return fishPress(p);
     const it = this.nearestInteractable();
     if (!it) return;
     if (it.kind === 'npc') { p.facing = sign(it.o.x - p.x) || p.facing; it.o.facing = -p.facing; UI.openNPC(it.o.npc); SFX.play('talk'); }
@@ -242,6 +246,10 @@ const Game = {
       startNode(p, it.o);
     } else if (it.kind === 'cache') {
       riftOpenCache(p, it.o);
+    } else if (it.kind === 'fishspot') {
+      startFishing(p);
+    } else if (it.kind === 'cookfire') {
+      UI.openCooking();
     } else if (it.kind === 'bank') {
       UI.openBank();
       SFX.play('door');
@@ -261,6 +269,7 @@ const Game = {
       tonic: p.tonic ? Object.assign({}, p.tonic, { left: Math.round(p.tonic.left) }) : null,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
       rep: p.rep, shards: p.shards, riftTier: p.riftTier, recipes: p.recipes,
+      meal: p.meal ? Object.assign({}, p.meal, { left: Math.round(p.meal.left) }) : null,
     });
     Chron.save();
     this.playT = 0;

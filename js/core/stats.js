@@ -80,6 +80,8 @@ function computeStats(p) {
   }
   const tonic = typeof tonicBonus === 'function' ? tonicBonus(p) : null; // a stat elixir counts like gear
   if (tonic) s[tonic.stat] += tonic.amt;
+  const meal = typeof mealBonus === 'function' ? mealBonus(p) : null; // and so does a meal
+  if (meal) for (const k in meal) s[k] += meal[k];
   for (const k of ['str', 'agi', 'sta', 'int', 'spi']) if (T[k]) s[k] = Math.round(s[k] * (1 + T[k]));
   armor += s.agi * 2;
   armor *= 1 + (T.armor || 0);

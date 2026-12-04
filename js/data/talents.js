@@ -300,6 +300,22 @@ const TALENT_BY_ID = {};
 for (const cls in TALENTS) for (const tree of TALENTS[cls]) for (const t of tree.talents) { t.tree = tree.id; t.cls = cls; TALENT_BY_ID[t.id] = t; }
 
 // The tree the "Suggest" button and the bots fill first.
+// Mastery: a small bonus for every point spent in a tree (up to MASTERY_CAP points), so that
+// each of the 27 trees can carry a hero through the last bosses and up the Rift. Trees whose
+// talents already do that have none. Keys are p.T keys: dmg (damage done), taken (damage taken).
+const MASTERY_CAP = 16;
+const TREE_MASTERY = {
+  holy: { dmg: 0.015 }, surv: { dmg: 0.008, taken: 0.015 }, arcane: { taken: 0.006 },
+  assa: { dmg: 0.02, taken: 0.013 }, combat: { taken: 0.004 }, sub: { dmg: 0.01, taken: 0.008 },
+  enh: { dmg: 0.005, taken: 0.01 }, resto: { dmg: 0.025, taken: 0.013 },
+  balance: { dmg: 0.008, taken: 0.006 }, feral: { dmg: 0.01 }, restod: { dmg: 0.01, taken: 0.006 },
+};
+function masteryText(treeId) {
+  const m = TREE_MASTERY[treeId];
+  if (!m) return '';
+  const pc = (v) => +(v * 100).toFixed(1);
+  return 'Mastery: ' + [m.dmg && `+${pc(m.dmg)}% damage`, m.taken && `${pc(m.taken)}% less damage taken`].filter(Boolean).join(' and ') + ' per point spent here';
+}
 const TALENT_MAIN = { warrior: 0, paladin: 2, hunter: 1, rogue: 1, priest: 0, shaman: 0, mage: 2, warlock: 0, druid: 1 };
 
 // Default builds for the bots and for "Suggest": talent ids in order, each

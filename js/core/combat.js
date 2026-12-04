@@ -117,6 +117,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (tgt.hp <= 0) killUnit(tgt, src);
   else if (tgt.kind === 'player' && tgt.T) talentAfterHurt(tgt, src, o);
   if (src) talentAfterHit(src, tgt, amt, raw, school, o);
+  if (src && typeof relicAfterHit === 'function') relicAfterHit(src, tgt, amt, raw, school, o);
   return amt;
 }
 

@@ -11,7 +11,7 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0 };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {} };
     }
     return this.data;
   },
@@ -270,6 +270,7 @@ function riftOpenCache(p, o) {
   dropAt(at, { item: genEquip({ ilvl: 31 + (tier >= 5 ? 1 : 0), q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn' }) });
   if (Math.random() < Math.min(0.6, 0.18 + 0.04 * tier)) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
   for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
+  anglerRift(p, tier, at);
   p.riftTier = Math.max(p.riftTier || 0, tier);
   C.riftBest = Math.max(C.riftBest || 0, tier);
   Chron.bump('rift');
@@ -407,6 +408,7 @@ function legendKill(p, m) {
     Game.objects.push({ t: 'cache', key: 'cache', t0: Game.t, x: clamp(m.x, 220, WORLD_W - 160) });
     UI.toast('The echo is broken. Open the Rift Cache!', 'gold');
   }
+  anglerKill(p, m);
 }
 
 function legendQuest(p, q) {

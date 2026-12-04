@@ -194,7 +194,7 @@ function hasTool(p, tool) { return !!(p.tools && p.tools[tool]); }
 function learnProf(p, id) {
   if (!PROFS[id] || PROFS[id].gather) return 'Not a crafting profession';
   if (profSkill(p, id)) return 'Already learned';
-  if (craftProfs(p).length >= MAX_CRAFT_PROFS) return `You can know only ${MAX_CRAFT_PROFS} crafting professions. Forget one first.`;
+  if (!PROFS[id].free && craftProfs(p).length >= MAX_CRAFT_PROFS) return `You can know only ${MAX_CRAFT_PROFS} crafting professions. Forget one first.`;
   p.prof[id] = 1;
   UI.log(`You learned ${PROFS[id].name}.`, 'sys', true);
   Game.save();
@@ -363,6 +363,7 @@ function craftResult(p, r, tier, forCls) {
   const m = r.make;
   if (m.potion) return makePotion(m.potion + potionTier(p, tier), tier >= 5 ? 3 : 2);
   if (m.elixir) return makeElixir(m.elixir, tier, 1);
+  if (m.food) return makeFood(m.food, tier, 1);
   if (m.bag) return makeBag(tailorBagSize(tier));
   if (m.gem) return makeGem(m.gem, tier, 1);
   if (m.setting) return makeSetting(1);
@@ -387,6 +388,7 @@ function craft(p, r, tier, forCls) {
   UI.log(`You create: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
   if (it.q >= 3 && it.kind !== 'gem' && it.kind !== 'setting') UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
   legendCraft(p, r, it);
+  if (r.make.food) Chron.bump('cook');
   profXP(p, r.prof, tier);
   skillUp(p, r.prof, tier);
   spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
@@ -418,6 +420,7 @@ function drinkElixir(p, i) {
 // A merchant's goods: potion ids, 'tool:pick', 'bag:6'.
 function vendorItem(entry) {
   if (entry.startsWith('tool:')) { const t = TOOLS[entry.slice(5)]; return { kind: 'tool', tool: entry.slice(5), name: t.name, q: 1, price: t.price }; }
+  if (entry.startsWith('bait:')) return makeBait(entry.slice(5), 1);
   if (entry.startsWith('bag:')) { const b = makeBag(+entry.slice(4)); b.buy = BAGS[b.size].price; return b; }
   const it = makePotion(entry, 1); it.buy = POTIONS[entry].price; return it;
 }

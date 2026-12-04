@@ -1645,5 +1645,42 @@
    "asset_id": "fa56674d-a261-466c-9ab0-49efa2dec213",
    "file": "assets/mobs/anim/voidmaw_death.webp"
   }
+ },
+ "angling_companions_mounts": {
+  "note": "Fishing spots, fish, cooking, companions and mounts. Sheets were sliced into the listed kinds of files.",
+  "backdrops": {
+   "assets/bg/fish_bv.webp": "bd636282-bf45-4df5-88d2-b2d2183e217e",
+   "assets/bg/fish_sf.webp": "0fb65fcc-fabc-47f2-bd78-454096319bac",
+   "assets/bg/fish_gw.webp": "0c7c3068-0ecd-4f5e-b11d-b1ac769ef343",
+   "assets/bg/fish_sm.webp": "eefd4fe1-c00f-4f06-af1d-481568da0f97",
+   "assets/bg/fish_df.webp": "c9c96b92-d681-4ce1-80ba-fefc4e8a21bc",
+   "assets/bg/fish_cp.webp": "f05258ed-4678-4acf-81f1-f1091b287395",
+   "assets/bg/fish_fs.webp": "3f5cbae3-8762-426b-8cc3-8e86d8a7c1dd",
+   "assets/bg/fish_sr.webp": "968f692f-9790-4ad4-953e-082dd69ccf1c"
+  },
+  "sheets": {
+   "fish_a (assets/icons/fish_*)": "b3027dcf-2952-409d-8110-384817299638",
+   "fish_b (assets/icons/fish_*)": "5e6c41d0-0e41-469c-8658-76b04eedaa05",
+   "icons (rod, bobber, bait, food, junk, whistle, saddle, relic)": "dd82ef5b-db00-4f84-98f3-ac5d2e82f849",
+   "props (fishsign, cookfire, fishrack, tackle)": "f40084f7-716c-4d67-b16a-4e551258ee81",
+   "companions_a": "a4c08df9-1259-4d5d-a465-83813d359c76",
+   "companions_b": "1f00d521-abb1-47f5-b536-8b8767bc8b60",
+   "companions_c": "b9a02dc5-08c9-4cfa-b21f-cbf35f5db0f1",
+   "mounts": "74b4df73-c55a-4ff1-8f82-965ee77b2b4e",
+   "anglers_a": "578ffa24-e8a3-4f54-8a2b-f5523887bc5d",
+   "anglers_b": "ea6beef6-7623-4215-a94b-c7b4b2f069a8"
+  },
+  "animations": {
+   "companion_walks": [
+    "7b365a6d-eae0-45c4-acf9-70ae40e0e47f",
+    "094879b4-168f-49e1-97ab-c8189b4b697b",
+    "76a1dab7-3146-4fb1-b3ea-f6a6e34a6c7e"
+   ],
+   "mount_runs": "f7940f34-08d9-4c4c-b991-d56d090e80ab",
+   "angler_idles": [
+    "42e9662f-8cbe-4d22-9fa1-833260b7ee0a",
+    "5d9ff966-2ec2-4c48-8f8d-ef58458aa160"
+   ]
+  }
  }
 }

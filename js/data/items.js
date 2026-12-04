@@ -182,6 +182,8 @@ function gearFxLines(fx) {
   for (const k in fx || {}) {
     const v = fx[k];
     if (k === 'petDmg') { out.push(`Your companion deals ${pct(v)} more damage.`); continue; }
+    const rl = typeof relicFxLine === 'function' ? relicFxLine(k, v) : null;
+    if (rl) { out.push(rl); continue; }
     const m = k.match(/^([a-z]+)_(.+)$/);
     if (!m) continue;
     const [, kind, id] = m;
@@ -209,7 +211,7 @@ function itemReq(ilvl) { return Math.max(1, ilvl - 1); }
 
 function itemPrice(it) {
   if (it.kind === 'potion') return Math.floor((POTIONS[it.pid] || { price: 10 }).price / 4);
-  if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool' || it.kind === 'gem' || it.kind === 'setting' || it.kind === 'recipe') return it.price || 1;
+  if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool' || it.kind === 'gem' || it.kind === 'setting' || it.kind === 'recipe' || it.kind === 'food' || it.kind === 'bait') return it.price || 1;
   const q = QUALITY[it.q || 1];
   return Math.round((Math.pow(it.ilvl || 1, 1.6) * 8 + 10) * q.price * (it.slot === 'weapon' ? 1.3 : 1));
 }
@@ -336,6 +338,7 @@ const STYLE5_TINT = { cloth: '#2c3a8c', leather: '#4c5c36', mail: '#3a8c8a', pla
 
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
+  if (it.art) return it.art;
   if (it.kind === 'potion') { const pd = POTIONS[it.pid]; return `pot_${pd.type}${pd.req >= 11 ? '2' : ''}`; }
   if (it.kind === 'junk') return 'j_' + (it.icon || 'junk');
   if (it.kind === 'mat') return it.mid;
@@ -384,6 +387,7 @@ function itemIcon(it) {
   if (it.kind === 'tool') return Icons.get(it.tool === 'pick' ? 'hammer' : 'leaf', '#8a8a8a', '#202020');
   if (it.kind === 'gem' || it.kind === 'setting') return Icons.get('gem', '#b090ff', '#1a1410');
   if (it.kind === 'recipe') return Icons.get('scroll', '#d8c090', '#1a1410');
+  if (it.kind === 'food' || it.kind === 'bait') return Icons.get('sack', '#c08a50', '#1a1410');
   const sub = it.sub;
   const kind = it.slot === 'weapon' ? sub : it.slot === 'offhand' ? sub : it.slot;
   return Icons.get('i_' + kind, it.color || '#888888', QUALITY[it.q].color);
@@ -444,6 +448,8 @@ function itemTooltipHTML(it, p, compare) {
     if (pd.req > 1) h += `<div class="${p && pd.req > p.level ? 'tt-bad' : ''}">Requires Level ${pd.req}</div>`;
   } else if (it.kind === 'junk') {
     h += `<div class="tt-dim">Junk - sell it to any merchant.</div>`;
+  } else if (typeof anglerTooltip === 'function' && anglerTooltip(it, p)) {
+    h += anglerTooltip(it, p);
   } else if (it.kind === 'mat') {
     const m = MATS[it.mid];
     h += `<div>Crafting material · tier ${m.tier}</div><div class="tt-dim">Used in ${MAT_USE[m.type]}.</div>`;

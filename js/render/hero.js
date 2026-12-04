@@ -46,7 +46,7 @@ const WEAPON_GRIP = {
   axe7: [0.229, 0.743, 0.847, 0.049], axe8: [0.227, 0.749, 0.846, 0.059], mace7: [0.242, 0.736, 0.892, 0.039], mace8: [0.234, 0.749, 0.882, 0.085],
   greatsword9: [0.178, 0.812, 0.979, 0.018], greatmace9: [0.263, 0.726, 0.901, 0.083],
   // the gathering tools, in the hand while mining or cutting herbs
-  tool_pick: [0.74, 0.72, 0.44, 0.11], tool_sickle: [0.57, 0.76, 0.93, 0.44, 0.39, 0.92],
+  tool_pick: [0.74, 0.72, 0.44, 0.11], rod_cast: [0.2, 0.78, 0.93, 0.05], tool_sickle: [0.57, 0.76, 0.93, 0.44, 0.39, 0.92],
 };
 // Single-edged paintings whose edge would face back in the hand: these are mirrored across their own
 // grip-to-tip line, so the curve of the blade leads the cut.
@@ -57,7 +57,7 @@ const RUN_STANCE = 0.24; // the share of a running stride that a foot spends on 
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
 // Grip-to-tip length per weapon type, in body heights.
-const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2 };
+const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2, rod: 0.82 };
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
@@ -333,7 +333,8 @@ function drawHumanoid(ctx, L, P) {
   const swing = moving ? Math.cos(ph) * 0.62 : 0; // how far forward the near leg is in its stride (the arms swing against it)
   const breath = moving || P.dead ? 0 : Math.sin(t * 2.1);
   // gathering (P.work): 'mine' swings the pick like a weapon; 'herb' and 'pick' crouch and reach for the ground
-  const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine';
+  const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine' && work !== 'fish';
+  const ride = !!P.ride && !P.dead; // in the saddle: thighs forward, knees bent
   // running (see the legs): the whole body sinks as each foot takes the weight and lifts as it
   // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
@@ -400,8 +401,8 @@ function drawHumanoid(ctx, L, P) {
   // out past the skirt; in a jump the back leg stays tucked under it.
   const leg = (side) => {
     const ck = (1 + cs * side) / 2; // on a rope: this knee rises as the other leg straightens
-    let a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : crouch ? (side > 0 ? 0.62 : 0.45) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : 0;
-    let bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : crouch ? (side > 0 ? 1.24 : 1.07) : air ? (side < 0 && robe ? 0.3 : 0.75) : 0.02;
+    let a = ride ? (side > 0 ? 1.02 : 0.9) : climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : crouch ? (side > 0 ? 0.62 : 0.45) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : 0;
+    let bend = ride ? 1.3 : climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : crouch ? (side > 0 ? 1.24 : 1.07) : air ? (side < 0 && robe ? 0.3 : 0.75) : 0.02;
     const half = legLen * 0.5;
     // walking, the hips ride forward with the body's lean, and a robe's short
     // steps land a little further forward still, under the middle of the skirt

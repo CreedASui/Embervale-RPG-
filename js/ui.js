@@ -280,6 +280,7 @@ const UI = {
     const tp = h(`<div class="wh-btn wh-tp${p.resType === 'mana' ? ' far-l' : ''}" data-tip="recall"><img src="${Icons.spell('portal')}"><div class="cdm"></div><span class="kb">9</span></div>`);
     press(tp, () => startRecall(Game.player));
     wheel.appendChild(tp);
+    this.anglerWheel(wheel, press, p);
     this.renderWheel();
     this.buildTouch();
     this.drawPortrait(p);
@@ -393,6 +394,7 @@ const UI = {
     } else { tf.classList.add('hidden'); $('#tbuffs', hud).innerHTML = ''; }
     const buffs = p.auras.filter((a) => a.icon);
     if (p.tonic) buffs.push({ id: 'tonic', name: `${p.tonic.name} (${ELIXIRS[p.tonic.eid].text(p.tonic.tier)})`, dur: p.tonic.left, mins: true, icon: ['drop', ELIXIRS[p.tonic.eid].color, '#201810'] });
+    if (p.meal) buffs.push({ id: 'meal', name: `Well Fed: ${p.meal.name} (${foodText(p.meal.fid, p.meal.tier, p.cls)})`, dur: p.meal.left, mins: true, icon: ['drop', '#ffb060', '#201810'] });
     this.renderAuras($('#pbuffs', hud), buffs, false);
     // cast bar
     const cb = $('#castbar', hud);
@@ -434,6 +436,7 @@ const UI = {
     if (this.errT > 0) { this.errT -= 1 / 60; if (this.errT <= 0) $('#errors', hud).textContent = ''; }
     if (this.isDirty) { this.isDirty = false; this.refreshDirty(); }
     this.legendHUD();
+    this.anglerHUD();
     // the bank closes when you walk away from its chest
     if (this.wins.bank && !Game.objects.some((o) => o.t === 'bank' && Math.abs(o.x - Game.player.x) < 150)) this.closeWin('bank');
   },
@@ -702,6 +705,7 @@ const UI = {
       if (it.kind === 'potion' || it.kind === 'elixir') actions.push([it.kind === 'elixir' ? 'Drink' : 'Use', () => useItem(p, key)]);
       if (it.kind === 'gem' || it.kind === 'setting') actions.push([it.kind === 'gem' ? 'Set in a socket' : 'Add a socket', () => useItem(p, key)]);
       if (it.kind === 'recipe') actions.push(['Learn', () => useItem(p, key)]);
+      if (it.kind === 'food') actions.push(['Eat', () => useItem(p, key)]);
       if (this.wins.bank) actions.push(['Deposit', () => bankDeposit(p, key)]);
       if (this.wins.vendor) actions.push([`Sell (${fmtMoney(itemPrice(it) * (it.count || 1))})`, () => sellItem(p, key)]);
       actions.push(['Destroy', () => this.confirm(`Destroy ${it.name}?`, () => destroyItem(p, key))]);
@@ -822,7 +826,7 @@ const UI = {
         const locked = spent < TALENT_REQ[row];
         return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${tr.talents.filter((t) => t.row === row).map(node).join('')}</div>`;
       }).join('');
-      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.tree(p.cls, tr)}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div></div></div>${rows}</div>`;
+      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.tree(p.cls, tr)}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div>${TREE_MASTERY[tr.id] ? `<div class="small tal-mast">${masteryText(tr.id)}</div>` : ''}</div></div>${rows}</div>`;
     };
     const t = TALENT_BY_ID[this.tsel];
     const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
@@ -876,8 +880,8 @@ const UI = {
       const cells = chain.map((id, i) => {
         const s = SCREENS[id];
         // doors: a cave below (⤓), or a side road (⤷) to the maps listed at the end of the row
-        const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && (SCREENS[o.to].cave || (SCREENS[o.to].side && !s.side)))
-          .map((o) => (SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name);
+        const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && (SCREENS[o.to].cave || SCREENS[o.to].fish || (SCREENS[o.to].side && !s.side)))
+          .map((o) => (SCREENS[o.to].fish ? '≈ ' : SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name);
         const sep = i === 0 ? '' : s.side && !SCREENS[chain[i - 1]].side ? '<b>⤷</b>' : '<b>›</b>';
         return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.map((d) => `<em>${escapeHTML(d)}</em>`).join('')}</div>`;
       }).join('');
@@ -989,7 +993,7 @@ const UI = {
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.quarter ? `<div class="qopt" data-qm="1">⚑ Show me the Quartermaster's stores <span class="dim small">(${REP_RANKS[repRank(p.rep[npc.quarter])].name})</span></div>` : ''}
         ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>` : ''}
-        ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}
+        ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}${this.anglerNpcOpts(p, npc)}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
     body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = bestRewardIndex(p, questRewards(p, QUESTS[el.dataset.t]).items); SFX.play('talk'); this.renderNPC(); }));
     body.querySelectorAll('[data-o]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.o, mode: 'offer' }; SFX.play('talk'); this.renderNPC(); }));
@@ -998,6 +1002,7 @@ const UI = {
     const tr = body.querySelector('[data-tr]'); if (tr) tr.onclick = () => { SFX.play('talk'); this.openTrainer(npc); };
     const s = body.querySelector('[data-s]'); if (s) s.onclick = () => this.openStable(npc);
     const qm = body.querySelector('[data-qm]'); if (qm) qm.onclick = () => { SFX.play('talk'); this.openQuarter(npc.quarter || null); };
+    this.bindAnglerNpc(body, p, npc);
     $('#npc-bye', body).onclick = () => this.closeWin('npc');
   },
 
@@ -1095,26 +1100,27 @@ const UI = {
     if (!w) return;
     $('.wt', w).textContent = 'Professions';
     const known = craftProfs(p);
-    if (!this.cprof || (!PROFS[this.cprof].gather && !profSkill(p, this.cprof) && known.length)) this.cprof = known[0] || 'mining';
+    if (!this.cprof || (!PROFS[this.cprof].gather && !PROFS[this.cprof].free && !profSkill(p, this.cprof) && known.length)) this.cprof = known[0] || 'mining';
     const art = (k, fb) => (Icons.hasArt(k) ? `<img src="${Icons.getArt(k)}">` : `<img src="${Icons.get(fb, '#c0a060', '#302010')}">`);
     const bar = (v) => `<div class="pbar"><div style="width:${v}%"></div><span>${v}/${SKILL_MAX}</span></div>`;
     const row = (id) => {
       const pr = PROFS[id], sk = profSkill(p, id), sel = this.cprof === id;
       let right;
       if (pr.gather) right = hasTool(p, pr.tool) ? bar(sk || 1) : `<div class="small dim">Needs a ${TOOLS[pr.tool].name}</div>`;
-      else right = sk ? bar(sk) : `<button class="btn sm" data-learn="${id}" ${known.length >= MAX_CRAFT_PROFS ? 'disabled' : ''}>Learn</button>`;
+      else right = sk ? bar(sk) : `<button class="btn sm" data-learn="${id}" ${known.length >= MAX_CRAFT_PROFS && !pr.free ? 'disabled' : ''}>Learn</button>`;
       return `<div class="pf-row ${sel ? 'sel' : ''} ${pr.gather || sk ? '' : 'unk'}" data-prof="${id}">${art(pr.art, pr.gather === 'ore' ? 'gem' : pr.gather ? 'leaf' : 'hammer')}<div class="pf-b"><div>${pr.name}</div>${right}</div></div>`;
     };
     const id = this.cprof, pr = PROFS[id];
     let detail = '';
-    if (pr.gather) {
+    if (id === 'fishing') detail = this.fishingHTML(p);
+    else if (pr.gather) {
       const sk = profSkill(p, id) || 1;
       detail = `<div class="pf-desc">${pr.desc}</div>
         <div class="ph sm">Where to find ${pr.gather === 'ore' ? 'ore' : 'herbs'}</div>
         ${range1(TIERS).map((t) => { const m = MATS[pr.gather + t], c = skillColor(sk, t); return `<div class="pf-tier"><img src="${itemIcon(makeMat(m.id, 1))}" data-tip="mat:${m.id}"><div><b style="color:${SKILL_COLOR[c]}">${m.name}</b> <span class="small dim">skill ${TIER_REQ[t - 1]} · ${tierPlaces(t).join(', ')}</span></div></div>`; }).join('')}
         <div class="small dim pad-t">${hasTool(p, pr.tool) ? `Walk up to a ${pr.gather === 'ore' ? 'vein' : 'plant'} and press E (or tap the action button). They grow back after ${NODE_RESPAWN / 60} minutes.${pr.gather === 'ore' ? ' Veins sometimes hold a gem.' : ''} Orange and yellow ones raise your skill.` : `Buy a ${TOOLS[pr.tool].name} from any town merchant to start.`}</div>`;
     } else if (!profSkill(p, id)) {
-      detail = `<div class="pf-desc">${pr.desc}</div><div class="small dim pad-t">You can learn ${MAX_CRAFT_PROFS} crafting professions${known.length ? ` (you know ${known.map((k) => PROFS[k].name).join(' and ')})` : ''}. Learning is free; forgetting one loses its skill.</div>
+      detail = pr.free ? `<div class="pf-desc">${pr.desc}</div><div class="row"><button class="btn gold" data-learn="${id}">Learn ${pr.name}</button></div>` : `<div class="pf-desc">${pr.desc}</div><div class="small dim pad-t">You can learn ${MAX_CRAFT_PROFS} crafting professions${known.length ? ` (you know ${known.map((k) => PROFS[k].name).join(' and ')})` : ''}. Learning is free; forgetting one loses its skill.</div>
         <div class="row"><button class="btn gold" data-learn="${id}" ${known.length >= MAX_CRAFT_PROFS ? 'disabled' : ''}>Learn ${pr.name}</button></div>`;
     } else {
       const recs = RECIPES.filter((r) => r.prof === id);
@@ -1128,7 +1134,7 @@ const UI = {
       const blk = craftBlock(p, r, tier);
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
-      const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
+      const what = r.make.food ? `${makeFood(r.make.food, tier, 1).name}: Well Fed for ${FOOD_DUR / 60} minutes, ${foodText(r.make.food, tier, p.cls)}` : r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
         : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : r.make.gem ? `${makeGem(r.make.gem, tier, 1).name}: +${gemAmount(r.make.gem, tier)} ${STAT_NAMES[r.make.gem]} in a socket`
         : r.make.setting ? "Jeweler's Setting: adds a socket to a piece of gear that has none" : r.make.bigbag ? `${BAGS[r.make.bigbag].name} (${r.make.bigbag} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">
@@ -1145,7 +1151,7 @@ const UI = {
         </div></div>`;
     }
     $('.wb', w).innerHTML = `<div class="prof">
-      <div class="pf-list"><div class="ph sm">Gathering</div>${GATHER_PROFS.map(row).join('')}<div class="ph sm">Crafting <span class="dim small">(${known.length}/${MAX_CRAFT_PROFS})</span></div>${CRAFT_PROFS.map(row).join('')}</div>
+      <div class="pf-list"><div class="ph sm">Gathering</div>${GATHER_PROFS.map(row).join('')}<div class="ph sm">Crafting <span class="dim small">(${known.length}/${MAX_CRAFT_PROFS})</span></div>${CRAFT_PROFS.map(row).join('')}<div class="ph sm">Camp</div>${FREE_PROFS.map(row).join('')}</div>
       <div class="pf-main"><div class="pf-title">${art(pr.art, 'hammer')}<b>${pr.name}</b>${profSkill(p, id) ? ` <span class="dim small">skill ${profSkill(p, id)}</span>` : ''}</div>${detail}</div></div>`;
     w.querySelectorAll('[data-prof]').forEach((el) => (el.onclick = (e) => { if (e.target.closest('[data-learn]')) return; this.cprof = el.dataset.prof; SFX.play('click'); this.renderCrafts(); }));
     w.querySelectorAll('[data-learn]').forEach((el) => (el.onclick = () => { const err = learnProf(p, el.dataset.learn); if (err) return this.error(err); this.cprof = el.dataset.learn; SFX.play('quest'); this.renderCrafts(); }));

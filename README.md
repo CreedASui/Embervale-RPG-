@@ -128,6 +128,22 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 - *The Chronicle.* 99 deeds in nine categories and a bestiary of 90 creatures, shared by all
   your heroes. Deeds award points, titles shown with your name, and three auras; filling a
   creature's bestiary page makes you hit that kind a little harder.
+- *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
+  the zone's own look and free of creatures: a jetty, an angler who sells rods, worms and
+  lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,
+  45, 60, 75, 90). Cast, hook the fish when the float dips, then stop the marker in the green
+  band: once for a common fish, up to four times for a trophy; three misses snap the line.
+  Each water holds four fish of its own (32 in all), plus junk, sunken chests and bottles.
+  Cooking is free to learn and turns fish into grilled fish, stew and feasts, which give a
+  half-hour buff. The Chronicle has a fish page with counts and record weights.
+- *Companions and mounts.* Twelve small companions drop from rare creatures, bosses, the
+  world boss, Rift caches and fishing, and follow whichever hero you call them with. Four
+  mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw) carry
+  you half again as fast out of combat and out of doors. Both are kept by all your heroes.
+- *Relics and mastery.* 27 legendary relics, one per talent tree, change how one ability
+  works (it echoes, splashes, heals you, resets its cooldown or marks its target); they drop
+  from Rift caches and the last bosses. Trees that used to fall behind have a mastery bonus
+  per point spent in them, so every tree can finish the story and climb the Rift.
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has

@@ -305,5 +305,29 @@
  },
  "npc_riftwarden_idle": {
   "frames": 16
+ },
+ "npc_angler_bv_idle": {
+  "frames": 16
+ },
+ "npc_angler_sf_idle": {
+  "frames": 16
+ },
+ "npc_angler_gw_idle": {
+  "frames": 16
+ },
+ "npc_angler_sm_idle": {
+  "frames": 16
+ },
+ "npc_angler_df_idle": {
+  "frames": 16
+ },
+ "npc_angler_cp_idle": {
+  "frames": 16
+ },
+ "npc_angler_fs_idle": {
+  "frames": 16
+ },
+ "npc_angler_sr_idle": {
+  "frames": 16
  }
 }

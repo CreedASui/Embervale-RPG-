@@ -15,8 +15,8 @@ Object.assign(UI, {
     if (!w) return;
     const C = Chron.get(), S = chronSnapshot(p);
     $('.wt', w).textContent = `Chronicle · ${achPoints()} points`;
-    const tabs = [['deeds', `Deeds ${ACHS.filter((a) => C.ach[a.id]).length}/${ACHS.length}`], ['beasts', `Bestiary ${S.seen}/${BESTIARY.length}`], ['renown', 'Renown'], ['rewards', 'Rewards']];
-    const body = this.chronTab === 'beasts' ? this.chronBeastsHTML(S) : this.chronTab === 'renown' ? this.chronRenownHTML(S) : this.chronTab === 'rewards' ? this.chronRewardsHTML(S) : this.chronDeedsHTML(S);
+    const tabs = [['deeds', `Deeds ${ACHS.filter((a) => C.ach[a.id]).length}/${ACHS.length}`], ['beasts', `Bestiary ${S.seen}/${BESTIARY.length}`], ['fish', `Fish ${FISHES.filter((f) => C.fish[f.id]).length}/${FISHES.length}`], ['coll', 'Collection'], ['renown', 'Renown'], ['rewards', 'Rewards']];
+    const body = this.chronTab === 'fish' ? this.chronFishHTML(S) : this.chronTab === 'coll' ? this.chronCollHTML(S) : this.chronTab === 'beasts' ? this.chronBeastsHTML(S) : this.chronTab === 'renown' ? this.chronRenownHTML(S) : this.chronTab === 'rewards' ? this.chronRewardsHTML(S) : this.chronDeedsHTML(S);
     const wb = $('.wb', w), old = wb.querySelector('.ch-scroll'), keep = old && old.dataset.k === this.chronTab + this.chronCat + this.chronZone ? old.scrollTop : 0;
     wb.innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${k === this.chronTab ? 'on' : ''}" data-ct="${k}">${l}</button>`).join('')}</div>${body}`;
     const sc = wb.querySelector('.ch-scroll');
@@ -29,6 +29,7 @@ Object.assign(UI, {
     on('[data-ti]', (el) => choose('title', el.dataset.ti || null));
     on('[data-au]', (el) => { if (!el.classList.contains('locked')) choose('aura', el.dataset.au); });
     on('[data-sd]', (el) => { if (!el.classList.contains('locked')) choose('std', el.dataset.sd); });
+    this.bindColl(on, p);
   },
 
   chronDeedsHTML(S) {

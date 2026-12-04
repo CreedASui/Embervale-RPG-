@@ -60,7 +60,7 @@ const MATS = {};
 for (const type in MAT_NAMES) MAT_NAMES[type].forEach((n, i) => { MATS[type + (i + 1)] = { id: type + (i + 1), name: n, type, tier: i + 1, price: MAT_PRICE[i] * (type === 'gem' ? 3 : 1) }; });
 function makeMat(id, count) {
   const m = MATS[id];
-  return { uid: uid(), kind: 'mat', mid: id, name: m.name, q: m.type === 'gem' ? 2 : 1, count: count || 1, stack: 20, price: m.price };
+  return { uid: uid(), kind: 'mat', mid: id, name: m.name, q: m.q || (m.type === 'gem' ? 2 : 1), count: count || 1, stack: 20, price: m.price };
 }
 
 // ---------- bags ----------
@@ -173,6 +173,7 @@ for (const r of RECIPES) RECIPE_BY_ID[r.id] = r;
 
 // Materials a recipe needs at a tier: [[matId, n]...].
 function recipeMats(r, tier) {
+  if (r.make.food) return foodMats(r, tier, typeof Game !== 'undefined' && Game ? Game.player : null);
   if (r.make.bag) return [['cloth' + tier, 4 + 2 * tier]].concat(tier >= 6 ? [['hide' + tier, 2]] : []);
   return r.mats.map(([type, n]) => [type + tier, n]);
 }

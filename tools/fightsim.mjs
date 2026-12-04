@@ -3,7 +3,7 @@
 // Run: node tools/fightsim.mjs  (add --check to fail on unwinnable fights)
 import { loadGame } from './load.mjs';
 
-const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/game.js']);
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, CLASSES, CLASS_ORDER, newCharacter, makePlayer, genEquip, makeMob, EQUIP_SLOTS, useAbility, startAttack, recalcPlayer, summonPet, abilityCost, inMelee } = G;
@@ -60,7 +60,7 @@ function botTurn(p, m) {
   if (!p.autoAttack) startAttack(p);
   // ranged classes back off a little while the creature approaches
   // druids tank bosses in bear shape once they have it
-  if (p.cls === 'druid' && p.level >= 8 && (m.rank !== 'normal' || G.TALENT_MAIN.druid === 1 && TAL !== 'none') && !p.form && inMelee(p, m) && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) { useAbility(p, G.ABIL.d_bear); return; }
+  if (p.cls === 'druid' && p.level >= 8 && ['none', 'main', '1'].includes(TAL) && (m.rank !== 'normal' || G.TALENT_MAIN.druid === 1 && TAL !== 'none') && !p.form && inMelee(p, m) && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) { useAbility(p, G.ABIL.d_bear); return; }
   if (p.form === 'bear') { if (p.hp / p.st.maxHp < 0.3 && p.potionCd <= 0) G.usePotion(p, 'hp'); return; }
   const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
   for (const a of abil) {

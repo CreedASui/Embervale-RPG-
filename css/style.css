@@ -790,3 +790,16 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .tt-setp { color: var(--dim); padding-left: 8px; font-size: 12px; } .tt-setp.on { color: #fff3b0; }
 .tt-setb { color: var(--dim); font-size: 12px; } .tt-setb.on { color: var(--good); }
 .pk-t { font-family: Georgia, serif; font-size: 17px; color: var(--edge-hi); margin-bottom: 2px; }
+
+/* fishing, the fish page, the collection, the mount button */
+.fs-row { align-items: center; } .fs-fish { display: flex; gap: 2px; flex: none; } .fs-fish img { width: 30px; height: 22px; object-fit: contain; border-radius: 0; }
+.fs-fish img.unseen { filter: brightness(0) opacity(0.45); }
+.ch-fz h4 { margin: 8px 0 4px; } .ch-fz:first-child h4 { margin-top: 0; }
+.ch-fishes, .ch-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.ch-fish .ch-pic { height: 44px; } .ch-fish .ch-pic img { max-height: 44px; max-width: 86%; }
+.ch-col { cursor: pointer; } .ch-col.r0 { cursor: default; } .ch-col .small { white-space: normal; line-height: 1.2; }
+.wh-mnt { width: 42px; height: 42px; bottom: 26px; }
+.wh-mnt.lit { filter: drop-shadow(0 0 6px #ffd66e) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
+.ch-fish img, .fs-fish img { background: none !important; }
+.ch-fish.r0 img { filter: brightness(0) opacity(0.55); }
+.tal-mast { color: #9fd0a0; }

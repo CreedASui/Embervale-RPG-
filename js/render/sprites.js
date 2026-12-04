@@ -10,7 +10,7 @@
 // Display height in game units (before US) per body type, times the template size.
 const SPRITE_H = {
   humanoid: 64, wolf: 48, boar: 46, bear: 70, spider: 46, scorpion: 42, crab: 36, croc: 34, drake: 78,
-  bat: 40, slime: 36, elemental: 82, treant: 66, beetle: 38, imp: 46,
+  bat: 40, slime: 36, elemental: 82, treant: 66, beetle: 38, imp: 46, critter: 52, mount: 56,
 };
 // Body types whose loop plays while standing too (wings beat, ooze wobbles).
 const LOOP_ARCH = { bat: 1, slime: 1, elemental: 1 };
@@ -34,7 +34,8 @@ const MobSprites = {
     if (typeof Image === 'undefined') return;
     // a creature may wear another's sprite and animations (tpl.sprite), like the necromancer's skeleton
     const src = (id) => (MOBS[id] && MOBS[id].sprite) || id;
-    const ids = Object.keys(MOBS).concat(typeof NPCS === 'undefined' ? [] : Object.keys(NPCS).map((n) => npcTpl(n).id));
+    const ids = Object.keys(MOBS).concat(typeof NPCS === 'undefined' ? [] : Object.keys(NPCS).map((n) => npcTpl(n).id))
+      .concat(typeof PETS === 'undefined' ? [] : [...Object.values(PETS), ...Object.values(MOUNTS)].map((c) => c.tpl.id)); // companions and mounts
     for (const id of ids) {
       const im = new Image();
       im.onload = () => { this.img[id] = im; };

@@ -42,6 +42,7 @@ function makePlayer(ch) {
     talents: Object.assign({}, ch.talents || {}), ranks: Object.assign({}, ch.ranks), slots: ch.slots.slice(),
     bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
     tonic: ch.tonic && ELIXIRS[ch.tonic.eid] && ch.tonic.left > 0 ? Object.assign({}, ch.tonic) : null,
+    meal: ch.meal && FOODS[ch.meal.fid] && ch.meal.left > 0 ? Object.assign({}, ch.meal) : null,
     rep: ch.rep ? Object.assign({}, ch.rep) : repMigrate(ch), shards: ch.shards || 0, riftTier: ch.riftTier || 0, recipes: Object.assign({}, ch.recipes || {}),
   });
   const look = RACES[ch.race].look;
@@ -364,7 +365,7 @@ function updatePlayer(p, dt) {
   if (!stunned && !feared && !Game.transition && !UI.blocking()) dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
   if (feared) dir = p.facing;
   if (rooted || stunned) dir = 0;
-  const speed = p.st.speed * aMod(p, 'speed');
+  const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? MOUNT_SPEED : 1);
   // Ropes: hold Up at one (or Down at its top) to take hold, climb with Up and Down, and step off at
   // either end; Left or Right lets go, Jump leaps off.
   if (!p.climb && !stunned && !rooted && !feared && !Game.transition && !UI.blocking()) {
@@ -451,6 +452,8 @@ function useItem(p, i) {
     UI.openSocket(i);
   } else if (it.kind === 'recipe') {
     learnScroll(p, i);
+  } else if (it.kind === 'food') {
+    eatFood(p, i);
   }
 }
 
@@ -534,7 +537,7 @@ function buyItem(p, entry) {
     p.tools[it.tool] = 1;
     const pid = TOOLS[it.tool].prof;
     if (!p.prof[pid]) p.prof[pid] = 1;
-    UI.log(`You can now use ${PROFS[pid].name}. Look for ${pid === 'mining' ? 'ore veins' : 'herbs'} out in the wild.`, 'sys', true);
+    UI.log(pid === 'fishing' ? 'You can now fish. Every land has a quiet fishing spot off one of its roads: look for the fish sign.' : `You can now use ${PROFS[pid].name}. Look for ${pid === 'mining' ? 'ore veins' : 'herbs'} out in the wild.`, 'sys', true);
   } else {
     delete it.buy;
     if (!addItem(p, it)) return UI.error('Inventory is full');

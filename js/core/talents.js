@@ -85,6 +85,10 @@ function talentFx(p) {
     const r = Math.min(p.talents[id], t.max);
     for (const k in t.fx) T[k] = (T[k] || 0) + t.fx[k] * r;
   }
+  for (const tr of TALENTS[p.cls] || []) { // tree mastery
+    const m = TREE_MASTERY[tr.id], n = m ? Math.min(MASTERY_CAP, treeSpent(p, tr.id)) : 0;
+    if (n) for (const k in m) T[k] = (T[k] || 0) + m[k] * n;
+  }
   // equip effects of rare and better gear use the same keys
   for (const slot in p.equip || {}) {
     const it = p.equip[slot];

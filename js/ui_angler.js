@@ -1,0 +1,94 @@
+'use strict';
+// Windows for fishing and cooking, the fish page and the collection of companions and mounts.
+
+Object.assign(UI, {
+  // The cooking fire (or an angler): learn Cooking if need be, then open it in the professions window.
+  openCooking() {
+    const p = Game.player;
+    if (!profSkill(p, 'cooking')) { learnProf(p, 'cooking'); SFX.play('quest'); this.toast('You learned Cooking', 'info'); }
+    this.cprof = 'cooking';
+    this.openWin('crafts');
+  },
+
+  // What the professions window says about Fishing.
+  fishingHTML(p) {
+    const sk = profSkill(p, 'fishing') || 1, rod = hasTool(p, 'rod');
+    const rows = FISH_SPOTS.map((s) => {
+      const c = skillColor(sk, s.tier), fish = FISHES.filter((f) => f.zone === s.zone);
+      return `<div class="pf-tier fs-row"><div class="fs-fish">${fish.map((f) => `<img src="${itemIcon(makeMat(f.id, 1))}" data-tip="mat:${f.id}" class="${Chron.get().fish[f.id] ? '' : 'unseen'}">`).join('')}</div>
+        <div><b style="color:${SKILL_COLOR[c]}">${escapeHTML(s.name)}</b> <span class="small dim">skill ${s.req} · ${escapeHTML(ZONES[s.zone].name)}, off ${escapeHTML(SCREENS[s.from].name)}</span></div></div>`;
+    }).join('');
+    return `<div class="pf-desc">${PROFS.fishing.desc}</div><div class="ph sm">Where to fish</div>${rows}
+      <div class="small dim pad-t">${rod ? `Stand on the jetty and press E (or the action button) to cast. When the float dips, press again to hook the fish, then stop the marker inside the green band: once for a common fish, up to four times for a trophy. Three misses snap the line. Worms and lures from any angler improve the catch.` : 'Buy a Fishing Rod from an angler or any town merchant to start.'}</div>`;
+  },
+
+  // ---------------------------------------------------------------- the Chronicle: fish
+  chronFishHTML(S) {
+    const C = S.C;
+    const cards = FISH_SPOTS.map((s) => {
+      const fish = FISHES.filter((f) => f.zone === s.zone);
+      return `<div class="ch-fz"><h4>${escapeHTML(s.name)} <span class="small dim">${escapeHTML(ZONES[s.zone].name)} · Fishing ${s.req} · ${fish.filter((f) => C.fish[f.id]).length}/4</span></h4><div class="ch-fishes">${fish.map((f) => {
+        const rec = C.fish[f.id], m = MATS[f.id];
+        return `<div class="ch-beast ch-fish ${rec ? 'r1' : 'r0'} ${f.grade === 't' && rec ? 'r3' : ''}" ${rec ? `data-tip="mat:${f.id}"` : ''}><div class="ch-pic"><img src="${itemIcon(makeMat(f.id, 1))}"></div><b style="color:${rec ? QUALITY[m.q].color : ''}">${rec ? escapeHTML(m.name) : '???'}</b>
+          <div class="small">${rec ? `${rec.n} caught · best ${rec.w.toFixed(1)} kg` : FISH_GRADE[f.grade].name}</div></div>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    return `<div class="ch-rw ch-scroll">${cards}</div><div class="small dim ch-foot">${C.n.fish || 0} fish landed. The fish page is shared by all your heroes.</div>`;
+  },
+
+  // ---------------------------------------------------------------- the Chronicle: companions and mounts
+  chronCollHTML(S) {
+    const C = S.C, ch = S.p.ch, cur = heroPet(ch), mnt = heroMount(ch);
+    const pic = (tpl) => { const im = MobSprites.img[tpl.id]; return `<div class="ch-pic">${im ? `<img src="${im.src}">` : ''}</div>`; };
+    const pets = Object.values(PETS).map((c) => {
+      const own = !!C.pets[c.id];
+      return `<div class="ch-beast ch-col ${own ? 'r1' : 'r0'} ${cur === c.id ? 'r3' : ''}" data-pet="${own ? c.id : ''}">${pic(c.tpl)}<b>${own ? escapeHTML(c.name) : '???'}</b><div class="small">${own ? (cur === c.id ? 'Following you' : 'Tap to call') : escapeHTML(petSource(c))}</div></div>`;
+    }).join('');
+    const mounts = Object.values(MOUNTS).map((m) => {
+      const own = !!C.mounts[m.id];
+      return `<div class="ch-beast ch-col ${own ? 'r1' : 'r0'} ${own && mnt === m.id ? 'r3' : ''}" data-mnt="${own ? m.id : ''}">${pic(m.tpl)}<b>${escapeHTML(m.name)}</b><div class="small">${own ? (mnt === m.id ? 'Your mount' : 'Tap to choose') : escapeHTML(m.how)}</div></div>`;
+    }).join('');
+    return `<div class="ch-rw ch-scroll"><h4>Companions <span class="small dim">${Object.keys(PETS).filter((k) => C.pets[k]).length}/12 · a small friend that follows you</span></h4><div class="ch-cols">${pets}</div>
+      <h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride half again as fast, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="ch-cols">${mounts}</div></div>
+      <div class="small dim ch-foot">Companions and mounts are found once and kept by all your heroes.</div>`;
+  },
+  bindColl(on, p) {
+    on('[data-pet]', (el) => { if (el.dataset.pet) { p.ch.critter = p.ch.critter === el.dataset.pet ? null : el.dataset.pet; Game.save(); } });
+    on('[data-mnt]', (el) => { if (el.dataset.mnt) { p.ch.mount = el.dataset.mnt; if (p.mounted) p.mounted = el.dataset.mnt; Game.save(); this.dirty(); } });
+  },
+
+  // ---------------------------------------------------------------- townsfolk
+  // Extra lines an NPC offers: an angler teaches cooking, a stable master and the Riftwarden sell mounts.
+  anglerNpcOpts(p, npc) {
+    let s = '';
+    if (npc.angler) s += `<div class="qopt" data-ck="1">♨ ${profSkill(p, 'cooking') ? 'Cook at the fire' : 'Teach me to cook <span class="dim small">(free)</span>'}</div>`;
+    if (npc.stable) s += `<div class="qopt" data-mt="gold">♞ Show me your mounts${ownedMounts().length ? '' : ' <span class="dim small">(from level 10)</span>'}</div>`;
+    if (npc.shardVendor && !ownMount('strider')) s += `<div class="qopt" data-mt="shards">♞ The Riftstrider <span class="dim small">(${MOUNTS.strider.shards} Rift Shards)</span></div>`;
+    return s;
+  },
+  bindAnglerNpc(body, p, npc) {
+    const ck = body.querySelector('[data-ck]'); if (ck) ck.onclick = () => { this.closeWin('npc'); this.openCooking(); };
+    const mt = body.querySelector('[data-mt]');
+    if (mt) mt.onclick = () => {
+      SFX.play('talk');
+      const list = Object.values(MOUNTS).filter((m) => (mt.dataset.mt === 'gold' ? m.price : m.shards) && !ownMount(m.id));
+      if (!list.length) return this.toast('You own every mount sold here', 'info');
+      this.pick('Mounts', `A mount carries you half again as fast, out of combat and out of doors. Bought once, it is ridden by every hero of yours.${mt.dataset.mt === 'gold' ? ` You are level ${p.level}; riding takes level 10.` : ''}`,
+        list.map((m) => [`${m.name} · ${m.price ? fmtMoney(m.price) : m.shards + ' shards'}`, () => { buyMount(p, m.id); this.renderNPC(); }]));
+    };
+  },
+
+  // ---------------------------------------------------------------- the mount button on the wheel
+  anglerWheel(wheel, press, p) {
+    const b = h(`<div class="wh-btn wh-mnt hidden" style="right:${p.resType === 'mana' ? 371 : 323}px" title="Mount (X)"><img src="${artURL('saddle')}"><span class="kb">X</span></div>`);
+    press(b, () => toggleMount(Game.player));
+    wheel.appendChild(b);
+  },
+  anglerHUD() {
+    const b = this.hud && $('.wh-mnt', this.hud);
+    if (!b) return;
+    const p = Game.player, show = !!heroMount(p.ch);
+    b.classList.toggle('hidden', !show);
+    b.classList.toggle('lit', !!p.mounted);
+  },
+});
