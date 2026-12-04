@@ -230,7 +230,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       setTimeout0(0.25, () => {
         if (!tgt.alive || !op.alive) return;
         spawnFx('lightning', tgt.x, tgt.y - 260, { tx: tgt.x, ty: tgt.y - tgt.h * 0.5 });
-        dealDamage(op, tgt, raw * 0.6, 'nature', { echo: true, crit: Math.random() < op.st.scrit });
+        dealDamage(op, tgt, raw * 0.7, 'nature', { echo: true, crit: Math.random() < op.st.scrit });
       });
     }
     if (T.eclipse && AB_CTX === 'd_thorn' && !o.dot && Math.random() < 0.35) {
