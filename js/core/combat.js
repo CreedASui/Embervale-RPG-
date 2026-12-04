@@ -139,8 +139,6 @@ function meleeStrike(c, t, o = {}) {
   if (!t || !t.alive) return 0;
   if (c.kind === 'player') startSwing(c, o.off ? 'off' : null); else c.anim.atk = 0;
   const st = c.st;
-  // two weapons: basic attacks of either hand miss more often
-  if (o.auto && c.kind === 'player' && st.owspd && Math.random() < DUAL_MISS) { ftext(t, 'Miss', '#ffffff'); SFX.play('whiff'); return 0; }
   if (rollDodge(c, t)) return 0;
   let dmg = o.off ? (rand(st.owmin, st.owmax) + (st.ap / 14) * st.owspd) * DUAL_OFF_MULT * (1 + tal(c, 'offDmg')) : rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
   dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);

@@ -324,7 +324,7 @@ function updateAutoAttack(p, dt) {
     if (!inMelee(p, t)) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
-    meleeStrike(p, t, { auto: true, mult: p.cls === 'rogue' ? 1.12 : 1 }); // rogues are quick with a blade
+    meleeStrike(p, t, { auto: true, mult: 1 });
     talentSwingProc(p, t);
     SFX.play('swing');
     enterCombat(p);

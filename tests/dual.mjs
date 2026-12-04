@@ -1,4 +1,5 @@
-// Dual wielding: who may hold what in the off hand, half damage, the miss penalty, the talents.
+// Dual wielding: who may hold what in the off hand, half damage, the talents.
+// (The off-hand wardrobe look is checked in tests/wardrobe.mjs.)
 // Run: node tests/dual.mjs
 import { loadGame } from '../tools/load.mjs';
 
@@ -38,8 +39,7 @@ const p = hero('rogue');
 p.equip.weapon = wpn('rogue', 'sword', 7); p.equip.offhand = Object.assign({}, p.equip.weapon); recalcPlayer(p);
 const main = swing(p, { auto: true }), off = swing(p, { auto: true, off: true }), abil = swing(p, {});
 ok(Math.abs(off.avg / main.avg - 0.5) < 0.05, 'off hand deals half: ' + (off.avg / main.avg).toFixed(2));
-ok(Math.abs(main.miss - 0.19) < 0.03 && Math.abs(off.miss - 0.19) < 0.03, 'both hands miss 19%: ' + main.miss.toFixed(2));
-ok(abil.miss < 0.01, 'abilities do not take the penalty');
+ok(main.miss < 0.01 && off.miss < 0.01 && abil.miss < 0.01, 'two weapons bring no miss chance');
 p.equip.offhand = null; recalcPlayer(p);
 ok(swing(p, { auto: true }).miss < 0.01, 'one weapon: no penalty');
 // talents

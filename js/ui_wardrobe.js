@@ -18,8 +18,9 @@ function lookUsable(p, s) {
   return ARMOR_RANK[s.sub] == null || ARMOR_RANK[s.sub] <= ARMOR_RANK[cls.armorType];
 }
 // Why the look cannot go over what is worn in its slot right now, or null.
-function lookBlock(p, s) {
-  const eq = p.equip[s.slot];
+// at: the worn slot it would go over (a weapon look may also go over an off-hand weapon).
+function lookBlock(p, s, at) {
+  const eq = p.equip[at || s.slot];
   if (!lookUsable(p, s)) return `${CLASSES[p.cls].name}s cannot use that`;
   if (!eq) return 'Wear something in that slot first';
   if ((s.slot === 'weapon' || s.slot === 'offhand') && eq.sub !== s.sub) return `Only over a ${s.sub}: you are holding a ${eq.sub}`;
@@ -40,8 +41,8 @@ function wardrobeScan(p) {
   if (n) Chron.save();
   return n;
 }
-function heroLooks(p, slot) {
-  const L = Chron.get().looks;
+function heroLooks(p, at) {
+  const L = Chron.get().looks, slot = at === 'offhand' && offWeapon(p) ? 'weapon' : at; // a second weapon wears weapon looks
   return Object.keys(L).filter((k) => L[k].slot === slot && lookUsable(p, L[k])).sort((a, b) => L[b].q - L[a].q || (L[a].name < L[b].name ? -1 : 1));
 }
 // The gear as it is drawn: the worn pieces with the chosen looks over them.
@@ -54,7 +55,7 @@ function shownEquip(p) {
     if (!k || !it) continue;
     if (k === 'hide') { if (slot === 'head') out.head = null; continue; }
     const s = L[k];
-    if (s && !lookBlock(p, s)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name });
+    if (s && !lookBlock(p, s, slot)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name });
   }
   return out;
 }
@@ -74,7 +75,7 @@ Object.assign(UI, {
     const L = Chron.get().looks, tm = p.ch.tmog || {}, sl = this.wardSlot, shown = shownEquip(p);
     const slotBtn = (s) => { const it = shown[s] || (tm[s] === 'hide' ? null : p.equip[s]); return `<div class="slot wd-slot ${it ? 'q' + it.q : 'empty'} ${s === sl ? 'on' : ''}" data-wslot="${s}">${it ? `<img src="${itemIcon(it)}">` : `<span class="sl">${SLOT_NAME[s]}</span>`}${tm[s] ? '<span class="wd-dot">◆</span>' : ''}</div>`; };
     const keys = heroLooks(p, sl), cur = tm[sl];
-    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s); return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}"></div>`; }).join('');
+    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s, sl); return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}"></div>`; }).join('');
     const eq = p.equip[sl];
     return `<div class="charwin wardwin">
       <div class="eqcol">${WARD_SLOTS.map(slotBtn).join('')}</div>
@@ -90,7 +91,7 @@ Object.assign(UI, {
     w.querySelectorAll('[data-look]').forEach((el) => {
       el.onclick = () => {
         const k = el.dataset.look, sl = this.wardSlot;
-        if (k && k !== 'hide') { const blk = lookBlock(p, Chron.get().looks[k]); if (blk) return this.error(blk); }
+        if (k && k !== 'hide') { const blk = lookBlock(p, Chron.get().looks[k], sl); if (blk) return this.error(blk); }
         setLook(p, sl, (p.ch.tmog || {})[sl] === k ? null : k);
         SFX.play('equip'); this.dirty();
       };

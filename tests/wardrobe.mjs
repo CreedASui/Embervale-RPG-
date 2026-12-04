@@ -127,6 +127,21 @@ R.walk = await page.evaluate(() => window.__game.Game.player.st.speed);
 const x0 = await page.evaluate(() => window.__game.Game.player.x);
 await page.keyboard.down('d'); await wait(600); await page.keyboard.up('d');
 R.moved = (await page.evaluate(() => window.__game.Game.player.x)) > x0 + 40;
+// a weapon held in the off hand wears weapon looks of its own type
+R.offLook = await page.evaluate(() => {
+  const p = window.__game.Game.player;
+  p.equip.weapon = genEquip({ ilvl: 20, q: 2, cls: 'warrior', slot: 'weapon', sub: 'sword', rng: makeRng('om') });
+  p.equip.offhand = genEquip({ ilvl: 20, q: 1, cls: 'warrior', slot: 'weapon', sub: 'axe', rng: makeRng('oo') });
+  const fancy = genEquip({ ilvl: 28, q: 4, cls: 'warrior', slot: 'weapon', sub: 'axe', rng: makeRng('of') }), sword = genEquip({ ilvl: 28, q: 4, cls: 'warrior', slot: 'weapon', sub: 'sword', rng: makeRng('os') });
+  wardrobeLearn(p, fancy); wardrobeLearn(p, sword); recalcPlayer(p);
+  const k = lookKey(lookSnap(fancy)), ks = lookKey(lookSnap(sword)), L = Chron.get().looks;
+  p.ch.tmog = {};
+  setLook(p, 'offhand', k);
+  const worn = shownEquip(p).offhand, g = lookForPlayer(p).gear;
+  return { listed: heroLooks(p, 'offhand').includes(k), worn: worn.name === fancy.name && worn.slot === 'weapon', drawn: !!g.offWeapon && g.offWeapon.color === fancy.color, main: shownEquip(p).weapon === p.equip.weapon, sameType: !!lookBlock(p, L[ks], 'offhand') && !lookBlock(p, L[k], 'offhand'), power: p.st.owmax === p.equip.offhand.dmax };
+});
+await page.evaluate(() => { UI.charTab = 'looks'; UI.wardSlot = 'offhand'; UI.openWin('char'); UI.renderChar(); });
+await wait(400); await shot('wd09-offhand');
 
 console.log(JSON.stringify(R, null, 1));
 await browser.close(); server.close();

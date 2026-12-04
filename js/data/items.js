@@ -35,9 +35,9 @@ const WEAPON_BASES = {
 const TWO_HAND = { greatsword: 1, greatmace: 1 };
 function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
 // Dual wielding: warriors and rogues may hold a second one-handed weapon in the off hand.
-// It swings on its own timer for half damage (talents raise that), and while two weapons
-// are held every basic attack has DUAL_MISS more chance to miss; abilities do not.
-const DUAL_OFF_MULT = 0.5, DUAL_MISS = 0.19;
+// It swings on its own timer for half damage (talents raise that). There is no miss penalty:
+// the game has no hit chance on gear to offset one.
+const DUAL_OFF_MULT = 0.5;
 function offWeapon(p) { const o = p.equip && p.equip.offhand; return o && o.slot === 'weapon' ? o : null; }
 function canOffhandWeapon(p, it) {
   const cls = CLASSES[p.cls];
