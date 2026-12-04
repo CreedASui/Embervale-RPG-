@@ -52,6 +52,7 @@ const WEAPON_GRIP = {
 // grip-to-tip line, so the curve of the blade leads the cut.
 // The carried bow's turn from upright (radians, clockwise): on the ground and in a jump.
 const BOW_CARRY = 1.3, BOW_CARRY_AIR = 0.8;
+const RUN_STANCE = 0.28; // the share of a running stride that a foot spends on the ground
 // How far (in boot widths) the trailing foot drops from the shin's end in a jump.
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
@@ -329,11 +330,13 @@ function drawHumanoid(ctx, L, P) {
   const skin = L.skin || '#e0b090';
   const t = P.t || 0, ph = P.walk || 0;
   const moving = !!P.moving && !P.dead, air = !!P.air;
-  const swing = moving ? Math.sin(ph) * 0.62 : 0;
+  const swing = moving ? Math.cos(ph) * 0.62 : 0; // how far forward the near leg is in its stride (the arms swing against it)
   const breath = moving || P.dead ? 0 : Math.sin(t * 2.1);
   // gathering (P.work): 'mine' swings the pick like a weapon; 'herb' and 'pick' crouch and reach for the ground
   const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine';
-  const bob = (moving ? -Math.abs(Math.cos(ph)) * H * 0.024 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
+  // running (see the legs): the hips sink as each foot takes the weight and rise as the body leaves the ground
+  const run = moving && !air && climb == null && !crouch;
+  const bob = (run ? H * 0.235 * (0.055 + 0.035 * Math.cos(2 * ph - RUN_STANCE * TAU)) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -348,7 +351,7 @@ function drawHumanoid(ctx, L, P) {
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
   const sleeveMetal = plate || mail;
-  const lean = moving ? 0.05 : 0;
+  const lean = moving ? 0.1 : 0;
   const pq = heroPieceQ(L), q = pq.chest;
   const trim = TRIM[q];
   const cls = L.cls || null;
@@ -394,15 +397,38 @@ function drawHumanoid(ctx, L, P) {
   // A robe takes short, gliding steps with little lift, so neither foot swings
   // out past the skirt; in a jump the back leg stays tucked under it.
   const leg = (side) => {
-    const stride = robe ? 0.32 : 1, lift = robe ? 0.15 : 0.65;
     const ck = (1 + cs * side) / 2; // on a rope: this knee rises as the other leg straightens
-    const a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : crouch ? (side > 0 ? 0.62 : 0.45) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : swing * side * stride;
-    const bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : crouch ? (side > 0 ? 1.24 : 1.07) : air ? (side < 0 && robe ? 0.3 : 0.75) : moving ? Math.max(0, -Math.sin(ph) * side) * lift : 0.02;
+    let a = climb != null ? lerp(0.05, robe ? 0.45 : 0.95, ck) : crouch ? (side > 0 ? 0.62 : 0.45) : air ? (side > 0 ? 0.6 : robe ? -0.1 : -0.28) : 0;
+    let bend = climb != null ? lerp(0.15, robe ? 0.5 : 1.25, ck) : crouch ? (side > 0 ? 1.24 : 1.07) : air ? (side < 0 && robe ? 0.3 : 0.75) : 0.02;
     const half = legLen * 0.5;
     // walking, the hips ride forward with the body's lean, and a robe's short
     // steps land a little further forward still, under the middle of the skirt
     const step = moving && !air ? -hipY * Math.sin(lean) + (robe ? H * 0.028 : 0) : 0;
     const hx = side * H * 0.012 + step;
+    // Running, the foot leads and the leg follows. Each foot is planted for RUN_STANCE of the cycle,
+    // going back under the hip at the speed of the ground; then the heel peels up, the foot kicks up
+    // behind, the knee drives through and the leg reaches out to land on its heel. The two legs are
+    // half a cycle apart, so between steps both feet are off the ground.
+    let gait = null;
+    if (run) {
+      const u = (((ph / TAU + (side > 0 ? 0 : 0.5)) % 1) + 1) % 1, k = robe ? 0.42 : 1, bw = legW * 1.04;
+      const sf = 0.52 * half * k, sb = 1.1 * half * k, peel = 0.8 * (robe ? 0.4 : 1);
+      let x, y, rot;
+      if (u < RUN_STANCE) {
+        const q = u / RUN_STANCE;
+        rot = q < 0.15 ? -0.28 * (1 - easeStep(0, 0.15, q)) : peel * easeStep(0.55, 1, q); // lands toe up, rolls flat, leaves off the toe
+        x = lerp(sf, -sb, q); y = bw * 0.9 * Math.sin(Math.max(0, rot));
+      } else {
+        const w = (u - RUN_STANCE) / (1 - RUN_STANCE);
+        rot = w < 0.25 ? lerp(peel, peel * 1.3, easeStep(0, 0.25, w)) : lerp(peel * 1.3, -0.28, easeStep(0.25, 0.85, w));
+        x = w < 0.88 ? lerp(-sb, sf * 1.22, easeStep(0, 0.88, w)) : lerp(sf * 1.22, sf, (w - 0.88) / 0.12); // reaches out, then is already coming back as it lands
+        y = bw * 0.9 * Math.sin(peel) * (1 - easeStep(0, 0.5, w)) + half * (robe ? 0.2 : 0.52) * Math.sin(Math.PI * Math.pow(w, 0.7));
+      }
+      // two-bone reach from the hip to the foot: the knee always points forward
+      const dx = x, dy = -y - hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
+      a = Math.atan2(dx, dy) + al; bend = 2 * al;
+      gait = { rot };
+    }
     const kx = hx + Math.sin(a) * half, ky = hipY + Math.cos(a) * half;
     const fx = kx + Math.sin(a - bend) * half, fy = ky + Math.cos(a - bend) * half;
     const dim = side < 0 ? -0.24 : 0;
@@ -443,14 +469,14 @@ function drawHumanoid(ctx, L, P) {
       // the weight stays nearly flat
       const shin = a - bend;
       // a foot lifting off behind points its toe down and hangs clear below the shin
-      const push = bend > 0.05 && shin < -0.2 && !air ? clamp((-shin - 0.2) / 1.0, 0, 1) : 0;
-      const rot = clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9 + 0.12 * push);
+      const push = gait ? 0 : bend > 0.05 && shin < -0.2 && !air ? clamp((-shin - 0.2) / 1.0, 0, 1) : 0;
+      const rot = gait ? gait.rot : clamp(-shin * (bend > 0.05 || air ? 0.95 : 0.3), -0.7, 0.9 + 0.12 * push);
       // (never through the ground: keep the boot's lowest point, toe or heel, above it)
       const low = fw * Math.max(0.45 * Math.cos(rot) + 1.0 * Math.sin(rot), 0.45 * Math.cos(rot) - 0.5 * Math.sin(rot));
       // in a jump the trailing foot hangs from the end of the shin: its heel flush with the back
       // of the shaft, the boot dropping below it with the toe pointing down
       const hang = air && side < 0 ? clamp((-shin - 0.3) / 0.6, 0, 1) : 0;
-      const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang, py = (push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
+      const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang, py = (gait ? Math.min(fy - fw * 0.45, -low) : push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
       ctx.save();
       ctx.translate(pfx, py);
       ctx.rotate(rot);
@@ -513,7 +539,8 @@ function drawHumanoid(ctx, L, P) {
     if (P.dead) return 0.3;
     if (climb != null) return 2.72 + 0.3 * cs * (front ? 1 : -1); // reaching up the rope, one hand above the other
     if (crouch) return wpn ? 0.95 + Math.sin(wk * 9) * 0.32 : 0.7 + Math.sin(wk * 9 + 1.4) * 0.1; // one hand cuts or plucks, the other steadies the plant
-    const rest = (moving ? -swing * (front ? 1 : -1) * 0.8 : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
+    const carry = wpn ? !!g.weapon : !!g.offhand; // a hand with something in it swings less
+    const rest = (moving ? -Math.cos(ph - 0.35) * 0.62 * (front ? 1 : -1) * (carry ? 0.55 : 0.95) : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
     if (P.cast) return lerp(rest, wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6, castRaise(P)); // a shield stays low while the other hand casts
     if (P.atk >= 0 && P.ranged) return lerp(rest, front ? 1.57 : 1.3, bowAim(P));
     if (P.atk >= 0 && wpn) {
@@ -530,7 +557,7 @@ function drawHumanoid(ctx, L, P) {
     const sx = hunch + (front ? tw * 0.05 : -tw * 0.08), sy = shY + 3;
     const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
     let elbow = P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
-    if (moving && !(P.atk >= 0) && !P.cast) elbow += Math.max(0, Math.sin(a)) * 0.55; // the elbow bends as the arm swings forward
+    if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
     const dim = front ? 0 : -0.24;

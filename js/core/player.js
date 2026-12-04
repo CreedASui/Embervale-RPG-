@@ -398,7 +398,7 @@ function updatePlayer(p, dt) {
   I.dropPressed = false;
   p.x += p.vx * dt;
   stepFall(p, dt);
-  if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.055;
+  if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.055 / (RACES[p.race].look.h || 1); // a stride is as long as the legs: short folk take more steps
   }
 
   updateCast(p, dt);
