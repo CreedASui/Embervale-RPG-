@@ -52,7 +52,7 @@ const WEAPON_GRIP = {
 // grip-to-tip line, so the curve of the blade leads the cut.
 // The carried bow's turn from upright (radians, clockwise): on the ground and in a jump.
 const BOW_CARRY = 1.3, BOW_CARRY_AIR = 0.8;
-const RUN_STANCE = 0.28; // the share of a running stride that a foot spends on the ground
+const RUN_STANCE = 0.24; // the share of a running stride that a foot spends on the ground
 // How far (in boot widths) the trailing foot drops from the shin's end in a jump.
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
@@ -338,7 +338,7 @@ function drawHumanoid(ctx, L, P) {
   // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
   const stride = run ? Math.cos(2 * ph - RUN_STANCE * TAU) : 0; // 1 with the weight on a foot, -1 in the air between steps
-  const bob = (run ? H * (0.01 + 0.019 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
+  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -414,7 +414,7 @@ function drawHumanoid(ctx, L, P) {
     let gait = null;
     if (run) {
       const u = (((ph / TAU + (side > 0 ? 0 : 0.5)) % 1) + 1) % 1, k = robe ? 0.42 : 1, bw = legW * 1.04;
-      const sf = 0.52 * half * k, sb = 1.1 * half * k, peel = 0.8 * (robe ? 0.4 : 1);
+      const sf = 0.56 * half * k, sb = 1.1 * half * k, peel = 0.62 * (robe ? 0.4 : 1), span = sf + sb;
       let x, y, rot;
       if (u < RUN_STANCE) {
         const q = u / RUN_STANCE;
@@ -422,9 +422,14 @@ function drawHumanoid(ctx, L, P) {
         x = lerp(sf, -sb, q); y = bw * 0.9 * Math.sin(Math.max(0, rot));
       } else {
         const w = (u - RUN_STANCE) / (1 - RUN_STANCE);
-        rot = w < 0.25 ? lerp(peel, peel * 1.3, easeStep(0, 0.25, w)) : lerp(peel * 1.3, -0.28, easeStep(0.25, 0.85, w));
-        x = w < 0.88 ? lerp(-sb, sf * 1.22, easeStep(0, 0.88, w)) : lerp(sf * 1.22, sf, (w - 0.88) / 0.12); // reaches out, then is already coming back as it lands
-        y = bw * 0.9 * Math.sin(peel) * (1 - easeStep(0, 0.5, w)) + half * (robe ? 0.2 : 0.52) * Math.sin(Math.PI * Math.pow(w, 0.7));
+        rot = w < 0.25 ? lerp(peel, peel * 1.15, easeStep(0, 0.25, w)) : lerp(peel * 1.15, -0.28, easeStep(0.25, 0.88, w));
+        // one smooth sweep forward: the foot leaves the ground still drifting back and lands already
+        // coming back, so it never snaps at either end
+        const m = -span * 1.0, w2 = w * w, w3 = w2 * w;
+        x = (2 * w3 - 3 * w2 + 1) * -sb + (w3 - 2 * w2 + w) * m + (3 * w2 - 2 * w3) * sf + (w3 - w2) * m;
+        // it lifts and settles gently, highest as the knee comes through, and reaches down only to land
+        const up = Math.sin(Math.PI * Math.pow(w, 1.2));
+        y = bw * 0.9 * Math.sin(peel) * (1 - easeStep(0, 0.45, w)) + half * (robe ? 0.16 : 0.44) * up * up;
       }
       // two-bone reach from the hip to the foot: the knee always points forward
       const dx = x, dy = -y - hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
