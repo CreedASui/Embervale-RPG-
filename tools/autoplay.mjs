@@ -173,6 +173,9 @@ function plan() {
     });
   }
   tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
+  // keep to the objective in hand while it stands: two equally near ones would otherwise swap at every map border
+  const same = task && task.o && tasks.find((t) => t.q === task.q && t.o === task.o);
+  if (same) return same;
   if (tasks.length) return tasks[0];
   // 4. nothing in hand: take up the quests outgrown while busy in a side country (the road on may
   // hang on them) before falling back on grinding
@@ -269,8 +272,12 @@ while (Game.t < MAX_HOURS * 3600) {
       } else if (task.kind === 'hunt' || task.kind === 'grind') {
         if (Game.screen.id !== task.screen) goTo(task.screen, 480);
         else {
-          const t = Game.units.filter((u) => u.kind === 'mob' && u.alive && task.mobs.includes(u.tpl.id)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
-          if (t) { fight(t); if (task.kind === 'grind') taskT = 5; }
+          // nearest first, those on the bot's own footing before those up a ledge; one it has not managed
+          // to reach in 45 seconds is left alone for a while (a ledge the climb does not find)
+          const far = (u) => Math.abs(u.x - p.x) + (Math.abs(G.footY(u) - G.footY(p)) < 40 || u.fly ? 0 : 500);
+          const t = Game.units.filter((u) => u.kind === 'mob' && u.alive && task.mobs.includes(u.tpl.id) && !(u._skip > Game.t)).sort((a, b) => far(a) - far(b))[0];
+          if (t) { if (t._seen == null) t._seen = Game.t; if (Game.t - t._seen > 45 && t.hp >= t.st.maxHp && t.state !== 'chase') { t._skip = Game.t + 120; t._seen = null; }
+            fight(t); if (task.kind === 'grind') taskT = 5; }
           else {
             // wait for respawns away from the spawn points, or try another screen
             const others = mobScreens(task.mobs[0]);
