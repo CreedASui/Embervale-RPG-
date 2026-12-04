@@ -8,12 +8,12 @@ const KILL_XP_SCALE = 0.6;
 
 // The base curve: a level is worth roughly (14 + 4.3*L) same-level kills at full kill XP,
 // and quest rewards are measured against it. Each level then takes LEVEL_PACE times the
-// base, from about 1.5x at level 1 to 2.6x near the cap, so the road to 30 is about 20
-// hours of play: a zone's quests carry roughly a third of its levels, and the rest comes
+// base, from about 2.3x at level 1 to 3.9x near the cap, so the road to the end is about 25
+// hours of play for every class: a zone's quests carry roughly a third of its levels, and the rest comes
 // from its creatures, daily bounties, gathering and crafting. That leaves the time to
 // work each zone's materials up to the next zone's tier before moving on.
 function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
-function levelPace(L) { return 1.45 + 0.04 * L; }
+function levelPace(L) { return 2.2 + 0.06 * L; }
 function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
@@ -60,6 +60,10 @@ function mobStats(tpl, L) {
   };
 }
 
+// Evens out how long the road takes each class (measured with whole playthroughs): the ones that
+// clear packs fastest give a little, the slowest gain a little.
+const CLASS_PACE = { druid: 1.18, shaman: 1.05, warrior: 1.03, mage: 0.92, hunter: 0.95, paladin: 0.95 };
+
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
 
 // Full stat block for the player from race, class, level, gear and form.
@@ -100,7 +104,7 @@ function computeStats(p) {
   let wmin = w.dmin, wmax = w.dmax, wspd = w.speed;
   const ow = p.form ? null : offWeapon(p); // a second weapon in the off hand
 
-  let dmgMult = 1;
+  let dmgMult = CLASS_PACE[p.cls] || 1;
   if (p.race === 'orc') dmgMult *= 1.04;
   if (p.race === 'gnome') dmgMult *= cls.res !== 'mana' ? 1.05 : 1.03;
 
