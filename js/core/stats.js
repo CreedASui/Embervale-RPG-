@@ -56,7 +56,7 @@ function mobStats(tpl, L) {
     hitMin: Math.max(1, Math.round(hit * 0.85)), hitMax: Math.max(2, Math.round(hit * 1.15)),
     atkSpeed, armor: 0, dodge: 0.05, crit: 0.05, scrit: 0.05,
     ap: 0, rap: 0, sp: L * 3, maxRes: 0, dmgMult: 1,
-    speed: 160 * (tpl.speed || 1),
+    speed: 150 * (tpl.speed || 1),
   };
 }
 
