@@ -147,6 +147,7 @@ function gatherScreen(g) { return Object.keys(SCREENS).filter((s) => (SCREENS[s]
 function zoneIdx(q) { return ZONE_ORDER.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
 
 let reached = 0;
+const stood = new Set();
 function plan() {
   const qs = Object.values(QUESTS);
   // 1. hand in completed quests
@@ -155,8 +156,9 @@ function plan() {
   // 2. pick up quests (earliest zone first, nearest giver)
   // quests of every zone reached so far (not only the one stood in: a side country like Thunderfern
   // lies off an earlier zone's road, and the plan must not change with each step across a border)
-  reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone));
-  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(reached, 2)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
+  // (a bounty only from a town of a zone already stood in: not a march across the map, at level 2, to the other people's home)
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
   // 3. work on active objectives, nearest first
   const tasks = [];
@@ -172,7 +174,7 @@ function plan() {
   if (tasks.length) return tasks[0];
   // 4. nothing in hand: take up the quests outgrown while busy in a side country (the road on may
   // hang on them) before falling back on grinding
-  const open = qs.filter((q) => G.questStatus(p, q) === 'available').sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const open = qs.filter((q) => G.questStatus(p, q) === 'available' && !q.daily).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   const old = open.find((q) => q.lvl < p.level - 3);
   if (old) return { kind: 'accept', q: old };
   // 5. nothing left: grind near the next quest's level; with no such quest, any that is still open
@@ -289,7 +291,7 @@ while (Game.t < MAX_HOURS * 3600) {
   // stuck detection
   const key = `${p.done.size}|${p.level}|${Object.values(p.quests).map((s) => s.prog.join(',')).join(';')}|${p.kills}`;
   if (key !== lastKey) { lastKey = key; lastProgress = Game.t; }
-  if (Game.t - lastProgress > 900) { console.log('STUCK', { screen: Game.screen.id, x: Math.round(p.x), task: task && { kind: task.kind, q: task.q && task.q.id, screen: task.screen }, quests: Object.keys(p.quests) }); stats.stuck = 1; break; }
+  if (Game.t - lastProgress > 900) { console.log('STUCK', { screen: Game.screen.id, x: Math.round(p.x), y: Math.round(p.y), hp: Math.round(p.hp) + '/' + p.st.maxHp, alive: p.alive, resting, cast: !!p.cast, auras: p.auras.map((a) => a.id), task: task && { kind: task.kind, q: task.q && task.q.id, screen: task.screen, mobs: task.mobs }, quests: Object.keys(p.quests), mobs: Game.units.filter((m) => m.kind === 'mob' && m.alive).map((m) => `${m.tpl.name} L${m.level} x${Math.round(m.x)} y${Math.round(m.y)} ${m.state}`) }); stats.stuck = 1; break; }
 }
 
 const won = p.done.has('sr_vhalor');
