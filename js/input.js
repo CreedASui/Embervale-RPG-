@@ -1,11 +1,46 @@
 'use strict';
 // Keyboard, mouse and touch input.
 
+// Every keyboard action, its name in the key bindings window and its default keys.
+const KEY_DEFS = [
+  ['left', 'Move left', ['a', 'ArrowLeft']], ['right', 'Move right', ['d', 'ArrowRight']],
+  ['up', 'Jump / climb up', ['w', 'ArrowUp']], ['jump', 'Jump', [' ']], ['down', 'Drop / climb down', ['s', 'ArrowDown']],
+  ['interact', 'Interact / talk', ['e', 'f']], ['attack', 'Attack', ['r', 'q']],
+  ['s1', 'Skill 1', ['1']], ['s2', 'Skill 2', ['2']], ['s3', 'Skill 3', ['3']], ['s4', 'Skill 4', ['4']],
+  ['hp', 'Health potion', ['7', 'h']], ['mp', 'Mana potion', ['8', 'n']], ['recall', 'Recall to town', ['9']],
+  ['mount', 'Mount', ['x', 'z']], ['target', 'Next target', ['Tab']],
+  ['char', 'Character', ['c']], ['bags', 'Bags', ['b', 'i']], ['quests', 'Quests', ['l']], ['map', 'Map', ['m']],
+  ['spells', 'Spells', ['p', 'k']], ['talents', 'Talents', ['t', 'j']], ['crafts', 'Crafts', ['o', 'u']], ['chron', 'Deeds', ['y', 'g']],
+];
+const KEYS_STORE = 'embervale_keys';
+const Keys = {
+  binds: {}, rev: {},
+  load() {
+    const saved = Store.get(KEYS_STORE, null) || {};
+    this.binds = {};
+    for (const [a, , d] of KEY_DEFS) this.binds[a] = Array.isArray(saved[a]) ? [saved[a][0] || null, saved[a][1] || null] : [d[0], d[1] || null];
+    this.index();
+  },
+  index() { this.rev = {}; for (const a in this.binds) for (const k of this.binds[a]) if (k) this.rev[k] = a; },
+  // Bind a key (or null to clear); a key belongs to one action only.
+  set(a, i, k) {
+    if (k) for (const b in this.binds) this.binds[b] = this.binds[b].map((x) => (x === k ? null : x));
+    this.binds[a][i] = k;
+    Store.set(KEYS_STORE, this.binds);
+    this.index();
+  },
+  reset() { Store.del(KEYS_STORE); this.load(); },
+  held(K, a) { const b = this.binds[a]; return !!(b && ((b[0] && K[b[0]]) || (b[1] && K[b[1]]))); },
+  label(k) { return { ' ': 'Space', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[k] || (k.length === 1 ? k.toUpperCase() : k); },
+  first(a) { const k = (this.binds[a] || []).find(Boolean); return k ? this.label(k) : ''; },
+};
+
 const Input = {
   left: false, right: false, up: false, down: false, jumpPressed: false, dropPressed: false, touch: false,
   keys: {}, touchLeft: false, touchRight: false, touchUp: false, touchDown: false,
 
   init() {
+    Keys.load();
     this.touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
@@ -25,43 +60,45 @@ const Input = {
   onKey(e, down) {
     if (this.typing()) { if (down && e.key === 'Enter') UI.onEnter && UI.onEnter(); return; }
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (down && this.keys[k]) { if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(k)) return; }
+    if (this.capture) { // the key bindings window is waiting for a key
+      if (down) { e.preventDefault(); const fn = this.capture; this.capture = null; fn(k); }
+      return;
+    }
+    const act = Keys.rev[k];
+    if (down && this.keys[k]) { if (act === 'left' || act === 'right') return; }
     this.keys[k] = down;
     this.sync();
     if (!down || e.repeat) return;
     SFX.unlock();
     if (Game.mode !== 'play') { if (k === 'Enter') UI.onEnter && UI.onEnter(); return; }
     const p = Game.player;
-    const map = { '1': 0, '2': 1, '3': 2, '4': 3 }; // the skill wheel's buttons
-    if (k in map) { e.preventDefault(); const id = p.slots[map[k]]; if (id) useAbility(p, ABIL[id]); else UI.error('Nothing on that button: choose abilities in Spells (P)'); return; }
-    switch (k) {
-      case ' ': case 'w': case 'ArrowUp': if (!UI.blocking()) this.jumpPressed = true; e.preventDefault(); break;
-      case 's': case 'ArrowDown': if (footY(p) < GROUND && !p.air) this.dropPressed = true; else Game.interact(); e.preventDefault(); break;
-      case 'e': case 'f': Game.interact(); e.preventDefault(); break;
-      case 'r': case 'q': startAttack(p); break;
-      case '7': case 'h': usePotion(p, 'hp'); break;
-      case '8': case 'n': usePotion(p, 'mp'); break;
-      case '9': startRecall(p); break;
-      case 'x': case 'z': toggleMount(p); break;
-      case 'Tab': e.preventDefault(); cycleTarget(p); break;
-      case 'c': UI.toggle('char'); break;
-      case 'b': case 'i': UI.toggle('bags'); break;
-      case 'l': UI.toggle('quests'); break;
-      case 'm': UI.toggle('map'); break;
-      case 'p': case 'k': UI.toggle('spells'); break;
-      case 't': case 'j': UI.toggle('talents'); break;
-      case 'o': case 'u': UI.toggle('crafts'); break;
-      case 'y': case 'g': UI.toggle('chron'); break;
-      case 'Escape': UI.escape(); break;
+    if (k === 'Escape') { UI.escape(); return; }
+    switch (act) {
+      case 's1': case 's2': case 's3': case 's4': { // the skill wheel's buttons
+        e.preventDefault();
+        const id = p.slots[+act[1] - 1];
+        if (id) useAbility(p, ABIL[id]); else UI.error(`Nothing on that button: choose abilities in Spells (${Keys.first('spells')})`);
+        break;
+      }
+      case 'up': case 'jump': if (!UI.blocking()) this.jumpPressed = true; e.preventDefault(); break;
+      case 'down': if (footY(p) < GROUND && !p.air) this.dropPressed = true; else Game.interact(); e.preventDefault(); break;
+      case 'interact': Game.interact(); e.preventDefault(); break;
+      case 'attack': startAttack(p); break;
+      case 'hp': usePotion(p, 'hp'); break;
+      case 'mp': usePotion(p, 'mp'); break;
+      case 'recall': startRecall(p); break;
+      case 'mount': toggleMount(p); break;
+      case 'target': e.preventDefault(); cycleTarget(p); break;
+      case 'char': case 'bags': case 'quests': case 'map': case 'spells': case 'talents': case 'crafts': case 'chron': UI.toggle(act); break;
     }
   },
 
   sync() {
     const K = this.keys;
-    this.left = !!(K.a || K.ArrowLeft) || this.touchLeft;
-    this.right = !!(K.d || K.ArrowRight) || this.touchRight;
-    this.up = !!(K.w || K.ArrowUp) || this.touchUp;      // held: climb a rope
-    this.down = !!(K.s || K.ArrowDown) || this.touchDown;
+    this.left = Keys.held(K, 'left') || this.touchLeft;
+    this.right = Keys.held(K, 'right') || this.touchRight;
+    this.up = Keys.held(K, 'up') || this.touchUp;      // held: climb a rope
+    this.down = Keys.held(K, 'down') || this.touchDown;
   },
 
   // Floating stick (touch screens): a touch that starts on the left half of the

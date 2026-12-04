@@ -80,7 +80,7 @@ Object.assign(UI, {
 
   // ---------------------------------------------------------------- the mount button on the wheel
   anglerWheel(wheel, press, p) {
-    const b = h(`<div class="wh-btn wh-mnt hidden" style="right:${p.resType === 'mana' ? 371 : 323}px" title="Mount (X)"><img src="${artURL('saddle')}"><span class="kb">X</span></div>`);
+    const b = h(`<div class="wh-btn wh-mnt hidden" style="right:${p.resType === 'mana' ? 371 : 323}px" title="Mount (X)"><img src="${artURL('saddle')}"><span class="kb" data-kb="mount">X</span></div>`);
     press(b, () => toggleMount(Game.player));
     wheel.appendChild(b);
   },

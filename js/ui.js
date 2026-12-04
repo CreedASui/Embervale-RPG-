@@ -55,7 +55,7 @@ const UI = {
       }
       const c = cs.find((x) => x.id === this.sel);
       const was = this.preview && this.preview.id;
-      this.preview = c ? { id: c.id, race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, body: c.body, level: c.level, equip: c.equip, screen: c.screen } : null;
+      this.preview = c ? { id: c.id, race: c.race, cls: c.cls, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, body: c.body, level: c.level, equip: c.equip, tmog: c.tmog, screen: c.screen } : null;
       if (c && was !== c.id) this.previewAt = Render.titleT || 0; // a flourish of light as the hero steps up
       $('#t-play', el).disabled = !c; $('#t-del', el).disabled = !c;
       $('.t-plate', el).style.visibility = c ? '' : 'hidden';
@@ -66,7 +66,7 @@ const UI = {
       const eq = Object.values(c.equip || {}).filter(Boolean), il = eq.length ? Math.round(eq.reduce((n, it) => n + (it.ilvl || 0), 0) / eq.length) : 0;
       const t = Math.floor(c.played || 0), played = t >= 3600 ? `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m` : `${Math.floor(t / 60)}m`;
       const profs = Object.keys(c.prof || {}).filter((id) => PROFS[id]).map((id) => `<div class="t-prof"><span>${PROFS[id].name}</span><b>${c.prof[id]}</b></div>`).join('');
-      $('.t-detail', el).innerHTML = `<div class="t-head"><img src="${Icons.ability(C.abilities[0])}"><div><div class="t-cls" style="color:${C.color}">${C.name}</div><div class="small">${C.role}</div></div></div>
+      $('.t-detail', el).innerHTML = `<div class="t-head"><img src="${Icons.cls(c.cls)}"><div><div class="t-cls" style="color:${C.color}">${C.name}</div><div class="small">${C.role}</div></div></div>
         <div class="t-fac" style="color:${F.color}">${F.name}</div>
         <div class="t-stats"><div><span>Level</span><b>${c.level}</b></div><div><span>Item level</span><b>${il}</b></div>
           <div><span>Quests done</span><b>${(c.done || []).length}</b></div><div><span>Foes slain</span><b>${c.kills || 0}</b></div>
@@ -128,7 +128,7 @@ const UI = {
       races.appendChild(b);
     }
     for (const c of CLASS_ORDER) {
-      const b = h(`<button class="pick" data-c="${c}"><img src="${Icons.ability(CLASSES[c].abilities[0])}"><span class="pk-name" style="color:${CLASSES[c].color}">${CLASSES[c].name}</span></button>`);
+      const b = h(`<button class="pick" data-c="${c}"><img src="${Icons.cls(c)}"><span class="pk-name" style="color:${CLASSES[c].color}">${CLASSES[c].name}</span></button>`);
       b.onclick = () => { st.cls = c; SFX.play('click'); refresh(); };
       classes.appendChild(b);
     }
@@ -183,7 +183,7 @@ const UI = {
     const pv = this.preview;
     if (!pv) return;
     const st = this.stage || { x: 480, y: 400, s: 2.6, dais: 320 }, col = CLASSES[pv.cls].color;
-    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, body: pv.body, equip: pv.equip || {} };
+    const fake = { race: pv.race, cls: pv.cls, skin: pv.skin, hair: pv.hair, hairStyle: pv.hairStyle, body: pv.body, equip: pv.equip || {}, tmog: pv.tmog };
     const since = t - (this.previewAt == null ? -9 : this.previewAt), burst = since >= 0 && since < 0.7 ? 1 - since / 0.7 : 0;
     const pulse = 0.5 + 0.5 * Math.sin(t * 1.7), rx = st.dais * 0.5;
     ctx.save();
@@ -255,6 +255,11 @@ const UI = {
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
     }
+    // an arrow folds the row of menu buttons away
+    const fold = h('<button class="mbtn mb-fold" title="Hide or show the menu buttons"></button>');
+    const setFold = (shut) => { mb.classList.toggle('shut', shut); fold.textContent = shut ? '◂' : '▸'; };
+    fold.onclick = () => { const shut = !mb.classList.contains('shut'); Store.set('embervale_menufold', shut); SFX.play('click'); setFold(shut); };
+    mb.appendChild(fold); setFold(!!Store.get('embervale_menufold', false));
     // skill wheel, bottom right: a big attack button, the four abilities chosen
     // in the Spells window around it, and the potions. Buttons fire on press.
     const wheel = $('#wheel', hud);
@@ -262,25 +267,26 @@ const UI = {
       el.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.unlock(); el.classList.add('on'); fn(); });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => el.classList.remove('on'));
     };
-    const atk = h(`<div class="wh-btn wh-atk" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb">R</span></div>`);
+    const atk = h(`<div class="wh-btn wh-atk" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb" data-kb="attack">R</span></div>`);
     press(atk, () => startAttack(Game.player));
     wheel.appendChild(atk);
     for (let i = 0; i < WHEEL_SLOTS; i++) {
-      const b = h(`<div class="wh-btn wh-sk s${i}" data-slot="${i}"><img alt=""><div class="cdm"></div><span class="cdt"></span><span class="kb">${i + 1}</span><span class="plus">+</span></div>`);
+      const b = h(`<div class="wh-btn wh-sk s${i}" data-slot="${i}"><img alt=""><div class="cdm"></div><span class="cdt"></span><span class="kb" data-kb="s${i + 1}">${i + 1}</span><span class="plus">+</span></div>`);
       press(b, () => { const id = Game.player.slots[i]; if (id) useAbility(Game.player, ABIL[id]); else this.openWin('spells'); });
       wheel.appendChild(b);
     }
     for (const [type, key] of [['hp', '7'], ['mp', '8']]) {
       if (type === 'mp' && p.resType !== 'mana') continue;
-      const b = h(`<div class="wh-btn wh-pot ${type}" data-pot="${type}" data-tip="pot:${type}"><img src="${itemIcon(makePotion(type === 'hp' ? 'hp1' : 'mp1', 1))}"><div class="cdm"></div><span class="kb">${key}</span><span class="cnt"></span></div>`);
+      const b = h(`<div class="wh-btn wh-pot ${type}" data-pot="${type}" data-tip="pot:${type}"><img src="${itemIcon(makePotion(type === 'hp' ? 'hp1' : 'mp1', 1))}"><div class="cdm"></div><span class="kb" data-kb="${type}">${key}</span><span class="cnt"></span></div>`);
       press(b, () => usePotion(Game.player, type));
       wheel.appendChild(b);
     }
     // the way home, beside the potions
-    const tp = h(`<div class="wh-btn wh-tp${p.resType === 'mana' ? ' far-l' : ''}" data-tip="recall"><img src="${Icons.spell('portal')}"><div class="cdm"></div><span class="kb">9</span></div>`);
+    const tp = h(`<div class="wh-btn wh-tp${p.resType === 'mana' ? ' far-l' : ''}" data-tip="recall"><img src="${Icons.spell('portal')}"><div class="cdm"></div><span class="kb" data-kb="recall">9</span></div>`);
     press(tp, () => startRecall(Game.player));
     wheel.appendChild(tp);
     this.anglerWheel(wheel, press, p);
+    this.refreshKeyLabels();
     this.renderWheel();
     this.buildTouch();
     this.drawPortrait(p);
@@ -372,7 +378,7 @@ const UI = {
     $('#pf .nm', hud).textContent = p.name;
     $('#pf .lv', hud).textContent = p.level;
     const tb = $('#menubar [data-w="talents"]', hud);
-    if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); } }
+    if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n; fd.classList.toggle('pts', n > 0); } } }
     setBar($('#pf .hp', hud), p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     setBar($('#pf .res', hud), p.res, p.st.maxRes, `${Math.floor(p.res)} / ${p.st.maxRes}`);
     const cps = $('#pf .cps', hud);
@@ -612,9 +618,9 @@ const UI = {
     for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
     const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
     // two tabs: the hero in its gear, and the numbers
-    const tab = this.charTab === 'stats' ? 'stats' : 'gear';
-    const tabs = `<div class="tabs">${[['gear', 'Gear'], ['stats', 'Stats']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-ctab="${k}">${n}</button>`).join('')}</div>`;
-    $('.wb', w).innerHTML = tabs + (tab === 'gear' ? `<div class="charwin">
+    const tab = ['stats', 'looks'].includes(this.charTab) ? this.charTab : 'gear';
+    const tabs = `<div class="tabs">${[['gear', 'Gear'], ['looks', 'Wardrobe'], ['stats', 'Stats']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-ctab="${k}">${n}</button>`).join('')}</div>`;
+    $('.wb', w).innerHTML = tabs + (tab === 'looks' ? this.wardrobeHTML(p) : tab === 'gear' ? `<div class="charwin">
       <div class="eqcol">${['head', 'neck', 'chest', 'hands', 'ring'].map(slot).join('')}</div>
       <div class="char-model"><canvas id="char-model" width="560" height="480"></canvas></div>
       <div class="eqcol">${['legs', 'feet', 'weapon', 'offhand', 'ring2'].map(slot).join('')}</div>
@@ -636,6 +642,7 @@ const UI = {
     </div>`);
     w.querySelectorAll('[data-ctab]').forEach((el) => { el.onclick = () => { if (this.charTab !== el.dataset.ctab) { this.charTab = el.dataset.ctab; SFX.play('click'); this.renderChar(); } }; });
     this.drawCharModel($('#char-model', w), p);
+    if (tab === 'looks') this.bindWardrobe(w, p);
     w.querySelectorAll('[data-eq]').forEach((el) => { el.onclick = (e) => this.slotClick(e, 'eq', el.dataset.eq); el.oncontextmenu = (e) => { e.preventDefault(); unequipItem(p, el.dataset.eq); }; });
   },
 
@@ -901,6 +908,7 @@ const UI = {
       <div class="gm-btns">
         <button class="gbtn" id="m-resume">Resume</button>
         <button class="gbtn" id="m-help">Controls & Help</button>
+        <button class="gbtn" id="m-keys">Key Bindings</button>
         <button class="gbtn" id="m-unstuck">Return to Town</button>
         ${IS_APP ? '' : '<button class="gbtn" id="m-fs">Fullscreen</button>'}
         <button class="gbtn gold" id="m-quit">Save & Exit</button></div>
@@ -908,6 +916,7 @@ const UI = {
     this.drawBust($('.gm-bust', w), p);
     this.bindSettings(w);
     $('#m-resume', w).onclick = () => this.closeWin('menu');
+    $('#m-keys', w).onclick = () => this.openKeys();
     $('#m-help', w).onclick = () => { this.closeWin('menu'); this.intro(Game.player, true); };
     if ($('#m-fs', w)) $('#m-fs', w).onclick = () => {
       try {

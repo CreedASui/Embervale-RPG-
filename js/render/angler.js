@@ -94,7 +94,7 @@ function drawAnglerFront(ctx, p) {
   const cx = p.x, top = p.y - p.h - 64;
   const label = (txt, y, color) => { ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.fillStyle = color || '#ffe9a8'; ctx.strokeText(txt, cx, y); ctx.fillText(txt, cx, y); };
   if (f.st === 'wait') label('Waiting for a bite...', top + 30);
-  else if (bite) label(Input.touch ? 'Tap to hook it!' : 'Press E to hook it!', top + 30, '#ffe040');
+  else if (bite) label(Input.touch ? 'Tap to hook it!' : `Press ${Keys.first('interact') || 'E'} to hook it!`, top + 30, '#ffe040');
   else if (reel) {
     // the reel: a bar, a green band and a marker sweeping across it
     const W = 170, H = 16, x0 = cx - W / 2, m = MATS[f.c.f.id];

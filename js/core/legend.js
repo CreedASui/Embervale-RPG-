@@ -11,7 +11,7 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {} };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {} };
     }
     return this.data;
   },

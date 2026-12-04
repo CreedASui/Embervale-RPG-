@@ -101,14 +101,14 @@ function drawHeroLegend(ctx, p) {
   if (!p.alive) return;
   const aura = heroAura(p.ch), std = heroStandard(p.ch);
   if (std && BLD[std] && p.form !== 'bear' && !p.climb) {
-    const img = BLD[std], h = p.h * 1.42, w = (h * img.naturalWidth) / img.naturalHeight;
+    const img = BLD[std], h = p.h * 1.16, w = (h * img.naturalWidth) / img.naturalHeight;
     const moving = Math.abs(p.vx || 0) > 20;
     ctx.save();
-    ctx.translate(p.x - p.facing * p.w * 0.34, p.y - p.h * 0.2);
-    ctx.rotate(-p.facing * (0.1 + (moving ? 0.07 : 0)) + Math.sin(Game.t * (moving ? 9 : 2)) * 0.022);
+    ctx.translate(p.x - p.facing * p.w * 0.2, p.y - p.h * 0.3);
+    ctx.rotate(-p.facing * (0.05 + (moving ? 0.05 : 0)) + Math.sin(Game.t * (moving ? 9 : 2)) * 0.015);
     ctx.scale(p.facing, 1);
     ctx.drawImage(img, -w / 2, -h, w, h);
     ctx.restore();
   }
-  if (aura && spellFx(aura) && !hasFlag(p, 'stealth')) drawFxFrame(ctx, aura, Game.t * 9, p.x, p.y + 4, p.h * 1.5, false, 0.92);
+  if (aura && spellFx(aura) && !hasFlag(p, 'stealth')) drawFxFrame(ctx, aura, Game.t * 9, p.x, p.y + 3, p.h * 1.05, false, 0.75);
 }

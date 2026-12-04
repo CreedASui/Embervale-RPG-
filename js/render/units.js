@@ -22,7 +22,7 @@ function shadowAt(ctx, w) { ellipse(ctx, 0, 0, w * 0.6, Math.max(3, w * 0.12), '
 
 // ------------------------------------------------------------------ looks
 function lookForPlayer(p) {
-  const race = RACES[p.race], e = p.equip, cls = CLASSES[p.cls];
+  const race = RACES[p.race], e = typeof shownEquip === 'function' ? shownEquip(p) : p.equip, cls = CLASSES[p.cls];
   const g = {};
   g.chest = e.chest ? e.chest.color : '#b8a888';
   g.legs = e.legs ? e.legs.color : '#5a4a3a';

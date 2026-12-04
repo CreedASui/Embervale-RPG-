@@ -1682,5 +1682,10 @@
     "5d9ff966-2ec2-4c48-8f8d-ef58458aa160"
    ]
   }
+ },
+ "class_crests": {
+  "note": "3x3 sheet of the nine class crests, cut with tools/slice_tiles.py into assets/spells/cls_<class>.webp.",
+  "sheet": "782d169b-1c4e-4d7c-8d09-9f7b84cfb1a4",
+  "job_id": "8324b102-95c8-4298-8e87-417a6d6c3eab"
  }
 }

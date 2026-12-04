@@ -140,6 +140,12 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   world boss, Rift caches and fishing, and follow whichever hero you call them with. Four
   mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
+- *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
+  Wardrobe tab of the character window puts any of them over what you wear: armour your class
+  can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.
+- *Key bindings.* Every keyboard action can be rebound from the game menu (two keys each);
+  the hints on the skill wheel and menu buttons follow. An arrow folds the row of menu buttons
+  away.
 - *Relics and mastery.* 27 legendary relics, one per talent tree, change how one ability
   works (it echoes, splashes, heals you, resets its cooldown or marks its target); they drop
   from Rift caches and the last bosses. Trees that used to fall behind have a mastery bonus

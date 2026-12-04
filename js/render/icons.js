@@ -27,6 +27,7 @@ const Icons = {
     if (item && c2) { ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, S - 3, S - 3); }
     return (this.cache[key] = cv.toDataURL());
   },
+  cls(c) { return this.spell('cls_' + c); }, // the painted class crests
   ability(ab) { return SPELL_ART.has(ab.id) ? this.spell(ab.id) : this.get(ab.icon[0], ab.icon[1], ab.icon[2]); },
 
   // Painted spell icons (assets/spells/<ability id>.webp). Buffs, debuffs and
