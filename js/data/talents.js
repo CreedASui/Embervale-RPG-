@@ -182,7 +182,7 @@ const TALENTS = {
       { id: 's_reach', name: 'Storm Reach', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { dmg_s_totem: 0.15, scrit: 0.01 }, desc: (r) => `Storm Pylon deals ${15 * r}% more damage and +${r}% spell critical chance.` },
       { id: 's_eye', name: "Eye of the Storm", row: 2, max: 2, icon: ['eye', '#a0d0ff', '#102040'], fx: { scrit: 0.015, cost: 0.04 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% spell critical chance and abilities cost ${4 * r}% less mana.` },
       { id: 's_reverb', name: "Reverberation", row: 2, max: 2, icon: ['fist', '#c0a060', '#302010'], fx: { cd_s_jolt: 1, dmg_s_jolt: 0.1 }, desc: (r) => `Gale Snap cooldown reduced by ${r} sec and it deals ${10 * r}% more damage.` },
-      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, cap: 1, desc: () => 'Your Lightning Bolts have a 35% chance to strike a second time for 60% damage.' },
+      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, cap: 1, desc: () => 'Your Lightning Bolts, and every strike of Skyfall Chain, have a 35% chance to strike a second time for 60% damage.' },
     ] },
     { id: 'enh', name: 'Stormblade', icon: ['fist', '#a08040', '#302010'], desc: 'Storm-charged melee.', talents: [
       { id: 's_ancestral', name: 'Storm Lore', row: 0, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { mana: 0.05, int: 0.03 }, desc: (r) => `+${5 * r}% maximum mana and +${3 * r}% Intellect.` },

@@ -225,7 +225,8 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       addAura(op, { id: 'nightfall', name: 'Nightfall', dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
       ftext(op, 'Nightfall!', '#c080ff', 0.9);
     }
-    if (T.overload && AB_CTX === 's_bolt' && !o.echo && Math.random() < 0.35) {
+    // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again
+    if (T.overload && (AB_CTX === 's_bolt' || AB_CTX === 's_fork') && !o.echo && Math.random() < 0.35) {
       setTimeout0(0.25, () => {
         if (!tgt.alive || !op.alive) return;
         spawnFx('lightning', tgt.x, tgt.y - 260, { tx: tgt.x, ty: tgt.y - tgt.h * 0.5 });

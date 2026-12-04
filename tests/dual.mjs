@@ -82,5 +82,24 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(G.Chron.get().rep.brightvale === 870, 'many heroes: all they earned together, if that is more');
   G.Store.get = get; G.Chron.data = null;
 }
+
+// Echoing Thunder: Lightning Bolt and every strike of Skyfall Chain may strike a second time
+{
+  const s = hero('shaman', 20); s.talents = { s_overload: 1 }; recalcPlayer(s);
+  const echoes = (ab, n = 300) => {
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      const m = makeMob('meadow_boar', 20, 420); m.hp = m.st.maxHp = 1e9; Game.timers = [];
+      G.withAbCtx(ab, () => G.dealDamage(s, m, 100, 'nature', {}));
+      k += Game.timers.length;
+    }
+    return k / n;
+  };
+  const bolt = echoes('s_bolt'), fork = echoes('s_fork'), other = echoes('s_jolt');
+  ok(bolt > 0.25 && bolt < 0.45, 'Lightning Bolt echoes about 35% of the time: ' + bolt);
+  ok(fork > 0.25 && fork < 0.45, 'a strike of Skyfall Chain echoes as often: ' + fork);
+  ok(other === 0, 'nothing else echoes: ' + other);
+  Game.timers = [];
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);
