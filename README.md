@@ -51,6 +51,10 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs</sub></td>
     <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level</sub></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/character.jpg" alt="Character sheet"><br><sub><b>Character sheet</b> — your hero in the gear they wear</sub></td>
+    <td><img src="docs/screenshots/professions.jpg" alt="Professions"><br><sub><b>Professions</b> — an alchemist brewing a one-hour stat elixir</sub></td>
+  </tr>
 </table>
 
 ## Features
