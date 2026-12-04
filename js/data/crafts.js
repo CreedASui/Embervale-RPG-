@@ -146,9 +146,9 @@ const RECIPES = [];
 function addRecipe(r) { RECIPES.push(r); }
 for (const [sub, noun, n] of [['sword', 'Longsword', 7], ['axe', 'War Axe', 7], ['mace', 'Mace', 7], ['dagger', 'Dagger', 5]]) addRecipe({ id: 'bs_' + sub, prof: 'blacksmithing', name: noun, make: { slot: 'weapon', sub }, mats: [['ore', n]], adj: 'ore' });
 addRecipe({ id: 'bs_shield', prof: 'blacksmithing', name: 'Shield', make: { slot: 'offhand', sub: 'shield' }, mats: [['ore', 7]], adj: 'ore' });
-// two-handers for the late tiers, a gem set in the hilt
-addRecipe({ id: 'bs_greatsword', prof: 'blacksmithing', name: 'Greatsword', make: { slot: 'weapon', sub: 'greatsword' }, mats: [['ore', 12], ['gem', 1]], adj: 'ore', minTier: 5 });
-addRecipe({ id: 'bs_greatmace', prof: 'blacksmithing', name: 'Warmaul', make: { slot: 'weapon', sub: 'greatmace' }, mats: [['ore', 12], ['gem', 1]], adj: 'ore', minTier: 5 });
+// two-handers, from the first tier on: a lot of ore, nothing else
+addRecipe({ id: 'bs_greatsword', prof: 'blacksmithing', name: 'Greatsword', make: { slot: 'weapon', sub: 'greatsword' }, mats: [['ore', 12]], adj: 'ore' });
+addRecipe({ id: 'bs_greatmace', prof: 'blacksmithing', name: 'Warmaul', make: { slot: 'weapon', sub: 'greatmace' }, mats: [['ore', 12]], adj: 'ore' });
 const ARMOR_COST = { head: 5, chest: 8, legs: 7, hands: 4, feet: 4 };
 for (const [prof, armor, mat, extra] of [['blacksmithing', 'mail', 'ore', 1], ['blacksmithing', 'plate', 'ore', 2], ['leatherworking', 'leather', 'hide', 0], ['tailoring', 'cloth', 'cloth', 0]]) {
   for (const slot of ['head', 'chest', 'legs', 'hands', 'feet']) {

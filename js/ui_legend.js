@@ -74,7 +74,7 @@ Object.assign(UI, {
         <div class="ch-rb"><div class="pbar ch-bar"><div style="width:${next ? ((v - base) / (next.at - base)) * 100 : 100}%"></div><span>${next ? `${v - base} / ${next.at - base}` : 'Highest standing'}</span></div>
         <div class="small dim">${next ? `At ${next.name}: ${REP_PERKS[r + 1]}` : 'Every reward unlocked'}</div></div></div>`;
     }).join('');
-    return `<div class="ch-reps ch-scroll">${rows}</div><div class="small dim ch-foot">Quests, daily bounties and kills raise your standing with the town of the land you are in. Each town's Quartermaster sells by standing.
+    return `<div class="ch-reps ch-scroll">${rows}</div><div class="small dim ch-foot">Quests, daily bounties and kills raise your standing with the town of the land you are in; its enemies (bandits, raiders, cultists and their like) count three times. Each town's Quartermaster sells by standing.
       <span class="ch-sh"><img src="${artURL('shard')}"> ${p.shards || 0} Rift Shards · highest Rift tier ${p.riftTier || 0}</span></div>`;
   },
 
@@ -162,9 +162,10 @@ Object.assign(UI, {
     const p = Game.player, w = this.wins.qm;
     if (!w) return;
     const z = this.qmZone, stock = (this.qmList = this.qmStock());
-    let head;
+    let head, lastRank = -1;
+    const v = z ? p.rep[z] || 0 : 0;
     if (z) {
-      const v = p.rep[z] || 0, r = repRank(v), next = REP_RANKS[r + 1], base = REP_RANKS[r].at;
+      const r = repRank(v), next = REP_RANKS[r + 1], base = REP_RANKS[r].at;
       $('.wt', w).textContent = `${SCREENS[ZONES[z].hub].name} Quartermaster`;
       head = `<div class="qm-head"><div class="ch-rk r${r}">${REP_RANKS[r].name}</div><div class="ch-rb"><div class="pbar ch-bar"><div style="width:${next ? ((v - base) / (next.at - base)) * 100 : 100}%"></div><span>${next ? `${v - base} / ${next.at - base}` : 'Highest standing'}</span></div></div></div>`;
     } else {
@@ -178,10 +179,17 @@ Object.assign(UI, {
       const lock = z && repRank(p.rep[z]) < e.rank;
       const icon = it ? itemIcon(it) : e.cosmetic && BLD[e.cosmetic] ? BLD[e.cosmetic].src : artURL(e.id === 'cache' ? 'riftkey' : 'recipe');
       const price = z ? fmtMoneyHTML(e.price) : `<img class="sh" src="${artURL('shard')}">${e.price}`;
-      const sub = owned ? 'owned' : lock ? `requires ${REP_RANKS[e.rank].name}` : e.cosmetic ? 'carried on the back of any of your heroes' : e.text || (it && it.kind === 'equip' ? `${SLOT_NAME[it.slot]}${it.set ? ' · class regalia' : ''}` : it && it.kind === 'bag' ? `${it.size} slots` : '');
-      return `<div class="v-row ${lock || owned ? 'locked' : ''} ${this.qmSel === i ? 'sel' : ''}" data-qb="${i}" data-tip="lg:qm:${i}"><img class="${e.cosmetic ? 'tall' : ''}" src="${icon}"><div><div style="color:${QUALITY[q].color}">${escapeHTML(name)}</div><div class="small">${price}${sub ? ` · ${escapeHTML(sub)}` : ''}</div></div></div>`;
+      const sub = owned ? 'owned' : lock ? `requires ${REP_RANKS[e.rank].name} standing` : e.cosmetic ? 'carried on the back of any of your heroes' : e.text || (it && it.kind === 'equip' ? `${SLOT_NAME[it.slot]}${it.set ? ' · class regalia' : ''}` : it && it.kind === 'bag' ? `${it.size} slots` : '');
+      // a heading for each standing: what it takes, or that it is open
+      let hdr = '';
+      if (z && e.rank !== lastRank) {
+        lastRank = e.rank;
+        const need = REP_RANKS[e.rank].at - v;
+        hdr = `<div class="qm-rank r${e.rank} ${need > 0 ? 'lk' : ''}"><b>${REP_RANKS[e.rank].name}</b><span>${need > 0 ? `${need} more renown to unlock` : 'unlocked'}</span></div>`;
+      }
+      return `${hdr}<div class="v-row ${lock || owned ? 'locked' : ''} ${this.qmSel === i ? 'sel' : ''}" data-qb="${i}" data-tip="lg:qm:${i}"><img class="${e.cosmetic ? 'tall' : ''}" src="${icon}"><div><div style="color:${QUALITY[q].color}">${escapeHTML(name)}</div><div class="small">${price}${sub ? ` · ${escapeHTML(sub)}` : ''}</div></div></div>`;
     }).join('');
-    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land.' : 'Click a ware to trade shards for it.'}${Input.touch ? ' Tap a ware to see it, tap it again to buy.' : ''}</div>`;
+    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land; the enemies of the town count three times.' : 'Click a ware to trade shards for it.'}${Input.touch ? ' Tap a ware to see it, tap it again to buy.' : ''}</div>`;
     w.querySelectorAll('[data-qb]').forEach((el) => (el.onclick = (ev) => {
       const i = +el.dataset.qb, e = stock[i];
       // on a touch screen the first tap shows what the ware is, the second buys it

@@ -95,7 +95,7 @@ function repMigrate(ch) {
 }
 function gainRep(p, zone, amt, why) {
   const z = repZone(zone);
-  if (!z || !(amt > 0)) return;
+  if (!z || !(amt > 0)) return 0;
   if (p.race === 'human') amt = Math.ceil(amt * 1.1);
   const was = repRank(p.rep[z]);
   p.rep[z] = (p.rep[z] || 0) + amt;
@@ -108,6 +108,8 @@ function gainRep(p, zone, amt, why) {
     Chron.dirty = true;
     UI.dirty();
   }
+  if (UI.renderRep) UI.renderRep();
+  return amt;
 }
 
 // ----------------------------------------------------------------- sockets, settings, scrolls
@@ -379,7 +381,14 @@ function legendKill(p, m) {
   // renown: where it fell (an echo counts for the land it echoes)
   const zone = sc.rift ? sc.riftZone : sc.zone;
   const grey = xpLevelMult(m.level, p.level) <= 0 && !sc.rift && !sc.heroic;
-  if (zone && !m.summoned && !m.swarm) gainRep(p, zone, tpl.rare ? REP_GAIN.rare : m.rank === 'boss' ? REP_GAIN.boss : m.rank === 'elite' ? REP_GAIN.elite : grey ? REP_GAIN.grey : REP_GAIN.kill, tpl.rare || m.rank === 'boss');
+  if (zone && !m.summoned && !m.swarm) {
+    let amt = tpl.rare ? REP_GAIN.rare : m.rank === 'boss' ? REP_GAIN.boss : m.rank === 'elite' ? REP_GAIN.elite : grey ? REP_GAIN.grey : REP_GAIN.kill;
+    // the town's own enemies are worth more to it than a wolf is
+    const foe = tpl.foe && !tpl.rare && m.rank !== 'boss' && repZone(zone);
+    if (foe) amt = grey ? REP_GAIN.greyFoe : amt + REP_GAIN.foe;
+    const got = gainRep(p, zone, amt, tpl.rare || m.rank === 'boss');
+    if (foe && got) ftext(p, `+${got} renown`, '#e8c860', 0.85);
+  }
   if (tpl.rare) {
     (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
     const L = m.level;

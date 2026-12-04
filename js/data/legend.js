@@ -10,7 +10,8 @@
 
 // ----------------------------------------------------------------- renown
 const REP_RANKS = [{ name: 'Stranger', at: 0 }, { name: 'Wayfarer', at: 300 }, { name: 'Friend', at: 900 }, { name: 'Trusted', at: 2000 }, { name: 'Champion', at: 3600 }];
-const REP_GAIN = { kill: 4, grey: 1, elite: 14, boss: 60, rare: 90, quest: 90, bounty: 200, trial: 150 };
+// foe: added for a creature its land's town is at war with (mobs.js, foe: 1): bandits, raiders, cultists
+const REP_GAIN = { kill: 4, grey: 1, foe: 8, greyFoe: 3, elite: 14, boss: 60, rare: 90, quest: 90, bounty: 200, trial: 150 };
 const REP_ZONES = ['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'];
 // the Citadel stands in Frostspire's shadow: what is done there is to the Lodge's credit
 function repZone(zone) { return zone === 'citadel' ? 'frostspire' : REP_ZONES.includes(zone) ? zone : null; }

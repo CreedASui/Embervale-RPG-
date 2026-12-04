@@ -236,7 +236,7 @@ const UI = {
         <div class="bar hp"><div class="fill"></div><span></span></div><div class="bar res ${p.resType}"><div class="fill"></div><span></span></div><div class="cps"></div></div></div>
       <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
       <div class="buffs" id="pbuffs"></div><div class="buffs" id="tbuffs"></div>
-      <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div></div><div id="lstat" class="hidden"></div>
+      <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div><div class="rep hidden"><div class="rt"></div><div class="pbar ch-bar"><div></div><span></span></div></div></div><div id="lstat" class="hidden"></div>
       <div id="menubar"></div>
       <div id="tracker"></div>
       <div id="log"></div>
@@ -497,7 +497,22 @@ const UI = {
     $('.zn', el).style.color = conColor(Math.round((z.lvl[0] + z.lvl[1]) / 2), Game.player.level);
     $('.sn', el).textContent = sc.name + (sc.safe ? ' (safe)' : '');
     const chain = zoneChain(sc.zone);
-    $('.strip', el).innerHTML = chain.map((id) => `<i class="${id === sc.id || (sc.cave && caveExit(sc) === id) ? 'here' : ''} ${SCREENS[id].safe ? 'town' : ''}"></i>`).join('');
+    $('.strip', el).innerHTML = chain.map((id) => `<i class="${id === sc.id || (sc.cave && caveExit(sc) === id) ? 'here' : ''} ${SCREENS[id].safe ? 'town' : ''}"></i>`).join('');    this.renderRep();
+  },
+  // Standing with the town of the land the hero is in: rank, and the way to the next one.
+  renderRep() {
+    const el = this.hud && $('#zone .rep', this.hud), sc = Game.screen, p = Game.player;
+    if (!el || !sc || !p) return;
+    const z = repZone(sc.rift ? sc.riftZone : sc.zone);
+    el.classList.toggle('hidden', !z);
+    if (!z) return;
+    const v = (p.rep && p.rep[z]) || 0, r = repRank(v), next = REP_RANKS[r + 1], base = REP_RANKS[r].at;
+    const key = z + ':' + v;
+    if (el._k === key) return;
+    el._k = key;
+    $('.rt', el).innerHTML = `${escapeHTML(SCREENS[ZONES[z].hub].name)} · <b class="r${r}">${REP_RANKS[r].name}</b>`;
+    $('.pbar div', el).style.width = (next ? ((v - base) / (next.at - base)) * 100 : 100) + '%';
+    $('.pbar span', el).textContent = next ? `${v - base} / ${next.at - base} to ${next.name}` : 'Highest standing';
   },
 
   renderTracker() {

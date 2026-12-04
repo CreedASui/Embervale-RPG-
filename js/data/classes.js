@@ -237,14 +237,14 @@ const CLASSES = {
         run: (c) => { healUnit(c, c, 16 + 9 * rl(c) + c.st.sp * 0.9); return true; },
       },
       {
+        id: 'pr_blight', name: 'Shadow Blight', icon: ['skull', '#8040c0', '#200830'], lvl: 4, cost: mc(12, 3), cd: 0, range: 380, school: 'shadow',
+        desc: (c) => `Afflict the target with ${R(12 + 7 * rl(c) + c.st.sp * 0.5)} Shadow damage over 18 sec.`,
+        run: (c, t) => { addAura(t, { id: 'blight', name: 'Shadow Blight', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (12 + 7 * rl(c) + c.st.sp * 0.5) / 6, icon: ['skull', '#8040c0', '#200830'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.shadow }); return true; },
+      },
+      {
         id: 'pr_ward', name: 'Ward of Faith', icon: ['shield', '#fff8d0', '#706030'], lvl: 5, cost: mc(15, 4), cd: 12, range: 0, target: 'self', school: 'holy', offGcd: true,
         desc: (c) => `Shield yourself, absorbing ${R(14 + 8 * rl(c) + c.st.sp * 0.6)} damage for 20 sec.`,
         run: (c) => { addAura(c, { id: 'pw_ward', name: 'Ward of Faith', dur: 20, absorb: 14 + 8 * rl(c) + c.st.sp * 0.6, icon: ['shield', '#fff8d0', '#706030'] }, c); return true; },
-      },
-      {
-        id: 'pr_blight', name: 'Shadow Blight', icon: ['skull', '#8040c0', '#200830'], lvl: 8, cost: mc(12, 3), cd: 0, range: 380, school: 'shadow',
-        desc: (c) => `Afflict the target with ${R(12 + 7 * rl(c) + c.st.sp * 0.5)} Shadow damage over 18 sec.`,
-        run: (c, t) => { addAura(t, { id: 'blight', name: 'Shadow Blight', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (12 + 7 * rl(c) + c.st.sp * 0.5) / 6, icon: ['skull', '#8040c0', '#200830'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.shadow }); return true; },
       },
       {
         id: 'pr_terrify', name: 'Sanctuary Bell', icon: ['eye', '#a040e0', '#200030'], lvl: 12, cost: mc(15, 3), cd: 30, range: 0, school: 'holy',
@@ -271,8 +271,8 @@ const CLASSES = {
     abilities: [
       {
         id: 's_bolt', name: 'Lightning Bolt', icon: ['bolt', '#80c0ff', '#102040'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'nature',
-        desc: (c) => `Hurl a bolt of lightning at an enemy for ${R(6 + 4 * rl(c) + c.st.sp * 0.45)} Nature damage.`,
-        run: (c, t) => { fireProjectile(c, t, 'bolt', (tt) => spellDamage(c, tt, 6 + 4 * rl(c) + c.st.sp * 0.45, 'nature', { canCrit: true })); return true; },
+        desc: (c) => `Hurl a bolt of lightning at an enemy for ${R(7 + 4.6 * rl(c) + c.st.sp * 0.52)} Nature damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'bolt', (tt) => spellDamage(c, tt, 7 + 4.6 * rl(c) + c.st.sp * 0.52, 'nature', { canCrit: true })); return true; },
       },
       {
         id: 's_jolt', name: 'Gale Snap', icon: ['fist', '#a08040', '#302010'], lvl: 3, cost: mc(10, 3), cd: 6, range: 300, school: 'nature',

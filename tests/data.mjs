@@ -91,6 +91,12 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
 }
 
 { const seen = new Set(); for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c] || []) for (const t of tr.talents) { if (seen.has(t.id)) err(`talent id ${t.id} is used twice`); seen.add(t.id); } }
+// a talent only improves an ability the hero already has when its row opens (one level of
+// grace; the first row may look ahead to level 5): no point is spent on a far-off skill
+for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c] || []) for (const t of tr.talents) for (const k in t.fx || {}) {
+  const m = k.match(/^[a-z]+_(.+)$/), a = m && G.ABIL[m[1]];
+  if (a && !a.talent && a.lvl > Math.max(5, G.TALENT_REQ[t.row] + 3)) err(`${c}/${tr.id}: ${t.id} (row ${t.row}) improves ${a.name}, learned only at level ${a.lvl}`);
+}
 // talents: 3 trees x 16 points per class, every description renders, every
 // ability-specific effect names a real ability, and each plan spends 29 points
 // on exactly one capstone

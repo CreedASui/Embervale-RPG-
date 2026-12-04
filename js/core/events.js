@@ -10,7 +10,7 @@
 const SWARM = { first: [240, 540], every: [540, 960], n: [5, 6], hp: 0.35, dmg: 0.3, xp: 0.7, size: 0.85 };
 // Chance of a goblin per map entered and the least time between two; how long it runs before it
 // gets away; its bursts of running and the breath it stops for.
-const GOBLIN = { id: 'glint_goblin', chance: 0.03, gap: 480, escape: 30, run: 2.6, rest: 1.3 };
+const GOBLIN = { id: 'glint_goblin', chance: 0.012, gap: 1500, escape: 30, run: 2.6, rest: 1.3 };
 
 // Events keep to the open field: no towns, no boss lairs, no dungeon.
 function eventScreen(sc) {

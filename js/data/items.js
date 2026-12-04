@@ -102,6 +102,7 @@ const SUFFIX = {
   shadow: { n: 'of the Shadowstalker', w: { agi: 0.45, sta: 0.35, str: 0.2 } },
   oracle: { n: 'of the Oracle', w: { int: 0.4, spi: 0.3, sta: 0.3 } },
   storm: { n: 'of the Storm', w: { int: 0.4, str: 0.3, sta: 0.3 } },
+  thunder: { n: 'of Thunder', w: { str: 0.5, sta: 0.3, int: 0.2 } },
   wild: { n: 'of the Wild', w: { agi: 0.35, int: 0.35, sta: 0.3 } },
   ranger: { n: 'of the Ranger', w: { agi: 0.45, sta: 0.3, int: 0.25 } },
 };
@@ -111,12 +112,12 @@ const CLASS_SUFFIX = {
   hunter: ['grace', 'stalker', 'ranger', 'tempest'],
   rogue: ['grace', 'stalker', 'duelist', 'shadow'],
   priest: ['insight', 'sage', 'serene', 'pilgrim', 'oracle'],
-  shaman: ['insight', 'seer', 'warden', 'storm'],
+  shaman: ['insight', 'seer', 'warden', 'storm', 'thunder'],
   mage: ['insight', 'sage', 'seer', 'archmage'],
   warlock: ['insight', 'seer', 'sage', 'archmage'],
   druid: ['insight', 'sage', 'tempest', 'wild', 'seer'],
 };
-const MULTI_SUFFIX = ['champion', 'archmage', 'shadow', 'oracle', 'storm', 'wild', 'ranger'];
+const MULTI_SUFFIX = ['champion', 'archmage', 'shadow', 'oracle', 'storm', 'thunder', 'wild', 'ranger'];
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit' };
 
 const EPIC_TINT = { cloth: '#6a3aa8', leather: '#4a3450', mail: '#8a86ac', plate: '#a4a6c4' };

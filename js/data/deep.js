@@ -43,7 +43,7 @@ const DEEP = {
         addAura(c, { id: 'bastion', name: 'Bastion', dur: 6, absorb: c.st.maxHp * (tal(c, 'w_bastm') ? 0.22 : 0.15), icon: ['shield', '#7090d0', '#101830'] }, c);
         shake(4); return true;
       } },
-      passive: { id: 'w_stoneguard', name: 'Stoneguard', max: 2, icon: ['shield', '#a0a8c0', '#202030'], fx: { armor: 0.04, taken: 0.02 }, desc: (r) => `+${4 * r}% armor and you take ${2 * r}% less damage.` },
+      passive: { id: 'w_stoneguard', name: 'Stoneguard', max: 2, icon: ['shield', '#a0a8c0', '#202030'], fx: { armor: 0.04, taken: 0.02, cd_w_iron: 15 }, desc: (r) => `+${4 * r}% armor, you take ${2 * r}% less damage and Unbroken cooldown is reduced by ${15 * r} sec.` },
       mastery: { id: 'w_bastm', name: 'Living Bastion', icon: ['shield', '#c0d0ff', '#202040'], fx: { w_bastm: 1, cd_w_bastion: 4 }, desc: () => 'Bastion Slam\'s barrier absorbs 22% of your maximum health and its cooldown is 4 sec shorter.' } },
   ],
 
@@ -81,7 +81,7 @@ const DEEP = {
         if (tal(c, 'p_noonm')) for (const e of enemiesNear(c, t.x, 100, 0, t)) if (e !== t) spellDamage(c, e, base * 0.5, 'holy');
         shake(5); return true;
       } },
-      passive: { id: 'p_zenith', name: 'Zenith Strikes', max: 2, icon: ['holy', '#ffc040', '#603010'], fx: { crit: 0.02, dmg_holy: 0.05 }, desc: (r) => `+${2 * r}% critical strike chance and Holy damage +${5 * r}%.` },
+      passive: { id: 'p_zenith', name: 'Zenith Strikes', max: 2, icon: ['holy', '#ffc040', '#603010'], fx: { crit: 0.02, dmg_holy: 0.05, cd_p_zeal: 15 }, desc: (r) => `+${2 * r}% critical strike chance, Holy damage +${5 * r}% and High Noon cooldown is reduced by ${15 * r} sec.` },
       mastery: { id: 'p_noonm', name: 'Midday Verdict', icon: ['sun', '#ffe060', '#803010'], fx: { p_noonm: 1, dmg_p_noon: 0.15 }, desc: () => 'Judgment of Noon deals 15% more damage and half its damage to enemies near the target.' } },
   ],
 
@@ -108,7 +108,7 @@ const DEEP = {
         });
         return true;
       } },
-      passive: { id: 'h_eagle', name: 'Eagle Eye', max: 2, icon: ['eye', '#f0d070', '#403010'], fx: { crit: 0.03, agi: 0.03 }, desc: (r) => `+${3 * r}% critical strike chance and +${3 * r}% Agility.` },
+      passive: { id: 'h_eagle', name: 'Eagle Eye', max: 2, icon: ['eye', '#f0d070', '#403010'], fx: { crit: 0.03, agi: 0.03, cd_h_focus: 10 }, desc: (r) => `+${3 * r}% critical strike chance, +${3 * r}% Agility and Falconsight cooldown is reduced by ${10 * r} sec.` },
       mastery: { id: 'h_galem', name: 'Gale Mastery', icon: ['arrow', '#c0f8ff', '#104050'], fx: { h_galem: 1, dmg_h_gale: 0.2 }, desc: () => 'Piercing Gale deals 20% more damage and slows every enemy it hits by 40% for 4 sec.' } },
     { tree: 'surv', spell: {
       id: 'h_trap', name: 'Blazing Snare', icon: ['burst', '#ff8030', '#401000'], cost: mc(15, 3), cd: 15, range: 380, school: 'fire',
@@ -159,7 +159,7 @@ const DEEP = {
         if (tal(c, 'r_fangm')) addAura(c, { id: 'stealth', name: 'Smoke Veil', dur: 2, flags: { stealth: 1 }, mods: { speed: 0.9 }, icon: ['moon', '#6050a0', '#100820'] }, c);
         return true;
       } },
-      passive: { id: 'r_dusk', name: 'Duskblade', max: 2, icon: ['dagger', '#8060c0', '#200840'], fx: { crit: 0.03, dmg_shadow: 0.05 }, desc: (r) => `+${3 * r}% critical strike chance and Shadow damage +${5 * r}%.` },
+      passive: { id: 'r_dusk', name: 'Duskblade', max: 2, icon: ['dagger', '#8060c0', '#200840'], fx: { crit: 0.03, dmg_shadow: 0.05, cd_r_blur: 10 }, desc: (r) => `+${3 * r}% critical strike chance, Shadow damage +${5 * r}% and Blur cooldown is reduced by ${10 * r} sec.` },
       mastery: { id: 'r_fangm', name: 'Nightstep', icon: ['moon', '#c0a0ff', '#300860'], fx: { r_fangm: 1 }, desc: () => 'Shadow Fang awards 3 combo points and veils you in shadow for 2 sec, so your next strike is an ambush.' } },
   ],
 
@@ -196,7 +196,7 @@ const DEEP = {
         }
         return true;
       } },
-      passive: { id: 'pr_darkness', name: 'Darkness', max: 2, icon: ['moon', '#a060e0', '#200040'], fx: { dmg_shadow: 0.06, dot: 0.05 }, desc: (r) => `Shadow damage +${6 * r}% and damage over time +${5 * r}%.` },
+      passive: { id: 'pr_darkness', name: 'Darkness', max: 2, icon: ['moon', '#a060e0', '#200040'], fx: { dmg_shadow: 0.06, dot: 0.05, dmg_pr_spike: 0.1, cd_pr_spike: 2 }, desc: (r) => `Shadow damage +${6 * r}%, damage over time +${5 * r}%, and Mind Spike deals ${10 * r}% more damage with a cooldown ${2 * r} sec shorter.` },
       mastery: { id: 'pr_tendm', name: 'Grasping Void', icon: ['vine', '#c080ff', '#300050'], fx: { pr_tendm: 1 }, desc: () => 'Void Tendrils roots for 4 sec and leaves Void Rot, more Shadow damage over 6 sec.' } },
   ],
 
@@ -208,7 +208,7 @@ const DEEP = {
         addGroundEffect(c, t.x, { at: t, r: 100, dur: tal(c, 'ss_headm') ? 6 : 4, tick: 1, color: '#a0c0ff', fn: (e) => spellDamage(c, e, 7 + 2.8 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }) });
         return true;
       } },
-      passive: { id: 's_charged', name: 'Charged Air', max: 2, icon: ['bolt', '#c0e0ff', '#203060'], fx: { scrit: 0.03, dmg_nature: 0.05 }, desc: (r) => `+${3 * r}% spell critical chance and Nature damage +${5 * r}%.` },
+      passive: { id: 's_charged', name: 'Charged Air', max: 2, icon: ['bolt', '#c0e0ff', '#203060'], fx: { scrit: 0.03, dmg_nature: 0.05, dmg_s_fork: 0.15, cd_s_fork: 1 }, desc: (r) => `+${3 * r}% spell critical chance, Nature damage +${5 * r}%, and Skyfall Chain deals ${15 * r}% more damage with a cooldown ${r} sec shorter.` },
       mastery: { id: 'ss_headm', name: 'Gathering Storm', icon: ['bolt', '#ffffff', '#304070'], fx: { ss_headm: 1 }, desc: () => 'Thunderhead lasts 6 sec instead of 4.' } },
     { tree: 'enh', spell: {
       id: 's_tempest', name: 'Tempest Blades', icon: ['swirl', '#90e0c0', '#103020'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'nature',
@@ -251,7 +251,7 @@ const DEEP = {
         });
         return true;
       } },
-      passive: { id: 'm_kindle', name: 'Kindling', max: 2, icon: ['flame', '#ff9040', '#401000'], fx: { dmg_fire: 0.06, scrit: 0.02 }, desc: (r) => `Fire damage +${6 * r}% and +${2 * r}% spell critical chance.` },
+      passive: { id: 'm_pyro', name: "Pyroclasm", max: 2, icon: ['meteor', '#ff7030', '#400000'], fx: { dmg_m_meteor: 0.12, crit_m_meteor: 0.05, cd_m_meteor: 2 }, desc: (r) => `Meteor deals ${12 * r}% more damage, has +${5 * r}% critical chance and its cooldown is ${2 * r} sec shorter.` },
       mastery: { id: 'm_phoem', name: 'Rebirth', icon: ['flame', '#ffd060', '#602000'], fx: { m_phoem: 1, cast_m_phoenix: 0.5 }, desc: () => 'Phoenix Flame casts 0.5 sec faster and heals you for 10% of the damage it deals.' } },
     { tree: 'frost', spell: {
       id: 'm_glacial', name: 'Glacial Spike', icon: ['frost', '#a0e0ff', '#103050'], cost: mc(26, 6), cd: 14, cast: 2, range: 420, school: 'frost',
@@ -309,7 +309,7 @@ const DEEP = {
         });
         return true;
       } },
-      passive: { id: 'wl_cinders', name: 'Soul Cinders', max: 2, icon: ['skull', '#80ffa0', '#002010'], fx: { scrit: 0.03, dmg_shadow: 0.04 }, desc: (r) => `+${3 * r}% spell critical chance and Shadow damage +${4 * r}%.` },
+      passive: { id: 'wl_embers', name: 'Endless Storm', max: 2, icon: ['meteor', '#ff6020', '#300000'], fx: { dmg_wl_rain: 0.2, cd_wl_rain: 1 }, desc: (r) => `Bone Storm deals ${20 * r}% more damage and its cooldown is ${r} sec shorter.` },
       mastery: { id: 'wl_skullm', name: 'Soul Harvest', icon: ['skull', '#c0ffc0', '#004020'], fx: { wl_skullm: 1, cast_wl_skull: 0.5 }, desc: () => 'Soulfire Skull casts 0.5 sec faster, and its cooldown resets when it kills.' } },
   ],
 
@@ -323,7 +323,7 @@ const DEEP = {
         if (tal(c, 'd_moonm')) withAbCtx('d_moon', () => ABIL.d_moon.run(c, t));
         return true;
       } },
-      passive: { id: 'd_starfire', name: 'Starfire', max: 2, icon: ['star', '#d0d0ff', '#202050'], fx: { scrit: 0.03, dmg_arcane: 0.05 }, desc: (r) => `+${3 * r}% spell critical chance and Arcane damage +${5 * r}%.` },
+      passive: { id: 'd_brambles', name: "Brambles", max: 2, icon: ['vine', '#80c040', '#102000'], fx: { dmg_d_tempest: 0.1, cd_d_tempest: 1.5 }, desc: (r) => `Spirit Stampede deals ${10 * r}% more damage and its cooldown is ${(1.5 * r).toFixed(1)} sec shorter.` },
       mastery: { id: 'd_moonm', name: 'New Moon', icon: ['moon', '#ffffff', '#203060'], fx: { d_moonm: 1 }, desc: () => 'Moonfall also plants a free Starseed in the target.' } },
     { tree: 'feral', spell: {
       id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical',

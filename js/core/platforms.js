@@ -179,8 +179,12 @@ function levelWith(u, y) { return u.rank === 'boss' || Math.abs((u.fly ? u.y : f
 function floorBelow(x, y) { let f = GROUND; for (const p of platsNow()) if (p.y >= y - 2 && p.y < f && x >= p.x1 && x <= p.x2) f = p.y; return f; }
 // Two units can trade blows when they share a footing, or their bodies overlap in height (a tall boss).
 function sameLevel(a, b) {
-  if (a.fly || b.fly) return true;
-  return Math.abs(footY(a) - footY(b)) < 40 || Math.abs(a.y - b.y) < Math.max(a.h, b.h) * 0.75 - 6;
+  // a flier trades blows at the height it hovers at, not from a ledge away
+  if (a.fly || b.fly) return a.rank === 'boss' || b.rank === 'boss' || Math.abs((a.fly ? a.y : footY(a)) - (b.fly ? b.y : footY(b))) < 60;
+  if (Math.abs(footY(a) - footY(b)) < 40) return true;
+  // a boss does not climb: it reaches a ledge its body rises past (and is reached from it)
+  if (a.rank !== 'boss' && b.rank !== 'boss') return false;
+  return Math.abs(a.y - b.y) < Math.max(a.h, b.h) * 0.75 - 6;
 }
 
 // Gravity and landing for anything that walks. Ledges are one-way: you pass up through them.
