@@ -1,0 +1,461 @@
+'use strict';
+// Rules for the legend systems (data in js/data/legend.js): the Chronicle shared by every hero,
+// renown, sockets and sets, Rift runs, the Heroic Citadel, rare creatures and the climbing trials.
+
+// ----------------------------------------------------------------- the Chronicle
+// One record for every hero in this browser (or app install): deeds earned, kills per creature,
+// counters, best trial times and unlocked cosmetics.
+const CHRON_KEY = 'embervale.chronicle';
+const Chron = {
+  data: null, dirty: true, checkT: 0,
+  get() {
+    if (!this.data) {
+      const d = Store.get(CHRON_KEY, null) || {};
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0 };
+    }
+    return this.data;
+  },
+  save() { if (this.data) Store.set(CHRON_KEY, this.data); },
+  bump(key, n) { const C = this.get(); C.n[key] = (C.n[key] || 0) + (n == null ? 1 : n); this.dirty = true; },
+};
+function achPoints() { const C = Chron.get(); let n = 0; for (const id in C.ach) if (ACH_BY_ID[id]) n += ACH_BY_ID[id].pts; return n; }
+function achEarned(id) { return !!Chron.get().ach[id]; }
+
+// A hero's chosen title, if its deed is earned.
+function heroTitle(ch) { const a = ch && ch.title && ACH_BY_ID[ch.title]; return a && a.title && achEarned(a.id) ? a.title : ''; }
+function heroFullName(ch) { const t = heroTitle(ch); return !t ? ch.name : /^(the|of) /.test(t) ? `${ch.name} ${t}` : `${ch.name}, ${t}`; }
+function cosmeticOwned(id) { return !!Chron.get().cos[id]; }
+function heroAura(ch) { return ch && ch.aura && cosmeticOwned(ch.aura) ? ch.aura : null; }
+function heroStandard(ch) { return ch && ch.std && cosmeticOwned(ch.std) ? ch.std : null; }
+
+// What the deeds are tested against.
+function chronSnapshot(p) {
+  const C = Chron.get();
+  let seen = 0, mastered = 0;
+  for (const b of BESTIARY) { const r = beastRank(C.kills[b.id]); if (r >= 1) seen++; if (r >= 3) mastered++; }
+  const worn = EQUIP_SLOTS.map((s) => p.equip[s]).filter(Boolean);
+  const cls = CLASSES[p.cls];
+  const repAt = REP_RANKS.map((_, i) => REP_ZONES.filter((z) => repRank(p.rep[z]) >= i).length);
+  const sets = setCounts(p);
+  return {
+    p, C, faction: RACES[p.race].faction, seen, mastered, worn,
+    slots: EQUIP_SLOTS.length - (!cls.offhand || isTwoHand(p.equip.weapon) ? 1 : 0),
+    profMax: Math.max(0, ...Object.values(p.prof || {})), profTop: CRAFT_PROFS.filter((id) => (p.prof[id] || 0) >= SKILL_MAX).length,
+    repAt, stds: Object.keys(C.cos).filter((k) => k.startsWith('std_')).length,
+    gems: worn.reduce((a, it) => a + (it.sockets ? it.sockets.filter(Boolean).length : 0), 0),
+    setMax: Math.max(0, ...Object.values(sets)),
+  };
+}
+
+// Record every deed whose test now passes. A long list at once (an old hero's first visit) is
+// summed up in one line.
+function chronCheck(p) {
+  const C = Chron.get(), S = chronSnapshot(p), fresh = [];
+  for (const a of ACHS) {
+    if (C.ach[a.id]) continue;
+    let ok = false;
+    try { ok = !!a.test(S); } catch (e) { ok = false; }
+    if (!ok) continue;
+    C.ach[a.id] = Date.now();
+    if (a.aura) C.cos[a.aura] = 1;
+    fresh.push(a);
+  }
+  Chron.dirty = false;
+  if (!fresh.length) return;
+  Chron.save();
+  if (fresh.length > 3) {
+    UI.toast(`${fresh.length} deeds entered in the Chronicle (+${fresh.reduce((n, a) => n + a.pts, 0)} renown points)`, 'gold');
+    for (const a of fresh) UI.log(`Deed: ${a.name}`, 'xp');
+  } else for (const a of fresh) UI.achToast(a);
+  SFX.play('questdone');
+  UI.dirty();
+}
+
+// A kill for the bestiary and the tally.
+function chronKill(m) {
+  const C = Chron.get(), id = m.tpl.id, was = beastRank(C.kills[id]);
+  C.total++;
+  C.kills[id] = (C.kills[id] || 0) + 1;
+  const now = beastRank(C.kills[id]);
+  if (now > was && BESTIARY.some((b) => b.id === id)) {
+    if (now === 1) UI.log(`Bestiary: ${m.tpl.name} entered.`, 'xp');
+    else UI.toast(`Bestiary: ${m.tpl.name} ${BEAST_RANKS[now].name.toLowerCase()} (+${Math.round(BEAST_RANKS[now].dmg * 100)}% damage to it)`, 'info');
+  }
+  Chron.dirty = true;
+}
+// Extra damage against a creature the Chronicle knows well.
+function beastBonus(tgt) { return tgt && tgt.kind === 'mob' && tgt.tpl ? BEAST_RANKS[beastRank(Chron.get().kills[tgt.tpl.id])].dmg : 0; }
+
+// ----------------------------------------------------------------- renown
+// A hero made before renown existed is credited for the quests already done.
+function repMigrate(ch) {
+  const rep = {};
+  for (const id of ch.done || []) { const q = QUESTS[id]; if (!q) continue; const z = repZone(questZoneOf(q)); if (z) rep[z] = (rep[z] || 0) + REP_GAIN.quest; }
+  return rep;
+}
+function gainRep(p, zone, amt, why) {
+  const z = repZone(zone);
+  if (!z || !(amt > 0)) return;
+  const was = repRank(p.rep[z]);
+  p.rep[z] = (p.rep[z] || 0) + amt;
+  const now = repRank(p.rep[z]);
+  if (why) UI.log(`+${amt} renown with ${SCREENS[ZONES[z].hub].name}${typeof why === 'string' ? ` (${why})` : ''}.`, 'xp');
+  if (now > was) {
+    UI.toast(`${SCREENS[ZONES[z].hub].name}: you are now ${now === 2 || now === 3 ? '' : 'a '}${REP_RANKS[now].name}`, 'gold');
+    UI.log(`Your standing with ${SCREENS[ZONES[z].hub].name} rose to ${REP_RANKS[now].name}. See the Quartermaster there.`, 'quest');
+    SFX.play('quest');
+    Chron.dirty = true;
+    UI.dirty();
+  }
+}
+
+// ----------------------------------------------------------------- sockets, settings, scrolls
+function itemAt(p, t) { return t.where === 'eq' ? p.equip[t.key] : p.bags[t.key]; }
+// Gear with room for a gem (or, for a setting, gear with no socket at all): worn first.
+function socketTargets(p, forSetting) {
+  const ok = (it) => it && it.kind === 'equip' && (forSetting ? !it.sockets && it.q >= 2 : emptySockets(it) > 0);
+  const out = [];
+  for (const s of EQUIP_SLOTS) if (ok(p.equip[s])) out.push({ where: 'eq', key: s, it: p.equip[s] });
+  p.bags.forEach((it, i) => { if (ok(it)) out.push({ where: 'bag', key: i, it }); });
+  return out;
+}
+function takeOne(p, i) { const it = p.bags[i]; it.count--; if (it.count <= 0) p.bags[i] = null; }
+function socketGem(p, i, t) {
+  const gem = p.bags[i], it = itemAt(p, t);
+  if (!gem || gem.kind !== 'gem' || !it || !emptySockets(it)) return false;
+  it.sockets[it.sockets.indexOf(null)] = { stat: gem.stat, amt: gemAmount(gem.stat, gem.tier), tier: gem.tier, name: gem.name };
+  takeOne(p, i);
+  if (t.where === 'eq') recalcPlayer(p, false);
+  UI.log(`${gem.name} set in ${it.name}.`, 'loot');
+  SFX.play('equip'); spawnFx('glow', p.x, p.y, { color: '#c0a0ff' });
+  Chron.dirty = true; UI.dirty(); Game.save();
+  return true;
+}
+// Prise the gems out again: they go back to the bags.
+function unsocket(p, t) {
+  const it = itemAt(p, t);
+  const gems = it && it.sockets ? it.sockets.filter(Boolean) : [];
+  if (!gems.length) return false;
+  if (freeSlots(p) < gems.length) { UI.error('Not enough room in your bags for the gems'); return false; }
+  for (const g of gems) addItem(p, makeGem(g.stat, g.tier, 1));
+  it.sockets = it.sockets.map(() => null);
+  if (t.where === 'eq') recalcPlayer(p, false);
+  SFX.play('equip'); UI.dirty(); Game.save();
+  return true;
+}
+function applySetting(p, i, t) {
+  const s = p.bags[i], it = itemAt(p, t);
+  if (!s || s.kind !== 'setting' || !it || it.kind !== 'equip' || it.sockets) return false;
+  it.sockets = [null];
+  takeOne(p, i);
+  UI.log(`${it.name} now has a socket.`, 'loot');
+  SFX.play('equip'); UI.dirty(); Game.save();
+  return true;
+}
+function recipeKnown(p, r) { return !r.learn || !!(p.recipes && p.recipes[r.id]); }
+function learnScroll(p, i) {
+  const s = p.bags[i], r = s && RECIPE_BY_ID[s.rid];
+  if (!r) return;
+  if (!profSkill(p, r.prof)) return UI.error(`Requires ${PROFS[r.prof].name}`);
+  if (p.recipes[r.id]) return UI.error('You already know this recipe');
+  p.recipes[r.id] = 1;
+  takeOne(p, i);
+  UI.toast(`Recipe learned: ${r.name}`, 'gold');
+  UI.log(`You learned to make ${r.name} (${PROFS[r.prof].name}, from ${MAT_NAMES[r.mats[0][0]][recipeMinTier(r) - 1]} up).`, 'xp');
+  SFX.play('quest'); UI.dirty(); Game.save();
+}
+
+// ----------------------------------------------------------------- shops
+function quarterBuy(p, zone, e) {
+  const rank = repRank(p.rep[zone]);
+  if (rank < e.rank) return UI.error(`Requires ${REP_RANKS[e.rank].name} standing`);
+  if (e.cosmetic && cosmeticOwned(e.cosmetic)) return UI.error('You already own it');
+  if (e.once && p.ch.bought && p.ch.bought[zone + ':' + e.id]) return UI.error('You have already claimed it');
+  if (p.money < e.price) return UI.error('You cannot afford that');
+  if (e.cosmetic) {
+    Chron.get().cos[e.cosmetic] = 1; Chron.save(); Chron.dirty = true;
+    p.ch.std = e.cosmetic;
+    UI.toast(`${e.name} unlocked for all your heroes`, 'gold');
+  } else {
+    const it = e.make(p);
+    if (!addItem(p, it)) return UI.error('Inventory is full');
+    if (e.once) (p.ch.bought = p.ch.bought || {})[zone + ':' + e.id] = 1;
+  }
+  p.money -= e.price;
+  SFX.play('coin'); UI.dirty(); Game.save();
+}
+function giveShards(p, n, quiet) {
+  if (!(n > 0)) return;
+  p.shards = (p.shards || 0) + n;
+  Chron.bump('shards', n);
+  if (!quiet) { ftext(p, `+${n} shards`, '#b090ff', 1); UI.log(`You gather ${n} Rift Shard${n > 1 ? 's' : ''}.`, 'loot'); }
+  UI.dirty();
+}
+function shardBuy(p, e) {
+  if ((p.shards || 0) < e.price) return UI.error('Not enough Rift Shards');
+  const it = e.make(p);
+  if (!addItem(p, it)) return UI.error('Inventory is full');
+  p.shards -= e.price;
+  UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>`, 'loot', true);
+  SFX.play('coin'); UI.dirty(); Game.save();
+}
+
+// ----------------------------------------------------------------- the Rift
+function riftUnlocked(p) { return Math.min(RIFT.maxTier, (p.riftTier || 0) + 1); }
+function riftPlats(sc) {
+  const names = Object.keys(PLAT_LAYOUTS).flatMap((n) => (PLAT_MIRRORED.includes(n) ? [n, n + '~'] : [n]));
+  const name = pick(names), fits = platFits(name, [[0, 190]]);
+  if (!fits.length) return [];
+  const cx = pick(fits), out = [];
+  for (const [k, dx, tier] of platLayout(name)) {
+    const w = PLAT_W[k], c = cx + dx, half = w * 0.46;
+    out.push({ k, cx: c, w, tier, y: GROUND - PLAT_STEP * tier, x1: c - half, x2: c + half, art: 'plat_' + platBiome(sc) + '_' + k });
+  }
+  return out.sort((a, b) => a.x1 - b.x1);
+}
+function riftStart(p, tier) {
+  if (p.level < RIFT.lvl) return UI.error(`The Rift opens to heroes of level ${RIFT.lvl}`);
+  if (tier > riftUnlocked(p)) return UI.error('Clear the tier below first');
+  const mods = riftMods(tier), zones = [];
+  while (zones.length < RIFT.rooms) { const z = pick(REP_ZONES); if (!zones.includes(z)) zones.push(z); }
+  const boss = pick(Object.values(ZONE_BOSSES).flat());
+  zones.forEach((z, i) => {
+    const sc = SCREENS['rift' + (i + 1)];
+    for (const k of ['_plats', '_ropes', '_pspawns', '_platName']) delete sc[k];
+    const pool = ZONE_CREATURES[z].slice(), a = pool.splice(randi(0, pool.length - 1), 1)[0], b = pool.length ? pick(pool) : a;
+    Object.assign(sc, { theme: ZONE_THEME[z], bg: undefined, name: `${ZONES[z].name.split(' ')[0]} Echo`, riftZone: z,
+      spawns: [[a, [330, 560, 790], [RIFT.lvl, RIFT.lvl]], [b, mods.includes('swarming') ? [240, 450, 680, 870] : [450, 680], [RIFT.lvl, RIFT.lvl]]] });
+    sc._plats = riftPlats(sc);
+  });
+  const last = SCREENS.rift4;
+  for (const k of ['_ropes', '_pspawns']) delete last[k];
+  Object.assign(last, { theme: 'astral', bg: 'rift', name: `Echo of ${MOBS[boss].name.split(/,| the /)[0]}`, riftZone: null, spawns: [[boss, [700], [RIFT.lvl, RIFT.lvl]]], _plats: [] });
+  for (let i = 1; i <= 4; i++) delete Game.screenState['rift' + i];
+  Render.bgFor = null;
+  Game.rift = { tier, mods, zones, boss, t0: Game.t, moltenT: 4, won: false, looted: false };
+  UI.closeAll();
+  SFX.play('door');
+  Game.goScreen('rift1', 90);
+  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}.`, 'quest');
+}
+function riftSealed() { return Game.units.some((u) => u.kind === 'mob' && u.alive); }
+
+// A fresh creature takes on what its room asks: Rift tiers and modifiers, heroic halls.
+function dressMob(m, sc) {
+  let hp = 1, dmg = 1;
+  if (sc.rift && Game.rift) {
+    const R = Game.rift, s = riftScale(R.tier);
+    hp = s.hp * (R.mods.includes('bulwark') ? 1.3 : 1); dmg = s.dmg * (R.mods.includes('savage') ? 1.2 : 1);
+    if (R.mods.includes('hastened')) { m.st.speed *= 1.25; m.st.atkSpeed *= 0.85; }
+    if (m.rank === 'boss') { m.name = `Echo of ${m.name}`; m.echo = true; }
+    m.riftMob = true;
+  } else if (sc.heroic) { hp = HEROIC.hp; dmg = HEROIC.dmg; }
+  if (hp !== 1 || dmg !== 1) {
+    m.st.maxHp = Math.round(m.st.maxHp * hp); m.hp = m.st.maxHp;
+    m.st.hitMin = Math.max(1, Math.round(m.st.hitMin * dmg)); m.st.hitMax = Math.max(2, Math.round(m.st.hitMax * dmg));
+  }
+  return m;
+}
+
+// The cache an echo leaves behind.
+function riftOpenCache(p, o) {
+  const R = Game.rift;
+  if (!R || R.looted) return;
+  R.looted = true; o.open = true;
+  const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
+  const at = { x: o.x, y: GROUND, h: 70 };
+  giveShards(p, riftShards(tier) * (first ? 2 : 1));
+  dropAt(at, { money: 30000 + 8000 * tier });
+  const leg = Math.random() < Math.min(0.25, 0.04 + 0.015 * tier);
+  dropAt(at, { item: genEquip({ ilvl: 31 + (tier >= 5 ? 1 : 0), q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn' }) });
+  if (Math.random() < Math.min(0.6, 0.18 + 0.04 * tier)) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+  for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
+  p.riftTier = Math.max(p.riftTier || 0, tier);
+  C.riftBest = Math.max(C.riftBest || 0, tier);
+  Chron.bump('rift');
+  if (tier >= 3 && secs < 300) Chron.bump('riftFast');
+  Chron.save();
+  SFX.play('levelup'); spawnFx('quest', o.x, GROUND, {}); shake(6);
+  UI.toast(`Rift tier ${tier} cleared in ${fmtClock(secs)}${first && tier < RIFT.maxTier ? ` · tier ${tier + 1} unlocked` : ''}`, 'epic');
+  Game.objects.push({ t: 'door', key: 'out', t0: 0, x: 140, to: 'sr0', tx: 560, label: 'Return to the Terrace', kind: 'rift' });
+  Game.save();
+}
+function fmtClock(s) { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
+// The second line of the zone banner where the land's level range would mislead.
+function legendBannerSub() {
+  const sc = Game.screen;
+  if (sc.rift && Game.rift) return `Tier ${Game.rift.tier}`;
+  if (sc.heroic) return 'Heroic · Level 30';
+  if (sc.trial && TRIALS[sc.trial]) return `Par ${fmtClock(TRIALS[sc.trial].par).replace(/\.0$/, '')}`;
+  return '';
+}
+
+// ----------------------------------------------------------------- hazards
+// Things on the floor that hurt the hero: Rift fire, a volatile corpse about to burst.
+function addHazard(h) { (Game.hazards = Game.hazards || []).push(Object.assign({ t: 0, tickT: 0 }, h)); }
+function hazardHits(h, p) { return p.alive && Math.abs(p.x - h.x) <= h.r && Math.abs(footY(p) - h.y) < 44 && !(p.air && p.y < h.y - 46); }
+function updateHazards(dt) {
+  const p = Game.player, hs = Game.hazards;
+  if (!hs || !hs.length) return;
+  for (let i = hs.length - 1; i >= 0; i--) {
+    const h = hs[i];
+    h.t += dt;
+    if (h.t < h.arm) continue;
+    if (h.burst) {
+      spawnFx('nova', h.x, h.y - 30, { color: '#b070ff', r: h.r });
+      burstParticles(h.x, h.y - 30, '#b070ff', 22); shake(4); SFX.play('impact_shadow');
+      if (hazardHits(h, p)) dealDamage(null, p, h.dmg, 'shadow', {});
+      hs.splice(i, 1);
+      continue;
+    }
+    h.tickT += dt;
+    if (h.tickT >= h.tick) { h.tickT -= h.tick; if (hazardHits(h, p)) dealDamage(null, p, h.dmg, 'fire', { dot: true }); }
+    if (h.t >= h.arm + h.dur) hs.splice(i, 1);
+  }
+}
+
+// ----------------------------------------------------------------- rare creatures
+function maybeRare(sc, force) {
+  const z = Object.keys(RARES).find((k) => RARES[k].screen === sc.id);
+  if (!z) return null;
+  const r = RARES[z], T = Game.rareT || (Game.rareT = {});
+  if (!force && Game.t < (T[z] || 0)) return null;
+  // the first time is a sure thing: a hero should meet each of them once
+  const sure = force || !Chron.get().kills[r.id];
+  T[z] = Game.t + RARE.retry;
+  if (!sure && Math.random() >= RARE.chance) return null;
+  const p = Game.player;
+  const x = p.x < WORLD_W / 2 ? rand(WORLD_W * 0.6, WORLD_W * 0.8) : rand(WORLD_W * 0.2, WORLD_W * 0.4);
+  const m = placeOnSpawn(makeMob(r.id, r.lvl, x, null), { plat: null });
+  Game.units.push(m);
+  setTimeout0(0.8, () => { UI.toast(`Rare: ${r.name} prowls here!`, 'rare'); SFX.play('aggro'); });
+  return m;
+}
+
+// ----------------------------------------------------------------- climbing trials
+function trialFinish(p) {
+  const T = Game.trial, def = TRIALS[T.id], C = Chron.get();
+  T.done = true; T.time = Game.t - T.t0;
+  const best = C.best[T.id], record = !(best > 0) || T.time < best;
+  if (record) { C.best[T.id] = Math.round(T.time * 10) / 10; Chron.save(); }
+  Chron.dirty = true;
+  const firsts = p.ch.trials || (p.ch.trials = {});
+  SFX.play('levelup'); spawnFx('quest', p.x, p.y, {}); burstParticles(p.x, p.y - 40, '#ffe070', 26);
+  UI.toast(`${def.name}: ${fmtClock(T.time)}${T.time <= def.par ? ' · under par!' : ''}${record && best > 0 ? ' · a new best' : ''}`, 'gold');
+  if (!firsts[T.id]) {
+    firsts[T.id] = 1;
+    const money = 2000 + def.lvl * def.lvl * 60;
+    p.money += money;
+    UI.log(`Trial reward: ${fmtMoney(money)}.`, 'money');
+    giveReward(p, genEquip({ ilvl: def.lvl + 1, q: 3, cls: p.cls, req: Math.min(LEVEL_CAP, def.lvl), prefix: 'Summit' }));
+    gainRep(p, def.zone, REP_GAIN.trial, 'trial');
+  }
+  UI.dirty(); Game.save();
+}
+
+// ----------------------------------------------------------------- hooks from the game
+// Walking onto a map.
+function legendEnter(sc) {
+  Game.hazards = [];
+  if (!sc.rift) Game.rift = null;
+  Game.trial = sc.trial ? { id: sc.trial, t0: Game.t, done: false } : null;
+  maybeRare(sc);
+}
+
+// Any creature dying (credited or not).
+function legendMobDeath(m) {
+  const R = Game.rift;
+  if (m.spawnIdx != null && (m.riftMob || m.tpl.respawn)) Game.screenState[Game.screen.id].dead[m.spawnIdx] = m.riftMob ? 1e12 : Game.t + m.tpl.respawn;
+  if (m.tpl.world) Game.voidmawBack = Game.t + m.tpl.respawn;
+  if (R && m.riftMob && R.mods.includes('volatile') && !m.echo) addHazard({ x: m.x, y: footY(m), r: 95, arm: 1.3, burst: true, dmg: Math.round(Game.player.st.maxHp * 0.16) });
+}
+
+// A kill the hero has credit for.
+function legendKill(p, m) {
+  const tpl = m.tpl, sc = Game.screen, at = m;
+  chronKill(m);
+  // renown: where it fell (an echo counts for the land it echoes)
+  const zone = sc.rift ? sc.riftZone : sc.zone;
+  const grey = xpLevelMult(m.level, p.level) <= 0 && !sc.rift && !sc.heroic;
+  if (zone && !m.summoned && !m.swarm) gainRep(p, zone, tpl.rare ? REP_GAIN.rare : m.rank === 'boss' ? REP_GAIN.boss : m.rank === 'elite' ? REP_GAIN.elite : grey ? REP_GAIN.grey : REP_GAIN.kill, tpl.rare || m.rank === 'boss');
+  if (tpl.rare) {
+    (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
+    const L = m.level;
+    dropAt(at, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.35 ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix }) });
+    dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), ZONE_TIER[tpl.rare], 1) });
+    UI.toast(`${m.name} has been slain!`, 'epic'); shake(6);
+  }
+  if (tpl.world) {
+    giveShards(p, 30);
+    for (let i = 0; i < 2; i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
+    dropAt(at, { item: genEquip({ ilvl: 32, req: LEVEL_CAP, q: Math.random() < 0.25 ? 5 : 4, cls: p.cls, prefix: tpl.lootPrefix }) });
+    if (Math.random() < 0.5) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+  }
+  if (sc.heroic) {
+    if (tpl.id === 'malgrath') {
+      Chron.bump('heroic');
+      const fresh = p.ch.heroicDay !== todayKey();
+      p.ch.heroicDay = todayKey();
+      giveShards(p, fresh ? HEROIC.shardsBoss : 8);
+      if (fresh) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+      else UI.log('The Heroic Citadel yields its full spoils once a day.', 'sys');
+    } else if (m.rank === 'boss') { giveShards(p, 10); if (Math.random() < 0.3) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) }); }
+    else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
+  }
+  if (m.echo && Game.rift && !Game.rift.won) {
+    Game.rift.won = true;
+    Game.objects.push({ t: 'cache', key: 'cache', t0: Game.t, x: clamp(m.x, 220, WORLD_W - 160) });
+    UI.toast('The echo is broken. Open the Rift Cache!', 'gold');
+  }
+}
+
+function legendQuest(p, q) {
+  const z = questZoneOf(q);
+  gainRep(p, z, q.daily ? REP_GAIN.bounty : REP_GAIN.quest, true);
+  if (q.daily) Chron.bump('bounty');
+  Chron.dirty = true;
+}
+function legendCraft(p, r, it) {
+  Chron.bump('craft');
+  if (it.kind === 'equip' && it.q >= 4) Chron.bump('craftEpic');
+  if (it.kind === 'gem') Chron.bump('cut');
+}
+
+// Once a frame.
+function updateLegend(dt) {
+  const p = Game.player;
+  if (!p) return;
+  updateHazards(dt);
+  const R = Game.rift;
+  if (R && Game.screen.rift && !R.won && p.alive && R.mods.includes('molten')) {
+    R.moltenT -= dt;
+    if (R.moltenT <= 0) {
+      R.moltenT = 5.5;
+      if (riftSealed()) addHazard({ x: p.x, y: footY(p), r: 64, arm: 1.1, dur: 6, tick: 0.6, dmg: Math.max(1, Math.round(p.st.maxHp * 0.045)), fire: true });
+    }
+  }
+  const T = Game.trial;
+  if (T && !T.done && p.alive) {
+    const o = Game.objects.find((x) => x.t === 'trophy');
+    if (o && Math.abs(p.x - o.x) < 36 && !p.air && Math.abs(footY(p) - o.y) < 4) trialFinish(p);
+  }
+  if (Game.voidmawBack && Game.t >= Game.voidmawBack) {
+    Game.voidmawBack = null;
+    if (p.level >= 27) UI.toast("Voidmaw stirs again in the Star-Eater's Crater.", 'epic');
+  }
+  Chron.checkT -= dt;
+  if (Chron.checkT <= 0) { Chron.checkT = Chron.dirty ? 1 : 4; if (!UI.wins.death) chronCheck(p); }
+}
+
+// A hero steps into the world: old kills join the tally, once.
+function legendStart(p) {
+  const C = Chron.get();
+  if (!p.ch.chronSeed) {
+    p.ch.chronSeed = 1; C.total += p.kills || 0;
+    // and the creatures its finished quests had it slay are entered in the bestiary
+    for (const qid of p.done) for (const o of (QUESTS[qid] && QUESTS[qid].obj) || []) if (o.t === 'kill') for (const m of [].concat(o.m)) if (MOBS[m]) C.kills[m] = Math.max(C.kills[m] || 0, o.n || 1);
+    Chron.save();
+  }
+  Game.rift = null; Game.trial = null; Game.hazards = []; Game.rareT = {}; Game.voidmawBack = null;
+  Chron.dirty = true; Chron.checkT = 2.5;
+}

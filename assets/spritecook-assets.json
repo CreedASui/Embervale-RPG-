@@ -499,6 +499,41 @@
    "asset_id": "a516d063-d39c-4676-a4e1-9abe8458738e",
    "label": "Spell icon: s_bolt (Lightning Bolt)",
    "file": "assets/spells/s_bolt.webp"
+  },
+  {
+   "asset_id": "bc1098bc-c5d9-4f0b-8f67-0ddf38cdb263",
+   "label": "Backdrop: the Rift",
+   "file": "assets/bg/rift.webp"
+  },
+  {
+   "asset_id": "ffa95da5-74d0-4a39-bf07-7c1b901c6772",
+   "label": "World boss: Voidmaw, the Star-Eater",
+   "file": "assets/mobs/voidmaw.webp"
+  },
+  {
+   "asset_id": "7071c2f6-b420-46f4-8951-ad0fbfb93fb3",
+   "label": "Icon: Jeweler's Setting",
+   "file": "assets/icons/setting.webp"
+  },
+  {
+   "asset_id": "c4fc5488-cb93-491b-9bde-c3a37d351df4",
+   "label": "Effect: rift_fire (molten ground, animated; still 71e3f7c6-0d1f-4056-b3df-efb94131393c)",
+   "file": "assets/fx/rift_fire.webp"
+  },
+  {
+   "asset_id": "3d0b78e6-fa6c-4842-8771-dbad924b3a18",
+   "label": "Effect: aura_ember (hero aura, animated; still 9ae26726-72ac-4d8e-9e75-9dba5a07aa36)",
+   "file": "assets/fx/aura_ember.webp"
+  },
+  {
+   "asset_id": "c0a82a40-3ed4-43b1-a702-6061af24792e",
+   "label": "Effect: aura_star (hero aura, animated; still 078901e8-d24f-46a4-b190-0c8fcf3e199e)",
+   "file": "assets/fx/aura_star.webp"
+  },
+  {
+   "asset_id": "18cb475f-e71d-4b83-b332-24429e953953",
+   "label": "Effect: aura_leaf (hero aura, animated; still c1c4d0ad-9b40-4744-8779-7a5c9f56d90f)",
+   "file": "assets/fx/aura_leaf.webp"
   }
  ],
  "sheets": [
@@ -733,6 +768,30 @@
   {
    "asset_id": "f68549e0-81d0-44fc-844a-3af410475989",
    "label": "Icon sheet (stat elixirs: brawn, grace, vigor, insight, serenity)"
+  },
+  {
+   "asset_id": "48ab9df8-8bda-4f9c-a388-27cd4ccf2a47",
+   "label": "Icon sheet (legend systems: starstones, recipe scroll, Rift shard and key, large bag, trophy, hourglass, rare eye, medals, deed category crests)"
+  },
+  {
+   "asset_id": "287e5386-f79f-4613-a123-c1fdacedabc8",
+   "label": "Icon sheet (class regalia: chest, hands and feet for cloth, leather, mail and plate)"
+  },
+  {
+   "asset_id": "058c2487-1137-4981-a4c0-8e9d2b840c77",
+   "label": "NPC sheet (quartermasters 1)"
+  },
+  {
+   "asset_id": "96999b66-14be-4406-8ae3-ce6ea934b196",
+   "label": "NPC sheet (quartermasters 2 and the Riftwarden)"
+  },
+  {
+   "asset_id": "aa9a3bc8-fb3f-45f3-8a3b-86095de7cd4b",
+   "label": "Town standards sheet (eight banners carried on the back)"
+  },
+  {
+   "asset_id": "06399f01-80e6-41eb-814e-97b2efbab249",
+   "label": "Props sheet (Rift gate, Rift cache, trial arch)"
   }
  ],
  "ui_kit": {
@@ -1510,6 +1569,36 @@
      "npc_fenwick"
     ],
     "asset_id": "b03ca0b7-1583-4a12-a5e5-0b30af1eeb6a"
+   },
+   "qmA": {
+    "job_id": "d85e2917-a29c-416c-a6ca-7a784852a3c9",
+    "npcs": [
+     "npc_qm_bv1",
+     "npc_qm_sf1",
+     "npc_qm_gw3",
+     "npc_qm_sm2"
+    ],
+    "asset_id": "e5f41220-6d55-44d8-8836-52ceaec424fb",
+    "source_asset_id": "f59dcc59-982c-4cb8-a502-444fcf033d84"
+   },
+   "qmB": {
+    "job_id": "67f66ac0-618e-464f-a9cd-73f62428b658",
+    "npcs": [
+     "npc_qm_df2",
+     "npc_qm_cp2",
+     "npc_qm_fs2",
+     "npc_qm_sr1"
+    ],
+    "asset_id": "9544d91a-2293-406b-9364-9eba387aef5d",
+    "source_asset_id": "59810464-4ab8-46b4-aa56-384a78868117"
+   },
+   "riftwarden": {
+    "job_id": "423aa62e-0002-4165-938d-0ec9693021bc",
+    "npcs": [
+     "npc_riftwarden"
+    ],
+    "asset_id": "f3edfda3-10ce-4959-8762-5544e1fe1f0d",
+    "source_asset_id": "c6ad8076-381b-4377-b363-c4c970b288d9"
    }
   }
  },
@@ -1540,6 +1629,21 @@
    "job_id": "f995d378-e6ac-4059-a7fc-8a6a24937578",
    "asset_id": "dca5fc8d-efba-4e03-a2a2-69ae22c98fb6",
    "file": "assets/mobs/anim/glint_goblin_death.webp"
+  }
+ },
+ "voidmaw_animations": {
+  "note": "pixel-engine-v1.5 detailed, 8 frames each.",
+  "walk": {
+   "asset_id": "5523fa80-2819-4c76-b9aa-deeed9ffd0fb",
+   "file": "assets/mobs/anim/voidmaw_walk.webp"
+  },
+  "attack": {
+   "asset_id": "58961caa-a5f3-4966-93d9-a11831dac7fc",
+   "file": "assets/mobs/anim/voidmaw_attack.webp"
+  },
+  "death": {
+   "asset_id": "fa56674d-a261-466c-9ab0-49efa2dec213",
+   "file": "assets/mobs/anim/voidmaw_death.webp"
   }
  }
 }

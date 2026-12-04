@@ -42,6 +42,7 @@ function makePlayer(ch) {
     talents: Object.assign({}, ch.talents || {}), ranks: Object.assign({}, ch.ranks), slots: ch.slots.slice(),
     bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
     tonic: ch.tonic && ELIXIRS[ch.tonic.eid] && ch.tonic.left > 0 ? Object.assign({}, ch.tonic) : null,
+    rep: ch.rep ? Object.assign({}, ch.rep) : repMigrate(ch), shards: ch.shards || 0, riftTier: ch.riftTier || 0, recipes: Object.assign({}, ch.recipes || {}),
   });
   const look = RACES[ch.race].look;
   p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
@@ -446,6 +447,10 @@ function useItem(p, i) {
     equipBag(p, i);
   } else if (it.kind === 'elixir') {
     drinkElixir(p, i);
+  } else if (it.kind === 'gem' || it.kind === 'setting') {
+    UI.openSocket(i);
+  } else if (it.kind === 'recipe') {
+    learnScroll(p, i);
   }
 }
 
@@ -542,7 +547,7 @@ function buyItem(p, entry) {
 
 // Sort the inventory without changing its size.
 function sortBags(p) {
-  const order = { equip: 0, bag: 1, potion: 2, elixir: 3, mat: 4, junk: 5 };
+  const order = { equip: 0, bag: 1, potion: 2, elixir: 3, gem: 3.4, setting: 3.6, recipe: 3.8, mat: 4, junk: 5 };
   const items = p.bags.filter(Boolean).sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || (b.q || 0) - (a.q || 0) || (b.ilvl || 0) - (a.ilvl || 0) || String(a.mid || a.name).localeCompare(String(b.mid || b.name)));
   p.bags = items.concat(new Array(p.bags.length - items.length).fill(null));
   UI.dirty();

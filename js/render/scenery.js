@@ -30,6 +30,7 @@ const PAINTED_BG = {
   meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93, sky: 0.89, astral: 0.81,  // the side roads' own paintings (a screen picks one with bg:)
   orchard: 0.89, wallow: 0.89, barrows: 0.89, shoals: 0.9, rotwood: 0.9, glass: 0.9, tundra: 0.9, prism: 0.9,
+  rift: 0.84, // the Rift Terrace, the echo's hall and the Star-Eater's Crater
 };
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
@@ -72,7 +73,9 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['antler_shard', 'aether_core', 'rune_plate', 'eclipse_sigil', 'storm_feather'].map((k) => 'q_' + k),
   ...['honeycomb', 'mudjaw_tooth', 'barrow_coin', 'siren_pearl', 'rot_heart', 'glass_stinger', 'tusker_ivory', 'prism_shard', 'raider_map', 'captains_log'].map((k) => 'q_' + k), 'signpost', 'sign_zone', 'dais',
   // signs dressed for their zone: the crossroads post per biome, the zone-border board where one stands
-  ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic'];
+  ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic',
+  // the legend systems: town standards carried on the back, the Rift gate and cache, the trial arch
+  ...['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'frostspire', 'starfall'].map((z) => 'std_' + z), 'riftgate', 'riftcache', 'trialarch'];
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {

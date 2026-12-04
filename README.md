@@ -103,6 +103,32 @@ Citadel and the sky-islands. High-tier recipes add greatswords and warmauls, war
 pendants, the Flask of the Titan and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
 and crafting give experience, and top-tier crafted gear keeps growing with your skill.
 
+**After the story.** At level 30 the game opens up instead of ending:
+
+- *The Rift.* Riftwarden Ysolde keeps a gate on a terrace west of Skyhaven. A run is three rooms
+  of creatures echoed from the eight lands, then the echo of one of their bosses, against a
+  clock. Every room is sealed until it is cleared. Each tier raises health and damage and, from
+  tier 2, adds modifiers that change with the day: Hastened, Bulwark, Savage, Swarming, Volatile
+  (the slain burst a moment after they fall) and Molten Ground (rift fire wells up under your
+  feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
+- *The Heroic Citadel.* The Obsidian Citadel's gate offers a second, harder run of its halls at
+  level 30, once a day for a full reward.
+- *Class regalia and gems.* The Riftwarden trades shards for five-piece class sets (Ironvow,
+  Dawnsworn, Windstalker, Nightveil, Lightbinder, Thunderbound, Spellwright, Gravecall, Thornroot)
+  with a two-piece and a four-piece bonus. Rare and better gear can carry sockets; jewelers cut
+  raw gems into Bold, Deft, Stout, Bright and Calm stones to set in them, and a Jeweler's Setting
+  adds a socket to a piece that has none.
+- *Renown.* Kills, quests and bounties raise your standing with the town of the land you are in
+  (Stranger, Wayfarer, Friend, Trusted, Champion). Each town's quartermaster sells by standing:
+  cut gems, a larger bag, recipe scrolls, settings, the town's standard to carry on your back,
+  and a signet ring at the top.
+- *Rare creatures, a world boss and trials.* A named rare elite prowls one side map of every
+  zone, Voidmaw the Star-Eater sleeps in a crater off Comet's Wake, and three climbing trials
+  (Roots, Mists, Stars) are ledge courses with no ropes, raced against a par time.
+- *The Chronicle.* 99 deeds in nine categories and a bestiary of 90 creatures, shared by all
+  your heroes. Deeds award points, titles shown with your name, and three auras; filling a
+  creature's bestiary page makes you hit that kind a little harder.
+
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
 painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky), and every townsperson has a slow 16-frame idle animation of their own (feet planted, only a small gesture: a glance aside, a scratch of the head, a hand to the chin), played frame by frame, once, with a rest of eight to sixteen seconds before the next. Spells
@@ -157,7 +183,7 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |
 | Potions | `7` `8` | Potion buttons |
 | Town portal (back to the zone's village, out of combat) | `9` | Portal button beside the potions |
-| Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` talents, `O` crafts, `M` map, `Esc` menu | Top bar |
+| Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` talents, `O` crafts, `Y` deeds, `M` map, `Esc` menu | Top bar |
 
 ---
 
@@ -169,6 +195,8 @@ No build step and no dependencies: every file in `js/` is a plain script loaded 
 js/util.js          helpers
 js/data/            races, classes and abilities, talents, items, creatures, world (zones, screens, NPCs, quests)
 js/core/            formulas, talents, training, combat, creature AI, player, quests, game state and saving
+js/data/legend.js, js/core/legend.js, js/render/legend.js, js/ui_legend.js
+                    the level-30 systems: renown, gems and sets, the Rift, rares, trials, deeds and bestiary
 js/render/          drawing: characters (hero.js side view, heroback.js the climb from behind), sprites and animations (anims.js is generated), scenery, icons, frames
 js/audio.js         synthesized effects, ambience and the composed soundtrack (WebAudio)
 js/input.js, ui.js  keyboard/touch input and the interface
@@ -181,6 +209,7 @@ Tests and tools (Node 18+):
 ```
 node tests/data.mjs          world data integrity: every quest, NPC, door and link resolves
 node tests/smoke.mjs         browser test (Playwright): plays, opens every window, visits every screen
+node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, trials, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone

@@ -17,6 +17,7 @@ const Game = {
     this.screenState = {};
     this.swarmT = null; this.swarm = null; this.goblinAt = null;
     this.player = makePlayer(ch);
+    legendStart(this.player);
     this.zoneId = null;
     this.enterScreen(ch.screen in SCREENS ? ch.screen : FACTIONS[RACES[ch.race].faction].start, this.player.x);
     if (this.player.petAlive && (this.player.cls === 'hunter' || this.player.cls === 'warlock') && this.player.level >= 3) summonPet(this.player, this.player.cls === 'hunter' ? 'wolf' : 'skeleton');
@@ -59,7 +60,7 @@ const Game = {
     for (const sp of allSpawns(sc)) {
       if (ss.dead[sp.key] && ss.dead[sp.key] > this.t) continue;
       delete ss.dead[sp.key];
-      this.units.push(placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), sp.x, sp.key), sp));
+      this.units.push(dressMob(placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), sp.x, sp.key), sp), sc));
     }
     // npcs and objects
     this.npcs = (sc.npcs || []).map((nid) => ({ npc: NPCS[nid], id: nid, x: NPCS[nid].x, y: GROUND, facing: NPCS[nid].x > WORLD_W / 2 ? -1 : 1, anim: { t: Math.random() * 5, walk: 0, atk: -1, hurt: 0 }, w: 30 * US, h: 62 * US * ((RACES[NPCS[nid].look.race] || RACES.human).look.h || 1) }));
@@ -69,7 +70,7 @@ const Game = {
     p.target = null; p.autoAttack = false; p.cast = null;
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
-    resetEvents(); maybeGoblin(sc);
+    resetEvents(); maybeGoblin(sc); legendEnter(sc);
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {
@@ -108,7 +109,12 @@ const Game = {
     if (p.alive && !this.transition) {
       const sc = this.screen;
       if (p.x < 6) { if (sc.left) this.goScreen(sc.left, 1e6); else p.x = 6; }
-      else if (p.x > WORLD_W - 6) { if (sc.right) this.goScreen(sc.right, 34); else p.x = WORLD_W - 6; }
+      else if (p.x > WORLD_W - 6) {
+        if (sc.right && sc.rift && riftSealed()) { // a Rift room opens when it is cleared
+          p.x = WORLD_W - 6;
+          if (this.t > (this.sealMsgT || 0)) { this.sealMsgT = this.t + 3; UI.error('The way is sealed: defeat every creature here'); }
+        } else if (sc.right) this.goScreen(sc.right, 34); else p.x = WORLD_W - 6;
+      }
     }
     p.x = clamp(p.x, 4, WORLD_W - 4);
 
@@ -127,6 +133,7 @@ const Game = {
     this.updateDrops(dt);
     this.updateRespawns();
     updateEvents(dt);
+    updateLegend(dt);
     this.updateFx(dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
 
@@ -156,7 +163,7 @@ const Game = {
       if (this.units.some((u) => u.spawnIdx === key && u.alive)) { delete ss.dead[key]; continue; }
       delete ss.dead[key];
       this.units = this.units.filter((u) => u.spawnIdx !== key);
-      const m = placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), mx, key), sp);
+      const m = dressMob(placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), mx, key), sp), sc);
       this.units.push(m);
       spawnFx('summon', mx, m.y, { color: '#ffffff' });
     }
@@ -202,6 +209,7 @@ const Game = {
       else if (o.t === 'sign') consider('sign', o, o.x, 40);
       else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key] && Math.abs(footY(p) - (o.y || GROUND)) < 30) consider('node', o, o.x, 44);
       else if (o.t === 'bank') consider('bank', o, o.x, 50);
+      else if (o.t === 'cache' && !o.open) consider('cache', o, o.x, 56);
     }
     return best;
   },
@@ -215,6 +223,11 @@ const Game = {
     else if (it.kind === 'door') {
       const o = it.o;
       if (o.needs && !p.done.has(o.needs)) { UI.error(o.needsMsg || 'The gate is sealed. You need an Obsidian Key.'); return; }
+      if (o.rift) { UI.openRift(); SFX.play('talk'); return; }
+      if (o.heroic && p.level >= LEVEL_CAP) { // the Citadel has a harder face for heroes at the cap
+        UI.pick('The Obsidian Citadel', 'Heroic: every foe is far stronger, and the lords of the Citadel yield Rift Shards and pieces of your class regalia (the full spoils once a day).', [['Normal', () => { SFX.play('door'); this.goScreen(o.to, o.tx); }], ['Heroic', () => { SFX.play('door'); this.goScreen(o.heroic, o.tx); }]]);
+        return;
+      }
       SFX.play('door'); // doors work in combat too
       this.goScreen(o.to, o.tx);
     } else if (it.kind === 'gather') {
@@ -227,6 +240,8 @@ const Game = {
       if (p.cast) return;
       if (inCombat(p) && this.units.some((u) => u.kind === 'mob' && u.alive && u.state === 'chase')) { UI.error('You are in combat'); return; }
       startNode(p, it.o);
+    } else if (it.kind === 'cache') {
+      riftOpenCache(p, it.o);
     } else if (it.kind === 'bank') {
       UI.openBank();
       SFX.play('door');
@@ -245,7 +260,9 @@ const Game = {
       equip: p.equip, bags: p.bags, bagSlots: p.bagSlots, prof: p.prof, tools: p.tools, talents: p.talents, ranks: p.ranks, slots: p.slots, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
       tonic: p.tonic ? Object.assign({}, p.tonic, { left: Math.round(p.tonic.left) }) : null,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
+      rep: p.rep, shards: p.shards, riftTier: p.riftTier, recipes: p.recipes,
     });
+    Chron.save();
     this.playT = 0;
     if (!this.screen.cave) ch.screen = this.screen.id;
     else {
@@ -265,6 +282,7 @@ const Game = {
 function caveExit(sc) {
   const exit = (sc.objects || []).find((o) => o.t === 'door' && o.kind === 'exit');
   if (exit) return exit.to;
+  if (sc.rift) return 'sr0';
   if (sc.zone === 'citadel') return 'fs5';
   return ZONES[sc.zone].hub;
 }
@@ -389,15 +407,17 @@ function onMobDeath(m, killer) {
   const kp = talentOwner(killer);
   if (kp && kp.alive) talentOnKill(kp);
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
+  legendMobDeath(m);
   if (!credit || !p.alive) return;
   p.kills++;
   const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
-  for (const d of rollLoot(m, p)) if (!m.summoned || d.quest || d.money) dropAt(m, d);
+  for (const d of rollLoot(m, p)) if ((!m.summoned && !m.echo) || d.quest || d.money) dropAt(m, d);
+  legendKill(p, m);
   if (m.swarm) swarmKill(p);
   if (m.rank === 'boss') { UI.toast(`${m.name} has been defeated!`, 'epic'); shake(10); }
-  if (m.tpl.final) setTimeout0(2.5, () => UI.victory(p));
+  if (m.tpl.final && !Game.screen.rift && !Game.screen.heroic) setTimeout0(2.5, () => UI.victory(p));
   if (p.target === m) { p.autoAttack = false; }
   // re-target the next attacker for convenience
   const next = Game.units.find((u) => u.kind === 'mob' && u.alive && u.state === 'chase');

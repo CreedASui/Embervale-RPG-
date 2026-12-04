@@ -66,6 +66,7 @@ function swarmKill(p) {
   if (!Game.swarm || --Game.swarm.left > 0) return;
   const bonus = killXP(Game.swarm.lvl, 'normal', p.level);
   Game.swarm = null;
+  Chron.bump('swarm');
   UI.toast('Swarm cleared!', 'gold');
   giveXP(p, bonus, 'Swarm cleared');
 }

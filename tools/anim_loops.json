@@ -278,5 +278,32 @@
  },
  "npc_fenwick_idle": {
   "frames": 16
+ },
+ "npc_qm_bv1_idle": {
+  "frames": 16
+ },
+ "npc_qm_sf1_idle": {
+  "frames": 16
+ },
+ "npc_qm_gw3_idle": {
+  "frames": 16
+ },
+ "npc_qm_sm2_idle": {
+  "frames": 16
+ },
+ "npc_qm_df2_idle": {
+  "frames": 16
+ },
+ "npc_qm_cp2_idle": {
+  "frames": 16
+ },
+ "npc_qm_fs2_idle": {
+  "frames": 16
+ },
+ "npc_qm_sr1_idle": {
+  "frames": 16
+ },
+ "npc_riftwarden_idle": {
+  "frames": 16
  }
 }

@@ -124,6 +124,10 @@ const TALENT_ART = new Set((
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.
 const ITEM_ART = [
+  // the legend systems: cut gems, tokens, deed medals and crests, and the Riftforged class regalia (6)
+  'gem_str', 'gem_agi', 'gem_sta', 'gem_int', 'gem_spi', 'setting', 'recipe', 'shard', 'riftkey', 'bag12', 'trophy', 'hourglass', 'rare_eye', 'medal1', 'medal2', 'medal3',
+  ...['combat', 'explore', 'beast', 'prof', 'rift', 'rep', 'boss', 'loot', 'trial'].map((k) => 'ac_' + k),
+  ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}6`)),
   ...['head', 'chest', 'legs', 'hands', 'feet'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}`)),
   ...['head', 'chest', 'legs'].flatMap((s) => ['cloth', 'leather', 'mail', 'plate'].map((a) => `${s}_${a}2`)),
   ...['sword', 'axe', 'mace', 'dagger', 'staff', 'bow', 'shield', 'orb'].flatMap((w) => [w, w + '2']),

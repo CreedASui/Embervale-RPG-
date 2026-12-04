@@ -28,7 +28,7 @@ for (const [id, s] of Object.entries(SCREENS)) {
   for (const o of s.objects || []) {
     if (o.t === 'door') {
       if (!SCREENS[o.to]) err(`${id}: door to missing ${o.to}`);
-      else if (!(SCREENS[o.to].objects || []).some((d) => d.t === 'door' && d.to === id)) err(`${id}: door to ${o.to} has no way back`);
+      else if (!(SCREENS[o.to].objects || []).some((d) => d.t === 'door' && (d.to === id || d.heroic === id))) err(`${id}: door to ${o.to} has no way back`);
     }
     if (o.t === 'gather') { if (!GATHER[o.g]) err(`${id}: unknown gather ${o.g}`); gatherIn.add(o.g); }
   }
@@ -58,7 +58,7 @@ for (const start of ['bv1', 'sf1']) {
   const seen = new Set([start]), todo = [start];
   while (todo.length) {
     const s = SCREENS[todo.pop()];
-    const next = [s.left, s.right, ...(s.objects || []).filter((o) => o.t === 'door').map((o) => o.to)].filter(Boolean);
+    const next = [s.left, s.right, ...(s.objects || []).filter((o) => o.t === 'door').flatMap((o) => [o.to, o.heroic])].filter(Boolean);
     for (const n of next) if (!seen.has(n)) { seen.add(n); todo.push(n); }
   }
   for (const id of Object.keys(SCREENS)) if (!seen.has(id)) err(`${id} is unreachable from ${start}`);
@@ -153,7 +153,7 @@ for (const k of ['chest', ...[1, 2, 3, 4, 5].flatMap((t) => ['node_ore' + t, 'no
 for (const h of HUBS) if (!(SCREENS[h].objects || []).some((o) => o.t === 'bank')) err(`${h}: no bank chest`);
 // every quest item a creature drops has painted art (assets/props/q_<key>.webp)
 for (const [id, q] of Object.entries(QUESTS)) for (const o of q.obj || []) if (o.t === 'loot' && !fs.existsSync(new URL(`../assets/props/q_${o.key}.webp`, import.meta.url))) err(`${id}: quest item ${o.key} has no art`);
-for (const z of Object.keys(ZONES).filter((z) => z !== 'citadel')) {
+for (const z of Object.keys(ZONES).filter((z) => z !== 'citadel' && z !== 'rift')) {
   const kinds = new Set(Object.values(SCREENS).filter((s) => s.zone === z).flatMap((s) => G.screenNodes(s).map((o) => o.kind)));
   if (!kinds.has('ore') || !kinds.has('herb')) err(`${z}: needs both ore and herbs to gather`);
 }
@@ -165,7 +165,7 @@ for (const z of new Set(Object.values(SCREENS).filter((s) => s.side).map((s) => 
   const rich = new Set(Object.values(SCREENS).filter((s) => s.zone === z).flatMap((s) => (s.spawns || []).map(([m]) => m)).filter((m) => MOBS[m].xp));
   if (rich.size !== 1) err(`${z}: ${rich.size} rich creatures, want 1`);
 }
-for (const [id, m] of Object.entries(MOBS)) if (m.xp) {
+for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (m.rank || m.hpMul || !(m.xp > 1 && m.xp <= 1.5)) err(`${id}: a rich creature is an ordinary one with a modest bonus`);
   if (Object.values(SCREENS).some((s) => !s.side && (s.spawns || []).some(([k]) => k === id))) err(`${id}: rich creature off the side maps`);
 }

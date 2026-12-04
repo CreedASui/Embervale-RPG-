@@ -50,6 +50,7 @@ const Input = {
       case 'p': case 'k': UI.toggle('spells'); break;
       case 't': case 'j': UI.toggle('talents'); break;
       case 'o': case 'u': UI.toggle('crafts'); break;
+      case 'y': case 'g': UI.toggle('chron'); break;
       case 'Escape': UI.escape(); break;
     }
   },

@@ -83,4 +83,9 @@ const SPELL_FX_META = {
   wl_siphon: { f: 8, w: 96, h: 170, mode: 'hit', ay: 0.9, s: 1.4, life: 0.7 },
   wl_skull: { f: 8, w: 120, h: 57, mode: 'proj', ay: 0.5, s: 1.2 },
   wl_swarm: { f: 8, w: 170, h: 164, mode: 'hit', ay: 0.5, s: 1.4, life: 1.0 },
+  // the legend systems (js/render/legend.js): Rift fire on the floor and the three hero auras
+  rift_fire: { f: 8, w: 170, h: 94, mode: 'legend', ay: 0.8 },
+  aura_ember: { f: 8, w: 127, h: 170, mode: 'legend', ay: 0.927 },
+  aura_star: { f: 8, w: 123, h: 170, mode: 'legend', ay: 0.928 },
+  aura_leaf: { f: 8, w: 121, h: 170, mode: 'legend', ay: 0.926 },
 };

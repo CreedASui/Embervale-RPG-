@@ -209,7 +209,7 @@ function itemReq(ilvl) { return Math.max(1, ilvl - 1); }
 
 function itemPrice(it) {
   if (it.kind === 'potion') return Math.floor((POTIONS[it.pid] || { price: 10 }).price / 4);
-  if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool') return it.price || 1;
+  if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool' || it.kind === 'gem' || it.kind === 'setting' || it.kind === 'recipe') return it.price || 1;
   const q = QUALITY[it.q || 1];
   return Math.round((Math.pow(it.ilvl || 1, 1.6) * 8 + 10) * q.price * (it.slot === 'weapon' ? 1.3 : 1));
 }
@@ -294,9 +294,14 @@ function genEquip(opts) {
   else if (q === 0) it.name = `${rng.pick(['Cracked', 'Rusty', 'Tattered', 'Bent'])} ${baseName}`;
   else it.name = `${COMMON_PREFIX[tier]} ${baseName}`;
   if (opts.name) it.name = opts.name;
+  // sockets: room for a cut gem. Legendaries have two, epics one or two, a rare now and then one.
+  const ns = opts.sockets != null ? opts.sockets : q >= 5 ? 2 : q === 4 ? (rng.chance(0.2) ? 2 : 1) : q === 3 && rng.chance(0.25) ? 1 : 0;
+  if (ns > 0) it.sockets = new Array(ns).fill(null);
   it.price = itemPrice(it);
   return it;
 }
+// What the gems set in a piece add to a stat.
+function gemStat(it, s) { let n = 0; for (const g of (it && it.sockets) || []) if (g && g.stat === s) n += g.amt; return n; }
 
 // ---------- consumables ----------
 const POTIONS = {
@@ -337,6 +342,9 @@ function itemArtKey(it) {
   if (it.kind === 'bag') return 'bag' + it.size;
   if (it.kind === 'elixir') return ELIXIRS[it.eid].art;
   if (it.kind === 'tool') return TOOLS[it.tool].art;
+  if (it.kind === 'gem') return 'gem_' + it.stat;
+  if (it.kind === 'setting') return 'setting';
+  if (it.kind === 'recipe') return 'recipe';
   if (it.kind !== 'equip') return null;
   if (it.look) return it.look;
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
@@ -374,6 +382,8 @@ function itemIcon(it) {
   if (it.kind === 'bag') return Icons.get('sack', '#8a6a3a', QUALITY[it.q].color);
   if (it.kind === 'elixir') return Icons.get('potion_red', '#303040', '#101018');
   if (it.kind === 'tool') return Icons.get(it.tool === 'pick' ? 'hammer' : 'leaf', '#8a8a8a', '#202020');
+  if (it.kind === 'gem' || it.kind === 'setting') return Icons.get('gem', '#b090ff', '#1a1410');
+  if (it.kind === 'recipe') return Icons.get('scroll', '#d8c090', '#1a1410');
   const sub = it.sub;
   const kind = it.slot === 'weapon' ? sub : it.slot === 'offhand' ? sub : it.slot;
   return Icons.get('i_' + kind, it.color || '#888888', QUALITY[it.q].color);
@@ -418,6 +428,8 @@ function itemTooltipHTML(it, p, compare) {
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
     for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
     for (const l of gearFxLines(it.fx)) h += `<div class="tt-fx">Equip: ${escapeHTML(l)}</div>`;
+    for (const g of it.sockets || []) h += g ? `<div class="tt-gem"><i class="sock s-${g.stat}"></i>${gemLine(g)} <span class="tt-dim">${escapeHTML(g.name)}</span></div>` : `<div class="tt-sock"><i class="sock"></i>Empty socket</div>`;
+    if (it.set) h += setTooltipHTML(it, p);
     const err = p ? canEquip(p, it) : null;
     h += `<div class="${p && it.req > p.level ? 'tt-bad' : ''}">Requires Level ${it.req}</div>`;
     if (err && !(p && it.req > p.level)) h += `<div class="tt-bad">${escapeHTML(err)}</div>`;
@@ -442,6 +454,15 @@ function itemTooltipHTML(it, p, compare) {
     else h += `<div class="tt-stat">Use: ${ELIXIRS[it.eid].text(it.tier)} for ${ELIXIR_DUR / 60} min. One elixir at a time.</div>`;
   } else if (it.kind === 'tool') {
     h += `<div>Tool for ${PROFS[TOOLS[it.tool].prof].name}. You keep it for good: it takes no bag slot.</div>`;
+  } else if (it.kind === 'gem') {
+    h += `<div>Cut gem · tier ${it.tier}</div><div class="tt-stat">Use: set it in an empty socket for +${gemAmount(it.stat, it.tier)} ${STAT_NAMES[it.stat]}.</div><div class="tt-dim">Gems can be prised out again and are never lost.</div>`;
+  } else if (it.kind === 'setting') {
+    h += `<div class="tt-stat">Use: add one socket to a piece of gear that has none (uncommon or better).</div>`;
+  } else if (it.kind === 'recipe') {
+    const r = RECIPE_BY_ID[it.rid], known = p && p.recipes && p.recipes[it.rid];
+    h += `<div>${PROFS[r.prof].name} recipe</div><div class="tt-stat">Use: learn to make ${escapeHTML(r.name)}.</div>`;
+    if (p && !(p.prof && p.prof[r.prof])) h += `<div class="tt-bad">Requires ${PROFS[r.prof].name}</div>`;
+    else if (known) h += `<div class="tt-bad">Already known</div>`;
   }
   if (it.crafter) h += `<div class="tt-dim">&lt;Made by ${escapeHTML(it.crafter)}&gt;</div>`;
   h += `<div class="tt-price">Sell: ${fmtMoneyHTML(itemPrice(it) * (it.count || 1))}</div>`;
@@ -455,7 +476,7 @@ function itemScoreDiff(p, it, eq) {
   const f = (v, label) => { if (Math.abs(v) >= 0.05) out.push(`<span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${Number.isInteger(v) ? v : v.toFixed(1)} ${label}</span>`); };
   if (it.dmin || eq.dmin) f(((it.dmin || 0) + (it.dmax || 0)) / 2 / (it.speed || 1) - ((eq.dmin || 0) + (eq.dmax || 0)) / 2 / (eq.speed || 1), 'DPS');
   f((it.armor || 0) - (eq.armor || 0), 'Armor');
-  for (const s of ['str', 'agi', 'sta', 'int', 'spi']) f((it.stats[s] || 0) - (eq.stats[s] || 0), STAT_NAMES[s]);
+  for (const s of ['str', 'agi', 'sta', 'int', 'spi']) f((it.stats[s] || 0) + gemStat(it, s) - (eq.stats[s] || 0) - gemStat(eq, s), STAT_NAMES[s]);
   return out;
 }
 
@@ -478,6 +499,8 @@ function itemScore(clsKey, it) {
   w[cls.prio[0]] = 1; w[cls.prio[1]] = Math.max(w[cls.prio[1]], 0.75); w[cls.prio[2]] = Math.max(w[cls.prio[2]], 0.5);
   let s = 0;
   for (const k in it.stats) s += (w[k] || 0.2) * it.stats[k];
+  for (const g of it.sockets || []) s += g ? (w[g.stat] || 0.2) * g.amt : 1.5; // an empty socket is worth a little too
+  if (it.set) s += 6;
   s += (it.armor || 0) * 0.02;
   for (const k in it.fx || {}) s += k.startsWith('gx_') ? 2 + it.ilvl * 0.6 : 1 + it.ilvl * 0.25;
   if (it.dmin) s += ((it.dmin + it.dmax) / 2 / it.speed) * (cls.auto.ranged && clsKey !== 'hunter' ? 0.6 : 2.2);

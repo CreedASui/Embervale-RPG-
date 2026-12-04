@@ -42,7 +42,7 @@ function platsAllowed(sc) {
 }
 function platBlocked(sc) {
   const blocked = [];
-  for (const o of sc.objects || []) if (o.t === 'door') blocked.push([o.x - 125, o.x + 125]);
+  for (const o of sc.objects || []) if (o.t === 'door' && !o.free) blocked.push([o.x - 125, o.x + 125]);
   for (const n of sc.npcs || []) blocked.push([NPCS[n].x - 70, NPCS[n].x + 70]);
   for (const f of sc.feat || []) if (PLAT_KEEP_OUT[f]) blocked.push(PLAT_KEEP_OUT[f]);
   return blocked;

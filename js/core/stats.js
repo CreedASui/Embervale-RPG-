@@ -75,6 +75,7 @@ function computeStats(p) {
     const it = p.equip[slot];
     if (!it) continue;
     for (const k in it.stats) s[k] += it.stats[k];
+    for (const g of it.sockets || []) if (g) s[g.stat] += g.amt;
     armor += it.armor || 0;
   }
   const tonic = typeof tonicBonus === 'function' ? tonicBonus(p) : null; // a stat elixir counts like gear

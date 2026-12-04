@@ -257,7 +257,7 @@ function nodeSpot(sc, rng, others) {
 // At most two to a map: a herb and a vein outdoors, two veins underground. `ss` (the screen's state)
 // remembers where each one stands, since a node moves to a new spot every time it grows back.
 function screenNodes(sc, ss) {
-  if (sc.safe || sc.zone === 'citadel') return [];
+  if (sc.safe || sc.zone === 'citadel' || sc.noNodes) return [];
   const tier = screenTier(sc), out = [], at = ss ? ss.nodeAt || (ss.nodeAt = {}) : {};
   (sc.cave ? ['ore', 'ore'] : ['herb', 'ore']).forEach((kind, i) => {
     const key = 'node' + i;
@@ -349,6 +349,7 @@ function craftQualityOdds(skill, tier) {
 
 function craftBlock(p, r, tier) {
   if (!profSkill(p, r.prof)) return `Learn ${PROFS[r.prof].name} first`;
+  if (!recipeKnown(p, r)) return 'A quartermaster sells this recipe';
   if (tier < recipeMinTier(r)) return `Needs ${MAT_NAMES[r.mats[0][0]][recipeMinTier(r) - 1]} or better`;
   if (profSkill(p, r.prof) < TIER_REQ[tier - 1]) return `Requires ${PROFS[r.prof].name} ${TIER_REQ[tier - 1]}`;
   if (!Game.screen || !Game.screen.safe) return 'You need a town workshop to craft';
@@ -363,6 +364,9 @@ function craftResult(p, r, tier, forCls) {
   if (m.potion) return makePotion(m.potion + potionTier(p, tier), tier >= 5 ? 3 : 2);
   if (m.elixir) return makeElixir(m.elixir, tier, 1);
   if (m.bag) return makeBag(tailorBagSize(tier));
+  if (m.gem) return makeGem(m.gem, tier, 1);
+  if (m.setting) return makeSetting(1);
+  if (m.bigbag) return makeBag(m.bigbag);
   const odds = craftQualityOdds(profSkill(p, r.prof), tier);
   const x = Math.random();
   const q = x < odds.epic ? 4 : x < odds.epic + odds.rare ? 3 : 2;
@@ -381,7 +385,8 @@ function craft(p, r, tier, forCls) {
   const it = craftResult(p, r, tier, forCls || p.cls);
   if (!addItem(p, it)) { UI.error('Inventory is full'); return null; }
   UI.log(`You create: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
-  if (it.q >= 3) UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
+  if (it.q >= 3 && it.kind !== 'gem' && it.kind !== 'setting') UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
+  legendCraft(p, r, it);
   profXP(p, r.prof, tier);
   skillUp(p, r.prof, tier);
   spawnFx('glow', p.x, p.y, { color: '#ffd25a' });

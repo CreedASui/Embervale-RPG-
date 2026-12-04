@@ -90,6 +90,7 @@ function talentFx(p) {
     const it = p.equip[slot];
     if (it && it.fx) for (const k in it.fx) T[k] = (T[k] || 0) + it.fx[k];
   }
+  if (typeof setBonusFx === 'function') setBonusFx(p, T); // class sets: two and four pieces
   return T;
 }
 
@@ -159,6 +160,7 @@ function talentDamageMult(op, src, tgt, school, o) {
     else if (tgt.auras.some((a) => a.debuff && a.mods && a.mods.speed < 1)) m += 0.25;
   }
   if (T.sealFate && src.finisherCp >= 5) m += 0.2;
+  if (typeof beastBonus === 'function') m += beastBonus(tgt); // the bestiary: creatures you know well
   return m;
 }
 

@@ -116,6 +116,7 @@ const Render = {
     ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
     this.drawObjects(ctx);
+    drawHazards(ctx); drawRiftSeal(ctx);
 
     // units sorted so the player draws on top of creatures
     const p = Game.player;
@@ -123,7 +124,9 @@ const Render = {
     list.sort((a, b) => (a.alive ? 1 : 0) - (b.alive ? 1 : 0) || (a.kind === 'pet' ? 1 : 0) - (b.kind === 'pet' ? 1 : 0));
     for (const n of Game.npcs) this.drawNpc(ctx, n);
     if (p.target && p.target.alive) this.drawSelection(ctx, p.target);
+    for (const u of list) if (u.alive && u.tpl && (u.tpl.rare || u.tpl.world)) drawRareGlow(ctx, u);
     for (const u of list) this.drawUnit(ctx, u);
+    drawHeroLegend(ctx, p);
     this.drawPlayer(ctx, p);
     this.drawDrops(ctx);
     // scenery in front of the walkers: the bridge's near rail
@@ -161,7 +164,7 @@ const Render = {
   followY(dt) {
     const p = Game.player, top = VH - STAGE_H, tall = p.h + 12;
     const stand = p.air && !p.climb ? footY(p) : p.y;
-    const want = clamp(Math.max(CAM_TOP_ROOM - (stand - tall - top), CAM_AIR_ROOM - (p.y - tall - top)), 0, CAM_UP_MAX);
+    const want = clamp(Math.max(CAM_TOP_ROOM - (stand - tall - top), CAM_AIR_ROOM - (p.y - tall - top)), 0, Game.screen.camUp || CAM_UP_MAX);
     const cur = this.camY || 0, y = cur + (want - cur) * Math.min(1, dt * (want > cur ? 9 : 4));
     return Math.abs(want - y) < 0.4 ? want : y;
   },
@@ -228,6 +231,7 @@ const Render = {
       } else if (o.t === 'node') {
         if (!ss.gathered[o.key]) this.drawNode(ctx, o, !nodeBlock(p, o));
       } else if (o.t === 'bank') this.drawProp(ctx, 'chest', o.x, 74, () => this.drawChestFallback(ctx, o.x));
+      else if (o.t === 'cache' || o.t === 'trophy') drawLegendObject(ctx, o);
     }
   },
 
@@ -270,6 +274,7 @@ const Render = {
       artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);
       if (o.kind === 'gate' && !Game.player.done.has(o.needs)) { ctx.fillStyle = 'rgba(10,10,20,0.45)'; rr(ctx, x - 34, y - artH * 0.62, 68, artH * 0.62, 30); ctx.fill(); }
     }
+    if (o.kind === 'riftgate' || o.kind === 'trial') artH = drawLegendDoor(ctx, o);
     if (o.kind === 'rift') {
       // a tear in the air: dim and still until the way is earned, then alive
       const open = !o.needs || Game.player.done.has(o.needs), img = BLD.rift, w = 104, hh = img ? (w * img.naturalHeight) / img.naturalWidth : 160;
@@ -661,7 +666,7 @@ const Render = {
     const it = Game.nearestInteractable();
     if (!it) return;
     const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '')
-      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : 'Read';
+      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : it.kind === 'cache' ? 'Open the Rift Cache' : 'Read';
     const key = Input.touch ? '' : '[E] ';
     const x = it.kind === 'npc' ? it.o.x : it.o.x, y = GROUND + 26;
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';

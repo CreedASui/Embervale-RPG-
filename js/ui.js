@@ -47,7 +47,7 @@ const UI = {
       const cs = loadCharacters();
       list.innerHTML = cs.length ? '' : '<div class="dim small pad">No heroes yet. Create one to begin your journey.</div>';
       for (const c of cs) {
-        const row = h(`<div class="charrow ${c.id === this.sel ? 'sel' : ''}"><canvas class="cr-bust" width="96" height="96"></canvas><div class="cr-txt"><div class="cr-name" style="color:${CLASSES[c.cls].color}">${escapeHTML(c.name)}</div><div class="cr-sub">Level ${c.level} ${CLASSES[c.cls].name}</div><div class="cr-loc">${escapeHTML(where(c))}</div></div></div>`);
+        const row = h(`<div class="charrow ${c.id === this.sel ? 'sel' : ''}"><canvas class="cr-bust" width="96" height="96"></canvas><div class="cr-txt"><div class="cr-name" style="color:${CLASSES[c.cls].color}">${escapeHTML(heroFullName(c))}</div><div class="cr-sub">Level ${c.level} ${CLASSES[c.cls].name}</div><div class="cr-loc">${escapeHTML(where(c))}</div></div></div>`);
         this.drawBust($('.cr-bust', row), c, true);
         row.onclick = () => { if (this.sel === c.id) return; this.sel = c.id; SFX.play('click'); renderList(); };
         row.ondblclick = () => this.play();
@@ -236,7 +236,7 @@ const UI = {
         <div class="bar hp"><div class="fill"></div><span></span></div><div class="bar res ${p.resType}"><div class="fill"></div><span></span></div><div class="cps"></div></div></div>
       <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
       <div class="buffs" id="pbuffs"></div><div class="buffs" id="tbuffs"></div>
-      <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div></div>
+      <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div></div><div id="lstat" class="hidden"></div>
       <div id="menubar"></div>
       <div id="tracker"></div>
       <div id="log"></div>
@@ -250,8 +250,8 @@ const UI = {
     this.hud = hud;
     // menu buttons
     const mb = $('#menubar', hud);
-    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
-      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', crafts: '⚒', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
+    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['chron', 'Deeds', 'Y'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
+      const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', crafts: '⚒', chron: '★', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
     }
@@ -433,6 +433,7 @@ const UI = {
     // errors fade
     if (this.errT > 0) { this.errT -= 1 / 60; if (this.errT <= 0) $('#errors', hud).textContent = ''; }
     if (this.isDirty) { this.isDirty = false; this.refreshDirty(); }
+    this.legendHUD();
     // the bank closes when you walk away from its chest
     if (this.wins.bank && !Game.objects.some((o) => o.t === 'bank' && Math.abs(o.x - Game.player.x) < 150)) this.closeWin('bank');
   },
@@ -458,6 +459,10 @@ const UI = {
     if (this.wins.npc) this.renderNPC();
     if (this.wins.spells) this.renderSpells();
     if (this.wins.train) this.renderTrainer();
+    if (this.wins.chron) this.renderChron();
+    if (this.wins.qm) this.renderQuarter();
+    if (this.wins.rift) this.renderRift();
+    if (this.wins.socket) this.renderSocket();
     this.renderWheel();
     this.drawPortrait(p);
   },
@@ -538,7 +543,7 @@ const UI = {
   zoneBanner(z, screenName, changed) {
     const el = this.hud && $('#banner', this.hud);
     if (!el) return;
-    el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · Levels ${z.lvl[0]}-${z.lvl[1]}</div>`;
+    el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
     SFX.setMood(sceneMood(Game.screen));
@@ -561,14 +566,14 @@ const UI = {
   toggle(name) { if (this.wins[name]) this.closeWin(name); else this.openWin(name); },
   openWin(name) {
     if (Game.mode !== 'play') return;
-    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu', 'crafts'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map', 'crafts']) if (k !== name) this.closeWin(k); }
+    if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu', 'crafts', 'chron'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map', 'crafts', 'chron']) if (k !== name) this.closeWin(k); }
     if (this.wins[name]) { this.wins[name].remove(); }
     const el = h(`<div class="win panel" id="w-${name}"><div class="wh"><span class="wt"></span><button class="x">✕</button></div><div class="wb"></div></div>`);
     $('.x', el).onclick = () => { SFX.play('close'); this.closeWin(name); };
     this.root.appendChild(el);
     this.wins[name] = el;
     SFX.play('open');
-    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu(), crafts: () => this.renderCrafts(), bank: () => this.renderBank() }[name];
+    const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu(), crafts: () => this.renderCrafts(), bank: () => this.renderBank(), chron: () => this.renderChron() }[name];
     if (r) r();
     return el;
   },
@@ -577,10 +582,10 @@ const UI = {
     if (!w) return;
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
-    if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); }
-    if ((name === 'vendor' || name === 'bank') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
+    if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); if (this.wins.qm) this.closeWin('qm'); }
+    if ((name === 'vendor' || name === 'bank' || name === 'qm') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
-    if ((name === 'vendor' || name === 'stable' || name === 'train') && this.wins.npc) this.wins.npc.classList.remove('hidden');
+    if ((name === 'vendor' || name === 'stable' || name === 'train' || name === 'qm') && this.wins.npc) this.wins.npc.classList.remove('hidden');
   },
   closeAll() { for (const k of Object.keys(this.wins)) if (k !== 'death' && k !== 'victory') this.closeWin(k); },
   escape() {
@@ -594,7 +599,7 @@ const UI = {
   // ---------------------------------------------------------------- character
   renderChar() {
     const p = Game.player, w = this.wins.char;
-    $('.wt', w).textContent = `${p.name} - Level ${p.level} ${RACES[p.race].name} ${CLASSES[p.cls].name}`;
+    $('.wt', w).textContent = `${heroFullName(p.ch)} - Level ${p.level} ${RACES[p.race].name} ${CLASSES[p.cls].name}`;
     const st = p.st;
     const slot = (s) => { const it = p.equip[s]; return `<div class="slot ${it ? 'q' + it.q : 'empty'}" data-eq="${s}" ${it ? `data-tip="eq:${s}"` : ''}>${it ? `<img src="${itemIcon(it)}">` : `<span class="sl">${SLOT_NAME[s]}</span>`}</div>`; };
     const dps = ((st.wmin + st.wmax) / 2 + (st.ap / 14) * st.wspd) / st.wspd;
@@ -687,6 +692,7 @@ const UI = {
     if (!it) return;
     this.closeCtx();
     const actions = [];
+    const gems = it.kind === 'equip' && (where === 'eq' || where === 'bag') && (it.sockets || []).some(Boolean);
     if (where === 'eq') actions.push(['Unequip', () => unequipItem(p, key)]);
     else if (where === 'bs') actions.push(['Remove bag', () => unequipBag(p, key)]);
     else if (where === 'bank') actions.push(['Take', () => bankWithdraw(p, key)]);
@@ -694,10 +700,13 @@ const UI = {
       if (it.kind === 'equip') actions.push(['Equip', () => equipItem(p, key)]);
       if (it.kind === 'bag') actions.push(['Equip bag', () => equipBag(p, key)]);
       if (it.kind === 'potion' || it.kind === 'elixir') actions.push([it.kind === 'elixir' ? 'Drink' : 'Use', () => useItem(p, key)]);
+      if (it.kind === 'gem' || it.kind === 'setting') actions.push([it.kind === 'gem' ? 'Set in a socket' : 'Add a socket', () => useItem(p, key)]);
+      if (it.kind === 'recipe') actions.push(['Learn', () => useItem(p, key)]);
       if (this.wins.bank) actions.push(['Deposit', () => bankDeposit(p, key)]);
       if (this.wins.vendor) actions.push([`Sell (${fmtMoney(itemPrice(it) * (it.count || 1))})`, () => sellItem(p, key)]);
       actions.push(['Destroy', () => this.confirm(`Destroy ${it.name}?`, () => destroyItem(p, key))]);
     }
+    if (gems) actions.splice(1, 0, ['Remove gems', () => unsocket(p, { where, key })]);
     actions.push(['Cancel', () => {}]);
     const compare = where === 'bag' ? wornItem(p, it) : null;
     const el = h(`<div class="ctx panel"><div class="ctx-tip">${itemTooltipHTML(it, p, compare)}</div><div class="ctx-acts"></div></div>`);
@@ -733,6 +742,7 @@ const UI = {
     else if (k.startsWith('bs:')) { const b = p.bagSlots[+k.slice(3)]; html = b ? itemTooltipHTML(b, p) + '<div class="tt-dim">Right-click (or tap) to take it off. It must be empty.</div>' : '<div class="tt-name">Empty bag slot</div><div>Use a bag from your inventory to put it here. Creatures drop bags, and town merchants sell them.</div>'; }
     else if (k.startsWith('bank:')) { const it = Bank.load()[+k.slice(5)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)) + '<div class="tt-dim">Click to take it.</div>'; }
     else if (k.startsWith('mat:')) { const m = MATS[k.slice(4)]; html = itemTooltipHTML(makeMat(m.id, 1), p); }
+    else if (k.startsWith('lg:')) html = this.legendTip(k.slice(3));
     if (!html) return;
     this.showTip(html, e.clientX, e.clientY);
   },
@@ -977,6 +987,8 @@ const UI = {
         ${lowQ.length ? `<div class="small dim">${npc.name} will have more work for you at level ${Math.min(...lowQ.map((q) => q.lvl - 2))}.</div>` : ''}
         ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
+        ${npc.quarter ? `<div class="qopt" data-qm="1">⚑ Show me the Quartermaster's stores <span class="dim small">(${REP_RANKS[repRank(p.rep[npc.quarter])].name})</span></div>` : ''}
+        ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>` : ''}
         ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
     body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = bestRewardIndex(p, questRewards(p, QUESTS[el.dataset.t]).items); SFX.play('talk'); this.renderNPC(); }));
@@ -985,6 +997,7 @@ const UI = {
     const v = body.querySelector('[data-v]'); if (v) v.onclick = () => this.openVendor(npc);
     const tr = body.querySelector('[data-tr]'); if (tr) tr.onclick = () => { SFX.play('talk'); this.openTrainer(npc); };
     const s = body.querySelector('[data-s]'); if (s) s.onclick = () => this.openStable(npc);
+    const qm = body.querySelector('[data-qm]'); if (qm) qm.onclick = () => { SFX.play('talk'); this.openQuarter(npc.quarter || null); };
     $('#npc-bye', body).onclick = () => this.closeWin('npc');
   },
 
@@ -1116,9 +1129,10 @@ const UI = {
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
       const what = r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
-        : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
+        : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : r.make.gem ? `${makeGem(r.make.gem, tier, 1).name}: +${gemAmount(r.make.gem, tier)} ${STAT_NAMES[r.make.gem]} in a socket`
+        : r.make.setting ? "Jeweler's Setting: adds a socket to a piece of gear that has none" : r.make.bigbag ? `${BAGS[r.make.bigbag].name} (${r.make.bigbag} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">
-        <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}${x.minTier ? ` <span class="small" style="color:#ffd070">${TIER_REQ[x.minTier - 1]}+</span>` : ''}</div>`).join('')}</div>
+        <div class="pf-recs">${recs.map((x) => `<div class="pf-rec ${x.id === r.id ? 'sel' : ''}" data-rec="${x.id}">${escapeHTML(x.name)}${x.kind ? ` <span class="dim small">${x.kind}</span>` : ''}${recipeKnown(p, x) ? '' : ' <span class="dim small">scroll</span>'}${x.minTier ? ` <span class="small" style="color:#ffd070">${TIER_REQ[x.minTier - 1]}+</span>` : ''}</div>`).join('')}</div>
         <div class="pf-det">
           <div class="pf-tiers">${range1(TIERS).filter((t) => t >= recipeMinTier(r)).map((t) => { const cc = skillColor(sk, t); return `<button class="tab ${t === tier ? 'on' : ''}" data-tier="${t}" style="color:${SKILL_COLOR[cc]}" title="Needs skill ${TIER_REQ[t - 1]}">${t}</button>`; }).join('')}</div>
           <div class="pf-what">${escapeHTML(what)}</div>

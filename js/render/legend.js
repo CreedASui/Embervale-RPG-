@@ -1,0 +1,114 @@
+'use strict';
+// Drawing for the legend systems: the Rift gate, cache and seal, hazards on the floor, the trial
+// arch and trophy, the glow under rare creatures, and the hero's aura and town standard.
+
+// The two painted doorways. Returns the height drawn, for the label above.
+function drawLegendDoor(ctx, o) {
+  const x = o.x, y = GROUND, t = Game.t;
+  const rift = o.kind === 'riftgate', img = rift ? BLD.riftgate : BLD.trialarch, w = rift ? 200 : 150;
+  const h = img ? (w * img.naturalHeight) / img.naturalWidth : rift ? 250 : 160;
+  const col = rift ? '150,110,255' : '255,220,130';
+  const g = ctx.createRadialGradient(x, y - h * 0.5, 0, x, y - h * 0.5, w * 0.85);
+  g.addColorStop(0, `rgba(${col},${0.28 + Math.sin(t * 1.8) * 0.08})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - w, y - h - 50, w * 2, h + 70);
+  if (img) ctx.drawImage(img, x - w / 2, y - h + 8, w, h);
+  else { ctx.strokeStyle = `rgb(${col})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(x, y - h * 0.5, w * 0.3, h * 0.48, 0, 0, TAU); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) { // motes drifting up through it
+    const k = (t * 0.35 + i / 6) % 1;
+    circle(ctx, x + Math.sin(i * 2.1 + t) * w * 0.2, y - 24 - k * (h - 60), 2.2, `rgba(${col},${(1 - k) * 0.8})`);
+  }
+  return h;
+}
+
+// The Rift Cache an echo leaves, and the trophy at the top of a trial.
+function drawLegendObject(ctx, o) {
+  const t = Game.t;
+  if (o.t === 'cache') {
+    const img = BLD.riftcache, w = 88, h = img ? (w * img.naturalHeight) / img.naturalWidth : 70, y = GROUND;
+    const rise = Math.min(1, (t - (o.t0 || 0)) / 0.6); // it wells up out of the floor
+    if (!o.open) {
+      const g = ctx.createRadialGradient(o.x, y - h * 0.5, 0, o.x, y - h * 0.5, 110);
+      g.addColorStop(0, `rgba(170,130,255,${0.4 + Math.sin(t * 3) * 0.12})`); g.addColorStop(1, 'rgba(170,130,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(o.x - 110, y - h - 70, 220, h + 90);
+    }
+    ctx.save();
+    ctx.globalAlpha = (o.open ? 0.55 : 1) * rise;
+    if (img) ctx.drawImage(img, o.x - w / 2, y - h * rise + 4, w, h);
+    else { rr(ctx, o.x - 34, y - 44, 68, 44, 6); ctx.fillStyle = '#5a3a9a'; ctx.fill(); }
+    ctx.restore();
+    if (!o.open) for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i / 4) % 1; circle(ctx, o.x + Math.sin(i * 1.9 + t * 1.3) * 30, y - 20 - k * 80, 2, `rgba(220,200,255,${1 - k})`); }
+  } else if (o.t === 'trophy') {
+    const done = Game.trial && Game.trial.done, img = Icons.art && Icons.art.trophy, y = o.y - 34 + Math.sin(t * 2.4) * 4, hh = 46;
+    const g = ctx.createRadialGradient(o.x, y - hh / 2, 0, o.x, y - hh / 2, 70);
+    g.addColorStop(0, `rgba(255,220,120,${done ? 0.12 : 0.4 + Math.sin(t * 3) * 0.1})`); g.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.fillStyle = g; ctx.fillRect(o.x - 70, y - hh - 50, 140, 140);
+    ctx.save();
+    ctx.globalAlpha = done ? 0.35 : 1;
+    if (img && img.naturalWidth) { const w = (hh * img.naturalWidth) / img.naturalHeight; ctx.drawImage(img, o.x - w / 2, y - hh, w, hh); }
+    else { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(o.x, y - hh / 2, 14, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+// Rift fire on the floor and corpses about to burst: a warning first, then the harm.
+function drawHazards(ctx) {
+  const hs = Game.hazards;
+  if (!hs || !hs.length) return;
+  for (const h of hs) {
+    const k = clamp(h.t / h.arm, 0, 1);
+    if (h.burst || h.t < h.arm) {
+      // the warning: a ring that fills as the moment comes
+      const col = h.burst ? '190,120,255' : '255,120,90';
+      ctx.save();
+      ctx.translate(h.x, h.y); ctx.scale(1, 0.3);
+      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = `rgba(${col},0.14)`; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, h.r * k, 0, TAU); ctx.fillStyle = `rgba(${col},${0.22 + 0.2 * k})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = `rgba(${col},${0.5 + Math.sin(Game.t * 14) * 0.3})`; ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    const left = h.arm + h.dur - h.t, a = Math.min(1, left / 0.6, (h.t - h.arm) / 0.25);
+    if (spellFx('rift_fire')) drawFxFrame(ctx, 'rift_fire', Game.t * 10 + h.x, h.x, h.y + 3, h.r * 2.5 * (94 / 170), false, a);
+    else { ctx.save(); ctx.translate(h.x, h.y); ctx.scale(1, 0.3); ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = `rgba(150,90,255,${0.45 * a})`; ctx.fill(); ctx.restore(); }
+  }
+}
+
+// The curtain across a Rift room's way on while creatures still stand.
+function drawRiftSeal(ctx) {
+  const sc = Game.screen;
+  if (!sc.rift || !sc.right || !riftSealed()) return;
+  const x = WORLD_W - 16, t = Game.t, top = -CAM_UP_MAX;
+  const g = ctx.createLinearGradient(x - 46, 0, x + 16, 0);
+  g.addColorStop(0, 'rgba(150,110,255,0)'); g.addColorStop(0.7, `rgba(150,110,255,${0.4 + Math.sin(t * 3) * 0.08})`); g.addColorStop(1, 'rgba(220,200,255,0.75)');
+  ctx.fillStyle = g; ctx.fillRect(x - 46, top, 62, GROUND - top + 6);
+  for (let i = 0; i < 9; i++) { const k = (t * 0.5 + i / 9) % 1; circle(ctx, x - 6 + Math.sin(i * 3.1 + t * 2) * 10, GROUND - k * 330, 2.2, `rgba(230,215,255,${1 - k})`); }
+}
+
+// Rare creatures and the world boss stand in a pool of light, so they are known at a glance.
+function drawRareGlow(ctx, u) {
+  const t = Game.t, col = u.tpl.world ? '180,120,255' : '255,214,110', r = u.w * 0.95;
+  ctx.save();
+  ctx.translate(u.x, u.y); ctx.scale(1, 0.28);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(${col},${0.55 + Math.sin(t * 2.6) * 0.12})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.restore();
+  for (let i = 0; i < 5; i++) { const k = (t * 0.45 + i / 5) % 1; circle(ctx, u.x + Math.sin(i * 2.4 + t) * r * 0.6, u.y - 6 - k * u.h * 0.9, 1.8, `rgba(${col},${(1 - k) * 0.9})`); }
+}
+
+// Behind the hero: the chosen aura at the feet and the town standard carried on the back.
+function drawHeroLegend(ctx, p) {
+  if (!p.alive) return;
+  const aura = heroAura(p.ch), std = heroStandard(p.ch);
+  if (std && BLD[std] && p.form !== 'bear' && !p.climb) {
+    const img = BLD[std], h = p.h * 1.42, w = (h * img.naturalWidth) / img.naturalHeight;
+    const moving = Math.abs(p.vx || 0) > 20;
+    ctx.save();
+    ctx.translate(p.x - p.facing * p.w * 0.34, p.y - p.h * 0.2);
+    ctx.rotate(-p.facing * (0.1 + (moving ? 0.07 : 0)) + Math.sin(Game.t * (moving ? 9 : 2)) * 0.022);
+    ctx.scale(p.facing, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  }
+  if (aura && spellFx(aura) && !hasFlag(p, 'stealth')) drawFxFrame(ctx, aura, Game.t * 9, p.x, p.y + 4, p.h * 1.5, false, 0.92);
+}

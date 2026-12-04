@@ -173,6 +173,7 @@ function completeQuest(p, qid, choice) {
   SFX.play('questdone');
   spawnFx('quest', p.x, p.y, {});
   giveXP(p, r.xp, null);
+  legendQuest(p, q);
   UI.toast(`Quest complete: ${q.name}  (+${r.xp} XP)`, 'gold');
   UI.dirty();
   Game.save();
