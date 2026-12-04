@@ -1246,7 +1246,7 @@ function classTips(p) {
     hunter: 'Your wolf holds enemies while you shoot. Keep distance, and Bola Shot anything that reaches you to root it.',
     rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Pinning Shuriken. Open from Smoke Veil for double damage.',
     priest: 'Shield up before a fight, dot with Shadow Blight, then Holy Bolt. Heal yourself with Mend, and Sanctuary Bell if overwhelmed.',
-    shaman: 'Raise a Storm Pylon, throw Thunder Spears, break healers\' spells with Gale Snap, and fight in melee with a shield.',
+    shaman: 'Raise a Storm Pylon, throw Lightning Bolts, break healers\' spells with Gale Snap, and fight in melee with a shield.',
     mage: 'Fireball from range. When enemies get close, Ice Ring freezes them and shields you; step away and keep casting.',
     warlock: 'Raise your skeleton to hold enemies, set Grave Rot, then Bone Lance. Soul Siphon heals you. Wail of the Dead sends a dangerous enemy running.',
     druid: 'Cast from range in your own shape, heal with Verdant Bloom. For tough fights, take Ironbark Form to tank with high armor.',

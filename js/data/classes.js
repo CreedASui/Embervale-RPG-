@@ -266,13 +266,13 @@ const CLASSES = {
     mod: { str: 1, agi: 0, sta: 1, int: 1, spi: 2 },
     growth: { str: 1.6, agi: 0.9, sta: 2.0, int: 1.8, spi: 1.5 },
     prio: ['int', 'str', 'sta'], role: 'Hybrid - Totems',
-    desc: 'Commands wind, rain and thunder. Hurls spears of lightning, raises a storm pylon, mends with rain and fights well in mail.',
+    desc: 'Commands wind, rain and thunder. Hurls bolts of lightning, raises a storm pylon, mends with rain and fights well in mail.',
     start: { weapon: 'mace', chest: 'leather', legs: 'leather' },
     abilities: [
       {
-        id: 's_bolt', name: 'Thunder Spear', icon: ['bolt', '#80c0ff', '#102040'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'nature',
-        desc: (c) => `Hurl a spear of lightning at an enemy for ${R(6 + 4 * rl(c) + c.st.sp * 0.45)} Nature damage.`,
-        run: (c, t) => { spawnFx('lightning', c.x + c.facing * 14, c.y - 44, { tx: t.x, ty: t.y - t.h * 0.5 }); spellDamage(c, t, 6 + 4 * rl(c) + c.st.sp * 0.45, 'nature', { canCrit: true }); return true; },
+        id: 's_bolt', name: 'Lightning Bolt', icon: ['bolt', '#80c0ff', '#102040'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'nature',
+        desc: (c) => `Hurl a bolt of lightning at an enemy for ${R(6 + 4 * rl(c) + c.st.sp * 0.45)} Nature damage.`,
+        run: (c, t) => { fireProjectile(c, t, 'bolt', (tt) => spellDamage(c, tt, 6 + 4 * rl(c) + c.st.sp * 0.45, 'nature', { canCrit: true })); return true; },
       },
       {
         id: 's_jolt', name: 'Gale Snap', icon: ['fist', '#a08040', '#302010'], lvl: 3, cost: mc(10, 3), cd: 6, range: 300, school: 'nature',

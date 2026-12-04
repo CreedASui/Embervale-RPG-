@@ -278,7 +278,7 @@ function blinkUnit(c, d) {
 }
 
 // ----------------------------------------------------------------- projectiles
-const PROJ_SPEED = { arrow: 720, arrowg: 720, holy: 520, fire: 480, frost: 540, shadow: 480, arcane: 560, nature: 500, hammer: 560, meteor: 700, web: 460 };
+const PROJ_SPEED = { arrow: 720, arrowg: 720, holy: 520, fire: 480, frost: 540, shadow: 480, arcane: 560, nature: 500, hammer: 560, meteor: 700, web: 460, bolt: 900 };
 
 function fireProjectile(src, tgt, kind, onHit, o = {}) {
   if (!tgt) return;
@@ -287,7 +287,7 @@ function fireProjectile(src, tgt, kind, onHit, o = {}) {
   if (o.fromSky) { p.x = tgt.x - 160; p.y = -40; }
   p.speed = PROJ_SPEED[kind] || 500;
   Game.projectiles.push(p);
-  SFX.play(kind === 'arrow' || kind === 'arrowg' ? 'bow' : kind === 'hammer' ? 'throw' : 'cast_' + (kind === 'meteor' ? 'fire' : kind));
+  if (kind !== 'bolt') SFX.play(kind === 'arrow' || kind === 'arrowg' ? 'bow' : kind === 'hammer' ? 'throw' : 'cast_' + (kind === 'meteor' ? 'fire' : kind)); // a lightning bolt has its own crack
 }
 
 function updateProjectiles(dt) {
@@ -314,7 +314,7 @@ function updateProjectiles(dt) {
 }
 
 function projColor(kind) {
-  return { arrow: '#d0c0a0', arrowg: '#80e060', holy: '#ffe890', fire: '#ff8a30', frost: '#a0e0ff', shadow: '#b070ff', arcane: '#ff90ff', nature: '#90f070', hammer: '#ffe080', meteor: '#ff6020', web: '#e0e0e0' }[kind] || '#ffffff';
+  return { arrow: '#d0c0a0', arrowg: '#80e060', holy: '#ffe890', fire: '#ff8a30', frost: '#a0e0ff', shadow: '#b070ff', arcane: '#ff90ff', nature: '#90f070', hammer: '#ffe080', meteor: '#ff6020', web: '#e0e0e0', bolt: '#a0d8ff' }[kind] || '#ffffff';
 }
 
 // ----------------------------------------------------------------- ground effects

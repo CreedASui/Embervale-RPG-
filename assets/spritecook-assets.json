@@ -484,6 +484,21 @@
    "asset_id": "64f89336-16d9-422c-8f65-e45438bf9fe8",
    "label": "Prop: hero selection dais",
    "file": "assets/props/dais.webp"
+  },
+  {
+   "asset_id": "c79dcb92-275a-49d3-8934-05df7afb5170",
+   "label": "Spell effect: s_bolt (Lightning Bolt projectile, animated; still 4de70a87-1b30-4d4d-99cf-359f9ada416d)",
+   "file": "assets/fx/s_bolt.webp"
+  },
+  {
+   "asset_id": "91246ee7-9171-4ea5-ad25-7eaf59773c2d",
+   "label": "Spell effect: w_blow (Mighty Blow slash, animated; still a70a526a-888a-4a85-af80-81f7950fe46c)",
+   "file": "assets/fx/w_blow.webp"
+  },
+  {
+   "asset_id": "a516d063-d39c-4676-a4e1-9abe8458738e",
+   "label": "Spell icon: s_bolt (Lightning Bolt)",
+   "file": "assets/spells/s_bolt.webp"
   }
  ],
  "sheets": [
