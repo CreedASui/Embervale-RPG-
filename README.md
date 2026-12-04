@@ -81,7 +81,8 @@ that live up there: every ledge has at least one. A yellow name marks a passive 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
 a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
-reshape how it plays, and some single-point talents teach a whole new spell.
+reshape how it plays, and some single-point talents teach a whole new spell. A row never asks for
+points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
@@ -119,7 +120,10 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   raw gems into Bold, Deft, Stout, Bright and Calm stones to set in them, and a Jeweler's Setting
   adds a socket to a piece that has none.
 - *Renown.* Kills, quests and bounties raise your standing with the town of the land you are in
-  (Stranger, Wayfarer, Friend, Trusted, Champion). Each town's quartermaster sells by standing:
+  (Stranger, Wayfarer, Friend, Trusted, Champion); the town's own enemies (bandits, raiders,
+  cultists and their like) count three times. The standing and the way to the next one show
+  under the zone name. Each town's quartermaster sells by standing, with a heading for every
+  standing that says how much renown is still missing:
   cut gems, a larger bag, recipe scrolls, settings, the town's standard to carry on your back,
   and a signet ring at the top.
 - *Rare creatures, a world boss and trials.* A named rare elite prowls one side map of every
