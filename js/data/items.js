@@ -429,7 +429,6 @@ function starterGear(clsKey) {
   g.legs = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'legs', sub: cls.start.legs, rng });
   g.feet = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'feet', sub: cls.start.legs, rng });
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
-  if (clsKey === 'rogue') { g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'weapon', sub: 'dagger', rng }); g.offhand.look = 'dagger'; } // a blade for each hand
   for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; }
   g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
   return g;

@@ -33,10 +33,10 @@ function makePlayer(ch) {
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
   // recruit weapons from before starter looks existed take the plain look too
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
-  // rogues from before dual wielding get a plain blade for the empty off hand, once
+  // rogues from before dual wielding (new ones start with one dagger) get a plain blade for the empty off hand, once
   if (ch.cls === 'rogue' && ch.equip && !ch.dwGiven) {
     ch.dwGiven = 1;
-    if (!ch.equip.offhand && !isTwoHand(ch.equip.weapon)) { const d = genEquip({ ilvl: Math.max(1, (ch.level || 1) - 3), q: 1, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: makeRng('dw' + ch.id) }); d.look = 'dagger'; ch.equip.offhand = d; }
+    if ((ch.level || 1) > 1 && !ch.equip.offhand && !isTwoHand(ch.equip.weapon)) { const d = genEquip({ ilvl: Math.max(1, (ch.level || 1) - 3), q: 1, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: makeRng('dw' + ch.id) }); d.look = 'dagger'; ch.equip.offhand = d; }
   }
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default', body: ch.body === 'f' ? 'f' : 'm',

@@ -18,7 +18,8 @@ const wpn = (cls, sub, n) => genEquip({ ilvl: 18, q: 2, cls, slot: 'weapon', sub
 
 // the rules of who holds what
 const r = hero('rogue');
-ok(offWeapon(r), 'a new rogue starts with a blade in each hand');
+ok(!offWeapon(hero('rogue', 1)), 'a new rogue starts with one dagger');
+ok(offWeapon(r), 'a rogue from an older save gets a second blade');
 for (const s of ['dagger', 'sword', 'mace']) ok(!canOffhandWeapon(r, wpn('rogue', s, 1)), 'rogue off hand ' + s);
 ok(canOffhandWeapon(r, wpn('warrior', 'axe', 1)), 'no axe for a rogue');
 const w = hero('warrior');
