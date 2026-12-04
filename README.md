@@ -181,7 +181,7 @@ Thunderfern Basin is a side country: a lost jungle crater of great lizards reach
 off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
 Tyrannox, the Basin King, behind a door that needs the Sun Key.
 
-The road to level 30 is paced for about 20 hours. Quests and creatures carry most of it; each
+The road to level 30 is paced for about 25 hours for every class. Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
 more, so gathering as you go through a zone keeps your professions in step with your level.
 
