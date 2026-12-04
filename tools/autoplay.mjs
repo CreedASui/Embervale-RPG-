@@ -96,7 +96,7 @@ function useAbilities(m) {
 // Close in on a creature, climbing to its ledge or dropping to its level like a player.
 function approach(m) {
   const my = G.footY(p), ty = G.footY(m), toward = () => { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; };
-  // a flier that is after the hero glides down to it; one that idles over a ledge is climbed to
+  // a flier that is after the hero glides to its height; one that idles over a ledge is climbed to
   if ((m.fly && m.state === 'chase') || p.air || Math.abs(my - ty) < 40) return toward();
   if (ty > my) { G.Input.dropPressed = true; return; }
   const up = G.platToward(my - G.PLAT_STEP, m.x, ty);

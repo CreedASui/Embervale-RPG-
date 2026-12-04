@@ -300,6 +300,8 @@ function updateMob(m, dt) {
   // ranged casters keep distance and cast bolts
   const rg = m.tpl.ranged;
   if (rg && !inMelee(m, t)) {
+    // a flier that shoots still comes to its target's height: it is fought there, not from a ledge away
+    if (m.fly && !rooted) { m.y += clamp(footY(t) - m.y, -240 * dt, 240 * dt); m.gy = m.y; }
     if (d > rg.range * 0.85) { if (!rooted) pathToward(m, { x: t.x, gy: footY(m) }, spd, dt); return; }
     m.swing -= dt * aMod(m, 'haste');
     if (m.swing <= 0 && m.castLock <= 0) {
@@ -311,6 +313,7 @@ function updateMob(m, dt) {
 
   // melee
   if (!inMelee(m, t)) { if (!rooted) pathToward(m, t, spd, dt); return; }
+  if (m.fly && !rooted) { m.y += clamp(footY(t) - m.y, -240 * dt, 240 * dt); m.gy = m.y; } // and settles at its height
   const before = m.swing;
   m.swing -= dt * aMod(m, 'haste');
   if (before > 0.32 && m.swing <= 0.32) m.anim.wind = 0; // wind-up for frame-animated attacks
