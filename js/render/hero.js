@@ -427,7 +427,10 @@ function drawHumanoid(ctx, L, P) {
       // two-bone reach from the hip to the foot: the knee always points forward
       const dx = x, dy = -y - hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
       a = Math.atan2(dx, dy) + al; bend = 2 * al;
-      gait = { rot };
+      // off the ground the boot follows the shin, toe a little pointed, so it never looks twisted
+      // at the ankle; it eases to and from the angles it leaves and meets the ground at
+      const sw = u < RUN_STANCE ? 0 : (u - RUN_STANCE) / (1 - RUN_STANCE);
+      gait = { rot: lerp(rot, bend - a + 0.15, easeStep(0, 0.2, sw) * (1 - easeStep(0.8, 1, sw))) };
     }
     const kx = hx + Math.sin(a) * half, ky = hipY + Math.cos(a) * half;
     const fx = kx + Math.sin(a - bend) * half, fy = ky + Math.cos(a - bend) * half;
@@ -447,8 +450,10 @@ function drawHumanoid(ctx, L, P) {
     }
     if (L.horns && !g.feet) {
       // hoof
-      ctx.beginPath(); ctx.moveTo(fx - legW * 0.4, fy - legW * 0.5); ctx.lineTo(fx + legW * 0.45, fy - legW * 0.5); ctx.lineTo(fx + legW * 0.55, fy); ctx.lineTo(fx - legW * 0.45, fy); ctx.closePath();
+      ctx.save(); ctx.translate(fx, fy); if (gait) ctx.rotate(gait.rot); // the hoof turns with the leg
+      ctx.beginPath(); ctx.moveTo(-legW * 0.4, -legW * 0.5); ctx.lineTo(legW * 0.45, -legW * 0.5); ctx.lineTo(legW * 0.55, 0); ctx.lineTo(-legW * 0.45, 0); ctx.closePath();
       ctx.fillStyle = tint('#2a2420', dim); ctx.fill(); ink(ctx);
+      ctx.restore();
     } else {
       const mx = kx + (fx - kx) * 0.45, my = ky + (fy - ky) * 0.45;
       seg(ctx, mx, my, ax, ay, legW * 0.76, legW * 0.7, boots, isPlate);
@@ -476,7 +481,8 @@ function drawHumanoid(ctx, L, P) {
       // in a jump the trailing foot hangs from the end of the shin: its heel flush with the back
       // of the shaft, the boot dropping below it with the toe pointing down
       const hang = air && side < 0 ? clamp((-shin - 0.3) / 0.6, 0, 1) : 0;
-      const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang, py = (gait ? Math.min(fy - fw * 0.45, -low) : push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
+      // (running, the boot turns about the end of the shin, so it stays in line with the leg)
+      const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang + (gait ? fw * 0.45 * Math.sin(rot) : 0), py = (gait ? Math.min(fy - fw * 0.45 * Math.cos(rot), -low) : push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
       ctx.save();
       ctx.translate(pfx, py);
       ctx.rotate(rot);
