@@ -199,7 +199,7 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Hunter | Ranged, pet | Mail | Bows |
 | Rogue | Melee, burst | Leather | Daggers, swords, maces; a second one in the off hand |
 | Priest | Healer, caster | Cloth | Staves, orb |
-| Stormcaller | Hybrid, totems | Mail | Maces, axes, two-handed maces, shield |
+| Stormcaller | Hybrid, totems | Mail | Maces, axes, two-handed maces, staffs, shield |
 | Mage | Caster | Cloth | Staves, orb |
 | Necromancer | Caster, pet | Cloth | Staves, orb |
 | Wildwarden | Hybrid, shapeshifter | Leather | Staves, maces, orb |
