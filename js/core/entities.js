@@ -178,8 +178,9 @@ function updateMob(m, dt) {
     // back on its own footing first (a chase may have ended a tier away), then amble
     if (!rooted && Math.abs(footY(m) - (m.homeGy == null ? GROUND : m.homeGy)) > 30) pathToward(m, { x: m.home, gy: m.homeGy }, spd * 0.8, dt);
     else if (Math.abs(m.wanderX - m.x) > 3 && !rooted && !m.air) moveToward(m, m.wanderX, spd * 0.32, dt);
-    // aggro the player
-    if (!m.tpl.neutral && p && p.alive && !Game.transition) {
+    // aggro the player; creatures far below the hero's level (grey to it) leave it alone unless struck
+    const grey = p && m.rank !== 'boss' && p.level - m.level >= grayGap(p.level);
+    if (!m.tpl.neutral && !grey && p && p.alive && !Game.transition) {
       const d = Math.abs(p.x - m.x);
       const stealth = hasFlag(p, 'stealth');
       const r = stealth ? 30 : clamp(84 + 9 * (m.level - p.level), 48, 150) * (m.rank === 'boss' ? 1.6 : 1);
