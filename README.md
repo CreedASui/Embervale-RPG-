@@ -186,7 +186,7 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Warrior | Melee, tank | Plate | Swords, axes, maces, greatswords, two-handed maces, shield |
 | Dawnknight | Melee, healer | Plate | Maces, swords, greatswords, two-handed maces, shield |
 | Hunter | Ranged, pet | Mail | Bows |
-| Rogue | Melee, burst | Leather | Daggers, swords (dual wield) |
+| Rogue | Melee, burst | Leather | Daggers, swords, maces; a second one in the off hand |
 | Priest | Healer, caster | Cloth | Staves, orb |
 | Stormcaller | Hybrid, totems | Mail | Maces, axes, two-handed maces, shield |
 | Mage | Caster | Cloth | Staves, orb |

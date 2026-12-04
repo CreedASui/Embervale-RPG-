@@ -30,7 +30,9 @@ function lookForPlayer(p) {
   g.feet = e.feet ? e.feet.color : '#3a2a20';
   const art = (it) => (typeof itemArtKey === 'function' ? itemArtKey(it) : null);
   g.weapon = e.weapon ? { sub: e.weapon.sub, color: e.weapon.color, color2: e.weapon.color2, q: e.weapon.q, art: art(e.weapon) } : null;
-  g.offhand = e.offhand ? { sub: e.offhand.sub, color: e.offhand.color, q: e.offhand.q, art: art(e.offhand) } : null;
+  const ow = e.offhand && e.offhand.slot === 'weapon' ? e.offhand : null; // a second weapon, not a shield or orb
+  g.offhand = e.offhand && !ow ? { sub: e.offhand.sub, color: e.offhand.color, q: e.offhand.q, art: art(e.offhand) } : null;
+  g.offWeapon = ow ? { sub: ow.sub, color: ow.color, color2: ow.color2, q: ow.q, art: art(ow) } : null;
   const L = Object.assign({}, race.look, { skin: p.skin, hair: p.hair, gear: g, race: p.race });
   L.legsType = e.legs ? e.legs.sub : null;
   L.longHair = p.race === 'elf' || p.race === 'undead';
@@ -55,7 +57,7 @@ function lookForPlayer(p) {
   }
   L.robe = e.chest && e.chest.sub === 'cloth' && (p.cls === 'mage' || p.cls === 'priest' || p.cls === 'warlock');
   L.chestType = e.chest ? e.chest.sub : null;
-  L.dual = !!cls.dualWield;
+  L.dual = !!g.offWeapon;
   L.glint = Math.max(e.chest ? e.chest.q : 0, e.weapon ? e.weapon.q : 0);
   L.cls = p.cls;
   L.trimQ = Math.max(e.chest ? e.chest.q : 0, e.legs ? e.legs.q : 0, e.head ? e.head.q : 0);

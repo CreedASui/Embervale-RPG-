@@ -34,6 +34,21 @@ const WEAPON_BASES = {
 };
 const TWO_HAND = { greatsword: 1, greatmace: 1 };
 function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
+// Dual wielding: warriors and rogues may hold a second one-handed weapon in the off hand.
+// It swings on its own timer for half damage (talents raise that), and while two weapons
+// are held every basic attack has DUAL_MISS more chance to miss; abilities do not.
+const DUAL_OFF_MULT = 0.5, DUAL_MISS = 0.19;
+function offWeapon(p) { const o = p.equip && p.equip.offhand; return o && o.slot === 'weapon' ? o : null; }
+function canOffhandWeapon(p, it) {
+  const cls = CLASSES[p.cls];
+  if (!it || it.kind !== 'equip' || it.slot !== 'weapon') return 'That is not a weapon';
+  if (!cls.dualOff) return `${cls.name}s cannot wield two weapons`;
+  if (TWO_HAND[it.sub]) return 'A two-handed weapon needs both hands';
+  if (!cls.dualOff.includes(it.sub)) return `${cls.name}s cannot hold a ${it.sub} in the off hand`;
+  if (it.req > p.level) return `Requires level ${it.req}`;
+  if (isTwoHand(p.equip.weapon)) return 'You cannot use an off-hand weapon with a two-handed weapon';
+  return null;
+}
 // Weapons made before a speed change take the new speed: one-handers keep their damage per
 // second (smaller, quicker hits), two-handers also gain the bigger two-hand bonus.
 function migrateWeapon(it) {
@@ -414,6 +429,7 @@ function starterGear(clsKey) {
   g.legs = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'legs', sub: cls.start.legs, rng });
   g.feet = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'feet', sub: cls.start.legs, rng });
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
+  if (clsKey === 'rogue') { g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'weapon', sub: 'dagger', rng }); g.offhand.look = 'dagger'; } // a blade for each hand
   for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; }
   g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
   return g;
@@ -428,6 +444,8 @@ function itemTooltipHTML(it, p, compare) {
     if (it.dmin) {
       h += `<div class="tt-row"><span>${it.dmin} - ${it.dmax} Damage</span><span>Speed ${it.speed.toFixed(1)}</span></div>`;
       h += `<div class="tt-dim">(${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} damage per second)</div>`;
+      if (p && offWeapon(p) === it) h += `<div class="tt-dim">Held in the off hand: it strikes for ${Math.round(DUAL_OFF_MULT * (1 + tal(p, 'offDmg')) * 100)}% damage.</div>`;
+      else if (p && it.slot === 'weapon' && !canOffhandWeapon(Object.assign({}, p, { equip: {} }), it)) h += '<div class="tt-dim">Can be held in the off hand.</div>';
     }
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
     for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;

@@ -137,14 +137,16 @@ function rollDodge(src, tgt) {
 // Player/pet weapon strike. o: {mult, bonus, auto, noRage, ignoreRange}
 function meleeStrike(c, t, o = {}) {
   if (!t || !t.alive) return 0;
-  if (c.kind === 'player') startSwing(c); else c.anim.atk = 0;
-  if (rollDodge(c, t)) return 0;
+  if (c.kind === 'player') startSwing(c, o.off ? 'off' : null); else c.anim.atk = 0;
   const st = c.st;
-  let dmg = rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
+  // two weapons: basic attacks of either hand miss more often
+  if (o.auto && c.kind === 'player' && st.owspd && Math.random() < DUAL_MISS) { ftext(t, 'Miss', '#ffffff'); SFX.play('whiff'); return 0; }
+  if (rollDodge(c, t)) return 0;
+  let dmg = o.off ? (rand(st.owmin, st.owmax) + (st.ap / 14) * st.owspd) * DUAL_OFF_MULT * (1 + tal(c, 'offDmg')) : rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd;
   dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
   const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto });
-  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (1 + tal(c, 'rage')));
+  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : 1) * (1 + tal(c, 'rage')));
   spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing });
   return done;
 }

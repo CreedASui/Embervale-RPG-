@@ -20,6 +20,8 @@ function gearUp(p, L) {
     const q = L > 2 && ['weapon', 'chest', 'legs', 'head', 'ring'].includes(slot) ? 2 : 1;
     p.equip[at] = genEquip({ ilvl: Math.max(1, L - 1), q, cls: p.cls, slot, rng: G.makeRng(p.cls + at + L) });
   }
+  // a class with no shield or orb that can wield two weapons holds a plain second one
+  if (!CLASSES[p.cls].offhand && CLASSES[p.cls].dualOff && !G.isTwoHand(p.equip.weapon)) p.equip.offhand = genEquip({ ilvl: Math.max(1, L - 1), q: 1, cls: p.cls, slot: 'weapon', sub: CLASSES[p.cls].dualOff[0], rng: G.makeRng(p.cls + 'off' + L) });
   recalcPlayer(p); p.hp = p.st.maxHp; p.res = p.resType === 'rage' ? 0 : p.st.maxRes;
 }
 

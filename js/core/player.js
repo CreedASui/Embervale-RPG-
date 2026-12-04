@@ -33,6 +33,11 @@ function makePlayer(ch) {
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
   // recruit weapons from before starter looks existed take the plain look too
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
+  // rogues from before dual wielding get a plain blade for the empty off hand, once
+  if (ch.cls === 'rogue' && ch.equip && !ch.dwGiven) {
+    ch.dwGiven = 1;
+    if (!ch.equip.offhand && !isTwoHand(ch.equip.weapon)) { const d = genEquip({ ilvl: Math.max(1, (ch.level || 1) - 3), q: 1, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: makeRng('dw' + ch.id) }); d.look = 'dagger'; ch.equip.offhand = d; }
+  }
   const p = baseUnit('player', {
     ch, name: ch.name, race: ch.race, cls: ch.cls, skin: ch.skin, hair: ch.hair, hairStyle: ch.hairStyle || 'default', body: ch.body === 'f' ? 'f' : 'm',
     level: ch.level, xp: ch.xp, money: ch.money, equip: ch.equip, bags: ch.bags, qitems: ch.qitems,
@@ -243,12 +248,11 @@ function cancelCast(p, msg) {
 //  - a bow shot lasts SHOT_T: bow up, draw, loose at the half, bow down; an auto-shot starts
 //    SHOT_LEAD early with an arrow on the string, a shot from an ability just brings the bow up
 const SWING_T = 0.42, SWING_LEAD = 0.16, SHOT_T = 0.62, SHOT_LEAD = 0.31;
-// auto: a basic attack. A hero with a blade in each hand stabs with the off hand on every second one.
-function startSwing(p, auto) {
+// hand 'off': the off-hand weapon's blow, a straight stab with the far arm.
+function startSwing(p, hand) {
   const a = p.anim;
   if (a.atk >= 0 && a.atk < 0.45 && !a.shot) return; // already winding up for this blow
-  a.off = false;
-  if (auto && CLASSES[p.cls].dualWield && !p.form) { a.swingN = (a.swingN || 0) + 1; a.off = a.swingN % 2 === 0; }
+  a.off = hand === 'off';
   a.atk = 0; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
 }
 // nock: the draw is shown from the start (the arrow leaves at the half). Without it the shot is
@@ -283,10 +287,22 @@ function updateAutoAttack(p, dt) {
   if (p.cast || !canAct(p)) return;
   const a = autoAttackInfo(p);
   p.swing -= dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
+  // the off-hand weapon swings on a timer of its own, half a beat after the main hand
+  if (!a.ranged && p.st.owspd) {
+    p.swingOff = (p.swingOff == null ? p.st.owspd * 0.5 : p.swingOff) - dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
+    if (p.swingOff > 0) { if (p.swingOff <= SWING_LEAD && p.anim.atk < 0 && !p.climb && inMelee(p, t)) startSwing(p, 'off'); }
+    else if (inMelee(p, t)) {
+      if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
+      p.swingOff = p.st.owspd;
+      meleeStrike(p, t, { auto: true, off: true });
+      SFX.play('swing'); enterCombat(p);
+      if (!validEnemy(p, t)) return;
+    } else p.swingOff = 0;
+  } else p.swingOff = null;
   if (p.swing > 0) { // about to strike: begin the wind-up, or the draw of the bow, so it ends as the blow lands
     if (p.anim.atk < 0 && !p.climb) {
       if (a.ranged) { if (usesBow(p) && p.swing <= SHOT_LEAD && Math.abs(t.x - p.x) <= a.range) { if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing; startShot(p, true); } }
-      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p, true);
+      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p);
     }
     return;
   }
@@ -308,7 +324,7 @@ function updateAutoAttack(p, dt) {
     if (!inMelee(p, t)) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
-    meleeStrike(p, t, { auto: true, mult: CLASSES[p.cls].dualWield ? 1.35 : 1 });
+    meleeStrike(p, t, { auto: true, mult: p.cls === 'rogue' ? 1.12 : 1 }); // rogues are quick with a blade
     talentSwingProc(p, t);
     SFX.play('swing');
     enterCombat(p);
@@ -492,6 +508,20 @@ function equipItem(p, i) {
   const slot = wornSlot(p, it), old = p.equip[slot] || null;
   p.equip[slot] = it;
   p.bags[i] = old;
+  recalcPlayer(p, false);
+  SFX.play('equip');
+  UI.dirty();
+  Game.save();
+}
+
+// A one-handed weapon from the bags into the off hand (warriors and rogues).
+function equipOffhand(p, i) {
+  const it = p.bags[i];
+  if (!it) return;
+  const err = canOffhandWeapon(p, it);
+  if (err) return UI.error(err);
+  p.bags[i] = p.equip.offhand || null;
+  p.equip.offhand = it;
   recalcPlayer(p, false);
   SFX.play('equip');
   UI.dirty();

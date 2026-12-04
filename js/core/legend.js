@@ -39,7 +39,7 @@ function chronSnapshot(p) {
   const sets = setCounts(p);
   return {
     p, C, faction: RACES[p.race].faction, seen, mastered, worn,
-    slots: EQUIP_SLOTS.length - (!cls.offhand || isTwoHand(p.equip.weapon) ? 1 : 0),
+    slots: EQUIP_SLOTS.length - ((!cls.offhand && !cls.dualOff) || isTwoHand(p.equip.weapon) ? 1 : 0),
     profMax: Math.max(0, ...Object.values(p.prof || {})), profTop: CRAFT_PROFS.filter((id) => (p.prof[id] || 0) >= SKILL_MAX).length,
     repAt, stds: Object.keys(C.cos).filter((k) => k.startsWith('std_')).length,
     gems: worn.reduce((a, it) => a + (it.sockets ? it.sockets.filter(Boolean).length : 0), 0),

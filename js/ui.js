@@ -708,6 +708,7 @@ const UI = {
     else if (where === 'bank') actions.push(['Take', () => bankWithdraw(p, key)]);
     else {
       if (it.kind === 'equip') actions.push(['Equip', () => equipItem(p, key)]);
+      if (it.kind === 'equip' && it.slot === 'weapon' && !canOffhandWeapon(p, it)) actions.push(['Equip in off hand', () => equipOffhand(p, key)]);
       if (it.kind === 'bag') actions.push(['Equip bag', () => equipBag(p, key)]);
       if (it.kind === 'potion' || it.kind === 'elixir') actions.push([it.kind === 'elixir' ? 'Drink' : 'Use', () => useItem(p, key)]);
       if (it.kind === 'gem' || it.kind === 'setting') actions.push([it.kind === 'gem' ? 'Set in a socket' : 'Add a socket', () => useItem(p, key)]);

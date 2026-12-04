@@ -98,6 +98,7 @@ function computeStats(p) {
   const rap = p.cls === 'hunter' ? s.agi * 2 : 0;
   const w = p.equip.weapon || FIST;
   let wmin = w.dmin, wmax = w.dmax, wspd = w.speed;
+  const ow = p.form ? null : offWeapon(p); // a second weapon in the off hand
 
   let dmgMult = 1;
   if (p.race === 'orc') dmgMult *= 1.08;
@@ -117,6 +118,7 @@ function computeStats(p) {
     scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.03 : 0) + (T.scrit || 0),
     dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.06 : 0) + (T.dodge || 0),
     wmin, wmax, wspd, dmgMult,
+    owmin: ow ? ow.dmin : 0, owmax: ow ? ow.dmax : 0, owspd: ow ? ow.speed : 0,
     // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
     spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),
     speed: 168 * (p.race === 'elf' ? 1.08 : 1) * (1 + (T.speed || 0)),

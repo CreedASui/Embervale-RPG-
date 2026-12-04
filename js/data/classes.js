@@ -15,7 +15,7 @@ const SCHOOL_COLOR = {
 const CLASSES = {
   warrior: {
     name: 'Warrior', color: '#c79c6e', res: 'rage', armorType: 'plate',
-    weapons: ['sword', 'axe', 'mace', 'greatsword', 'greatmace'], offhand: 'shield', auto: { ranged: false },
+    weapons: ['sword', 'axe', 'mace', 'greatsword', 'greatmace'], offhand: 'shield', dualOff: ['sword', 'mace', 'axe'], auto: { ranged: false },
     hp0: 30, hpL: 13, mana0: 0, manaL: 0,
     mod: { str: 3, agi: 0, sta: 2, int: -2, spi: 0 },
     growth: { str: 2.6, agi: 1.2, sta: 2.4, int: 0.4, spi: 0.7 },
@@ -163,7 +163,7 @@ const CLASSES = {
 
   rogue: {
     name: 'Rogue', color: '#fff569', res: 'energy', armorType: 'leather',
-    weapons: ['dagger', 'sword'], offhand: null, auto: { ranged: false }, dualWield: true,
+    weapons: ['dagger', 'sword', 'mace'], offhand: null, dualOff: ['dagger', 'sword', 'mace'], auto: { ranged: false },
     hp0: 30, hpL: 11.5, mana0: 0, manaL: 0,
     mod: { str: 1, agi: 3, sta: 1, int: 0, spi: 0 },
     growth: { str: 1.2, agi: 2.7, sta: 1.8, int: 0.6, spi: 0.7 },

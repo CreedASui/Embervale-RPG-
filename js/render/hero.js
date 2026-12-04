@@ -326,7 +326,7 @@ function drawHumanoid(ctx, L, P) {
   const fem = !!L.fem; // a woman's build: slighter limbs, a bust, a waist
   // climbing a rope (P.climb: the phase of the climb): hands over hand, knees stepping, weapon and off-hand put away
   const climb = P.climb != null && !P.dead ? P.climb : null, cs = climb == null ? 0 : Math.sin(climb);
-  const g = climb == null ? L.gear || {} : Object.assign({}, L.gear, { weapon: null, offhand: null });
+  const g = climb == null ? L.gear || {} : Object.assign({}, L.gear, { weapon: null, offhand: null, offWeapon: null });
   const skin = L.skin || '#e0b090';
   const t = P.t || 0, ph = P.walk || 0;
   const moving = !!P.moving && !P.dead, air = !!P.air;
@@ -548,7 +548,7 @@ function drawHumanoid(ctx, L, P) {
   const swap = !!((shield || orb) && P.back && g.weapon); // the off-hand moves to the near hand when facing left
   const wpnArm = (front) => (swap ? !front : front);
   // arm angle: 0 = hanging down, PI/2 = forward, PI = straight up
-  const offStab = !!(P.off && L.dual && g.weapon && !P.ranged); // every second basic attack of a dual wielder
+  const offStab = !!(P.off && g.offWeapon && !P.ranged); // every second basic attack of a dual wielder
   const armAngle = (front) => {
     const wpn = wpnArm(front);
     if (P.dead) return 0.3;
@@ -779,7 +779,8 @@ function drawHumanoid(ctx, L, P) {
   leg(-1);
   const bh = arm(false);
   shoulder(false, bh);
-  if (g.weapon && (L.dual || swap)) drawWeapon(ctx, g.weapon, bh, H, P, true);
+  if (g.offWeapon) drawWeapon(ctx, g.offWeapon, bh, H, P, true);
+  else if (g.weapon && swap) drawWeapon(ctx, g.weapon, bh, H, P, true);
   hand(bh, P.cast && !wpnArm(false));
   if (shield && !swap) shieldOn(bh, true); // far arm: we see the inside, mostly hidden by the body
   if (orb && !swap) drawOrb(ctx, bh.x + 5, bh.y - 12, H, orb.color, t, orb.art, orb.q);
