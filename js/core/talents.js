@@ -25,6 +25,14 @@ function talentOwner(u) {
 
 function talentPoints(p) { return Math.max(0, p.level - 1); }
 function talentRank(p, id) { return (p.talents && p.talents[id]) || 0; }
+// Ranks that gear adds to a learned talent, past its maximum if need be (up to TALENT_OVER).
+function talentBonus(p, id) {
+  const t = TALENT_BY_ID[id];
+  if (!t || t.max < 2 || !talentRank(p, id)) return 0;
+  let n = 0;
+  for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx['tl_' + id]) n += it.fx['tl_' + id]; }
+  return Math.min(TALENT_OVER, n);
+}
 function talentSpent(p) { let n = 0; for (const k in p.talents || {}) n += p.talents[k]; return n; }
 function treeSpent(p, treeId) {
   let n = 0;
@@ -82,7 +90,7 @@ function talentFx(p) {
   for (const id in p.talents || {}) {
     const t = TALENT_BY_ID[id];
     if (!t || t.cls !== p.cls) continue;
-    const r = Math.min(p.talents[id], t.max);
+    const r = Math.min(p.talents[id], t.max) + talentBonus(p, id);
     for (const k in t.fx) T[k] = (T[k] || 0) + t.fx[k] * r;
   }
   for (const tr of TALENTS[p.cls] || []) { // tree mastery
@@ -125,6 +133,33 @@ function applyTalents(p) {
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
 }
 
+// ---------------------------------------------------------------- racial traits that react to a fight
+// Troll: Berserking.
+function raceHaste(p) { return p.race === 'troll' ? (p.hp < p.st.maxHp * 0.5 ? 1.15 : 1.05) : 1; }
+// Gnome: roots and slows are shrugged off; undead: stuns and fears.
+function raceAuraHook(p, a) {
+  const f = a.flags || {};
+  if ((p.race === 'gnome' && (f.root || (a.mods && a.mods.speed < 1))) || (p.race === 'undead' && (f.stun || f.fear))) { a.dur *= 0.5; a.max = a.dur; }
+}
+function raceOnKill(p) {
+  if (p.kind !== 'player' || !p.alive) return;
+  if (p.race === 'orc') addAura(p, { id: 'bloodfury', name: 'Bloodfury', dur: 8, mods: { dmg: 1.1 }, icon: ['star', '#e04020', '#300800'] }, p);
+  if (p.race === 'undead') { p.hp = Math.min(p.st.maxHp, p.hp + p.st.maxHp * 0.05); if (p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * 0.05); ftext(p, 'Devour', '#b0e080', 0.85); }
+}
+function raceAfterHurt(p, src, o) {
+  if (p.race === 'dwarf' && p.hp < p.st.maxHp * 0.35 && Game.t >= (p.raceReady || 0)) {
+    p.raceReady = Game.t + 60;
+    addAura(p, { id: 'stoneform', name: 'Stoneform', dur: 8, mods: { taken: 0.75 }, icon: ['shield', '#a0a0a0', '#303030'] }, p);
+    ftext(p, 'Stoneform!', '#d0d0d0', 1);
+  }
+  if (p.race === 'minotaur' && o && o.melee && src && src.kind === 'mob' && Game.t >= (p.raceReady || 0) && Math.random() < 0.2) {
+    p.raceReady = Game.t + 20;
+    spawnFx('ring', p.x, p.y, { color: '#e0c080', r: 120 }); shake(4); SFX.play('slam');
+    ftext(p, 'War Stomp!', '#e0c080', 1);
+    for (const u of Game.units) if (u.kind === 'mob' && u.alive && Math.abs(u.x - p.x) < 130 && Math.abs(u.y - p.y) < 90) addAura(u, { id: 'stun', name: 'War Stomp', dur: 2, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#e0c080', '#402010'] }, p);
+  }
+}
+
 // ---------------------------------------------------------------- ability hooks
 function playerCost(p, ab) {
   const base = abilityCost(ab, p.kind === 'player' ? abilityLevel(p, ab) : p.level);
@@ -159,6 +194,8 @@ function talentDamageMult(op, src, tgt, school, o) {
   if (o.dot) m += T.dot || 0;
   if (o.auto) m += T.auto || 0;
   if (src.kind === 'pet') m += T.petDmg || 0;
+  if (op.race === 'orc' && (src.kind === 'pet' || src.kind === 'totem')) m += 0.1; // Command
+  if (op.race === 'troll' && tgt.tpl && BEAST_ARCH.includes(tgt.tpl.arch)) m += 0.05; // Beast Slayer
   if (T.shatter && school !== 'physical') {
     if (hasFlag(tgt, 'root')) m += 0.5;
     else if (tgt.auras.some((a) => a.debuff && a.mods && a.mods.speed < 1)) m += 0.25;
@@ -243,6 +280,7 @@ function talentOnHurt(p, src, amt, o) {
 function talentAfterHurt(p, src, o) {
   const T = p.T || {};
   if (!p.alive) return;
+  raceAfterHurt(p, src, o);
   if (T.secondWind && p.hp < p.st.maxHp * 0.3 && Game.t >= (p.swReady || 0)) {
     p.swReady = Game.t + 45;
     addAura(p, { id: 'secondwind', name: 'Second Wind', dur: 6, tick: 1, perTickHeal: p.st.maxHp * 0.05, icon: ['heart', '#ff6060', '#401010'] }, p);
@@ -256,6 +294,7 @@ function talentAfterHurt(p, src, o) {
 // When the player (or their pet/totem) kills a creature.
 function talentOnKill(p) {
   const T = p.T || {};
+  raceOnKill(p);
   if (T.rampage) { addAura(p, { id: 'rampage', name: 'Rampage', dur: 12, mods: { dmg: 1.2, haste: 1.2 }, icon: ['star', '#ff3010', '#300000'] }, p); }
   if (T.spiritTap) {
     healUnit(p, p, p.st.maxHp * 0.15, { hot: true });

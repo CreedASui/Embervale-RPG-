@@ -67,7 +67,7 @@ function computeStats(p) {
   const race = RACES[p.race], cls = CLASSES[p.cls], L = p.level;
   const s = {};
   for (const k of ['str', 'agi', 'sta', 'int', 'spi']) {
-    s[k] = race.base[k] + cls.mod[k] + Math.floor(cls.growth[k] * (L - 1)) + (p.race === 'human' ? 2 : 0);
+    s[k] = race.base[k] + cls.mod[k] + Math.floor(cls.growth[k] * (L - 1)) + (p.race === 'human' ? 1 : 0);
   }
   const T = p.T || {};
   let armor = 0;
@@ -85,14 +85,14 @@ function computeStats(p) {
   for (const k of ['str', 'agi', 'sta', 'int', 'spi']) if (T[k]) s[k] = Math.round(s[k] * (1 + T[k]));
   armor += s.agi * 2;
   armor *= 1 + (T.armor || 0);
-  if (p.race === 'dwarf') armor *= 1.15;
+  if (p.race === 'dwarf') armor *= 1.1;
 
   let maxHp = cls.hp0 + cls.hpL * (L - 1) + s.sta * 4;
-  if (p.race === 'minotaur') maxHp *= 1.12;
+  if (p.race === 'minotaur') maxHp *= 1.08;
   if (p.race === 'dwarf') maxHp *= 1.04;
   maxHp *= 1 + (T.hp || 0);
   let maxRes = 100;
-  if (cls.res === 'mana') { maxRes = cls.mana0 + cls.manaL * (L - 1) + s.int * 5; if (p.race === 'gnome') maxRes *= 1.15; maxRes *= 1 + (T.mana || 0); }
+  if (cls.res === 'mana') { maxRes = cls.mana0 + cls.manaL * (L - 1) + s.int * 5; if (p.race === 'gnome') maxRes *= 1.12; maxRes *= 1 + (T.mana || 0); }
 
   let ap = (p.cls === 'rogue' || p.cls === 'hunter') ? s.str + s.agi : s.str * 2;
   const rap = p.cls === 'hunter' ? s.agi * 2 : 0;
@@ -101,8 +101,8 @@ function computeStats(p) {
   const ow = p.form ? null : offWeapon(p); // a second weapon in the off hand
 
   let dmgMult = 1;
-  if (p.race === 'orc') dmgMult *= 1.08;
-  if (p.race === 'gnome') dmgMult *= cls.res !== 'mana' ? 1.08 : 1.03;
+  if (p.race === 'orc') dmgMult *= 1.04;
+  if (p.race === 'gnome') dmgMult *= cls.res !== 'mana' ? 1.05 : 1.03;
 
   if (p.form === 'bear') {
     armor *= 3; maxHp *= 1.3; ap = s.str * 2 + s.agi; dmgMult *= 1.1 * (1 + (T.bear || 0));
@@ -114,16 +114,16 @@ function computeStats(p) {
     str: s.str, agi: s.agi, sta: s.sta, int: s.int, spi: s.spi,
     armor: Math.round(armor), maxHp: Math.round(maxHp), maxRes: Math.round(maxRes),
     ap: Math.round(ap), rap: Math.round(rap), sp: s.int,
-    crit: 0.05 + s.agi * 0.0005 + (p.race === 'troll' ? 0.03 : 0) + (T.crit || 0) + (p.form === 'bear' && T.primal ? 0.06 : 0),
-    scrit: 0.05 + s.int * 0.0004 + (p.race === 'troll' ? 0.03 : 0) + (T.scrit || 0),
-    dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.06 : 0) + (T.dodge || 0),
+    crit: 0.05 + s.agi * 0.0005 + (p.race === 'elf' ? 0.02 : 0) + (T.crit || 0) + (p.form === 'bear' && T.primal ? 0.06 : 0),
+    scrit: 0.05 + s.int * 0.0004 + (p.race === 'elf' ? 0.02 : 0) + (T.scrit || 0),
+    dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.05 : 0) + (T.dodge || 0),
     wmin, wmax, wspd, dmgMult,
     owmin: ow ? ow.dmin : 0, owmax: ow ? ow.dmax : 0, owspd: ow ? ow.speed : 0,
     // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
     spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),
     speed: 168 * (p.race === 'elf' ? 1.08 : 1) * (1 + (T.speed || 0)),
-    regenOOC: p.race === 'undead' ? 1.6 : 1,
-    regenHpCombat: (p.race === 'troll' ? 1.6 : 1),
+    regenOOC: 1,
+    regenHpCombat: (p.race === 'troll' ? 1.4 : 1),
   };
 }
 

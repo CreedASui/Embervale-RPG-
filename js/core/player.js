@@ -153,7 +153,7 @@ function useAbility(p, ab) {
       executeAbility(p, ab, t);
       return;
     }
-    p.cast = { ab, t, el: 0, total: playerCast(p, ab) / aMod(p, 'haste') };
+    p.cast = { ab, t, el: 0, total: playerCast(p, ab) / (aMod(p, 'haste') * raceHaste(p)) };
     if (!ab.offGcd) p.gcd = 1;
     SFX.castStart(ab.school, p.cast.total);
     return;
@@ -286,10 +286,10 @@ function updateAutoAttack(p, dt) {
   if (!validEnemy(p, t)) { p.autoAttack = false; return; }
   if (p.cast || !canAct(p)) return;
   const a = autoAttackInfo(p);
-  p.swing -= dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
+  p.swing -= dt * aMod(p, 'haste') * raceHaste(p) * (1 + tal(p, 'haste'));
   // the off-hand weapon swings on a timer of its own, half a beat after the main hand
   if (!a.ranged && p.st.owspd) {
-    p.swingOff = (p.swingOff == null ? p.st.owspd * 0.5 : p.swingOff) - dt * aMod(p, 'haste') * (1 + tal(p, 'haste'));
+    p.swingOff = (p.swingOff == null ? p.st.owspd * 0.5 : p.swingOff) - dt * aMod(p, 'haste') * raceHaste(p) * (1 + tal(p, 'haste'));
     if (p.swingOff > 0) { if (p.swingOff <= SWING_LEAD && p.anim.atk < 0 && !p.climb && inMelee(p, t)) startSwing(p, 'off'); }
     else if (inMelee(p, t)) {
       if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
@@ -594,7 +594,7 @@ function destroyItem(p, i) { p.bags[i] = null; UI.dirty(); }
 // ----------------------------------------------------------------- experience
 function giveXP(p, amt, why) {
   if (p.level >= LEVEL_CAP || amt <= 0) return;
-  if (p.race === 'human') amt = Math.round(amt * 1.1);
+  if (p.race === 'human') amt = Math.round(amt * 1.05);
   p.xp += amt;
   ftext(p, `+${amt} XP`, '#c080ff', 0.9);
   if (why) UI.log(`${why}: +${amt} experience.`, 'xp');

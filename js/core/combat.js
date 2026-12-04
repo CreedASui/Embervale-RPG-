@@ -65,7 +65,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (school === 'physical') amt *= 1 - armorDR(tgt.st.armor || 0, src ? src.level : 1);
   amt *= aMod(tgt, 'taken');
   if (tgt.T && tgt.T.taken) amt *= 1 - Math.min(0.3, tgt.T.taken);
-  if (tgt.kind === 'player' && tgt.race === 'undead') amt *= 0.96;
+  if (tgt.kind === 'player' && tgt.race === 'undead' && school === 'shadow') amt *= 0.88;
   if (o.crit) amt *= school === 'physical' || o.melee ? 2 : tal(talentOwner(src), 'ruin') ? 2 : 1.5;
   amt = Math.max(1, Math.round(amt));
 
@@ -211,6 +211,7 @@ function addAura(t, def, src) {
     if (a.flags.stun || a.flags.root) { a.dur *= 0.5; a.max = a.dur; }
   }
   if (isBoss && a.mods && a.mods.speed) a.mods.speed = Math.max(a.mods.speed, 0.75);
+  if (t.kind === 'player' && a.debuff) raceAuraHook(t, a);
   const i = t.auras.findIndex((x) => x.id === a.id && (x.src === src || a.flags));
   if (i >= 0) t.auras.splice(i, 1);
   t.auras.push(a);

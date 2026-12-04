@@ -744,7 +744,7 @@ const UI = {
     let html = '';
     if (k === 'attack') html = `<div class="tt-name">Attack</div><div>Start attacking your target with your ${CLASSES[p.cls].auto.ranged ? 'ranged weapon' : 'weapon'}.</div><div class="tt-dim">Key: R</div>`;
     else if (k.startsWith('ab:')) html = abilityTooltip(p, ABIL[k.slice(3)]);
-    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}</div>${r ? `<div>${t.desc(r)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
+    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), gb = talentBonus(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}${gb ? ` <span class="tt-good">+${gb} from gear</span>` : ''}</div>${r ? `<div>${t.desc(r + gb)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
     else if (k === 'recall') html = `<div class="tt-name">Town Portal</div><div>Return to ${escapeHTML(SCREENS[recallHub(Game.player)].name)} after a short channel. Moving breaks it off.</div><div class="tt-dim">Key: 9 · not in combat</div>`;
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)); }
@@ -826,7 +826,7 @@ const UI = {
     const node = (t) => {
       const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
       const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
-      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}</span></div>`;
+      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}${talentBonus(p, t.id) ? `<i class="rk-g">+${talentBonus(p, t.id)}</i>` : ''}</span></div>`;
     };
     const tree = (tr) => {
       const spent = treeSpent(p, tr.id);
@@ -844,8 +844,8 @@ const UI = {
         <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
       <div class="tal-trees">${trees.map(tree).join('')}</div>
       <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
-        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${t.cap ? ' · capstone' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
-        ${r ? `<div>${t.desc(r)}</div>` : ''}
+        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
+        ${r ? `<div>${t.desc(r + talentBonus(p, t.id))}</div>` : ''}
         ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
         ${t.spell ? `<div class="small dim">${abilityMeta(p, ABIL[t.spell])}</div><div class="small">${abilityDesc(p, ABIL[t.spell])}</div>` : ''}
         ${blk && blk !== 'Fully learned' ? `<div class="tt-bad small">${blk}</div>` : ''}

@@ -96,6 +96,7 @@ function repMigrate(ch) {
 function gainRep(p, zone, amt, why) {
   const z = repZone(zone);
   if (!z || !(amt > 0)) return;
+  if (p.race === 'human') amt = Math.ceil(amt * 1.1);
   const was = repRank(p.rep[z]);
   p.rep[z] = (p.rep[z] || 0) + amt;
   const now = repRank(p.rep[z]);

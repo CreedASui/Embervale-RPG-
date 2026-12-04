@@ -133,8 +133,8 @@ const TINTS = {
 };
 
 // ---------- equip effects ----------
-// Rare and better gear carries an effect that helps one of the class's
-// abilities, epic gear two, and legendary gear two plus a proc of its own.
+// Rare and better gear carries an effect, epic gear two, and legendary gear two plus a
+// proc of its own: a bonus rank to a talent, critical strike chance, or help for one ability.
 // The keys are the same ones talents use (js/data/talents.js), so gear and
 // talents add up in p.T. Each kind has values for [rare, epic, legendary].
 const GEAR_FX_KIND = {
@@ -183,16 +183,37 @@ function gearFxEntry(spec, tier) {
   return [kind + '_' + id, v];
 }
 
+// What an effect slot rolls: most often a bonus rank to one of the class's talents or a
+// share of critical strike chance; a bonus to one ability is the rarer kind.
+const GEAR_CRIT = [0.01, 0.02, 0.03]; // rare, epic, legendary
+const GEAR_CRIT_KEY = { warrior: ['crit'], rogue: ['crit'], hunter: ['crit'], paladin: ['crit'], priest: ['scrit'], mage: ['scrit'], warlock: ['scrit'], shaman: ['crit', 'scrit'], druid: ['crit', 'scrit'] };
+// Gear can lift a learned talent this many ranks past its maximum, all pieces together.
+const TALENT_OVER = 5;
+// Talents gear may add a rank to: the ones with ranks to scale (not one-point spells or masteries).
+function gearTalents(cls) {
+  const out = [];
+  for (const tr of (typeof TALENTS !== 'undefined' && TALENTS[cls]) || []) for (const t of tr.talents) if (t.max >= 2 && !t.spell && !t.mastery && !t.cap) out.push(t.id);
+  return out;
+}
+
 function rollGearFx(it, cls, rng) {
   if (it.q < 3 || !cls || !GEAR_FX[cls]) return;
   const tier = Math.min(2, it.q - 3);
   const lvl = it.req || 1;
-  // only abilities the character can have by the item's level
+  // only abilities the character can have by the item's level; the ones a talent teaches count too
   const list = GEAR_FX[cls].filter((spec) => { const id = spec.split(':')[1]; return id === 'pet' ? lvl >= 3 : ABIL[id] && ABIL[id].lvl <= Math.max(lvl, 3); });
+  for (const ab of CLASSES[cls].abilities) if (ab.talent && ab.cd && ab.lvl <= lvl) list.push('cd:' + ab.id);
+  const tals = gearTalents(cls);
   const fx = {};
   const n = it.q >= 4 ? 2 : 1;
   const used = new Set();
-  for (let i = 0; i < n && list.length; i++) {
+  for (let i = 0; i < n; i++) {
+    const r = rng.f();
+    // each slot is a different effect; ranks to one talent stack across pieces, not within one
+    const talent = () => { let k, tries = 0; do { k = 'tl_' + rng.pick(tals); tries++; } while (fx[k] && tries < 12); if (fx[k]) return false; fx[k] = 1; return true; };
+    const ck = rng.pick(GEAR_CRIT_KEY[cls]), critFree = !fx.crit && !fx.scrit;
+    if (r < 0.5 && tals.length && talent()) continue;
+    if (r < 0.82 || !list.length) { if (critFree) { fx[ck] = GEAR_CRIT[tier]; continue; } if (tals.length && talent()) continue; }
     let spec, tries = 0;
     do { spec = rng.pick(list); tries++; } while (used.has(spec.split(':')[1]) && tries < 12);
     used.add(spec.split(':')[1]);
@@ -211,6 +232,9 @@ function gearFxLines(fx) {
   for (const k in fx || {}) {
     const v = fx[k];
     if (k === 'petDmg') { out.push(`Your companion deals ${pct(v)} more damage.`); continue; }
+    if (k === 'crit') { out.push(`+${pct(v)} critical strike chance.`); continue; }
+    if (k === 'scrit') { out.push(`+${pct(v)} spell critical strike chance.`); continue; }
+    if (k.startsWith('tl_')) { const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)]; if (t) out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`); continue; }
     const rl = typeof relicFxLine === 'function' ? relicFxLine(k, v) : null;
     if (rl) { out.push(rl); continue; }
     const m = k.match(/^([a-z]+)_(.+)$/);
