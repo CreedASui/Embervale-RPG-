@@ -343,7 +343,7 @@ function drawHumanoid(ctx, L, P) {
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
   const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1);
-  const tw = H * 0.3 * W * (fem ? 0.9 : 1);
+  const tw = H * 0.3 * W * (fem ? 0.87 : 0.91); // the trunk, and with it every chest piece
   const th = hipY - shY;
   const robe = !!L.robe;
   const chestType = L.chestType || (L.helm ? 'plate' : null);
@@ -823,7 +823,7 @@ function drawHumanoid(ctx, L, P) {
   ctx.translate(hunch * 0.6, 0);
   ctx.rotate(lean);
   const torsoPath = () => {
-    const f = plate ? 1.05 : 1, fx = tw * 0.465 * f, bx = -tw * 0.47 * f;
+    const f = plate ? 1.03 : 1, fx = tw * 0.465 * f, bx = -tw * 0.47 * f;
     ctx.beginPath();
     if (fem) { // narrower shoulders, the bust on the front, a waist drawn in above the hips
       const by = hipY - 1 + 0.8 * (H / 62), b = -tw * 0.45 * f;
