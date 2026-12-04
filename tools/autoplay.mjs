@@ -170,9 +170,14 @@ function plan() {
   }
   tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
   if (tasks.length) return tasks[0];
-  // 4. nothing left: grind near the next quest's level
+  // 4. nothing in hand: take up the quests outgrown while busy in a side country (the road on may
+  // hang on them) before falling back on grinding
+  const open = qs.filter((q) => G.questStatus(p, q) === 'available').sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const old = open.find((q) => q.lvl < p.level - 3);
+  if (old) return { kind: 'accept', q: old };
+  // 5. nothing left: grind near the next quest's level; with no such quest, any that is still open
   const low = qs.filter((q) => G.questStatus(p, q) === 'low').sort((a, b) => a.lvl - b.lvl)[0];
-  if (!low) return null;
+  if (!low) return open.length ? { kind: 'accept', q: open[0] } : null;
   let best = null;
   for (const [sid, s] of Object.entries(SCREENS)) for (const [m, , [a, b]] of s.spawns || []) {
     if (MOBS[m].rank || b > p.level + 1 || b < p.level - 3) continue;
