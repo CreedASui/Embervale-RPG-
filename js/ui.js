@@ -1265,7 +1265,7 @@ function zoneChain(zid) {
 
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
-  return itemScore(p.cls, it) > itemScore(p.cls, wornItem(p, it));
+  return itemScore(p.cls, it) > wornScore(p, it);
 }
 
 function abilityMeta(p, ab) {
@@ -1321,7 +1321,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
 // The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
 function bestRewardIndex(p, items) {
   if (!items.length) return 0;
-  const gain = items.map((it) => itemScore(p.cls, it) - itemScore(p.cls, wornItem(p, it)));
+  const gain = items.map((it) => itemScore(p.cls, it) - wornScore(p, it));
   return gain.indexOf(Math.max(...gain));
 }
 
@@ -1331,7 +1331,7 @@ function rewardRowsHTML(p, items, choice) {
     const st = [];
     if (it.dmin) st.push(`${it.dmin}-${it.dmax} Dmg`, `${it.speed.toFixed(1)} spd`, `<b>${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} DPS</b>`);
     if (it.armor) st.push(`${it.armor} Armor`);
-    for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) st.push(`<span class="up">+${it.stats[s]} ${STAT_NAMES[s]}</span>`);
+    for (const s of STAT_KEYS) if (it.stats[s]) st.push(`<span class="up">+${it.stats[s]} ${STAT_NAMES[s]}</span>`);
     return `<div class="rw ${choice === i ? 'sel' : ''}" data-rw="${i}" data-tip="rw:${i}">
       <div class="slot q${it.q}"><img src="${itemIcon(it)}"></div>
       <div class="rw-b">

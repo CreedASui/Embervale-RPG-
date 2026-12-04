@@ -31,6 +31,16 @@ function makePlayer(ch) {
   migrateBags(ch);
   migrateTraining(ch);
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
+  // gear from before Spell Power and Attack Power gains them: worn pieces for this class, the rest for whoever wears them
+  for (const it of Object.values(ch.equip || {})) migratePower(it, ch.cls);
+  for (const it of ch.bags || []) migratePower(it);
+  if (typeof Bank !== 'undefined') { const slots = Bank.load(); if (slots.some((it) => it && it.kind === 'equip' && !it.pw)) { for (const it of slots) migratePower(it); Bank.save(slots); } }
+  // a staff needs both hands now: what the other hand held goes back to the bags
+  // (with no room there it stays where it is, idle, until a later visit finds room)
+  if (ch.equip && isTwoHand(ch.equip.weapon) && ch.equip.offhand) {
+    const i = (ch.bags || []).indexOf(null);
+    if (i >= 0) { ch.handsNote = ch.equip.offhand.name; ch.bags[i] = ch.equip.offhand; ch.equip.offhand = null; }
+  }
   // recruit weapons from before starter looks existed take the plain look too
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
   // rogues from before dual wielding (new ones start with one dagger) get a plain blade for the empty off hand, once

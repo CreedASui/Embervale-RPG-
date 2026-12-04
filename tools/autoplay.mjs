@@ -129,9 +129,10 @@ function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.ali
 // ------------------------------------------------------------ gear & bags
 function tidyBags() {
   for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
-  for (let i = 0; i < p.bags.length; i++) {
+  // twice over: a one-hander taken up in place of a staff frees the hand for an orb passed by earlier
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.itemScore(p.cls, G.wornItem(p, it)) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.wornScore(p, it) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
   }
   // a rogue keeps its second-best one-handed weapon in the off hand
   if (G.CLASSES[p.cls].dualOff && !G.CLASSES[p.cls].offhand) for (let i = 0; i < p.bags.length; i++) {
@@ -255,7 +256,7 @@ while (Game.t < MAX_HOURS * 3600) {
           else {
             const r = G.questRewards(p, task.q);
             let pick = 0, bd = -1e9;
-            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.itemScore(p.cls, G.wornItem(p, it)); if (d > bd) { bd = d; pick = i; } });
+            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.wornScore(p, it); if (d > bd) { bd = d; pick = i; } });
             tidyBags();
             if (G.completeQuest(p, task.q.id, pick)) log('completed', task.q.name);
             tidyBags();

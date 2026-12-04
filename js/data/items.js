@@ -33,7 +33,8 @@ const WEAPON_BASES = {
   greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.9, dpsMul: 1.5 },
 };
 const TWO_HAND = { greatsword: 1, greatmace: 1 };
-function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
+// A staff fills both hands too (it is not in the table: that one is the great melee weapons).
+function isTwoHand(it) { return !!(it && it.slot === 'weapon' && (TWO_HAND[it.sub] || it.sub === 'staff')); }
 // Dual wielding: warriors and rogues may hold a second one-handed weapon in the off hand.
 // It swings on its own timer for half damage (talents raise that). There is no miss penalty:
 // the game has no hit chance on gear to offset one.
@@ -52,7 +53,7 @@ function canOffhandWeapon(p, it) {
 // Weapons made before a speed change take the new speed: one-handers keep their damage per
 // second (smaller, quicker hits), two-handers also gain the bigger two-hand bonus.
 // A weapon that fills both hands is worth about two one-handers: BOTH_HANDS times the
-// stats (a staff, which leaves room for an orb, has its own rule) and, for the melee ones,
+// stats (a staff, worth a one-hander and an orb, has twice) and, for the melee ones,
 // half again the damage per second - what a second weapon in the off hand adds.
 const BOTH_HANDS = 1.9;
 function bothHands(it) { return !!(it && it.slot === 'weapon' && (TWO_HAND[it.sub] || it.sub === 'bow')); }
@@ -118,7 +119,26 @@ const CLASS_SUFFIX = {
   druid: ['insight', 'sage', 'tempest', 'wild', 'seer'],
 };
 const MULTI_SUFFIX = ['champion', 'archmage', 'shadow', 'oracle', 'storm', 'thunder', 'wild', 'ranger'];
-const STAT_NAMES = { str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit' };
+const STAT_NAMES = { str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit', sp: 'Spell Power', ap: 'Attack Power' };
+const STAT_KEYS = ['str', 'agi', 'sta', 'int', 'spi', 'sp', 'ap']; // every stat a piece can carry, in the order they are listed
+
+// Power. Intellect and Spirit on a piece bring Spell Power with them, Strength and Agility
+// Attack Power - a little more on one piece, a little less on another. What is held in the
+// hands (a weapon, an orb, a shield) carries twice the Spell Power, so a caster's blade is a
+// caster's blade. A class with no use for one of the two does not get it.
+const POWER_ONLY = { warrior: 'ap', rogue: 'ap', hunter: 'ap', mage: 'sp', priest: 'sp', warlock: 'sp' };
+const POWER_SP = { int: 0.25, spi: 0.15 }, POWER_AP = 0.5, POWER_HELD = 2;
+function gearPower(it, clsKey, roll) {
+  const st = it.stats, only = POWER_ONLY[clsKey], k = roll == null ? 1 : roll;
+  const held = it.slot === 'weapon' || it.slot === 'offhand' ? POWER_HELD : 1;
+  const sp = Math.round(((st.int || 0) * POWER_SP.int + (st.spi || 0) * POWER_SP.spi) * held * k);
+  const ap = Math.round(((st.str || 0) + (st.agi || 0)) * POWER_AP * k);
+  if (sp > 0 && only !== 'ap') st.sp = sp;
+  if (ap > 0 && only !== 'sp') st.ap = ap;
+  it.pw = 1;
+}
+// Gear made before power existed gains it once, at the plain amount.
+function migratePower(it, clsKey) { if (it && it.kind === 'equip' && it.stats && !it.pw) gearPower(it, clsKey); }
 
 const EPIC_TINT = { cloth: '#6a3aa8', leather: '#4a3450', mail: '#8a86ac', plate: '#a4a6c4' };
 const LEGEND_TINT = { cloth: '#b8402a', leather: '#7a4a24', mail: '#c89a40', plate: '#d8a436' };
@@ -356,6 +376,7 @@ function genEquip(opts) {
   // sockets: room for a cut gem. Legendaries have two, epics one or two, a rare now and then one.
   const ns = opts.sockets != null ? opts.sockets : q >= 5 ? 2 : q === 4 ? (rng.chance(0.2) ? 2 : 1) : q === 3 && rng.chance(0.25) ? 1 : 0;
   if (ns > 0) it.sockets = new Array(ns).fill(null);
+  gearPower(it, opts.cls, rng.r(0.7, 1.3));
   it.price = itemPrice(it);
   return it;
 }
@@ -503,7 +524,7 @@ function itemTooltipHTML(it, p, compare) {
       else if (p && it.slot === 'weapon' && !canOffhandWeapon(Object.assign({}, p, { equip: {} }), it)) h += '<div class="tt-dim">Can be held in the off hand.</div>';
     }
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
-    for (const s of ['str', 'agi', 'sta', 'int', 'spi']) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
+    for (const s of STAT_KEYS) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
     for (const l of gearFxLines(it.fx)) h += `<div class="tt-fx">Equip: ${escapeHTML(l)}</div>`;
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem"><i class="sock s-${g.stat}"></i>${gemLine(g)} <span class="tt-dim">${escapeHTML(g.name)}</span></div>` : `<div class="tt-sock"><i class="sock"></i>Empty socket</div>`;
     if (it.set) h += setTooltipHTML(it, p);
@@ -555,7 +576,7 @@ function itemScoreDiff(p, it, eq) {
   const f = (v, label) => { if (Math.abs(v) >= 0.05) out.push(`<span class="${v > 0 ? 'up' : 'down'}">${v > 0 ? '+' : ''}${Number.isInteger(v) ? v : v.toFixed(1)} ${label}</span>`); };
   if (it.dmin || eq.dmin) f(((it.dmin || 0) + (it.dmax || 0)) / 2 / (it.speed || 1) - ((eq.dmin || 0) + (eq.dmax || 0)) / 2 / (eq.speed || 1), 'DPS');
   f((it.armor || 0) - (eq.armor || 0), 'Armor');
-  for (const s of ['str', 'agi', 'sta', 'int', 'spi']) f((it.stats[s] || 0) + gemStat(it, s) - (eq.stats[s] || 0) - gemStat(eq, s), STAT_NAMES[s]);
+  for (const s of STAT_KEYS) f((it.stats[s] || 0) + gemStat(it, s) - (eq.stats[s] || 0) - gemStat(eq, s), STAT_NAMES[s]);
   return out;
 }
 
@@ -569,6 +590,25 @@ function wornSlot(p, it) {
 }
 // What it would replace there (null for an empty slot).
 function wornItem(p, it) { return (it && it.kind === 'equip' && p.equip[wornSlot(p, it)]) || null; }
+// The best piece in the bags for the off hand, were the main hand to leave it free.
+function bagOffhand(p, skip) {
+  const cls = CLASSES[p.cls];
+  let best = null, bs = 0;
+  for (const it of p.bags) {
+    if (!it || it === skip || it.kind !== 'equip' || it.req > p.level) continue;
+    if (!(it.slot === 'offhand' ? it.sub === cls.offhand : it.slot === 'weapon' && cls.dualOff && cls.dualOff.includes(it.sub))) continue;
+    const s = itemScore(p.cls, it);
+    if (s > bs) { bs = s; best = it; }
+  }
+  return best;
+}
+// The score a piece has to beat to be an upgrade. A two-hander takes the place of both hands;
+// a one-hander taken up instead of a two-hander frees a hand for what waits in the bags.
+function wornScore(p, it) {
+  const cur = wornItem(p, it), s = itemScore(p.cls, cur);
+  if (!it || it.slot !== 'weapon' || !cur || isTwoHand(it) === isTwoHand(cur)) return s;
+  return isTwoHand(it) ? s + itemScore(p.cls, p.equip.offhand) : s - itemScore(p.cls, bagOffhand(p, it));
+}
 
 // Rough value of an item for a class, used for auto-picking vendor junk and "upgrade" arrows.
 function itemScore(clsKey, it) {
@@ -576,8 +616,11 @@ function itemScore(clsKey, it) {
   const cls = CLASSES[clsKey];
   const w = { str: 0.3, agi: 0.3, sta: 0.6, int: 0.3, spi: 0.2 };
   w[cls.prio[0]] = 1; w[cls.prio[1]] = Math.max(w[cls.prio[1]], 0.75); w[cls.prio[2]] = Math.max(w[cls.prio[2]], 0.5);
+  // power is the damage half of its stat: Spell Power of Intellect, Attack Power of Strength or Agility
+  w.sp = POWER_ONLY[clsKey] === 'ap' ? 0 : 0.9 * w.int;
+  w.ap = POWER_ONLY[clsKey] === 'sp' ? 0 : 0.5 * Math.max(w.str, w.agi);
   let s = 0;
-  for (const k in it.stats) s += (w[k] || 0.2) * it.stats[k];
+  for (const k in it.stats) s += (w[k] != null ? w[k] : 0.2) * it.stats[k];
   for (const g of it.sockets || []) s += g ? (w[g.stat] || 0.2) * g.amt : 1.5; // an empty socket is worth a little too
   if (it.set) s += 6;
   s += (it.armor || 0) * 0.02;
