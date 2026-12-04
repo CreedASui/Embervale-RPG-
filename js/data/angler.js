@@ -129,11 +129,12 @@ function petSource(c) {
 
 // ----------------------------------------------------------------- mounts
 const MOUNT_SPEED = 1.5;
+// face: where the head is in the painting (centre x, centre y, width of the crop, as shares of the image).
 const MOUNTS = {
-  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
-  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
-  strider: { name: 'Riftstrider', size: 1.8, seat: [-0.02, 0.55], shards: 300, how: 'The Riftwarden trades it for 300 Rift Shards.' },
-  stag: { name: 'Starfall Stag', size: 1.9, seat: [0, 0.5], how: 'A rare prize from Voidmaw, the world boss.' },
+  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
+  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
+  strider: { name: 'Riftstrider', size: 1.8, seat: [-0.02, 0.55], face: [0.86, 0.2, 0.32], shards: 300, how: 'The Riftwarden trades it for 300 Rift Shards.' },
+  stag: { name: 'Starfall Stag', size: 1.9, seat: [0, 0.5], face: [0.87, 0.33, 0.34], how: 'A rare prize from Voidmaw, the world boss.' },
 };
 for (const id in MOUNTS) { const m = MOUNTS[id]; m.id = id; m.tpl = { id: 'mnt_' + id, arch: 'mount', size: m.size }; }
 

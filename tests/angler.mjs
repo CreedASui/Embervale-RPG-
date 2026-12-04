@@ -149,6 +149,11 @@ await go('bv1', await page.evaluate(() => NPCS.wren.x - 40));
 await page.evaluate(() => window.__game.Game.interact());
 await wait(300);
 await shot('an13-stable');
+// the stable's list: a face, a name and a price for each mount, and a Buy button
+await page.click('[data-mt]'); await wait(300);
+R.mountShop = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-shop .mt-row')]; return r.length === 2 && r.every((x) => /url\(/.test(x.querySelector('.mt-face i').style.backgroundImage) && x.querySelector('[data-buy]')); });
+await shot('an13b-mount-shop');
+await page.evaluate(() => document.querySelector('.mt-shop').remove());
 R.mountBuy = await page.evaluate(() => { const p = window.__game.Game.player; UI.closeAll(); const m = p.money; buyMount(p, 'courser'); return ownMount('courser') && p.money === m - MOUNTS.courser.price && heroMount(p.ch) === 'courser'; });
 await go('bv1', 300);
 R.mounted = await page.evaluate(() => { const p = window.__game.Game.player; toggleMount(p); return p.mounted === 'courser'; });
@@ -161,6 +166,11 @@ for (const id of ['wolf', 'strider', 'stag']) {
   await page.evaluate((id) => { const p = window.__game.Game.player; grantMount(p, id); p.mounted = id; p.ch.critter = { wolf: 'kitten', strider: 'voidpup', stag: 'wisp' }[id]; }, id);
   await page.keyboard.down('d'); await wait(450); await shot('an16-' + id); await page.keyboard.up('d'); await wait(100);
 }
+await page.evaluate(() => { const C = Chron.get(); delete C.mounts.stag; UI.closeAll(); UI.chronTab = 'coll'; UI.openWin('chron'); });
+await wait(400);
+R.mountRows = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-list .mt-row')]; return r.length === 4 && r.filter((x) => x.classList.contains('lock')).length === 1 && r.filter((x) => x.classList.contains('on')).length === 1; });
+await shot('an17-mount-list');
+await page.evaluate(() => { grantMount(window.__game.Game.player, 'stag'); UI.closeAll(); });
 R.combatOff = await page.evaluate(() => { const G = window.__game.Game, p = G.player; p.mounted = 'courser'; p.combatT = G.t; updateAngler(0.016); const off = !p.mounted; p.combatT = -99; return off && /combat/.test(mountBlock(Object.assign(p, { combatT: G.t })) || '') && ((p.combatT = -99), true); });
 R.noRideInside = await page.evaluate(() => rideBanned(SCREENS.bvf) && rideBanned(SCREENS.bv3c) && !rideBanned(SCREENS.bv1));
 

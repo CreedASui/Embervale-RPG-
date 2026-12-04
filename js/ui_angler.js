@@ -1,6 +1,14 @@
 'use strict';
 // Windows for fishing and cooking, the fish page and the collection of companions and mounts.
 
+// A round portrait of a mount: its head, cropped out of its painting.
+function mountFace(m, d) {
+  const im = MobSprites.img[m.tpl.id], w = im && im.naturalWidth;
+  if (!w) return `<div class="mt-face" style="width:${d}px;height:${d}px"></div>`;
+  const [cx, cy, box] = m.face, k = d / (box * w);
+  return `<div class="mt-face" style="width:${d}px;height:${d}px"><i style="background-image:url(${im.src});background-size:${(w * k).toFixed(1)}px ${(im.naturalHeight * k).toFixed(1)}px;background-position:${(d / 2 - cx * w * k).toFixed(1)}px ${(d / 2 - cy * im.naturalHeight * k).toFixed(1)}px"></i></div>`;
+}
+
 Object.assign(UI, {
   // The cooking fire (or an angler): learn Cooking if need be, then open it in the professions window.
   openCooking() {
@@ -45,11 +53,11 @@ Object.assign(UI, {
       return `<div class="ch-beast ch-col ${own ? 'r1' : 'r0'} ${cur === c.id ? 'r3' : ''}" data-pet="${own ? c.id : ''}">${pic(c.tpl)}<b>${own ? escapeHTML(c.name) : '???'}</b><div class="small">${own ? (cur === c.id ? 'Following you' : 'Tap to call') : escapeHTML(petSource(c))}</div></div>`;
     }).join('');
     const mounts = Object.values(MOUNTS).map((m) => {
-      const own = !!C.mounts[m.id];
-      return `<div class="ch-beast ch-col ${own ? 'r1' : 'r0'} ${own && mnt === m.id ? 'r3' : ''}" data-mnt="${own ? m.id : ''}">${pic(m.tpl)}<b>${escapeHTML(m.name)}</b><div class="small">${own ? (mnt === m.id ? 'Your mount' : 'Tap to choose') : escapeHTML(m.how)}</div></div>`;
+      const own = !!C.mounts[m.id], on = own && mnt === m.id;
+      return `<div class="mt-row ${own ? '' : 'lock'} ${on ? 'on' : ''}" data-mnt="${own ? m.id : ''}">${mountFace(m, 46)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${escapeHTML(own ? 'Half again as fast' : m.how)}</div></div><span class="mt-tag">${on ? 'Your mount' : own ? 'Choose' : 'Not found'}</span></div>`;
     }).join('');
-    return `<div class="ch-rw ch-scroll"><h4>Companions <span class="small dim">${Object.keys(PETS).filter((k) => C.pets[k]).length}/12 · a small friend that follows you</span></h4><div class="ch-cols">${pets}</div>
-      <h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride half again as fast, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="ch-cols">${mounts}</div></div>
+    return `<div class="ch-rw ch-scroll"><h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride half again as fast, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="mt-list">${mounts}</div>
+      <h4>Companions <span class="small dim">${Object.keys(PETS).filter((k) => C.pets[k]).length}/12 · a small friend that follows you</span></h4><div class="ch-cols">${pets}</div></div>
       <div class="small dim ch-foot">Companions and mounts are found once and kept by all your heroes.</div>`;
   },
   bindColl(on, p) {
@@ -71,11 +79,23 @@ Object.assign(UI, {
     const mt = body.querySelector('[data-mt]');
     if (mt) mt.onclick = () => {
       SFX.play('talk');
-      const list = Object.values(MOUNTS).filter((m) => (mt.dataset.mt === 'gold' ? m.price : m.shards) && !ownMount(m.id));
-      if (!list.length) return this.toast('You own every mount sold here', 'info');
-      this.pick('Mounts', `A mount carries you half again as fast, out of combat and out of doors. Bought once, it is ridden by every hero of yours.${mt.dataset.mt === 'gold' ? ` You are level ${p.level}; riding takes level 10.` : ''}`,
-        list.map((m) => [`${m.name} · ${m.price ? fmtMoney(m.price) : m.shards + ' shards'}`, () => { buyMount(p, m.id); this.renderNPC(); }]));
+      this.mountShop(p, mt.dataset.mt);
     };
+  },
+
+  // The stable: every mount sold here, with its face, its price and what you already own.
+  mountShop(p, kind) {
+    const old = this.root.querySelector('.mt-shop'); if (old) old.remove();
+    const list = Object.values(MOUNTS).filter((m) => (kind === 'gold' ? m.price : m.shards));
+    const rows = list.map((m) => {
+      const own = ownMount(m.id), cost = m.price ? fmtMoney(m.price) : `${m.shards} Rift Shards`;
+      const can = !own && (m.price ? p.level >= m.lvl && p.money >= m.price : (p.shards || 0) >= m.shards);
+      return `<div class="mt-row ${own ? 'on' : ''}">${mountFace(m, 54)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${own ? 'In your stable' : cost + (m.lvl ? ` · level ${m.lvl}` : '')}</div></div>${own ? '<span class="mt-tag">Owned</span>' : `<button class="btn sm ${can ? 'gold' : ''}" data-buy="${m.id}">Buy</button>`}</div>`;
+    }).join('');
+    const el = h(`<div class="modal-bg mt-shop"><div class="panel modal"><div class="pk-t">Mounts</div><div class="pad small">A mount carries you half again as fast, out of combat and out of doors. Bought once, it is ridden by every hero of yours.${kind === 'gold' ? ` You are level ${p.level} with ${fmtMoney(p.money)}.` : ` You have ${p.shards || 0} Rift Shards.`}</div><div class="mt-list one">${rows}</div><div class="row"><button class="btn" data-x="1">Close</button></div></div></div>`);
+    el.querySelector('[data-x]').onclick = () => el.remove();
+    el.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { buyMount(p, b.dataset.buy); this.renderNPC(); if (ownMount(b.dataset.buy)) this.mountShop(p, kind); }; });
+    this.root.appendChild(el);
   },
 
   // ---------------------------------------------------------------- the mount button on the wheel

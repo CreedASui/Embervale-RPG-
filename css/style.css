@@ -834,3 +834,18 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .kb-foot { display: flex; justify-content: space-between; }
 .mbtn, .is-touch .mbtn { width: 40px; } .mbtn.mb-fold { width: 20px !important; }
 .v-row.sel { outline: 1px solid var(--gold); }
+
+/* mounts: rows with a round portrait of the mount's face */
+.mt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; }
+.mt-list.one { grid-template-columns: 1fr; min-width: 330px; margin: 6px 0 10px; }
+.mt-row { display: flex; align-items: center; gap: 9px; padding: 5px 9px 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); cursor: pointer; text-align: left; }
+.mt-row.on { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(255, 210, 120, 0.1); }
+.mt-row.lock { cursor: default; opacity: 0.8; }
+.mt-shop .mt-row { cursor: default; }
+.mt-face { flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #4a4034, #17130f); box-shadow: 0 0 0 2px #8a6a34, 0 0 0 3px #1a1410; }
+.mt-face i { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
+.mt-row.lock .mt-face i { filter: brightness(0) opacity(0.55); }
+.mt-txt { flex: 1; min-width: 0; } .mt-txt b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mt-txt .small { line-height: 1.2; }
+.mt-row.on .mt-txt b { color: #ffd66e; }
+.mt-tag { flex: none; font-size: 10.5px; padding: 2px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.35); color: #c9b98f; }
+.mt-row.on .mt-tag { color: #ffd66e; } .mt-row.lock .mt-tag { color: #8a8478; }
