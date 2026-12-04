@@ -133,7 +133,7 @@ await browser.close(); server.close();
 const bad = [];
 const flat = (o, pre) => { for (const k in o) { const v = o[k]; if (v && typeof v === 'object') flat(v, pre + k + '.'); else if (v === false) bad.push(pre + k); } };
 flat(R, '');
-if (R.walk !== 160) bad.push('speed ' + R.walk);
+if (R.walk !== 168) bad.push('speed ' + R.walk);
 if (!(R.ward.n >= 12)) bad.push('looks ' + R.ward.n);
 if (errors.length) { console.log('console errors:\n' + errors.join('\n')); process.exit(1); }
 if (bad.length) { console.log('FAILED: ' + bad.join(', ')); process.exit(1); }

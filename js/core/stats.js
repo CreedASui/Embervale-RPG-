@@ -119,7 +119,7 @@ function computeStats(p) {
     wmin, wmax, wspd, dmgMult,
     // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
     spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),
-    speed: 160 * (p.race === 'elf' ? 1.08 : 1) * (1 + (T.speed || 0)),
+    speed: 168 * (p.race === 'elf' ? 1.08 : 1) * (1 + (T.speed || 0)),
     regenOOC: p.race === 'undead' ? 1.6 : 1,
     regenHpCombat: (p.race === 'troll' ? 1.6 : 1),
   };
