@@ -47,5 +47,20 @@ p.equip.offhand = Object.assign({}, p.equip.weapon);
 
 p.talents = Object.assign({}, p.talents, { r_dual: 3 }); recalcPlayer(p);
 ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the off hand: ' + G.tal(p, 'offDmg'));
+
+// melee needs a shared footing: nothing trades blows a ledge apart, a flier included
+// (it has to glide down first); only a boss reaches past its own footing
+{
+  const h = hero('warrior'); h.x = 400; h.y = 452; h.gy = 452;
+  const at = (id, y, x = 410) => { const m = makeMob(id, 6, x); m.y = y; m.gy = y; return m; };
+  ok(G.inMelee(h, at('meadow_boar', 452)), 'a boar beside the hero is in reach');
+  ok(!G.inMelee(h, at('meadow_boar', 324)), 'a boar on the ledge above is out of reach');
+  ok(G.inMelee(h, at('vale_hornet', 452)), 'a hornet at the hero\'s height is in reach');
+  ok(!G.inMelee(h, at('vale_hornet', 324)) && !G.inMelee(at('vale_hornet', 324), h), 'a hornet over a ledge and the hero below do not trade blows');
+  ok(!G.inMelee(h, at('cinder_ogre', 324)), 'a tall creature on a ledge is out of reach too');
+  const boss = Object.keys(G.MOBS).find((id) => G.MOBS[id].rank === 'boss');
+  const b = at(boss, 452); h.y = 324; h.gy = 324;
+  ok(G.sameLevel(h, b) === (Math.abs(h.y - b.y) < Math.max(h.h, b.h) * 0.75 - 6), 'a boss reaches a ledge only as high as its body');
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);
