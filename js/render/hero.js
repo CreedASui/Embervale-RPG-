@@ -548,6 +548,7 @@ function drawHumanoid(ctx, L, P) {
   const swap = !!((shield || orb) && P.back && g.weapon); // the off-hand moves to the near hand when facing left
   const wpnArm = (front) => (swap ? !front : front);
   // arm angle: 0 = hanging down, PI/2 = forward, PI = straight up
+  const offStab = !!(P.off && L.dual && g.weapon && !P.ranged); // every second basic attack of a dual wielder
   const armAngle = (front) => {
     const wpn = wpnArm(front);
     if (P.dead) return 0.3;
@@ -557,6 +558,13 @@ function drawHumanoid(ctx, L, P) {
     const rest = (moving ? -Math.cos(ph - 0.35) * 0.62 * (front ? 1 : -1) * (carry ? 0.55 : 0.95) : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
     if (P.cast) return lerp(rest, wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6, castRaise(P)); // a shield stays low while the other hand casts
     if (P.atk >= 0 && P.ranged) return lerp(rest, front ? 1.57 : 1.3, bowAim(P));
+    if (P.atk >= 0 && offStab) {
+      // the off hand's turn: the main hand rests while the far arm draws back to the hip and thrusts straight ahead
+      if (wpn) return rest;
+      if (P.atk < 0.24) return lerp(rest, -0.55, easeStep(0, 0.24, P.atk));
+      if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(-0.55, 1.5, k * k); }
+      const k = (P.atk - 0.5) / 0.5; return lerp(1.5, rest, k * k);
+    }
     if (P.atk >= 0 && wpn) {
       // back and up behind the shoulder, down through the blow gathering speed, then easing to rest
       if (P.atk < 0.24) return lerp(rest, 3.3, easeStep(0, 0.24, P.atk));
@@ -570,7 +578,7 @@ function drawHumanoid(ctx, L, P) {
     const a = armAngle(front);
     const sx = hunch + (front ? tw * 0.05 : -tw * 0.08), sy = shY + 3;
     const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
-    let elbow = P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
+    let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
     if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
@@ -1779,8 +1787,9 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     const melee = P.atk >= 0 && !P.ranged;
     ctx.rotate(melee ? lerp(0.12, Math.PI - (hand.a + 1.4), swingPose(P)) : lerp(0.12, 0.32, castRaise(P)));
   } else {
-    // blades and hafts are gripped across the forearm
-    ctx.rotate(Math.PI - (hand.a + 1.4));
+    // blades and hafts are gripped across the forearm; an off-hand stab levels the blade at the enemy
+    const stab = back && P.off && P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0;
+    ctx.rotate(lerp(Math.PI - (hand.a + 1.4), Math.PI / 2, stab));
   }
   // in this frame the weapon points along -y
   ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));

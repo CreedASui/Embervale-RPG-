@@ -394,7 +394,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
+    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
   },
 
   drawUnit(ctx, u) {

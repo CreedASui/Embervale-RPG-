@@ -243,9 +243,12 @@ function cancelCast(p, msg) {
 //  - a bow shot lasts SHOT_T: bow up, draw, loose at the half, bow down; an auto-shot starts
 //    SHOT_LEAD early with an arrow on the string, a shot from an ability just brings the bow up
 const SWING_T = 0.42, SWING_LEAD = 0.16, SHOT_T = 0.62, SHOT_LEAD = 0.31;
-function startSwing(p) {
+// auto: a basic attack. A hero with a blade in each hand stabs with the off hand on every second one.
+function startSwing(p, auto) {
   const a = p.anim;
   if (a.atk >= 0 && a.atk < 0.45 && !a.shot) return; // already winding up for this blow
+  a.off = false;
+  if (auto && CLASSES[p.cls].dualWield && !p.form) { a.swingN = (a.swingN || 0) + 1; a.off = a.swingN % 2 === 0; }
   a.atk = 0; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
 }
 // nock: the draw is shown from the start (the arrow leaves at the half). Without it the shot is
@@ -283,7 +286,7 @@ function updateAutoAttack(p, dt) {
   if (p.swing > 0) { // about to strike: begin the wind-up, or the draw of the bow, so it ends as the blow lands
     if (p.anim.atk < 0 && !p.climb) {
       if (a.ranged) { if (usesBow(p) && p.swing <= SHOT_LEAD && Math.abs(t.x - p.x) <= a.range) { if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing; startShot(p, true); } }
-      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p);
+      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p, true);
     }
     return;
   }
