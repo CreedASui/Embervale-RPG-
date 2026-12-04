@@ -119,7 +119,7 @@ R.cooked = await page.evaluate(() => {
   const it = craft(p, RECIPE_BY_ID.ck_grill, 1);
   if (!it || it.kind !== 'food' || countMat(p, 'fish_bv_c') !== 4) return 'craft';
   useItem(p, p.bags.findIndex((x) => x && x.kind === 'food'));
-  if (!(p.meal && p.st.sta === sta + 4)) return 'meal ' + p.st.sta + ' ' + sta;
+  if (!(p.meal && p.st.sta === sta + 3)) return 'meal ' + p.st.sta + ' ' + sta;
   window.__game.Game.save();
   return p.ch.meal && p.ch.meal.fid === 'grill' && makePlayer(p.ch).st.sta === p.st.sta && Chron.get().n.cook === 1;
 });

@@ -179,11 +179,20 @@ Object.assign(UI, {
       const icon = it ? itemIcon(it) : e.cosmetic && BLD[e.cosmetic] ? BLD[e.cosmetic].src : artURL(e.id === 'cache' ? 'riftkey' : 'recipe');
       const price = z ? fmtMoneyHTML(e.price) : `<img class="sh" src="${artURL('shard')}">${e.price}`;
       const sub = owned ? 'owned' : lock ? `requires ${REP_RANKS[e.rank].name}` : e.cosmetic ? 'carried on the back of any of your heroes' : e.text || (it && it.kind === 'equip' ? `${SLOT_NAME[it.slot]}${it.set ? ' · class regalia' : ''}` : it && it.kind === 'bag' ? `${it.size} slots` : '');
-      return `<div class="v-row ${lock || owned ? 'locked' : ''}" data-qb="${i}" data-tip="lg:qm:${i}"><img class="${e.cosmetic ? 'tall' : ''}" src="${icon}"><div><div style="color:${QUALITY[q].color}">${escapeHTML(name)}</div><div class="small">${price}${sub ? ` · ${escapeHTML(sub)}` : ''}</div></div></div>`;
+      return `<div class="v-row ${lock || owned ? 'locked' : ''} ${this.qmSel === i ? 'sel' : ''}" data-qb="${i}" data-tip="lg:qm:${i}"><img class="${e.cosmetic ? 'tall' : ''}" src="${icon}"><div><div style="color:${QUALITY[q].color}">${escapeHTML(name)}</div><div class="small">${price}${sub ? ` · ${escapeHTML(sub)}` : ''}</div></div></div>`;
     }).join('');
-    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land.' : 'Click a ware to trade shards for it.'}</div>`;
-    w.querySelectorAll('[data-qb]').forEach((el) => (el.onclick = () => {
-      const e = stock[+el.dataset.qb];
+    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land.' : 'Click a ware to trade shards for it.'}${Input.touch ? ' Tap a ware to see it, tap it again to buy.' : ''}</div>`;
+    w.querySelectorAll('[data-qb]').forEach((el) => (el.onclick = (ev) => {
+      const i = +el.dataset.qb, e = stock[i];
+      // on a touch screen the first tap shows what the ware is, the second buys it
+      if (Input.touch && this.qmSel !== i) {
+        this.qmSel = i;
+        w.querySelectorAll('[data-qb]').forEach((x) => x.classList.toggle('sel', x === el));
+        const html = this.legendTip('qm:' + i);
+        if (html) this.showTip(html + '<div class="tt-dim">Tap again to buy.</div>', ev.clientX, ev.clientY);
+        return;
+      }
+      this.qmSel = null; this.hideTip();
       if (z) quarterBuy(p, z, e); else shardBuy(p, e);
     }));
   },

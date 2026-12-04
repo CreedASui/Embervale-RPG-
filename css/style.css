@@ -833,3 +833,4 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .kb-key { width: 96px; text-align: center; }
 .kb-foot { display: flex; justify-content: space-between; }
 .mbtn, .is-touch .mbtn { width: 40px; } .mbtn.mb-fold { width: 20px !important; }
+.v-row.sel { outline: 1px solid var(--gold); }

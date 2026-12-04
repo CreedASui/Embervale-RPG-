@@ -15,7 +15,7 @@ const UI = {
     this.tip = h('<div id="tooltip" class="tooltip hidden"></div>');
     document.getElementById('stage').appendChild(this.tip);
     this.root.addEventListener('mouseover', (e) => this.onHover(e));
-    this.root.addEventListener('mouseout', (e) => { if (e.target.closest('[data-tip]')) this.hideTip(); });
+    this.root.addEventListener('mouseout', (e) => { if (!Input.touch && e.target.closest('[data-tip]')) this.hideTip(); });
     this.showTitle();
   },
 

@@ -81,11 +81,12 @@ function makeBait(bid, count) { const b = BAITS[bid]; return { uid: uid(), kind:
 // ----------------------------------------------------------------- cooking
 const FOOD_TIER = ['Simple', 'Hearty', 'Savory', 'Spiced', 'Smoked', 'Glazed', 'Royal', 'Celestial'];
 const FOOD_DUR = 1800;
-// a meal's bonus: stamina, and from the stew up the class's own main stat as well
+// a meal's bonus: stamina and the eater's own main stat (Strength, Agility or Intellect by class);
+// the feast adds Spirit
 const FOODS = {
-  grill: { name: 'Grilled Fish', art: 'food_grill', q: 1, grade: 'c', n: 2, bonus: (t, main) => ({ sta: 2 + 2 * t }) },
-  stew: { name: 'Fish Stew', art: 'food_stew', q: 2, grade: 'u', n: 2, bonus: (t, main) => ({ sta: 2 + t, [main]: (main === 'sta' ? 0 : 2 + t) }) },
-  feast: { name: "Angler's Feast", art: 'food_feast', q: 3, grade: 'r', n: 2, bonus: (t, main) => ({ sta: 3 + 2 * t, [main]: (main === 'sta' ? 0 : 3 + 2 * t) }) },
+  grill: { name: 'Grilled Fish', art: 'food_grill', q: 1, grade: 'c', n: 2, bonus: (t, main) => ({ sta: 2 + t, [main]: 1 + t }) },
+  stew: { name: 'Fish Stew', art: 'food_stew', q: 2, grade: 'u', n: 2, bonus: (t, main) => ({ sta: 3 + t, [main]: 3 + t }) },
+  feast: { name: "Angler's Feast", art: 'food_feast', q: 3, grade: 'r', n: 2, bonus: (t, main) => ({ sta: 3 + 2 * t, [main]: 3 + 2 * t, spi: 2 + t }) },
 };
 function foodBonus(fid, tier, cls) {
   const main = CLASSES[cls].prio[0], b = FOODS[fid].bonus(tier, main), out = {};
@@ -206,7 +207,7 @@ function anglerTooltip(it, p) {
     const f = MATS[it.mid].fish, s = FISH_SPOT_BY_ZONE[f.zone], rec = typeof fishRecord === 'function' ? fishRecord(f.id) : null;
     return `<div>${FISH_GRADE[f.grade].name} fish · ${escapeHTML(s.name)}</div><div class="tt-dim">${f.grade === 't' ? 'A trophy: sell it dear, or keep it to boast.' : `Cooks into ${FOODS[Object.keys(FOODS).find((k) => FOODS[k].grade === f.grade)].name}.`}</div>${rec ? `<div class="tt-dim">Caught ${rec.n} · best ${rec.w.toFixed(1)} kg</div>` : ''}`;
   }
-  if (it.kind === 'food') return `<div class="tt-stat">Use: Well Fed for ${FOOD_DUR / 60} minutes${p ? `: ${foodText(it.fid, it.tier, p.cls)}` : ''}, and restores some health.</div><div class="tt-dim">A meal runs beside any elixir. Not in combat.</div>`;
+  if (it.kind === 'food') return `<div class="tt-stat">Use: Well Fed for ${FOOD_DUR / 60} minutes${p ? `: ${foodText(it.fid, it.tier, p.cls)}` : ''}, and restores some health.</div><div class="tt-dim">The second bonus is always the eater's main stat: Strength for warriors and dawnknights, Agility for hunters and rogues, Intellect for casters.</div><div class="tt-dim">A meal runs beside any elixir. Not in combat.</div>`;
   if (it.kind === 'bait') return `<div class="tt-stat">${BAITS[it.bid].desc}</div>`;
   return '';
 }
