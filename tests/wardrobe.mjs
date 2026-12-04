@@ -38,6 +38,7 @@ await shot('wd01-create');
 await page.fill('#c-name', 'Brakka');
 await page.click('#c-ok');
 await wait(500);
+if (await page.$('.st-skip')) await page.click('.st-skip'); // past the opening story
 await page.click('#i-ok');
 await wait(300);
 await page.evaluate(() => {

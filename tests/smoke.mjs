@@ -39,6 +39,7 @@ await shot('02-create-dwarf-paladin');
 await page.click('#c-ok');
 await wait(600);
 await shot('03-intro');
+if (await page.$('.st-skip')) await page.click('.st-skip'); // past the opening story
 await page.click('#i-ok');
 await wait(300);
 await shot('04-start');
@@ -149,6 +150,7 @@ await pp.tap('.races .pick[data-r="troll"]');
 await pp.tap('.classes .pick[data-c="hunter"]');
 await pp.tap('#c-ok');
 await pp.waitForTimeout(500);
+if (await pp.$('.st-skip')) await pp.tap('.st-skip');
 await pp.tap('#i-ok');
 await pp.waitForTimeout(300);
 await pp.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('sf2', 120); });

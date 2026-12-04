@@ -22,7 +22,7 @@ const Game = {
     this.enterScreen(ch.screen in SCREENS ? ch.screen : FACTIONS[RACES[ch.race].faction].start, this.player.x);
     if (this.player.petAlive && (this.player.cls === 'hunter' || this.player.cls === 'warlock') && this.player.level >= 3) summonPet(this.player, this.player.cls === 'hunter' ? 'wolf' : 'skeleton');
     UI.enterWorld(this.player);
-    if (!ch.intro) { ch.intro = true; UI.intro(this.player); }
+    if (!ch.intro) { ch.intro = true; const p = this.player; if (UI.story) UI.story(p, () => UI.intro(p)); else UI.intro(p); } // the opening story, then the welcome
   },
 
   quit() {
