@@ -55,7 +55,7 @@ await page.evaluate(() => {
 
 // ---- renown: quests and kills raise it; the Quartermaster sells by standing
 R.repStart = await page.evaluate(() => repRank(window.__game.Game.player.rep.scorchfield) === 0);
-await page.evaluate(() => { const p = window.__game.Game.player; gainRep(p, 'scorchfield', 950, 'test'); });
+await page.evaluate(() => { const p = window.__game.Game.player; gainRep(p, 'scorchfield', REP_RANKS[2].at + 50, 'test'); });
 R.repFriend = await page.evaluate(() => repRank(window.__game.Game.player.rep.scorchfield) === 2);
 await page.evaluate(() => { const G = window.__game.Game; G.player.x = NPCS.qm_sf1.x; G.interact(); });
 await wait(300);
@@ -247,7 +247,7 @@ R.rewards = await page.evaluate(() => {
 await page.evaluate(() => UI.closeAll());
 await wait(600);
 await shot('L25-aura-and-standard');
-R.saved = await page.evaluate(() => { const G = window.__game.Game; G.save(); const ch = loadCharacters().find((c) => c.id === G.player.ch.id); return ch.shards === G.player.shards && ch.riftTier === 5 && !!ch.rep && !!ch.title && Store.get('embervale.chronicle', null).riftBest === 5; });
+R.saved = await page.evaluate(() => { const G = window.__game.Game; G.save(); const ch = loadCharacters().find((c) => c.id === G.player.ch.id); return ch.shards === G.player.shards && ch.riftTier === 5 && !!ch.title && Store.get('embervale.chronicle', null).riftBest === 5 && Store.get('embervale.chronicle', null).rep.scorchfield === G.player.rep.scorchfield && G.player.rep.scorchfield > 0; });
 // the title shows in the hero list
 await page.evaluate(() => { window.__game.Game.quit(); UI.showTitle(); });
 await wait(500);

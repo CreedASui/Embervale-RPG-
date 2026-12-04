@@ -121,7 +121,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   adds a socket to a piece that has none.
 - *Renown.* Kills, quests and bounties raise your standing with the town of the land you are in
   (Stranger, Wayfarer, Friend, Trusted, Champion); the town's own enemies (bandits, raiders,
-  cultists and their like) count three times. The standing and the way to the next one show
+  cultists and their like) count three times. Renown belongs to the player: all your heroes
+  share one standing with each town, and the road to Champion is long (9000 renown). The standing and the way to the next one show
   under the zone name. Each town's quartermaster sells by standing, with a heading for every
   standing that says how much renown is still missing:
   cut gems, a larger bag, recipe scrolls, settings, the town's standard to carry on your back,

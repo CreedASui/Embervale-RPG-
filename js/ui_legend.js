@@ -74,7 +74,7 @@ Object.assign(UI, {
         <div class="ch-rb"><div class="pbar ch-bar"><div style="width:${next ? ((v - base) / (next.at - base)) * 100 : 100}%"></div><span>${next ? `${v - base} / ${next.at - base}` : 'Highest standing'}</span></div>
         <div class="small dim">${next ? `At ${next.name}: ${REP_PERKS[r + 1]}` : 'Every reward unlocked'}</div></div></div>`;
     }).join('');
-    return `<div class="ch-reps ch-scroll">${rows}</div><div class="small dim ch-foot">Quests, daily bounties and kills raise your standing with the town of the land you are in; its enemies (bandits, raiders, cultists and their like) count three times. Each town's Quartermaster sells by standing.
+    return `<div class="ch-reps ch-scroll">${rows}</div><div class="small dim ch-foot">Quests, daily bounties and kills raise your standing with the town of the land you are in; its enemies (bandits, raiders, cultists and their like) count three times. Renown is shared by all your heroes. Each town's Quartermaster sells by standing.
       <span class="ch-sh"><img src="${artURL('shard')}"> ${p.shards || 0} Rift Shards · highest Rift tier ${p.riftTier || 0}</span></div>`;
   },
 
@@ -189,7 +189,7 @@ Object.assign(UI, {
       }
       return `${hdr}<div class="v-row ${lock || owned ? 'locked' : ''} ${this.qmSel === i ? 'sel' : ''}" data-qb="${i}" data-tip="lg:qm:${i}"><img class="${e.cosmetic ? 'tall' : ''}" src="${icon}"><div><div style="color:${QUALITY[q].color}">${escapeHTML(name)}</div><div class="small">${price}${sub ? ` · ${escapeHTML(sub)}` : ''}</div></div></div>`;
     }).join('');
-    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land; the enemies of the town count three times.' : 'Click a ware to trade shards for it.'}${Input.touch ? ' Tap a ware to see it, tap it again to buy.' : ''}</div>`;
+    $('.wb', w).innerHTML = `${head}<div class="vend">${rows}</div><div class="small dim">${z ? 'Standing rises with quests, bounties and kills in this land; the enemies of the town count three times. It is shared by all your heroes.' : 'Click a ware to trade shards for it.'}${Input.touch ? ' Tap a ware to see it, tap it again to buy.' : ''}</div>`;
     w.querySelectorAll('[data-qb]').forEach((el) => (el.onclick = (ev) => {
       const i = +el.dataset.qb, e = stock[i];
       // on a touch screen the first tap shows what the ware is, the second buys it

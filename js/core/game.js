@@ -269,7 +269,7 @@ const Game = {
       equip: p.equip, bags: p.bags, bagSlots: p.bagSlots, prof: p.prof, tools: p.tools, talents: p.talents, ranks: p.ranks, slots: p.slots, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
       tonic: p.tonic ? Object.assign({}, p.tonic, { left: Math.round(p.tonic.left) }) : null,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
-      rep: p.rep, shards: p.shards, riftTier: p.riftTier, recipes: p.recipes,
+      shards: p.shards, riftTier: p.riftTier, recipes: p.recipes, // renown is the Chronicle's (shared by all heroes)
       meal: p.meal ? Object.assign({}, p.meal, { left: Math.round(p.meal.left) }) : null,
     });
     Chron.save();

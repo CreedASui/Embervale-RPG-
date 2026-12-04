@@ -62,5 +62,25 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   const b = at(boss, 452); h.y = 324; h.gy = 324;
   ok(G.sameLevel(h, b) === (Math.abs(h.y - b.y) < Math.max(h.h, b.h) * 0.75 - 6), 'a boss reaches a ledge only as high as its body');
 }
+
+// renown belongs to the player, not to one hero: every hero reads and raises the same standing,
+// and what older heroes earned apart is carried over without the loss of a standing
+{
+  const a = hero('warrior'), was = a.rep.brightvale || 0;
+  G.gainRep(a, 'brightvale', 100);
+  const b = hero('mage');
+  ok(b.rep === a.rep && (b.rep.brightvale || 0) > was, 'a second hero has the renown the first one earned');
+  ok(G.REP_RANKS[1].at === 750 && G.REP_RANKS[4].at === 9000, 'every standing is 2.5 times as long a road');
+  const get = G.Store.get;
+  G.Store.get = (k, f) => ({ chars: [{ rep: { brightvale: 900 } }, { rep: { brightvale: 400, greywood: 100 } }, { done: [] }] });
+  G.Chron.data = null;
+  const r = G.Chron.get().rep;
+  ok(r.brightvale === 2250 && G.repRank(r.brightvale) === 2, 'a Friend stays a Friend: ' + r.brightvale);
+  ok(r.greywood === 250 && r.scorchfield === undefined, 'the rest is carried over by the same measure');
+  G.Store.get = (k, f) => ({ chars: [{ rep: { brightvale: 300 } }, { rep: { brightvale: 290 } }, { rep: { brightvale: 280 } }] });
+  G.Chron.data = null;
+  ok(G.Chron.get().rep.brightvale === 870, 'many heroes: all they earned together, if that is more');
+  G.Store.get = get; G.Chron.data = null;
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);

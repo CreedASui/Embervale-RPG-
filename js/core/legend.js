@@ -11,7 +11,9 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {} };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, rep: d.rep || null };
+      // renown used to be each hero's own: gather it once, and write it down at once
+      if (!this.data.rep) { this.data.rep = repGather(); this.save(); }
     }
     return this.data;
   },
@@ -92,6 +94,18 @@ function repMigrate(ch) {
   const rep = {};
   for (const id of ch.done || []) { const q = QUESTS[id]; if (!q) continue; const z = repZone(questZoneOf(q)); if (z) rep[z] = (rep[z] || 0) + REP_GAIN.quest; }
   return rep;
+}
+// Renown became shared by all heroes, and every standing 2.5 times as long a road. What the heroes
+// had earned apart is carried over so that no standing is lost: the best hero's renown on the new
+// scale, or everything they earned together if that is more.
+function repGather() {
+  const out = {}, chars = typeof loadCharacters === 'function' ? loadCharacters() || [] : [];
+  for (const z of REP_ZONES) {
+    let best = 0, sum = 0;
+    for (const ch of chars) { const v = ((ch.rep || repMigrate(ch))[z]) || 0; best = Math.max(best, v); sum += v; }
+    if (sum > 0) out[z] = Math.max(Math.round(best * REP_CARRY), sum);
+  }
+  return out;
 }
 function gainRep(p, zone, amt, why) {
   const z = repZone(zone);

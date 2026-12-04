@@ -9,7 +9,10 @@
 // The rules live in js/core/legend.js, the windows in js/ui_legend.js.
 
 // ----------------------------------------------------------------- renown
-const REP_RANKS = [{ name: 'Stranger', at: 0 }, { name: 'Wayfarer', at: 300 }, { name: 'Friend', at: 900 }, { name: 'Trusted', at: 2000 }, { name: 'Champion', at: 3600 }];
+// Renown is shared by all of a player's heroes (it lives in the Chronicle), so the road is long.
+const REP_RANKS = [{ name: 'Stranger', at: 0 }, { name: 'Wayfarer', at: 750 }, { name: 'Friend', at: 2250 }, { name: 'Trusted', at: 5000 }, { name: 'Champion', at: 9000 }];
+// what a standing cost before renown was shared: old heroes' renown is carried over by this much
+const REP_CARRY = 2.5;
 // foe: added for a creature its land's town is at war with (mobs.js, foe: 1): bandits, raiders, cultists
 const REP_GAIN = { kill: 4, grey: 1, foe: 8, greyFoe: 3, elite: 14, boss: 60, rare: 90, quest: 90, bounty: 200, trial: 150 };
 const REP_ZONES = ['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'];

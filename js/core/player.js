@@ -48,7 +48,7 @@ function makePlayer(ch) {
     bagSlots: ch.bagSlots, prof: Object.assign({}, ch.prof || {}), tools: Object.assign({}, ch.tools || {}),
     tonic: ch.tonic && ELIXIRS[ch.tonic.eid] && ch.tonic.left > 0 ? Object.assign({}, ch.tonic) : null,
     meal: ch.meal && FOODS[ch.meal.fid] && ch.meal.left > 0 ? Object.assign({}, ch.meal) : null,
-    rep: ch.rep ? Object.assign({}, ch.rep) : repMigrate(ch), shards: ch.shards || 0, riftTier: ch.riftTier || 0, recipes: Object.assign({}, ch.recipes || {}),
+    rep: Chron.get().rep, shards: ch.shards || 0, riftTier: ch.riftTier || 0, recipes: Object.assign({}, ch.recipes || {}),
   });
   const look = RACES[ch.race].look;
   p.w = 30 * (look.w || 1) * US; p.h = 62 * (look.h || 1) * US;
