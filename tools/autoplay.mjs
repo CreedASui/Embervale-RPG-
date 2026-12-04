@@ -146,14 +146,17 @@ function mobScreens(mobId) {
 function gatherScreen(g) { return Object.keys(SCREENS).filter((s) => (SCREENS[s].objects || []).some((o) => o.t === 'gather' && o.g === g)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b))[0]; }
 function zoneIdx(q) { return ZONE_ORDER.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
 
+let reached = 0;
 function plan() {
   const qs = Object.values(QUESTS);
   // 1. hand in completed quests
   const ready = qs.filter((q) => G.questStatus(p, q) === 'complete').sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
   if (ready.length) return { kind: 'turnin', q: ready[0] };
   // 2. pick up quests (earliest zone first, nearest giver)
-  const here = ZONE_ORDER.indexOf(Game.screen.zone);
-  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(here, 2)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  // quests of every zone reached so far (not only the one stood in: a side country like Thunderfern
+  // lies off an earlier zone's road, and the plan must not change with each step across a border)
+  reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone));
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(reached, 2)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
   // 3. work on active objectives, nearest first
   const tasks = [];
