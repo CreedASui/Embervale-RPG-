@@ -8,12 +8,12 @@ const KILL_XP_SCALE = 0.6;
 
 // The base curve: a level is worth roughly (14 + 4.3*L) same-level kills at full kill XP,
 // and quest rewards are measured against it. Each level then takes LEVEL_PACE times the
-// base, from about 2.3x at level 1 to 3.9x near the cap, so the road to the end is about 25
+// base, from about 2.4x at level 1 to 4.1x near the cap, so the road to the end is about 25
 // hours of play for every class: a zone's quests carry roughly a third of its levels, and the rest comes
 // from its creatures, daily bounties, gathering and crafting. That leaves the time to
 // work each zone's materials up to the next zone's tier before moving on.
 function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
-function levelPace(L) { return 2.2 + 0.06 * L; }
+function levelPace(L) { return 2.3 + 0.063 * L; }
 function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
@@ -62,7 +62,7 @@ function mobStats(tpl, L) {
 
 // Evens out how long the road takes each class (measured with whole playthroughs): the ones that
 // clear packs fastest give a little, the slowest gain a little.
-const CLASS_PACE = { druid: 1.18, shaman: 1.05, warrior: 1.03, mage: 0.92, hunter: 0.95, paladin: 0.95 };
+const CLASS_PACE = { druid: 1.22, shaman: 1.05, warrior: 1.1, mage: 0.89, hunter: 0.92, paladin: 0.95 };
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
 
