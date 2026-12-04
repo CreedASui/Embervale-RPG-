@@ -29,8 +29,8 @@ const WEAPON_BASES = {
   staff: { names: ['Walking Staff', 'Quarterstaff', 'Gnarled Staff', 'Battle Staff', 'Spire Staff'], speed: 3.0, dpsMul: 1.25 },
   bow: { names: ['Shortbow', 'Hunting Bow', 'Longbow', 'Recurve Bow', 'Warbow'], speed: 2.8, dpsMul: 1.05 },
   // two-handed: slower, harder hits and bigger stats, but no shield
-  greatsword: { names: ['Greatsword', 'Claymore', 'Zweihander', 'Executioner Blade', 'Kingsblade'], speed: 3.8, dpsMul: 1.4 },
-  greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.9, dpsMul: 1.4 },
+  greatsword: { names: ['Greatsword', 'Claymore', 'Zweihander', 'Executioner Blade', 'Kingsblade'], speed: 3.8, dpsMul: 1.5 },
+  greatmace: { names: ['Maul', 'Great Hammer', 'War Maul', 'Earthsplitter', 'Titan Hammer'], speed: 3.9, dpsMul: 1.5 },
 };
 const TWO_HAND = { greatsword: 1, greatmace: 1 };
 function isTwoHand(it) { return !!(it && it.slot === 'weapon' && TWO_HAND[it.sub]); }
@@ -51,11 +51,25 @@ function canOffhandWeapon(p, it) {
 }
 // Weapons made before a speed change take the new speed: one-handers keep their damage per
 // second (smaller, quicker hits), two-handers also gain the bigger two-hand bonus.
+// A weapon that fills both hands is worth about two one-handers: BOTH_HANDS times the
+// stats (a staff, which leaves room for an orb, has its own rule) and, for the melee ones,
+// half again the damage per second - what a second weapon in the off hand adds.
+const BOTH_HANDS = 1.9;
+function bothHands(it) { return !!(it && it.slot === 'weapon' && (TWO_HAND[it.sub] || it.sub === 'bow')); }
 function migrateWeapon(it) {
   if (!it || it.kind !== 'equip' || it.slot !== 'weapon') return;
   const b = WEAPON_BASES[it.sub];
+  // made before two-handers were worth two weapons
+  if (b && !it.hb) {
+    it.hb = 1;
+    if (bothHands(it)) {
+      const k = BOTH_HANDS / (TWO_HAND[it.sub] ? 1.7 : 1);
+      for (const s in it.stats || {}) it.stats[s] = Math.max(it.stats[s], Math.round(it.stats[s] * k));
+      if (TWO_HAND[it.sub]) { it.dmin = Math.round(it.dmin * 1.5 / 1.4); it.dmax = Math.max(it.dmin + 1, Math.round(it.dmax * 1.5 / 1.4)); }
+    }
+  }
   if (!b || !it.speed || Math.abs(it.speed - b.speed) < 0.01) return;
-  const k = (b.speed / it.speed) * (TWO_HAND[it.sub] ? 1.4 / 1.34 : 1);
+  const k = (b.speed / it.speed) * (TWO_HAND[it.sub] ? 1.5 / 1.34 : 1);
   it.dmin = Math.max(1, Math.round(it.dmin * k)); it.dmax = Math.max(it.dmin + 1, Math.round(it.dmax * k));
   it.speed = b.speed;
 }
@@ -251,7 +265,7 @@ function genEquip(opts) {
   if (slot === 'weapon') {
     const sub = opts.sub || (cls ? rng.pick(cls.weapons) : rng.pick(Object.keys(WEAPON_BASES)));
     const b = WEAPON_BASES[sub];
-    it.sub = sub;
+    it.sub = sub; it.hb = 1;
     const dps = (1.5 + 0.75 * ilvl) * QUALITY[q].dps * b.dpsMul;
     it.speed = b.speed;
     const avg = dps * b.speed;
@@ -283,7 +297,7 @@ function genEquip(opts) {
   }
 
   // stats
-  const budget = (ilvl * 0.75 + 1) * SLOT_BUDGET[slot] * QUALITY[q].budget * (slot === 'weapon' && it.sub === 'staff' ? 2 : isTwoHand(it) ? 1.7 : 1);
+  const budget = (ilvl * 0.75 + 1) * SLOT_BUDGET[slot] * QUALITY[q].budget * (slot === 'weapon' && it.sub === 'staff' ? 2 : bothHands(it) ? BOTH_HANDS : 1);
   let suffixKey = opts.suffixKey;
   if (q >= 2 && !suffixKey) {
     let list = cls ? CLASS_SUFFIX[opts.cls] : Object.keys(SUFFIX);
