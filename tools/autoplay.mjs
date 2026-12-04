@@ -96,7 +96,8 @@ function useAbilities(m) {
 // Close in on a creature, climbing to its ledge or dropping to its level like a player.
 function approach(m) {
   const my = G.footY(p), ty = G.footY(m), toward = () => { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; };
-  if (m.fly || p.air || Math.abs(my - ty) < 40) return toward();
+  // a flier that is after the hero glides down to it; one that idles over a ledge is climbed to
+  if ((m.fly && m.state === 'chase') || p.air || Math.abs(my - ty) < 40) return toward();
   if (ty > my) { G.Input.dropPressed = true; return; }
   const up = G.platToward(my - G.PLAT_STEP, m.x, ty);
   if (!up) return toward();
@@ -274,7 +275,7 @@ while (Game.t < MAX_HOURS * 3600) {
         else {
           // nearest first, those on the bot's own footing before those up a ledge; one it has not managed
           // to reach in 45 seconds is left alone for a while (a ledge the climb does not find)
-          const far = (u) => Math.abs(u.x - p.x) + (Math.abs(G.footY(u) - G.footY(p)) < 40 || u.fly ? 0 : 500);
+          const far = (u) => Math.abs(u.x - p.x) + (Math.abs(G.footY(u) - G.footY(p)) < 40 || (u.fly && u.state === 'chase') ? 0 : 500);
           const t = Game.units.filter((u) => u.kind === 'mob' && u.alive && task.mobs.includes(u.tpl.id) && !(u._skip > Game.t)).sort((a, b) => far(a) - far(b))[0];
           if (t) { if (t._seen == null) t._seen = Game.t; if (Game.t - t._seen > 45 && t.hp >= t.st.maxHp && t.state !== 'chase') { t._skip = Game.t + 120; t._seen = null; }
             fight(t); if (task.kind === 'grind') taskT = 5; }
