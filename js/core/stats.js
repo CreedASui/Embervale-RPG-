@@ -65,7 +65,7 @@ function mobStats(tpl, L) {
 
 // Evens out how long the road takes each class (measured with whole playthroughs): the ones that
 // clear packs fastest give a little, the slowest gain a little.
-const CLASS_PACE = { druid: 1.41, shaman: 1.08, warrior: 1.2, mage: 0.89, hunter: 0.955, paladin: 0.94, priest: 1.05, warlock: 1.1 };
+const CLASS_PACE = { druid: 1.41, shaman: 1.08, warrior: 0.96, mage: 0.865, hunter: 0.955, paladin: 0.94, priest: 1.05, warlock: 1.1 };
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
 
