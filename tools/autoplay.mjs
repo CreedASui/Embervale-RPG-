@@ -164,7 +164,8 @@ function fight(m) {
   const auto = G.autoAttackInfo(p);
   stop();
   // a caster tree of a class that swings a weapon holds back and lets the foe come
-  const reach = auto.ranged ? auto.range * 0.75 : spec.style === 'caster' && !p.form ? 290 : 0;
+  // (with the mana gone it walks in and swings its weapon, as a player would)
+  const reach = auto.ranged ? auto.range * 0.75 : spec.style === 'caster' && !p.form && p.res / p.st.maxRes > 0.2 ? 290 : 0;
   if (!p.cast) {
     if (reach ? Math.abs(m.x - p.x) > reach : !G.inMelee(p, m)) approach(m);
   }

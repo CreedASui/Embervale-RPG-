@@ -8,13 +8,13 @@ const KILL_XP_SCALE = 0.6;
 
 // The base curve: a level is worth roughly (14 + 4.3*L) same-level kills at full kill XP,
 // and quest rewards are measured against it. Each level then takes LEVEL_PACE times the
-// base, from about 1.8x at level 1 to 3.2x near the cap, so the road to the end is 22 to 23
+// base, from about 2x at level 1 to 3.5x near the cap, so the road to the end is 22 to 23
 // hours of play for a hero who grinds until its level matches each quest's creatures (tank and
 // healer trees take a few hours longer): a zone's quests carry part of its levels, and the rest comes
 // from its creatures, daily bounties, gathering and crafting. That leaves the time to
 // work each zone's materials up to the next zone's tier before moving on.
 function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
-function levelPace(L) { return 1.77 + 0.0485 * L; }
+function levelPace(L) { return 1.93 + 0.053 * L; }
 function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
@@ -69,9 +69,9 @@ function mobStats(tpl, L) {
 // little, the slowest gain a little. A hero's damage follows the trees its talent points are in,
 // and the pet of a hunter or necromancer follows its master.
 const TREE_PACE = {
-  warrior: [0.895, 0.87, 1.25], paladin: [1, 1.22, 0.94], hunter: [0.83, 0.955, 0.955],
-  rogue: [0.9, 0.95, 1], priest: [1.05, 0.97, 1.05], shaman: [1.16, 0.775, 1.08],
-  mage: [0.865, 0.965, 0.865], warlock: [1.16, 0.945, 0.91], druid: [1.11, 1.085, 1.11],
+  warrior: [0.88, 0.65, 1.28], paladin: [1.06, 1.34, 0.825], hunter: [0.935, 0.955, 1.18],
+  rogue: [0.79, 0.9, 1.02], priest: [1.04, 0.925, 1.05], shaman: [1.13, 0.73, 1.1],
+  mage: [0.88, 1.03, 0.85], warlock: [1.2, 0.955, 0.89], druid: [1.025, 1.085, 1.03],
 };
 function heroPace(p) {
   const tp = TREE_PACE[p.cls];
