@@ -382,7 +382,7 @@ const UI = {
     setBar($('#pf .hp', hud), p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     setBar($('#pf .res', hud), p.res, p.st.maxRes, `${Math.floor(p.res)} / ${p.st.maxRes}`);
     const cps = $('#pf .cps', hud);
-    if (p.cls === 'rogue') { const s = '●'.repeat(p.cp) + '○'.repeat(5 - p.cp); if (cps.textContent !== s) cps.textContent = s; }
+    if (p.cls === 'rogue' && cps.dataset.n !== String(p.cp)) { cps.dataset.n = p.cp; cps.classList.toggle('full', p.cp >= 5); cps.innerHTML = '<i class="on"></i>'.repeat(p.cp) + '<i></i>'.repeat(5 - p.cp); }
     if (p.form === 'bear' && !hud.classList.contains('bear')) hud.classList.add('bear'); else if (p.form !== 'bear') hud.classList.remove('bear');
     // target frame
     const tf = $('#tf', hud), t = p.target;

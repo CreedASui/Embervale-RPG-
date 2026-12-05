@@ -579,8 +579,8 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .uf-name { padding-left: 3px; }
 #pf { transform: scale(1.12); transform-origin: 0 0; }
 #pbuffs { top: 92px; }
-/* our buffs start under the portrait; our debuffs sit at the right end of the same row */
-#pbuffs { left: 12px; width: 262px; }
+/* our buffs start where the health bar starts; our debuffs sit at the right end of the same row */
+#pbuffs { left: 87px; width: 164px; }
 #pbuffs .aura.debuff:first-child, #pbuffs .aura:not(.debuff) + .aura.debuff { margin-left: auto; }
 /* the target frame hangs under the zone name, centred, with its auras below */
 #tf { left: 50%; top: 58px; transform: translateX(-50%) scale(1.12); transform-origin: 50% 0; }
@@ -903,3 +903,9 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .tb.ttgt { font-size: 0; }
 .tb.ttgt::before { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -10px 0 0 -10px; border: 2px solid #ffe9b0; border-radius: 50%; }
 .tb.ttgt::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffe9b0; }
+/* combo points: five painted gems, dark until earned, glowing when all five are lit */
+.cps { display: flex; justify-content: center; gap: 3px; height: 16px; padding: 0; margin-top: -1px; letter-spacing: 0; }
+.cps i { width: 16px; height: 16px; background: url(../assets/ui/gm_knob.webp) center / contain no-repeat; filter: grayscale(1) brightness(0.42); opacity: 0.85; transition: filter 0.15s, transform 0.15s; }
+.cps i.on { filter: drop-shadow(0 0 3px rgba(255, 190, 60, 0.9)); opacity: 1; transform: scale(1.12); }
+.cps.full i.on { animation: cpfull 0.8s ease-in-out infinite alternate; }
+@keyframes cpfull { from { filter: drop-shadow(0 0 2px rgba(255, 190, 60, 0.8)); } to { filter: drop-shadow(0 0 6px rgba(255, 120, 40, 1)) brightness(1.25); } }
