@@ -212,6 +212,17 @@ function mobScreens(mobId) {
 }
 function gatherScreen(g) { return Object.keys(SCREENS).filter((s) => (SCREENS[s].objects || []).some((o) => o.t === 'gather' && o.g === g)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b))[0]; }
 function zoneIdx(q) { return ZONE_ORDER.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
+// A player grinds until the hero's level matches what a quest asks to fight. The level of a place:
+// the lowest level of the creatures hunted there (or, for a gathering, of all that stand around it).
+function spawnLvl(screen, mobs) {
+  let lo = 0;
+  for (const [m, , [a]] of SCREENS[screen].spawns || []) if (!mobs || mobs.includes(m)) lo = lo ? Math.min(lo, a) : a;
+  return lo;
+}
+const zoneOpen = (q) => ZONES[SCREENS[NPCS[q.giver].screen].zone].lvl[0] <= p.level;
+// a quest the hero keeps dying on (a boss, mostly) waits for the next level, or half an hour at the last one
+const tooHard = new Map(), diedOn = {};
+const setAside = (q) => { const h = tooHard.get(q.id); return !!h && p.level <= h.lvl && Game.t - h.t < 1800; };
 
 let reached = 0;
 const stood = new Set();
@@ -225,7 +236,7 @@ function plan() {
   // lies off an earlier zone's road, and the plan must not change with each step across a border)
   reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
   // (a bounty only from a town of a zone already stood in: not a march across the map, at level 2, to the other people's home)
-  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
   // 3. work on active objectives, nearest first
   const tasks = [];
@@ -234,9 +245,12 @@ function plan() {
     (q.obj || []).forEach((o, i) => {
       if (st.prog[i] >= o.n) return;
       if (o.t === 'gather') tasks.push({ kind: 'gather', q, o, screen: gatherScreen(o.g) });
-      else { const mobs = o.t === 'kill' ? [].concat(o.m) : o.from; const s = mobScreens(mobs[0])[0]; tasks.push({ kind: 'hunt', q, o, mobs, screen: s }); }
+      else { const mobs = o.t === 'kill' ? [].concat(o.m) : o.from; const ss = mobScreens(mobs[0]); const s = ss.find((x) => spawnLvl(x, mobs) <= p.level) || ss[0]; tasks.push({ kind: 'hunt', q, o, mobs, screen: s }); }
     });
   }
+  const all = tasks.length;
+  for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (setAside(t.q) || spawnLvl(t.screen, t.kind === 'hunt' ? t.mobs : null) > p.level) tasks.splice(i, 1); }
+  let waiting = all > tasks.length;
   tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
   // keep to the objective in hand while it stands: two equally near ones would otherwise swap at every map border
   const same = task && task.o && tasks.find((t) => t.q === task.q && t.o === task.o);
@@ -249,10 +263,18 @@ function plan() {
   if (old) return { kind: 'accept', q: old };
   // 5. nothing left: grind near the next quest's level; with no such quest, any that is still open
   const low = qs.filter((q) => G.questStatus(p, q) === 'low').sort((a, b) => a.lvl - b.lvl)[0];
-  if (!low) return open.length ? { kind: 'accept', q: open[0] } : null;
+  // (quests of a zone above the hero's level wait as well: the hero grinds until it matches)
+  const far = open.filter((q) => !zoneOpen(q));
+  if (far.length) waiting = true;
+  if (!low && !waiting) return open.length ? { kind: 'accept', q: open[0] } : null;
   let best = null;
   for (const [sid, s] of Object.entries(SCREENS)) for (const [m, , [a, b]] of s.spawns || []) {
     if (MOBS[m].rank || b > p.level + 1 || b < p.level - 3) continue;
+    const score = b * 10 - dist(Game.screen.id, sid);
+    if (!best || score > best.score) best = { score, screen: sid, mob: m };
+  }
+  if (!best) for (const [sid, s] of Object.entries(SCREENS)) for (const [m, , [a, b]] of s.spawns || []) {
+    if (MOBS[m].rank || a > p.level) continue;
     const score = b * 10 - dist(Game.screen.id, sid);
     if (!best || score > best.score) best = { score, screen: sid, mob: m };
   }
@@ -283,6 +305,10 @@ while (Game.t < MAX_HOURS * 3600) {
     stats.deaths++; stats.diedAt = stats.diedAt || {}; stats.diedAt[Game.screen.id] = (stats.diedAt[Game.screen.id] || 0) + 1;
     const last = recent.filter((r) => Game.t - r.t < 12);
     const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
+    if (task && task.q && (task.kind === 'hunt' || task.kind === 'gather')) {
+      const k = task.q.id + ':' + p.level;
+      if ((diedOn[k] = (diedOn[k] || 0) + 1) % 5 === 0) { tooHard.set(task.q.id, { lvl: p.level, t: Game.t }); stats.aside = (stats.aside || 0) + 1; log('set aside for now:', task.q.name); task = null; }
+    }
     log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by));
     G.UI.closeWin = () => {}; G.releaseSpirit(p); Game.update(dt); continue;
   }
@@ -346,7 +372,7 @@ while (Game.t < MAX_HOURS * 3600) {
             fight(t); if (task.kind === 'grind') taskT = 5; }
           else {
             // wait for respawns away from the spawn points, or try another screen
-            const others = mobScreens(task.mobs[0]);
+            const others = mobScreens(task.mobs[0]).filter((x) => task.kind === 'grind' || spawnLvl(x, task.mobs) <= p.level);
             if (others.length > 1 && taskT <= 0) task.screen = others[(others.indexOf(task.screen) + 1) % others.length];
             walkTo(Game.screen.cave ? 120 : 40);
           }
@@ -375,6 +401,7 @@ console.log(`\n${RACE} ${CLS}${TREE >= 0 ? ' (' + G.TALENTS[CLS][TREE].name + ')
 console.log(`time: fighting ${fmtT(stats.tFight || 0)}, resting ${fmtT(stats.tRest || 0)}${stats.restFor ? ' (' + Object.entries(stats.restFor).map(([k, v]) => k + ' ' + fmtT(v)).join(', ') + ')' : ''}, travel and the rest ${fmtT(Game.t - (stats.tFight || 0) - (stats.tRest || 0))}`);
 console.log(`hands: ${p.equip.weapon ? p.equip.weapon.sub : 'none'} + ${p.equip.offhand ? p.equip.offhand.sub || p.equip.offhand.slot : 'nothing'}`);
 if (dealt.pet) console.log(`pet: dealt ${Math.round((dealt.pet / (dealt.pet + dealt.me)) * 100)}% of the damage`);
+if (stats.aside) console.log(`aside: ${stats.aside} times a quest was left for later after five deaths`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);
