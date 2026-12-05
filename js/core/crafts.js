@@ -341,6 +341,8 @@ function recipeClasses(r) {
 }
 
 // Item level of a gear recipe at a tier: the tier's, masterwork, and the late recipes' bonus.
+// The level a crafted piece asks of its wearer: the first six tiers can be worn a level sooner than found gear of the same strength.
+function craftReq(r, skill, tier) { return Math.max(1, itemReq(craftItemLevel(r, skill, tier)) - (tier <= 6 ? 1 : 0)); }
 function craftItemLevel(r, skill, tier) { return Math.min(LEVEL_CAP + 1, craftIlvl(skill, tier) + (r.bonusIlvl || 0)); }
 
 // Chance for a crafted piece of gear to come out rare (and, at the top tier, epic).
@@ -374,7 +376,7 @@ function craftResult(p, r, tier, forCls) {
   const x = Math.random();
   const q = x < odds.epic ? 4 : x < odds.epic + odds.rare ? 3 : 2;
   const ilvl = craftItemLevel(r, profSkill(p, r.prof), tier);
-  const it = genEquip({ ilvl, q, cls: forCls, slot: m.slot, sub: m.sub, base: `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name}`, req: itemReq(ilvl) });
+  const it = genEquip({ ilvl, q, cls: forCls, slot: m.slot, sub: m.sub, base: `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name}`, req: craftReq(r, profSkill(p, r.prof), tier) });
   it.crafter = p.name;
   return it;
 }
