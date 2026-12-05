@@ -896,3 +896,10 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 
 /* a talent's ranks from gear */
 .tn .rk .rk-g { font-style: normal; color: #6fe06f; margin-left: 1px; } .tt-good { color: #6fe06f; }
+/* the + of an empty skill circle and the next-target mark are drawn as shapes, so they sit dead centre (a font glyph never quite does) */
+.wh-sk.empty .plus { font-size: 0; }
+.wh-sk.empty .plus::before, .wh-sk.empty .plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 3px; margin: -1.5px 0 0 -9px; border-radius: 2px; background: rgba(255, 233, 176, 0.6); }
+.wh-sk.empty .plus::after { transform: rotate(90deg); }
+.tb.ttgt { font-size: 0; }
+.tb.ttgt::before { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -10px 0 0 -10px; border: 2px solid #ffe9b0; border-radius: 50%; }
+.tb.ttgt::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ffe9b0; }

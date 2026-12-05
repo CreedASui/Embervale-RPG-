@@ -147,6 +147,13 @@ function useAbility(p, ab) {
   const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
   if (needsEnemy) {
     t = validEnemy(p, p.target) ? p.target : null;
+    // A melee ability never fizzles on a far target while something stands in reach: it lands on the
+    // closest creature in reach (the chosen target keeps it when it is in reach itself).
+    if (abilityRange(ab) === 'melee' && !(t && inMelee(p, t))) {
+      let near = null;
+      for (const u of Game.units) if (u.kind === 'mob' && u.alive && inMelee(p, u) && (!near || Math.abs(u.x - p.x) < Math.abs(near.x - p.x))) near = u;
+      if (near) { t = near; setTarget(p, t); }
+    }
     if (!t) { t = autoTarget(p, abilityRange(ab) === 'melee' ? 140 : abilityRange(ab)); if (t) setTarget(p, t); }
     if (!t) return UI.error('No target');
     const err = checkRange(p, ab, t);
