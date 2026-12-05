@@ -1,6 +1,7 @@
 package com.embervale.legends;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -16,6 +17,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Hosts the browser game full-screen in a WebView. The game files ship inside the
@@ -70,7 +78,62 @@ public class MainActivity extends Activity {
         setContentView(web);
         hideSystemBars();
         if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html");
+        else { web.loadUrl("file:///android_asset/index.html"); checkForUpdate(); }
+    }
+
+    private static final String RELEASE_API = "https://api.github.com/repos/CreedASui/Embervale-RPG-/releases/tags/android-latest";
+    private static final String APK_URL = "https://github.com/CreedASui/Embervale-RPG-/releases/download/android-latest/Embervale-Legends.apk";
+
+    /** This install's build number: the workflow sets versionCode to the build number plus one. */
+    private int ownBuild() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            return (int) code - 1;
+        } catch (Exception e) { return -1; }
+    }
+
+    /**
+     * Asks the Releases page, once per launch and off the main thread, whether a newer build is out,
+     * and offers it. Offline, slow or mid-publish: nothing happens and the game opens as usual.
+     */
+    private void checkForUpdate() {
+        final int own = ownBuild();
+        if (own <= 0) return; // a local build with no number: nothing to compare
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "EmbervaleApp");
+                if (c.getResponseCode() != 200) return;
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                try (InputStream in = c.getInputStream()) {
+                    byte[] b = new byte[8192];
+                    for (int n; (n = in.read(b)) > 0 && buf.size() < 1 << 20;) buf.write(b, 0, n);
+                }
+                Matcher m = Pattern.compile("\\(build (\\d+)\\)").matcher(buf.toString("UTF-8"));
+                if (!m.find()) return;
+                final int latest = Integer.parseInt(m.group(1));
+                if (latest <= own) return;
+                runOnUiThread(() -> offerUpdate(own, latest));
+            } catch (Exception e) { /* no network: play on */ } finally { if (c != null) c.disconnect(); }
+        }, "update-check").start();
+    }
+
+    private void offerUpdate(int own, int latest) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Update available")
+            .setMessage("Build " + latest + " of Embervale Legends is out (you have build " + own + ").\n\nUpdate downloads it in your browser: open the downloaded file to install. Your characters are kept.")
+            .setPositiveButton("Update", (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL))); } catch (ActivityNotFoundException e) { /* no browser */ }
+            })
+            .setNegativeButton("Later", null)
+            .setOnDismissListener(d -> hideSystemBars())
+            .show();
     }
 
     private void hideSystemBars() {

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions: the game runs entirely offline from files inside the APK. -->
+    <!-- The game runs offline from files inside the APK; the network is used only to ask, at launch, whether a newer build is out. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
