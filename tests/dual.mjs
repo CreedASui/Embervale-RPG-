@@ -162,7 +162,7 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
     return { ch, p: makePlayer(ch), st, ob, rb };
   };
   const o1 = old();
-  ok(o1.rb.stats.sp === Math.round(o1.rb.stats.int * 0.25 + (o1.rb.stats.spi || 0) * 0.15) && o1.rb.pw === 1, 'old gear gains Spell Power: ' + JSON.stringify(o1.rb.stats));
+  ok(o1.rb.stats.sp === Math.round(o1.rb.stats.int * 0.35 + (o1.rb.stats.spi || 0) * 0.2) && o1.rb.pw === 1, 'old gear gains Spell Power: ' + JSON.stringify(o1.rb.stats));
   ok(!o1.p.equip.offhand && o1.p.bags.includes(o1.ob) && o1.ch.handsNote === o1.ob.name, 'an old hero\'s orb goes to the bags');
   const sp1 = o1.rb.stats.sp; G.migratePower(o1.rb, 'priest');
   ok(o1.rb.stats.sp === sp1, 'only once');
@@ -255,6 +255,72 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
     const r = G.questRewards(p, q);
     ok(r.items.length === 3 && r.items.every((it) => it.uq && UNIQUES[it.uq].cls.includes('paladin')) && new Set(r.items.map((it) => it.uq)).size === 3, 'the last quest: three different legendaries for the class: ' + r.items.map((it) => it.name).join(', '));
   }
+}
+
+// Gleaming creatures: any ordinary creature may come as its named, stronger self
+{
+  const { GLEAM, GLEAM_NAMES, MOBS, SCREENS, RARES, ACHS } = G;
+  const names = new Set(), taken = new Set([...Object.values(MOBS).map((t) => t.name), ...Object.values(RARES).map((r) => r.name)]);
+  const zones = new Set();
+  for (const sid in SCREENS) for (const [id] of SCREENS[sid].spawns || []) {
+    const t = MOBS[id];
+    if ((t.rank || 'normal') === 'normal' && !t.rare && !t.world && !t.hoard && !t.pet) { ok(GLEAM_NAMES[id], 'a gleaming name for ' + id); if (GLEAM_NAMES[id] && SCREENS[sid].zone) zones.add(SCREENS[sid].zone); }
+  }
+  for (const id in GLEAM_NAMES) {
+    const n = GLEAM_NAMES[id];
+    ok(MOBS[id] && MOBS[id].rank !== 'boss' && !MOBS[id].rare, id + ' is an ordinary creature');
+    ok(!names.has(n) && !taken.has(n), 'a name of its own: ' + n); names.add(n);
+  }
+  ok(zones.size >= 9, 'every land has creatures that may gleam: ' + zones.size);
+  const p = hero('warrior', 14), sc = Game.screen;
+  // how often
+  let got = 0;
+  for (let i = 0; i < 60000; i++) if (G.gleamRoll(makeMob('timber_wolf', 12, 400, null), sc).gleam) got++;
+  ok(got > 60000 * GLEAM.chance * 0.7 && got < 60000 * GLEAM.chance * 1.3, 'about one creature in ' + Math.round(1 / GLEAM.chance) + ' gleams: ' + got + ' of 60000');
+  ok(!G.gleamRoll(makeMob('morvane', 14, 400, null), sc, true).gleam && !G.gleamRoll(makeMob('timber_wolf', 12, 400, null), { id: 'sim', rift: 1 }, true).gleam, 'never a boss, never in the Rift');
+  // what it is
+  const plain = makeMob('timber_wolf', 12, 400, 'k1'), g = G.gleamRoll(makeMob('timber_wolf', 12, 400, 'k1'), sc, true);
+  ok(g.gleam && g.name === 'Moonhowl' && g.kindName === 'Timber Wolf' && g.tpl === plain.tpl, 'it has its name and is still one of its kind');
+  ok(g.st.maxHp === Math.round(plain.st.maxHp * GLEAM.hp) && g.hp === g.st.maxHp && g.st.hitMax > plain.st.hitMax && g.h > plain.h * 1.2, 'larger and far tougher');
+  // it keeps its place until it is felled, and there is one at a time
+  ok(G.dressMob(makeMob('timber_wolf', 12, 400, 'k1'), sc).gleam, 'coming back to the map finds it still there');
+  Game.units = [g];
+  const kills0 = (G.Chron.get().kills.timber_wolf || 0), xp0 = p.xp + 0, lvl0 = p.level;
+  const plainXp = Math.round(G.killXP(12, 'normal', p.level) * (plain.tpl.xp || 1));
+  Game.drops = [];
+  G.aggroMob(g, p); G.dealDamage(p, g, 1e9, 'physical', {});
+  const C = G.Chron.get();
+  ok(!g.alive && C.gleam.timber_wolf === 1 && C.kills.timber_wolf === kills0 + 1, 'felled: written in the Chronicle, and it counts as one of its kind');
+  ok(p.level > lvl0 || p.xp - xp0 >= plainXp * GLEAM.xp * 0.9, 'worth several kills of experience: ' + (p.xp - xp0) + ' vs ' + plainXp);
+  ok(Game.drops.some((d) => d.item && d.item.kind === 'equip' && d.item.q >= 3), 'it leaves a rare piece or better');
+  ok(!Game.screenState.sim.gleam.k1 && !G.dressMob(makeMob('timber_wolf', 12, 400, 'k1'), sc).gleam, 'and the next one there is ordinary again');
+  // the deeds
+  const S = (gleam) => ({ C: { gleam, kills: {}, n: {} } }), A = (id) => ACHS.find((a) => a.id === id);
+  ok(A('gleam1') && !A('gleam1').test(S({})) && A('gleam1').test(S({ timber_wolf: 1 })), 'a deed for the first');
+  ok(A('gleam10').test(S({ timber_wolf: 10 })) && !A('gleamk10').test(S({ timber_wolf: 10 })), 'ten of them is not ten kinds');
+  ok(A('gleam_greywood').test(S({ timber_wolf: 1 })) && !A('gleam_brightvale').test(S({ timber_wolf: 1 })), 'a deed for each land');
+  const lands = [...new Set(G.BESTIARY.filter((x) => GLEAM_NAMES[x.id]).map((x) => x.zone))], one = {};
+  for (const z of lands) one[G.BESTIARY.find((x) => x.zone === z && GLEAM_NAMES[x.id]).id] = 1;
+  ok(lands.length === 10 && lands.every((z) => A('gleam_' + z)) && A('gleam_lands').test(S(one)) && !A('gleam_lands').test(S({ timber_wolf: 5 })), 'and one for every land: ' + lands.join(' '));
+  Game.units = []; Game.drops = [];
+}
+
+// Two-handed weapons: more of the wielder's attack power in each blow, and Rage to match their weight
+{
+  const arm = (cls, sub) => { const h = hero(cls, 20); for (const k in h.equip) h.equip[k] = null; h.equip.weapon = genEquip({ ilvl: 20, q: 2, cls, slot: 'weapon', sub, rng: G.makeRng('grip' + cls + sub) }); h.talents = {}; recalcPlayer(h); return h; };
+  const two = arm('warrior', 'greatsword'), one = arm('warrior', 'sword');
+  ok(two.st.grip === 1.5 && one.st.grip === 1, 'a two-hander puts half again the attack power into a blow');
+  ok(arm('paladin', 'greatmace').st.grip === 1.5 && arm('shaman', 'staff').st.grip === 1.5 && arm('mage', 'staff').st.grip === 1, 'for all who swing one; a mage only casts with a staff');
+  const swing = (h) => {
+    let dmg = 0, rage = 0; const n = 400;
+    for (let i = 0; i < n; i++) { const m = makeMob('meadow_boar', 20, h.x + 30); m.hp = m.st.maxHp = 1e9; m.st.dodge = -1; h.st.crit = -1; h.res = 0; dmg += meleeStrike(h, m, { auto: true }); rage += h.res; }
+    return { dmg: dmg / n, rage: rage / n };
+  };
+  const a = swing(two), b1 = swing(one);
+  const wavg = (h) => (h.st.wmin + h.st.wmax) / 2, exp2 = wavg(two) + (two.st.ap / 14) * two.st.wspd * 1.5, exp1 = wavg(one) + (one.st.ap / 14) * one.st.wspd;
+  ok(Math.abs(a.dmg / b1.dmg - exp2 / exp1) < 0.08, 'its blow lands for what the rule says: ' + (a.dmg / b1.dmg).toFixed(2) + ' vs ' + (exp2 / exp1).toFixed(2));
+  ok(Math.abs(b1.rage - 9) < 0.01 && Math.abs(a.rage - 9 * two.st.wspd / 2.2) < 0.01, 'and builds Rage by its weight: ' + a.rage.toFixed(1) + ' a blow, ' + b1.rage.toFixed(1) + ' for a sword');
+  ok(Math.abs(a.rage / two.st.wspd - b1.rage / 2.2) < 0.01, 'as much Rage a second as a one-hander');
 }
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);

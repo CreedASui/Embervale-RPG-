@@ -18,8 +18,11 @@ function gearUp(p, L) {
     if (slot === 'offhand' && !CLASSES[p.cls].offhand) continue;
     // realistic mix: about half the slots green, the rest white
     const q = L > 2 && ['weapon', 'chest', 'legs', 'head', 'ring'].includes(slot) ? 2 : 1;
-    p.equip[at] = genEquip({ ilvl: Math.max(1, L - 1), q, cls: p.cls, slot, rng: G.makeRng(p.cls + at + L) });
+    p.equip[at] = genEquip({ ilvl: Math.max(1, L - 1), q, cls: p.cls, slot, sub: slot === 'weapon' ? process.env.WEAPON : undefined, rng: G.makeRng(p.cls + at + L) });
   }
+  // WEAPON=greatsword OFF=none|shield|<one-hander> picks the hands, to compare ways of arming a class
+  if (G.isTwoHand(p.equip.weapon) || process.env.OFF === 'none') p.equip.offhand = null;
+  else if (process.env.OFF && process.env.OFF !== CLASSES[p.cls].offhand) p.equip.offhand = genEquip({ ilvl: Math.max(1, L - 1), q: 2, cls: p.cls, slot: 'weapon', sub: process.env.OFF, rng: G.makeRng(p.cls + 'off' + L) });
   // a class with no shield or orb that can wield two weapons holds a plain second one
   if (!CLASSES[p.cls].offhand && CLASSES[p.cls].dualOff && !G.isTwoHand(p.equip.weapon)) p.equip.offhand = genEquip({ ilvl: Math.max(1, L - 1), q: 1, cls: p.cls, slot: 'weapon', sub: CLASSES[p.cls].dualOff[0], rng: G.makeRng(p.cls + 'off' + L) });
   recalcPlayer(p); p.hp = p.st.maxHp; p.res = p.resType === 'rage' ? 0 : p.st.maxRes;
@@ -107,6 +110,19 @@ function fight(cls, L, mobId, mobL, maxT = 180) {
   return { win: p.alive && !m.alive, t, hpLeft: p.alive ? p.hp / p.st.maxHp : 0 };
 }
 
+// DPS=class,level: damage per second on a creature that does not die or hit back, over six 90-second fights
+if (process.env.DPS) {
+  const [c, l] = process.env.DPS.split(',');
+  let sum = 0;
+  for (let i = 0; i < 6; i++) {
+    const { p, m } = setup(c, +l, 'meadow_boar', +l);
+    m.st.maxHp = m.hp = 1e9; m.st.hitMin = 1; m.st.hitMax = 2; G.aggroMob(m, p);
+    for (let t = 0; t < 90; t += dt) { botTurn(p, m); Game.update(dt); }
+    sum += (1e9 - m.hp) / 90;
+  }
+  console.log(c, l, process.env.WEAPON || 'default', process.env.OFF || 'default', 'dps', (sum / 6).toFixed(1));
+  process.exit(0);
+}
 if (process.env.TRACE) { const [c, b, l] = process.env.TRACE.split(','); console.log(fight(c, +l, b, +l, 300)); process.exit(0); }
 const rows = [];
 const fails = [];

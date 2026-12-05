@@ -60,10 +60,11 @@ Object.assign(UI, {
       const n = C.kills[b.id] || 0, r = beastRank(n), tpl = MOBS[b.id], im = MobSprites.img[b.id], next = BEAST_RANKS[r + 1];
       return `<div class="ch-beast r${r} ${tpl.rare ? 'rare' : ''} ${tpl.rank === 'boss' ? 'boss' : ''}"><div class="ch-pic">${im ? `<img src="${im.src}">` : ''}</div><b>${r ? escapeHTML(tpl.name) : '???'}</b>
         <div class="small">${r ? `${BEAST_RANKS[r].name} · ${n} slain` : tpl.rare ? 'A rare creature' : 'Not yet met'}</div>
+        ${C.gleam && C.gleam[b.id] ? `<div class="small ch-gleam">✦ ${escapeHTML(GLEAM_NAMES[b.id])}${C.gleam[b.id] > 1 ? ' ×' + C.gleam[b.id] : ''}</div>` : ''}
         ${r && next ? `<div class="pbar ch-bar"><div style="width:${(n / next.at) * 100}%"></div><span>${n} / ${next.at}</span></div>` : ''}${BEAST_RANKS[r].dmg ? `<div class="small ch-rew">+${Math.round(BEAST_RANKS[r].dmg * 100)}% damage to it</div>` : ''}</div>`;
     }).join('');
     return `<div class="ch-chips">${chips}</div><div class="ch-beasts ch-scroll">${cards}</div>
-      <div class="small dim ch-foot">Study a creature (10 slain) to deal 2% more damage to its kind; master it (50) for 5%. The bestiary is shared by all your heroes.</div>`;
+      <div class="small dim ch-foot">Study a creature (10 slain) to deal 2% more damage to its kind; master it (50) for 5%. Once in a long while a creature comes as its gleaming self, named and far stronger: those you fell are marked ✦. The bestiary is shared by all your heroes.</div>`;
   },
 
   chronRenownHTML(S) {

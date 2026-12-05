@@ -127,7 +127,7 @@ const STAT_KEYS = ['str', 'agi', 'sta', 'int', 'spi', 'sp', 'ap']; // every stat
 // hands (a weapon, an orb, a shield) carries twice the Spell Power, so a caster's blade is a
 // caster's blade. A class with no use for one of the two does not get it.
 const POWER_ONLY = { warrior: 'ap', rogue: 'ap', hunter: 'ap', mage: 'sp', priest: 'sp', warlock: 'sp' };
-const POWER_SP = { int: 0.25, spi: 0.15 }, POWER_AP = 0.5, POWER_HELD = 2;
+const POWER_SP = { int: 0.35, spi: 0.2 }, POWER_AP = 0.5, POWER_HELD = 2;
 function gearPower(it, clsKey, roll) {
   const st = it.stats, only = POWER_ONLY[clsKey], k = roll == null ? 1 : roll;
   const held = it.slot === 'weapon' || it.slot === 'offhand' ? POWER_HELD : 1;

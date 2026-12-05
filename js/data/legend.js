@@ -172,6 +172,30 @@ for (const z in RARES) {
   const r = RARES[z], b = MOBS[r.base];
   MOBS[r.id] = Object.assign({}, b, { name: r.name, rank: 'elite', rare: z, sprite: b.sprite || r.base, size: (b.size || 1) * 1.35, hpMul: 1.5, dmgMul: 1.1, xp: 2, social: 0, neutral: 0, flee: 0, ab: r.ab, lootPrefix: r.prefix, money: 1 });
 }
+// Gleaming creatures. Any ordinary creature may, once in a long while, come into the world as
+// its gleaming self: larger, far tougher, with a name of its own, and worth the finding. It
+// stays where it is until someone fells it. One name for each kind.
+const GLEAM = { chance: 0.004, hp: 2.2, dmg: 1.2, size: 1.22, xp: 4, rep: 30, epic: 0.2 };
+const GLEAM_NAMES = {
+  young_wolf: 'Whitepaw', meadow_boar: 'Old Tuskgold', ratkin_scav: 'Pockets the Light-Fingered', ratkin_digger: 'Deepnail', redk_bandit: 'Red Mabry', redk_lookout: 'One-Eye Corwin',
+  ridge_wolf: 'Ridgeshadow', vale_hornet: 'Queen Amberwing', scarecrow: 'Pumpkin Tom',
+  dune_hyena: 'Laughing Sadie', scrub_scorpion: 'Needletail', razorback: 'Rustmane', sandscale_raider: 'Kessh the Unburnt', sandscale_seer: 'Sun-Speaker Ixil', dust_devil: 'The Whirling Hush',
+  mudjaw: 'Grandmother Mud', carrion_vulture: 'Boneglider',
+  timber_wolf: 'Moonhowl', greywood_spider: 'Silkmother', mossback_bear: 'Old Lichenhide', thornling: 'Prickle', withered_cultist: 'Sister Hollow', restless_skeleton: 'Rattling Jory',
+  ghoul: 'The Famished', hollow_brigand: 'Black-Hand Ansel', strix: 'Duskfeather', barrow_wight: 'Lady Wintermere',
+  shore_crab: 'Big Pinch', mireling: 'Glubb the Bold', harpy: 'Shrill Maeve', tidecaller: 'Wavespeaker Oon', drowned_sailor: 'Bosun Greel', tide_siren: 'Nessa of the Low Tide', snapper: 'Reefback',
+  bog_lurker: 'Stillwater', fen_ooze: 'Gloop', spore_shambler: 'Capwalker', bog_witch: 'Auntie Nightshade', gloom_bat: 'Velvetwing', blackscale: 'Sszarn the Scarred', fen_strider: 'Longshanks',
+  rot_treant: 'The Weeping Alder',
+  ash_hound: 'Cindersnap', cinder_imp: 'Fizzlewick', magma_elemental: 'Slagheart', fire_beetle: 'Emberback', cinder_ogre: 'Gruk Two-Clubs', ogre_mystic: 'Mugdo the Wise',
+  flamescale_drake: 'Scorchwing', glass_scorpion: 'Prismsting', ash_wraith: 'The Pale Smoke',
+  fern_raptor: 'Quickclaw', snapvine: 'Gulper', hornback: 'Thunderbrow', skyscreamer: 'Shrillbeak', vinemask_stalker: 'Leafwhisper', vinemask_hexer: 'Hexer Zuvi', sunstone_idol: 'The Smiling Idol',
+  sailback: 'Sunfin',
+  frost_wolf: 'Snowghost', yeti: 'Big Hrolf', ice_elemental: 'Shiverglass', frost_skeleton: 'Sir Coldbone', obsidian_knight: 'Ser Vance the Unyielding', obsidian_acolyte: 'Acolyte Mirelle',
+  tusker: 'Avalanche', rime_cat: 'Frostwhisker',
+  citadel_guard: 'Warden Krell', bone_colossus: 'The Ossuary',
+  cloud_ray: 'Driftwing', star_stag: 'Silverpoint', aether_wisp: 'Little Star', rune_golem: 'Verse-in-Stone', eclipse_acolyte: 'Acolyte Umbrel', eclipse_knight: 'Dame Solenne',
+  prism_stalker: 'Sevenshade', comet_drake: 'Tailspark',
+};
 // Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls.
 MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 2, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
   ab: [{ t: 'stomp', name: 'Starquake', cd: 9, r: 150, mult: 1.7 }, { t: 'nova', name: 'Void Breath', cd: 14, r: 210, mult: 2.1, cast: 2.4, school: 'shadow' },
@@ -307,6 +331,15 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
   // bestiary
   for (const z in RARES) ach({ id: RARES[z].id, cat: 'beast', icon: 'rare_eye', name: `${RARES[z].name}`, desc: `Find and defeat ${RARES[z].name}, the rare terror of ${ZONES[z].name}.`, pts: 10, test: (S) => (S.C.kills[RARES[z].id] || 0) >= 1 });
   ach({ id: 'rare_all', cat: 'beast', icon: 'rare_eye', name: 'The Long Hunt', desc: 'Defeat the rare creature of every land.', pts: 30, title: 'the Huntsman', test: (S) => Object.values(RARES).every((r) => S.C.kills[r.id]), prog: (S) => [Object.values(RARES).filter((r) => S.C.kills[r.id]).length, Object.keys(RARES).length] });
+  // gleaming creatures: the first, the many, the many kinds, and one from every land
+  const gleamAll = (S) => Object.values(S.C.gleam || {}).reduce((a, b) => a + b, 0), gleamKinds = (S) => Object.keys(S.C.gleam || {}).length;
+  const gleamZones = [...new Set(BESTIARY.filter((b) => GLEAM_NAMES[b.id]).map((b) => b.zone))];
+  const gleamIn = (S, z) => BESTIARY.some((b) => b.zone === z && (S.C.gleam || {})[b.id]);
+  ach({ id: 'gleam1', cat: 'beast', icon: 'rare_eye', name: 'A Gleam in the Grass', desc: 'Find and defeat a gleaming creature: a rare, named, far stronger one of its kind.', pts: 10, test: (S) => gleamAll(S) >= 1 });
+  for (const [n, name, pts, title] of [[10, 'Glint Hunter', 15], [30, 'Gleamchaser', 30, 'the Gleamchaser']]) ach({ id: 'gleam' + n, cat: 'beast', icon: 'rare_eye', name, desc: `Defeat ${n} gleaming creatures.`, pts, title, test: (S) => gleamAll(S) >= n, prog: (S) => [gleamAll(S), n] });
+  for (const [n, name, pts, title] of [[10, 'They All Have Names', 15], [30, 'A Shelf of Shining Things', 30, 'the Collector']]) ach({ id: 'gleamk' + n, cat: 'beast', icon: 'rare_eye', name, desc: `Defeat the gleaming one of ${n} different kinds of creature.`, pts, title, test: (S) => gleamKinds(S) >= n, prog: (S) => [gleamKinds(S), n] });
+  for (const z of gleamZones) ach({ id: 'gleam_' + z, cat: 'beast', icon: 'rare_eye', name: `The Gleam of ${ZONES[z].name}`, desc: `Defeat a gleaming creature of ${ZONES[z].name}.`, pts: 5, test: (S) => gleamIn(S, z) });
+  ach({ id: 'gleam_lands', cat: 'beast', icon: 'rare_eye', name: 'Every Land Has Its Light', desc: 'Defeat a gleaming creature of every land.', pts: 30, title: 'the Lightfinder', test: (S) => gleamZones.every((z) => gleamIn(S, z)), prog: (S) => [gleamZones.filter((z) => gleamIn(S, z)).length, gleamZones.length] });
   for (const [n, name, pts] of [[20, 'Naturalist', 5], [50, 'Zoologist', 15]]) ach({ id: 'seen' + n, cat: 'beast', name, desc: `Enter ${n} creatures in the bestiary.`, pts, test: (S) => S.seen >= n, prog: (S) => [S.seen, n] });
   ach({ id: 'seen_all', cat: 'beast', name: 'Nothing Left Unnamed', desc: 'Enter every creature in the bestiary.', pts: 30, title: 'the Naturalist', test: (S) => S.seen >= BESTIARY.length, prog: (S) => [S.seen, BESTIARY.length] });
   for (const [n, name, pts, aura] of [[5, 'A Keen Eye', 5], [20, 'Expert Tracker', 15], [40, 'Apex Predator', 30, 'aura_leaf']]) ach({ id: 'master' + n, cat: 'beast', name, desc: `Master ${n} creatures (50 kills each).`, pts, aura, test: (S) => S.mastered >= n, prog: (S) => [S.mastered, n] });

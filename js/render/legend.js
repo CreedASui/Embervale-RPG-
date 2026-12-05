@@ -96,6 +96,31 @@ function drawRareGlow(ctx, u) {
   for (let i = 0; i < 5; i++) { const k = (t * 0.45 + i / 5) % 1; circle(ctx, u.x + Math.sin(i * 2.4 + t) * r * 0.6, u.y - 6 - k * u.h * 0.9, 1.8, `rgba(${col},${(1 - k) * 0.9})`); }
 }
 
+// A gleaming creature: a pale shimmer on the ground under it (behind), and small four-pointed
+// lights that wink on and off about its body (in front).
+function drawGleam(ctx, u, front) {
+  const t = Game.t, H = unitHeight(u), r = u.w * 0.9;
+  if (!front) {
+    ctx.save();
+    ctx.translate(u.x, u.y); ctx.scale(1, 0.26);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, `rgba(190,240,255,${0.5 + Math.sin(t * 3.1) * 0.14})`); g.addColorStop(1, 'rgba(190,240,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.restore();
+    return;
+  }
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const ph = (t * 0.7 + i * 0.37) % 1, k = Math.sin(ph * Math.PI); // each light swells and fades in turn
+    if (k < 0.08) continue;
+    const seed = i * 12.9898 + Math.floor(t * 0.7 + i * 0.37) * 78.233, rx = Math.sin(seed) * 0.5, ry = (Math.sin(seed * 1.7) + 1) / 2;
+    const x = u.x + rx * u.w * 1.05, y = u.y - 4 - ry * H * 0.95, s = (3 + (i % 3) * 1.7) * k;
+    ctx.globalAlpha = 0.9 * k; ctx.fillStyle = i % 2 ? '#ffffff' : '#c8f4ff';
+    ctx.beginPath(); ctx.moveTo(x, y - s * 2); ctx.quadraticCurveTo(x, y, x + s * 2, y); ctx.quadraticCurveTo(x, y, x, y + s * 2); ctx.quadraticCurveTo(x, y, x - s * 2, y); ctx.quadraticCurveTo(x, y, x, y - s * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // Behind the hero: the chosen aura at the feet and the town standard carried on the back.
 function drawHeroLegend(ctx, p) {
   if (!p.alive) return;

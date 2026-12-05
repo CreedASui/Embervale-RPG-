@@ -11,7 +11,7 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, rep: d.rep || null };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null };
       // renown used to be each hero's own: gather it once, and write it down at once
       if (!this.data.rep) { this.data.rep = repGather(); this.save(); }
     }
@@ -271,7 +271,36 @@ function dressMob(m, sc) {
     m.st.maxHp = Math.round(m.st.maxHp * hp); m.hp = m.st.maxHp;
     m.st.hitMin = Math.max(1, Math.round(m.st.hitMin * dmg)); m.st.hitMax = Math.max(2, Math.round(m.st.hitMax * dmg));
   }
+  return gleamRoll(m, sc);
+}
+
+// ----------------------------------------------------------------- gleaming creatures
+// A fresh creature of the open world may be the gleaming one of its kind (GLEAM, js/data/legend.js):
+// one at a time on a map, and it keeps its place there until it is felled.
+function gleamRoll(m, sc, force) {
+  const name = GLEAM_NAMES[m.tpl.id];
+  if (!name || sc.rift || sc.heroic || sc.trial || m.riftMob) return m;
+  const ss = Game.screenState && Game.screenState[sc.id], kept = ss && ss.gleam && m.spawnIdx != null && ss.gleam[m.spawnIdx];
+  if (!force && !kept && (Math.random() >= GLEAM.chance || Game.units.some((u) => u.gleam && u.alive))) return m;
+  m.gleam = true; m.kindName = m.name; m.name = name;
+  m.st.maxHp = Math.round(m.st.maxHp * GLEAM.hp); m.hp = m.st.maxHp;
+  m.st.hitMin = Math.max(1, Math.round(m.st.hitMin * GLEAM.dmg)); m.st.hitMax = Math.max(2, Math.round(m.st.hitMax * GLEAM.dmg));
+  m.size *= GLEAM.size; m.w *= GLEAM.size; m.h *= GLEAM.size; if (m.dh) m.dh *= GLEAM.size;
+  if (ss && m.spawnIdx != null) (ss.gleam || (ss.gleam = {}))[m.spawnIdx] = 1;
   return m;
+}
+function gleamAnnounce(m) {
+  setTimeout0(0.6, () => { if (!m.alive) return; UI.toast(`✦ ${m.name}, a gleaming ${m.kindName}, is here!`, 'gleam'); UI.log(`✦ A gleaming creature: <b>${escapeHTML(m.name)}</b>, the ${escapeHTML(m.kindName)}.`, 'loot', true); SFX.play('levelup'); });
+}
+// Felled: written in the Chronicle, and it leaves a rare piece (now and then an epic one) and a fat purse.
+function gleamKill(p, m) {
+  const C = Chron.get(), id = m.tpl.id, first = !C.gleam[id], ss = Game.screenState[Game.screen.id];
+  C.gleam[id] = (C.gleam[id] || 0) + 1; Chron.dirty = true;
+  if (ss && ss.gleam) delete ss.gleam[m.spawnIdx];
+  const L = m.level;
+  dropAt(m, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < GLEAM.epic ? 4 : 3, cls: p.cls }) });
+  dropAt(m, { money: Math.round(randi(L * 3 + 2, L * 7 + 6) * 6) });
+  UI.toast(`✦ ${m.name} has been felled!${first ? ' A new gleam for the bestiary.' : ''}`, 'gleam'); shake(5);
 }
 
 // The cache an echo leaves behind.
@@ -378,6 +407,8 @@ function legendEnter(sc) {
   if (!sc.rift) Game.rift = null;
   Game.trial = sc.trial ? { id: sc.trial, t0: Game.t, done: false } : null;
   maybeRare(sc);
+  const g = Game.units.find((u) => u.gleam && u.alive);
+  if (g) gleamAnnounce(g);
 }
 
 // Any creature dying (credited or not).
@@ -396,13 +427,14 @@ function legendKill(p, m) {
   const zone = sc.rift ? sc.riftZone : sc.zone;
   const grey = xpLevelMult(m.level, p.level) <= 0 && !sc.rift && !sc.heroic;
   if (zone && !m.summoned && !m.swarm) {
-    let amt = tpl.rare ? REP_GAIN.rare : m.rank === 'boss' ? REP_GAIN.boss : m.rank === 'elite' ? REP_GAIN.elite : grey ? REP_GAIN.grey : REP_GAIN.kill;
+    let amt = tpl.rare ? REP_GAIN.rare : m.gleam ? GLEAM.rep : m.rank === 'boss' ? REP_GAIN.boss : m.rank === 'elite' ? REP_GAIN.elite : grey ? REP_GAIN.grey : REP_GAIN.kill;
     // the town's own enemies are worth more to it than a wolf is
-    const foe = tpl.foe && !tpl.rare && m.rank !== 'boss' && repZone(zone);
+    const foe = tpl.foe && !tpl.rare && !m.gleam && m.rank !== 'boss' && repZone(zone);
     if (foe) amt = grey ? REP_GAIN.greyFoe : amt + REP_GAIN.foe;
     const got = gainRep(p, zone, amt, tpl.rare || m.rank === 'boss');
     if (foe && got) ftext(p, `+${got} renown`, '#e8c860', 0.85);
   }
+  if (m.gleam) gleamKill(p, m);
   if (tpl.rare) {
     (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
     const L = m.level;

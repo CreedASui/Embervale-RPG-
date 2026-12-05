@@ -136,7 +136,12 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 - *Rare creatures, a world boss and trials.* A named rare elite prowls one side map of every
   zone, Voidmaw the Star-Eater sleeps in a crater off Comet's Wake, and three climbing trials
   (Roots, Mists, Stars) are ledge courses with no ropes, raced against a par time.
-- *The Chronicle.* 99 deeds in nine categories and a bestiary of 90 creatures, shared by all
+- *Gleaming creatures.* About one ordinary creature in 250 comes into the world as its gleaming
+  self: larger, more than twice as tough, sparkling, and named (Whitepaw the Young Wolf,
+  Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
+  felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
+  The bestiary marks each one you have found, and sixteen deeds follow the hunt.
+- *The Chronicle.* 137 deeds in nine categories and a bestiary of 101 creatures, shared by all
   your heroes. Deeds award points, titles shown with your name, and three auras; filling a
   creature's bestiary page makes you hit that kind a little harder.
 - *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in

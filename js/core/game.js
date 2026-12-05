@@ -167,6 +167,7 @@ const Game = {
       this.units = this.units.filter((u) => u.spawnIdx !== key);
       const m = dressMob(placeOnSpawn(makeMob(sp.mob, randi(sp.lv[0], sp.lv[1]), mx, key), sp), sc);
       this.units.push(m);
+      if (m.gleam) gleamAnnounce(m);
       spawnFx('summon', mx, m.y, { color: '#ffffff' });
     }
     for (const k in ss.gathered) {
@@ -421,7 +422,7 @@ function onMobDeath(m, killer) {
   legendMobDeath(m);
   if (!credit || !p.alive) return;
   p.kills++;
-  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1));
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
   for (const d of rollLoot(m, p)) if ((!m.summoned && !m.echo) || d.quest || d.money) dropAt(m, d);

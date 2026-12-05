@@ -174,7 +174,7 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .toast.quest { font-size: 13px; color: #ffe9a8; }
 .toast.info { color: #a8e0ff; font-size: 13.5px; }
 .toast.level { font-family: Georgia, serif; font-size: 30px; color: #ffe060; text-shadow: 0 0 14px rgba(255, 200, 40, 0.9), 0 2px 4px #000; }
-.toast.rare { color: #5a9cff; } .toast.epic { color: #c070ff; font-size: 18px; }
+.toast.rare { color: #5a9cff; } .toast.gleam { color: #bff4ff; font-size: 17px; text-shadow: 0 0 8px rgba(150, 230, 255, 0.9), 0 1px 2px #000; } .toast.epic { color: #c070ff; font-size: 18px; }
 .toast.legendary { color: #ff9020; font-size: 21px; text-shadow: 0 0 12px rgba(255, 128, 0, 0.85), 0 2px 3px #000; }
 #emotes { position: absolute; left: 0; right: 0; top: 70px; text-align: center; pointer-events: none; }
 .em { font-size: 13px; font-weight: bold; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
@@ -753,6 +753,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .ch-pic img { max-height: 60px; max-width: 100%; object-fit: contain; }
 .ch-beast.r0 { opacity: 0.75; } .ch-beast.r0 img { filter: brightness(0) opacity(0.5); }
 .ch-beast.r2 { box-shadow: inset 0 0 0 1px rgba(120, 200, 255, 0.4); } .ch-beast.r3 { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(255, 210, 120, 0.1); }
+.ch-beast .ch-gleam { color: #bff4ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-beast.rare b { color: #ffd66e; } .ch-beast.boss b { color: #c98aff; }
 .ch-beast .ch-bar { max-width: none; }
 .ch-reps { display: flex; flex-direction: column; gap: 4px; max-height: 318px; overflow-y: auto; padding-right: 4px; }

@@ -126,7 +126,9 @@ const Render = {
     for (const n of Game.npcs) this.drawNpc(ctx, n);
     if (p.target && p.target.alive) this.drawSelection(ctx, p.target);
     for (const u of list) if (u.alive && u.tpl && (u.tpl.rare || u.tpl.world)) drawRareGlow(ctx, u);
+    for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, false);
     for (const u of list) this.drawUnit(ctx, u);
+    for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, true);
     drawHeroLegend(ctx, p);
     drawAnglerBack(ctx, p);
     this.drawPlayer(ctx, p);
@@ -545,15 +547,16 @@ const Render = {
     const p = Game.player;
     const top = u.y - unitHeight(u) - (u.fly ? 36 : 8) - (u.tpl.arch === 'drake' && !u.dh ? 20 : 0) - (u.plateOff || 0);
     const col = conColor(u.level, p.level);
-    const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || Math.abs(p.x - u.x) < 220;
+    const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || u.gleam || Math.abs(p.x - u.x) < 220;
     if (!show) return;
     ctx.textAlign = 'center';
-    ctx.font = `bold ${u.rank !== 'normal' ? 13 : 11}px "Trebuchet MS", sans-serif`;
-    const label = `${u.name}`;
+    ctx.font = `bold ${u.rank !== 'normal' || u.gleam ? 13 : 11}px "Trebuchet MS", sans-serif`;
+    const label = u.gleam ? `✦ ${u.name} ✦` : `${u.name}`;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     ctx.strokeText(label, u.x, top - 12);
-    ctx.fillStyle = mobNameColor(u);
+    ctx.fillStyle = u.gleam ? '#bff4ff' : mobNameColor(u);
     ctx.fillText(label, u.x, top - 12);
+    if (u.gleam) { ctx.font = '10px "Trebuchet MS", sans-serif'; const kind = `Gleaming ${u.kindName}`; ctx.strokeText(kind, u.x, top - 26); ctx.fillStyle = '#e8f8ff'; ctx.fillText(kind, u.x, top - 26); ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; }
     // level badge
     const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');
     ctx.font = 'bold 11px sans-serif';

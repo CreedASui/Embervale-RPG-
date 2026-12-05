@@ -45,6 +45,7 @@ function conColor(mobL, pL) {
 // answer the talent points a player has by then (about half of what a full
 // talent build adds), so talents stay a clear gain without trivialising fights.
 function talentEraHp(L) { return 1 + 0.012 * (L - 1); }
+const TWO_HAND_GRIP = 1.5;
 // And a tenth more health since gear carries Spell Power and Attack Power.
 const POWER_ERA_HP = 1.1;
 function talentEraDmg(L) { return 1 + 0.006 * (L - 1); }
@@ -64,7 +65,7 @@ function mobStats(tpl, L) {
 
 // Evens out how long the road takes each class (measured with whole playthroughs): the ones that
 // clear packs fastest give a little, the slowest gain a little.
-const CLASS_PACE = { druid: 1.41, shaman: 1.08, warrior: 1.2, mage: 0.89, hunter: 0.985, paladin: 0.99, priest: 1.05, warlock: 1.08 };
+const CLASS_PACE = { druid: 1.41, shaman: 1.08, warrior: 1.2, mage: 0.89, hunter: 0.955, paladin: 0.94, priest: 1.05, warlock: 1.1 };
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
 
@@ -107,6 +108,10 @@ function computeStats(p) {
   const w = p.equip.weapon || FIST;
   let wmin = w.dmin, wmax = w.dmax, wspd = w.speed;
   const ow = p.form || twoH ? null : offWeapon(p); // a second weapon in the off hand
+  // A two-handed weapon is swung with both arms: more of the wielder's attack power goes into
+  // each blow (what a second weapon adds for those who hold two), and its slow, heavy hits
+  // build Rage as fast as quick ones do.
+  const grip = twoH && !p.form && !cls.auto.ranged ? TWO_HAND_GRIP : 1;
 
   let dmgMult = CLASS_PACE[p.cls] || 1;
   if (p.race === 'orc') dmgMult *= 1.04;
@@ -125,7 +130,7 @@ function computeStats(p) {
     crit: 0.05 + s.agi * 0.0005 + (p.race === 'elf' ? 0.02 : 0) + (T.crit || 0) + (p.form === 'bear' && T.primal ? 0.06 : 0),
     scrit: 0.05 + s.int * 0.0004 + (p.race === 'elf' ? 0.02 : 0) + (T.scrit || 0),
     dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.05 : 0) + (T.dodge || 0),
-    wmin, wmax, wspd, dmgMult,
+    wmin, wmax, wspd, dmgMult, grip,
     owmin: ow ? ow.dmin : 0, owmax: ow ? ow.dmax : 0, owspd: ow ? ow.speed : 0,
     // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
     spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),
