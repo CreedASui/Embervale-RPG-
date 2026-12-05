@@ -18,9 +18,11 @@ const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
 
 // remember recent damage taken, to explain deaths
 const recent = [];
+const dealt = { pet: 0, me: 0 }; // damage on creatures: the pet's and the hero's own
 const _deal = G.dealDamage;
 G.dealDamage = function (src, tgt, amt, school, o) {
   const d = _deal(src, tgt, amt, school, o);
+  if (src && tgt && tgt.kind === 'mob' && d > 0) dealt[src.kind === 'pet' ? 'pet' : 'me'] += d;
   if (tgt && tgt.kind === 'player' && d > 0) { recent.push({ t: Game.t, src: src ? src.name + ' L' + src.level : '?', d, school }); if (recent.length > 40) recent.shift(); }
   return d;
 };
@@ -124,6 +126,9 @@ function fight(m) {
   if (!p.autoAttack) G.startAttack(p);
   if (!G.Input.left && !G.Input.right) useAbilities(m);
 }
+// a pet master lets the pet carry the fight (the first talent of the pet trees)
+function petMaster() { return G.tal(p, 'lead') > 0; }
+function petHurt(below) { return petMaster() && p.pet && p.pet.alive && p.pet.hp / p.pet.st.maxHp < below; }
 function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
 
 // ------------------------------------------------------------ gear & bags
@@ -234,10 +239,11 @@ while (Game.t < MAX_HOURS * 3600) {
   if (foes.length && !Game.transition) {
     foes.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     fight(p.target && p.target.alive && foes.includes(p.target) ? p.target : foes[0]);
-  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < 0.45)) && !Game.transition) {
-    // rest until mostly topped up, like a player would
+  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.2 : 0.45)) || petHurt(0.5)) && !Game.transition) {
+    // rest until mostly topped up, like a player would; a pet master waits for the pet, and needs less mana
     stop();
-    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < 0.85);
+    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.5 : 0.85)) || petHurt(0.85);
+    if (petHurt(0.6) && !p.cast && !G.inCombat(p)) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); // the call mends it at once
     if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);
   } else {
     if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast && !G.inCombat(p)) { stop(); G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); }
@@ -310,6 +316,7 @@ const won = p.done.has('sr_vhalor');
 console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
 console.log(`time: fighting ${fmtT(stats.tFight || 0)}, resting ${fmtT(stats.tRest || 0)}, travel and the rest ${fmtT(Game.t - (stats.tFight || 0) - (stats.tRest || 0))}`);
 console.log(`hands: ${p.equip.weapon ? p.equip.weapon.sub : 'none'} + ${p.equip.offhand ? p.equip.offhand.sub || p.equip.offhand.slot : 'nothing'}`);
+if (dealt.pet) console.log(`pet: dealt ${Math.round((dealt.pet / (dealt.pet + dealt.me)) * 100)}% of the damage`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
 if (args.includes('--check') && !won) process.exit(1);

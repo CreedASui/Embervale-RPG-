@@ -215,6 +215,12 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Necromancer | Caster, pet | Cloth | Staves (two-handed), or a dagger, sword or mace with an orb |
 | Wildwarden | Hybrid, shapeshifter | Leather | Staves (two-handed), or a mace, dagger or sword with an orb |
 
+**Pet masters.** A hunter's wolf and a necromancer's skeleton are a help in any build. In the pet
+trees (Beastbond, Bonecraft) they become the build: the first talent lends the pet a share of its
+master's Attack Power or Spell Power and, while the pet lives, takes most of the master's own
+damage away, so the pet deals about three quarters of the damage, holds the enemies on itself and
+runs its prey down. Gear still counts, since the pet strikes with its master's power.
+
 ## Controls
 
 | | Keyboard and mouse | Touch |
@@ -256,6 +262,7 @@ node tests/smoke.mjs         browser test (Playwright): plays, opens every windo
 node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, trials, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
+                             (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```

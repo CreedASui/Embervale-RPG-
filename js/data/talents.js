@@ -86,11 +86,11 @@ const TALENTS = {
 
   hunter: [
     { id: 'beast', name: 'Beastbond', icon: ['wolf', '#a08060', '#302010'], desc: 'You and your wolf, as one.', talents: [
+      { id: 'h_unleash', name: 'Unleashed Fury', row: 0, max: 3, icon: ['paw', '#c06040', '#401010'], fx: { petDmg: 0.3, petAp: 0.45, lead: 0.25 }, desc: (r) => `You hunt through your wolf. It deals ${30 * r}% more damage and its bites carry ${45 * r}% of your Attack Power. While it is at your side, your own attacks deal ${25 * r}% less.` },
       { id: 'h_endur', name: 'Endurance Training', row: 0, max: 3, icon: ['heart', '#a08060', '#302010'], fx: { petHp: 0.12, hp: 0.02 }, desc: (r) => `Your wolf has ${12 * r}% more health and you have ${2 * r}% more.` },
-      { id: 'h_unleash', name: 'Unleashed Fury', row: 0, max: 3, icon: ['paw', '#c06040', '#401010'], fx: { petDmg: 0.2 }, desc: (r) => `Your wolf deals ${20 * r}% more damage.` },
-      { id: 'h_pack', name: 'Pack Leader', row: 1, max: 3, icon: ['wolf', '#d0a060', '#402010'], fx: { dmg: 0.03, crit: 0.01, petAp: 0.2 }, desc: (r) => `+${3 * r}% damage and +${r}% critical strike chance. Your wolf's bites carry ${20 * r}% of your Attack Power.` },
-      { id: 'h_recall', name: 'Swift Recall', row: 1, max: 2, icon: ['wind', '#c0a080', '#302010'], fx: { cast_h_wolf: 1, cost_h_wolf: 0.4, cost: 0.04, petMana: 0.01 }, desc: (r) => `Call Wolf casts ${r} sec faster and costs ${40 * r}% less mana. Your abilities cost ${4 * r}% less mana, and each of your wolf's bites restores ${r}% of your mana.` },
-      { id: 'h_ferocity', name: "Ferocity", row: 2, max: 2, icon: ['paw', '#e08040', '#401010'], fx: { petDmg: 0.15, crit: 0.01 }, desc: (r) => `Your wolf deals ${15 * r}% more damage and you have +${r}% critical strike chance.` },
+      { id: 'h_pack', name: 'Pack Leader', row: 1, max: 3, icon: ['wolf', '#d0a060', '#402010'], fx: { dmg: 0.03, crit: 0.01 }, desc: (r) => `You and your wolf deal ${3 * r}% more damage, and you have +${r}% critical strike chance.` },
+      { id: 'h_recall', name: 'Swift Recall', row: 1, max: 2, icon: ['wind', '#c0a080', '#302010'], fx: { cast_h_wolf: 1, cost_h_wolf: 0.4, petSpeed: 0.3, petMana: 0.01 }, desc: (r) => `Call Wolf casts ${r} sec faster and costs ${40 * r}% less mana. Your wolf runs its prey down ${30 * r}% faster, and each of its bites restores ${r}% of your mana.` },
+      { id: 'h_ferocity', name: "Ferocity", row: 2, max: 2, icon: ['paw', '#e08040', '#401010'], fx: { petDmg: 0.3, crit: 0.01 }, desc: (r) => `Your wolf deals ${30 * r}% more damage and you have +${r}% critical strike chance.` },
       { id: 'h_hide', name: "Thick Hide", row: 2, max: 2, icon: ['shield', '#a08060', '#302010'], fx: { petHp: 0.1, armor: 0.05, petThreat: 0.75 }, desc: (r) => `Your wolf has ${10 * r}% more health and holds enemies ${75 * r}% harder, and you have +${5 * r}% armor.` },
       { id: 'h_bond', name: 'Spirit Bond', row: 3, max: 1, icon: ['heart', '#80ff80', '#104010'], fx: { spiritBond: 1 }, cap: 1, desc: () => 'You and your wolf regenerate 1.5% of maximum health every second, even in combat. Your wolf\'s bites heal you for 15% of their damage.' },
     ] },
@@ -245,11 +245,11 @@ const TALENTS = {
       { id: 'wl_night', name: "Night's Harvest", row: 3, max: 1, icon: ['moon', '#a060ff', '#200040'], fx: { nightfall: 1 }, cap: 1, desc: () => 'Each tick of your Shadow damage over time has a 15% chance to make your next Bone Lance instant.' },
     ] },
     { id: 'demo', name: 'Bonecraft', icon: ['imp', '#ff6020', '#400800'], desc: 'Raise and harden your skeleton.', talents: [
+      { id: 'wl_impdmg', name: 'Sharpened Bones', row: 0, max: 3, icon: ['imp', '#ff8040', '#400800'], fx: { petDmg: 0.25, petSp: 0.12, lead: 0.26 }, desc: (r) => `You fight through your skeleton. It deals ${25 * r}% more damage and its blows carry ${12 * r}% of your Spell Power. While it stands, your own spells deal ${26 * r}% less.` },
       { id: 'wl_embrace', name: 'Bone Armor', row: 0, max: 3, icon: ['heart', '#c04080', '#300020'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
-      { id: 'wl_impdmg', name: 'Sharpened Bones', row: 0, max: 3, icon: ['imp', '#ff8040', '#400800'], fx: { petDmg: 0.15 }, desc: (r) => `Your skeleton deals ${15 * r}% more damage.` },
-      { id: 'wl_felsta', name: 'Reinforced Bones', row: 1, max: 3, icon: ['imp', '#c06030', '#300800'], fx: { petHp: 0.2, hp: 0.02, petThreat: 0.5 }, desc: (r) => `Your skeleton has ${20 * r}% more health and holds enemies ${50 * r}% harder, and you have ${2 * r}% more health.` },
-      { id: 'wl_dom', name: 'Swift Raising', row: 1, max: 2, icon: ['wind', '#c080ff', '#300040'], fx: { cast_wl_imp: 1, cost_wl_imp: 0.4 }, desc: (r) => `Raise Skeleton casts ${r} sec faster and costs ${40 * r}% less mana.` },
-      { id: 'wl_master', name: 'Master of Bones', row: 2, max: 2, icon: ['imp', '#ff9060', '#400800'], fx: { petDmg: 0.12, petSp: 0.05, taken: 0.02 }, desc: (r) => `Your skeleton deals ${12 * r}% more damage and its blows carry ${5 * r}% of your Spell Power. You take ${2 * r}% less damage.` },
+      { id: 'wl_felsta', name: 'Reinforced Bones', row: 1, max: 3, icon: ['imp', '#c06030', '#300800'], fx: { petHp: 0.2, petDmg: 0.1, hp: 0.02, petThreat: 0.5 }, desc: (r) => `Your skeleton has ${20 * r}% more health, deals ${10 * r}% more damage and holds enemies ${50 * r}% harder. You have ${2 * r}% more health.` },
+      { id: 'wl_dom', name: 'Swift Raising', row: 1, max: 2, icon: ['wind', '#c080ff', '#300040'], fx: { cast_wl_imp: 1, cost_wl_imp: 0.4, petSpeed: 0.3 }, desc: (r) => `Raise Skeleton casts ${r} sec faster and costs ${40 * r}% less mana, and your skeleton closes on its foe ${30 * r}% faster.` },
+      { id: 'wl_master', name: 'Master of Bones', row: 2, max: 2, icon: ['imp', '#ff9060', '#400800'], fx: { petDmg: 0.2, taken: 0.02 }, desc: (r) => `Your skeleton deals ${20 * r}% more damage and you take ${2 * r}% less damage.` },
       { id: 'wl_unholy', name: 'Grave Vigor', row: 2, max: 2, icon: ['imp', '#e07040', '#300800'], fx: { petHp: 0.1, sta: 0.03 }, desc: (r) => `Your skeleton has ${10 * r}% more health and you have +${3 * r}% Stamina.` },
       { id: 'wl_link', name: 'Bone Shield', row: 3, max: 1, icon: ['blood', '#ff4060', '#300010'], fx: { soulLink: 1, dmg: 0.05 }, cap: 1, desc: () => '25% of the damage you take is taken by your skeleton instead, and you deal 5% more damage.' },
     ] },
@@ -326,7 +326,7 @@ function talentPlan(cls, treeIdx) {
   const other = trees[(treeIdx + 1) % 3];
   const order = [];
   const fill = (tree, rows, cap) => {
-    for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row)) for (let i = 0; i < t.max; i++) if (order.length < cap) order.push(t.id);
+    for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row && !(tree !== main && x.fx && x.fx.lead))) for (let i = 0; i < t.max; i++) if (order.length < cap) order.push(t.id);
   };
   fill(main, [0, 1, 2, 3, 4, 5], 20);
   fill(other, [0, 1, 2], 29);

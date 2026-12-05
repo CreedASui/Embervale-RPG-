@@ -202,6 +202,8 @@ function talentDamageMult(op, src, tgt, school, o) {
   }
   if (T.sealFate && src.finisherCp >= 5) m += 0.2;
   if (typeof beastBonus === 'function') m += beastBonus(tgt); // the bestiary: creatures you know well
+  // a pet master fights through the pet: while it lives, the master's own blows give way (the pet trees' first talents)
+  if (T.lead && src.kind === 'player' && op.pet && op.pet.alive) m *= 1 - Math.min(0.85, T.lead);
   return m;
 }
 

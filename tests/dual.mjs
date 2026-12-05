@@ -346,6 +346,16 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(tal(bone.h, 'petSp') > 0 && Math.abs(avg(bone.pet) - own(bone.pet) - tal(bone.h, 'petSp') * bone.h.st.sp) < 1.5, 'a Bonecraft skeleton strikes with a share of its master\'s Spell Power');
   m = boar(bone.h); d = dealDamage(bone.pet, m, 100, 'physical', {});
   ok(Math.abs(m.threat.get(bone.pet) / d - 1.8 * (1 + tal(bone.h, 'petThreat'))) < 0.01 && tal(bone.h, 'petThreat') > 0, 'and holds enemies harder');
+  // the master's own blows give way while the pet lives, and only then
+  const shot = (h, m) => { let t = 0; for (let i = 0; i < 300; i++) t += dealDamage(h, m, 100, 'nature', {}); return t / 300; };
+  for (const x of [beast, bone]) {
+    const lead = tal(x.h, 'lead'); m = boar(x.h);
+    const withPet = shot(x.h, m); x.pet.alive = false; const alone = shot(x.h, m); x.pet.alive = true;
+    ok(lead >= 0.7 && Math.abs(withPet / alone - (1 - lead)) < 0.03, x.h.cls + ' gives way to the pet while it lives: ' + (withPet / alone).toFixed(2) + ' of a blow, all of it alone');
+  }
+  // spare points of another build never buy that trade
+  for (const [cls, tree] of [['hunter', 1], ['hunter', 2], ['warlock', 0], ['warlock', 2]]) ok(!tal(mk(cls, tree).h, 'lead'), cls + ' tree ' + tree + ' keeps its own damage');
+  ok(tal(beast.h, 'petSpeed') > 0 && tal(bone.h, 'petSpeed') > 0, 'the pets of both trees run their prey down');
   const blight = mk('warlock', 0);
   ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
   Game.units = [];

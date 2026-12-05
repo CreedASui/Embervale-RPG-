@@ -94,7 +94,7 @@ const DEEP = {
         if (tal(c, 'h_packm') && c.pet && c.pet.alive) addAura(c.pet, { id: 'frenzy', name: 'Frenzy', dur: 8, mods: { dmg: 1.3 }, icon: ['wolf', '#60d0c0', '#103030'] }, c);
         return true;
       } },
-      passive: { id: 'h_kinship', name: 'Kinship', max: 2, icon: ['paw', '#c0a070', '#302010'], fx: { petDmg: 0.15, petHp: 0.15 }, desc: (r) => `Your wolf deals ${15 * r}% more damage and has ${15 * r}% more health.` },
+      passive: { id: 'h_kinship', name: 'Kinship', max: 2, icon: ['paw', '#c0a070', '#302010'], fx: { petDmg: 0.3, petHp: 0.15 }, desc: (r) => `Your wolf deals ${30 * r}% more damage and has ${15 * r}% more health.` },
       mastery: { id: 'h_packm', name: 'Pack Leader', icon: ['wolf', '#a0fff0', '#104040'], fx: { h_packm: 1, cd_h_pack: 3 }, desc: () => 'Spirit Pack also frenzies your wolf (+30% damage for 8 sec), and its cooldown is 3 sec shorter.' } },
     { tree: 'mark', spell: {
       id: 'h_gale', name: 'Piercing Gale', icon: ['arrow', '#80e0ff', '#103040'], cost: mc(16, 4), cd: 9, range: 460, school: 'physical',
@@ -297,7 +297,7 @@ const DEEP = {
         if (c.pet && c.pet.alive) { healUnit(c, c.pet, c.pet.st.maxHp * 0.2); if (tal(c, 'wl_handsm')) addAura(c.pet, { id: 'marrow', name: 'Hardened Marrow', dur: 10, mods: { taken: 0.7, dmg: 1.2 }, icon: ['fist', '#80c0a0', '#102018'] }, c); }
         return true;
       } },
-      passive: { id: 'wl_ossify', name: 'Ossify', max: 2, icon: ['shield', '#d0d0b0', '#302820'], fx: { petHp: 0.15, petDmg: 0.1 }, desc: (r) => `Your skeleton has ${15 * r}% more health and deals ${10 * r}% more damage.` },
+      passive: { id: 'wl_ossify', name: 'Ossify', max: 2, icon: ['shield', '#d0d0b0', '#302820'], fx: { petHp: 0.15, petDmg: 0.25 }, desc: (r) => `Your skeleton has ${15 * r}% more health and deals ${25 * r}% more damage.` },
       mastery: { id: 'wl_handsm', name: 'Hardened Marrow', icon: ['fist', '#c0ffd0', '#203028'], fx: { wl_handsm: 1, cd_wl_hands: 3 }, desc: () => 'Grave Hands also hardens your skeleton for 10 sec (30% less damage taken, 20% more damage dealt), and its cooldown is 3 sec shorter.' } },
     { tree: 'destro', spell: {
       id: 'wl_skull', name: 'Soulfire Skull', icon: ['skull', '#60ff80', '#002010'], cost: mc(30, 6), cd: 10, cast: 2, range: 400, school: 'shadow',

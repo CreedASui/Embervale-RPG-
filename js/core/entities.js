@@ -369,12 +369,12 @@ function updatePet(pet, dt) {
   }
   pet.facing = sign(t.x - pet.x) || pet.facing;
   if (pet.tpl.ranged) {
-    if (Math.abs(t.x - pet.x) > 280 || pet.air) { pathToward(pet, { x: t.x, gy: footY(pet) }, pet.st.speed, dt); return; }
+    if (Math.abs(t.x - pet.x) > 280 || pet.air) { pathToward(pet, { x: t.x, gy: footY(pet) }, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return; }
     pet.swing -= dt;
     if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = petBlow(pet); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
     return;
   }
-  if (!inMelee(pet, t)) { pathToward(pet, t, pet.st.speed, dt); return; }
+  if (!inMelee(pet, t)) { pathToward(pet, t, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return; }
   const before = pet.swing;
   pet.swing -= dt;
   if (before > 0.32 && pet.swing <= 0.32) pet.anim.wind = 0;
