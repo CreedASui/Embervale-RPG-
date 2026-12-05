@@ -312,7 +312,7 @@ function talentSwingProc(p, t) {
     spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy });
     withAbCtx('seal', () => spellDamage(p, t, ((p.st.wmin + p.st.wmax) / 2 + (p.st.ap / 14) * p.st.wspd * (p.st.grip || 1)) * 0.7, 'holy', { canCrit: true }));
   }
-  if (T.stormstrike && Math.random() < 0.3) {
+  if (T.stormstrike && Math.random() < 0.35) {
     spawnFx('lightning', p.x + p.facing * 10, p.y - 50, { tx: t.x, ty: t.y - t.h * 0.5 });
     withAbCtx('storm', () => spellDamage(p, t, 6 + 3.2 * p.level + p.st.sp * 0.3, 'nature', { canCrit: true }));
   }

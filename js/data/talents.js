@@ -191,7 +191,7 @@ const TALENTS = {
       { id: 's_static', name: 'Improved Thundermantle', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { thorns: 0.25, charges: 1 }, desc: (r) => `Thundermantle deals ${25 * r}% more damage and has ${r} more charge${r > 1 ? 's' : ''}.` },
       { id: 's_weapons', name: 'Charged Weapons', row: 2, max: 2, icon: ['fist', '#80d0ff', '#203060'], fx: { auto: 0.05, crit: 0.01 }, desc: (r) => `Weapon swings deal ${5 * r}% more damage and +${r}% critical strike chance.` },
       { id: 's_wolves', name: 'Tailwind', row: 2, max: 2, icon: ['wind', '#a0c0ff', '#102040'], fx: { haste: 0.04, speed: 0.03 }, desc: (r) => `+${4 * r}% attack speed and you move ${3 * r}% faster.` },
-      { id: 's_storm', name: 'Thunderstrike', row: 3, max: 1, icon: ['fist', '#80e0ff', '#203060'], fx: { stormstrike: 1 }, cap: 1, desc: () => 'Your weapon swings have a 30% chance to discharge lightning into the target for extra Nature damage.' },
+      { id: 's_storm', name: 'Thunderstrike', row: 3, max: 1, icon: ['fist', '#80e0ff', '#203060'], fx: { stormstrike: 1 }, cap: 1, desc: () => 'Your weapon swings have a 35% chance to discharge lightning into the target for extra Nature damage.' },
     ] },
     { id: 'resto', name: 'Tidekeeper', icon: ['drop', '#40a0ff', '#082040'], desc: 'Tides, totems and healing waters.', talents: [
       { id: 's_tidal', name: 'Tidal Focus', row: 0, max: 3, icon: ['drop', '#60c0ff', '#082040'], fx: { cost: 0.06, regen: 0.06 }, desc: (r) => `Abilities cost ${6 * r}% less mana and mana regenerates ${6 * r}% faster.` },
