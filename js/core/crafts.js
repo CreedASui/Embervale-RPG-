@@ -254,12 +254,12 @@ function nodeSpot(sc, rng, others) {
   return null;
 }
 
-// At most two to a map: a herb and a vein outdoors, two veins underground. `ss` (the screen's state)
+// At most three to a map: a herb and two veins outdoors, three veins underground. `ss` (the screen's state)
 // remembers where each one stands, since a node moves to a new spot every time it grows back.
 function screenNodes(sc, ss) {
   if (sc.safe || sc.zone === 'citadel' || sc.noNodes) return [];
   const tier = screenTier(sc), out = [], at = ss ? ss.nodeAt || (ss.nodeAt = {}) : {};
-  (sc.cave ? ['ore', 'ore'] : ['herb', 'ore']).forEach((kind, i) => {
+  (sc.cave ? ['ore', 'ore', 'ore'] : ['herb', 'ore', 'ore']).forEach((kind, i) => {
     const key = 'node' + i;
     const spot = at[key] || nodeSpot(sc, makeRng('node-' + sc.id + '-' + i), out);
     if (!spot) return;
