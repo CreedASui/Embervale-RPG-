@@ -195,23 +195,8 @@ await wait(1200);
 await shot('L14-voidmaw');
 R.voidmawKill = await page.evaluate(() => { const G = window.__game.Game, p = G.player, m = G.units.find((u) => u.tpl && u.tpl.world), sh = p.shards; p.hp = p.st.maxHp; killUnit(m, p); return p.shards === sh + 30 && G.screenState.sr8c.dead[m.spawnIdx] > G.t + 600; });
 
-// ---- a trial: climb, touch the trophy
-await go('gw7', 880);
-await shot('L15-trial-arch');
-await go('tr1', 100);
-R.trial = await page.evaluate(() => { const G = window.__game.Game; return !!G.trial && G.plats.length === 6 && !!G.objects.find((o) => o.t === 'trophy'); });
-await wait(300);
-await shot('L16-trial');
-// really jump the first two steps, then stand on the top ledge
-await page.keyboard.down('d'); await wait(350); await page.keyboard.press(' '); await wait(900); await page.keyboard.up('d');
-R.trialJump = await page.evaluate(() => { const p = window.__game.Game.player; return footY(p) < GROUND || p.air; });
-await page.evaluate(() => { const G = window.__game.Game, p = G.player, o = G.objects.find((x) => x.t === 'trophy'); p.x = o.x - 60; p.y = o.y; p.gy = o.y; p.air = false; p.vy = 0; });
-await wait(400);
-await shot('L17-trial-top');
-await page.keyboard.down('d'); await wait(700); await page.keyboard.up('d');
-await wait(300);
-R.trialDone = await page.evaluate(() => { const G = window.__game.Game; return G.trial.done && Chron.get().best.tr1 > 0 && G.player.ch.trials.tr1 === 1; });
-await shot('L18-trial-done');
+// ---- the climbing trials are gone: no door to one, no screen of one
+R.noTrial = await page.evaluate(() => !SCREENS.tr1 && !Object.values(SCREENS).some((s) => (s.objects || []).some((o) => o.kind === 'trial')));
 
 // ---- the Heroic Citadel
 await go('fs5', 100);

@@ -686,7 +686,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #title .logo::before { width: 404px; height: 94px; top: -6px; }
 #title .logo-main { font-size: 38px; letter-spacing: 6px; text-indent: 6px; line-height: 1.12; margin-top: 5px; } /* the name sits inside its plate, centred despite the letter spacing */
 #title .logo-sub { font-size: 13px; letter-spacing: 12px; text-indent: 12px; margin-top: -2px; }
-.t-plate { position: absolute; left: 290px; right: 290px; top: 98px; text-align: center; pointer-events: none; padding-bottom: 20px; background: url(../assets/ui/gm_divider.webp) center bottom / 170px auto no-repeat; }
+.t-plate { position: absolute; left: 290px; right: 290px; top: 98px; text-align: center; pointer-events: none; padding-bottom: 27px; background: url(../assets/ui/gm_divider.webp) center bottom / 170px auto no-repeat; }
 .t-name { font-family: Georgia, serif; font-size: 32px; font-weight: bold; letter-spacing: 1.5px; line-height: 1.1; text-shadow: 0 2px 0 #1a0f06, 0 0 3px #000, 0 0 14px rgba(0, 0, 0, 0.9), 0 0 26px currentColor; }
 .t-sub { font-family: Georgia, serif; font-size: 13.5px; color: #f3e6c4; letter-spacing: 0.4px; text-shadow: 0 1px 2px #000, 0 0 8px #000; margin-top: 3px; }
 .t-dot { color: #e8a030; font-size: 9px; vertical-align: 2px; margin: 0 3px; }
@@ -705,7 +705,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .t-head { display: flex; align-items: center; gap: 10px; }
 .t-head img { width: 44px; height: 44px; border-radius: 7px; border: 2px solid #b8904a; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7); }
 .t-cls { font-family: Georgia, serif; font-size: 19px; font-weight: bold; text-shadow: 0 1px 2px #000; }
-.t-fac { font-family: Georgia, serif; font-size: 13px; text-align: center; padding: 7px 0 20px; background: url(../assets/ui/gm_divider.webp) center bottom / 130px auto no-repeat; text-shadow: 0 1px 2px #000; }
+.t-fac { font-family: Georgia, serif; font-size: 13px; text-align: center; padding: 7px 0 26px; background: url(../assets/ui/gm_divider.webp) center bottom / 130px auto no-repeat; text-shadow: 0 1px 2px #000; }
 .t-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; margin-top: 6px; }
 .t-stats > div, .t-gold, .t-prof { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
 .t-stats span, .t-gold span, .t-prof span { color: var(--dim); }

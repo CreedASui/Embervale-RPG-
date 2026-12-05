@@ -133,9 +133,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   standing that says how much renown is still missing:
   cut gems, a larger bag, recipe scrolls, settings, the town's standard to carry on your back,
   and a signet ring at the top.
-- *Rare creatures, a world boss and trials.* A named rare elite prowls one side map of every
-  zone, Voidmaw the Star-Eater sleeps in a crater off Comet's Wake, and three climbing trials
-  (Roots, Mists, Stars) are ledge courses with no ropes, raced against a par time.
+- *Rare creatures and a world boss.* A named rare elite prowls one side map of every
+  zone, and Voidmaw the Star-Eater sleeps in a crater off Comet's Wake.
 - *Gleaming creatures.* About one ordinary creature in 250 comes into the world as its gleaming
   self: larger, more than twice as tough, sparkling, and named (Whitepaw the Young Wolf,
   Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
@@ -249,7 +248,7 @@ js/util.js          helpers
 js/data/            races, classes and abilities, talents, items, creatures, world (zones, screens, NPCs, quests)
 js/core/            formulas, talents, training, combat, creature AI, player, quests, game state and saving
 js/data/legend.js, js/core/legend.js, js/render/legend.js, js/ui_legend.js
-                    the level-30 systems: renown, gems and sets, the Rift, rares, trials, deeds and bestiary
+                    the level-30 systems: renown, gems and sets, the Rift, rares, deeds and bestiary
 js/render/          drawing: characters (hero.js side view, heroback.js the climb from behind), sprites and animations (anims.js is generated), scenery, icons, frames
 js/audio.js         synthesized effects, ambience and the composed soundtrack (WebAudio)
 js/input.js, ui.js  keyboard/touch input and the interface
@@ -262,7 +261,7 @@ Tests and tools (Node 18+):
 ```
 node tests/data.mjs          world data integrity: every quest, NPC, door and link resolves
 node tests/smoke.mjs         browser test (Playwright): plays, opens every window, visits every screen
-node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, trials, deeds
+node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
                              (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)

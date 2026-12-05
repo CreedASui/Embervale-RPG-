@@ -204,24 +204,9 @@ SCREENS.sr8c = { id: 'sr8c', zone: 'starfall', name: "Star-Eater's Crater", them
   objects: [{ t: 'door', x: 50, to: 'sr8', tx: 790, label: "Comet's Wake", kind: 'exit' }] };
 (SCREENS.sr8.objects = SCREENS.sr8.objects || []).push({ t: 'door', x: 790, to: 'sr8c', tx: 90, label: "Star-Eater's Crater", kind: 'rift', free: 1 });
 
-// ----------------------------------------------------------------- climbing trials
-// A room of ledges with no ropes: climb to the trophy against the clock. course: [piece, centre x, tier].
-const TRIALS = {
-  tr1: { name: 'Trial of Roots', from: 'gw7', zone: 'greywood', theme: 'forest', bg: 'barrows', par: 26, lvl: 9,
-    course: [['L', 180, 1], ['S', 420, 1], ['S', 600, 2], ['S', 800, 3], ['S', 600, 4], ['L', 330, 4]], goal: 290 },
-  tr2: { name: 'Trial of Mists', from: 'df6', zone: 'duskfen', theme: 'swamp', bg: 'rotwood', par: 32, lvl: 17,
-    course: [['S', 150, 1], ['S', 330, 2], ['S', 540, 2], ['S', 740, 3], ['S', 540, 4], ['S', 330, 4], ['L', 130, 5]], goal: 100 },
-  tr3: { name: 'Trial of Stars', from: 'sr7', zone: 'starfall', theme: 'sky', bg: 'prism', par: 40, lvl: 29,
-    course: [['S', 140, 1], ['S', 340, 2], ['S', 580, 2], ['S', 780, 3], ['S', 580, 4], ['S', 340, 4], ['S', 140, 5], ['S', 340, 6], ['L', 620, 6]], goal: 680 },
-};
-for (const id in TRIALS) {
-  const t = TRIALS[id];
-  const plats = t.course.map(([k, cx, tier]) => { const w = PLAT_W[k], half = w * 0.46; return { k, cx, w, tier, y: GROUND - PLAT_STEP * tier, x1: cx - half, x2: cx + half, art: 'plat_' + (PLAT_BIOME[t.theme] || 'stone') + '_' + k }; });
-  const top = plats[plats.length - 1];
-  SCREENS[id] = { id, zone: t.zone, name: t.name, theme: t.theme, bg: t.bg, cave: 1, trial: id, noPlats: 1, noNodes: 1, camUp: 760, _plats: plats, _ropes: [],
-    objects: [{ t: 'door', x: 50, to: t.from, tx: 790, label: SCREENS[t.from].name, kind: 'exit' }, { t: 'trophy', x: t.goal, y: top.y }] };
-  (SCREENS[t.from].objects = SCREENS[t.from].objects || []).push({ t: 'door', x: 790, to: id, tx: 100, label: t.name, kind: 'trial', free: 1 });
-}
+// (The climbing trials were taken out: a ledge course does not fit the game. The table stays, empty,
+// for the code and the saves that still name it.)
+const TRIALS = {};
 
 // ----------------------------------------------------------------- quartermasters
 // One in every town, selling by standing. `recipes` are the scrolls that town teaches.
@@ -274,7 +259,7 @@ const AURAS = { aura_ember: 'Ember Aura', aura_star: 'Starlight Aura', aura_leaf
 
 // ----------------------------------------------------------------- deeds
 // { id, cat, name, desc, pts, test(S), title?, aura?, icon? }. S is the snapshot built by chronSnapshot().
-const ACH_CATS = { combat: 'Battle', explore: 'Journey', boss: 'Tyrants', beast: 'Bestiary', prof: 'Craft', rift: 'The Rift', rep: 'Renown', loot: 'Treasure', trial: 'Trials' };
+const ACH_CATS = { combat: 'Battle', explore: 'Journey', boss: 'Tyrants', beast: 'Bestiary', prof: 'Craft', rift: 'The Rift', rep: 'Renown', loot: 'Treasure' };
 const ACHS = [];
 function ach(a) { ACHS.push(a); }
 // The quests of a zone one faction can take (the Citadel's are Frostspire's).
@@ -375,10 +360,6 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
   ach({ id: 'set4', cat: 'loot', name: 'Riftforged', desc: 'Wear four pieces of a class set.', pts: 25, title: 'the Riftforged', test: (S) => S.setMax >= 4 });
   ach({ id: 'set5', cat: 'loot', name: 'Full Regalia', desc: 'Wear all five pieces of a class set.', pts: 30, test: (S) => S.setMax >= 5 });
   for (const [g, name, pts] of [[100, 'Comfortable', 10], [1000, "A Dragon's Hoard", 30]]) ach({ id: 'gold' + g, cat: 'loot', name, desc: `Hold ${g} gold at once.`, pts, test: (S) => S.p.money >= g * G });
-  // trials
-  for (const id in TRIALS) ach({ id: 'trial_' + id, cat: 'trial', name: TRIALS[id].name, desc: `Reach the trophy in the ${TRIALS[id].name}, off ${SCREENS[TRIALS[id].from].name}.`, pts: 10, test: (S) => S.C.best[id] > 0 });
-  ach({ id: 'trial_all', cat: 'trial', name: 'Summit Seeker', desc: 'Complete all three climbing trials.', pts: 20, title: 'the Sure-Footed', test: (S) => Object.keys(TRIALS).every((id) => S.C.best[id] > 0) });
-  ach({ id: 'trial_par', cat: 'trial', icon: 'hourglass', name: 'Fleet of Foot', desc: 'Beat the par time of every climbing trial.', pts: 30, title: 'the Fleet', test: (S) => Object.keys(TRIALS).every((id) => S.C.best[id] > 0 && S.C.best[id] <= TRIALS[id].par) });
 }
 const ACH_BY_ID = {};
 for (const a of ACHS) ACH_BY_ID[a.id] = a;
