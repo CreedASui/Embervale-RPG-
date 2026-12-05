@@ -1267,7 +1267,7 @@ function zoneChain(zid) {
 
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
-  return itemScore(p.cls, it) > wornScore(p, it);
+  return itemScore(p, it) > wornScore(p, it);
 }
 
 function abilityMeta(p, ab) {
@@ -1323,7 +1323,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
 // The reward that improves the character most (preselected at turn-in; 0 when there is no choice).
 function bestRewardIndex(p, items) {
   if (!items.length) return 0;
-  const gain = items.map((it) => itemScore(p.cls, it) - wornScore(p, it));
+  const gain = items.map((it) => itemScore(p, it) - wornScore(p, it));
   return gain.indexOf(Math.max(...gain));
 }
 

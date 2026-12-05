@@ -722,7 +722,7 @@ function wornSlot(p, it) {
   const a = p.equip.ring, b = p.equip.ring2;
   if (!a) return 'ring';
   if (!b) return 'ring2';
-  return itemScore(p.cls, b) < itemScore(p.cls, a) ? 'ring2' : 'ring';
+  return itemScore(p, b) < itemScore(p, a) ? 'ring2' : 'ring';
 }
 // What it would replace there (null for an empty slot).
 function wornItem(p, it) { return (it && it.kind === 'equip' && p.equip[wornSlot(p, it)]) || null; }
@@ -735,7 +735,7 @@ function bagOffhand(p, skip) {
   for (const it of p.bags) {
     if (!it || it === skip || it.kind !== 'equip' || it.req > p.level) continue;
     if (!(it.slot === 'offhand' ? it.sub === cls.offhand : it.slot === 'weapon' && cls.dualOff && cls.dualOff.includes(it.sub))) continue;
-    const s = offhandScore(p.cls, it);
+    const s = offhandScore(p, it);
     if (s > bs) { bs = s; best = it; }
   }
   return best;
@@ -743,21 +743,39 @@ function bagOffhand(p, skip) {
 // The score a piece has to beat to be an upgrade. A two-hander takes the place of both hands;
 // a one-hander taken up instead of a two-hander frees a hand for what waits in the bags.
 function wornScore(p, it) {
-  const cur = wornItem(p, it), s = itemScore(p.cls, cur);
-  if (it && it.slot === 'offhand') return offhandScore(p.cls, cur);
+  const cur = wornItem(p, it), s = itemScore(p, cur);
+  if (it && it.slot === 'offhand') return offhandScore(p, cur);
   if (!it || it.slot !== 'weapon' || !cur || isTwoHand(it) === isTwoHand(cur)) return s;
-  return isTwoHand(it) ? s + offhandScore(p.cls, p.equip.offhand) : s - offhandScore(p.cls, bagOffhand(p, it));
+  return isTwoHand(it) ? s + offhandScore(p, p.equip.offhand) : s - offhandScore(p, bagOffhand(p, it));
 }
 
-// Rough value of an item for a class, used for auto-picking vendor junk and "upgrade" arrows.
-function itemScore(clsKey, it) {
+// What a talent tree wants from gear where it differs from its class: the three stats that count,
+// in order, and the one power it uses. A Stormblade's blows come from Strength and Attack Power,
+// so a Spell Power piece is no upgrade for one, whatever it is for a Thunderhead.
+const TREE_GEAR = {
+  warrior: [null, null, { prio: ['sta', 'str', 'agi'] }],
+  paladin: [{ prio: ['int', 'spi', 'sta'], pw: 'sp' }, { prio: ['sta', 'str', 'int'], pw: 'ap' }, { prio: ['str', 'sta', 'agi'], pw: 'ap' }],
+  shaman: [{ prio: ['int', 'sta', 'spi'], pw: 'sp' }, { prio: ['str', 'agi', 'sta'], pw: 'ap' }, { prio: ['int', 'spi', 'sta'], pw: 'sp' }],
+  druid: [{ prio: ['int', 'sta', 'spi'], pw: 'sp' }, { prio: ['str', 'sta', 'agi'], pw: 'ap' }, { prio: ['int', 'spi', 'sta'], pw: 'sp' }],
+};
+// The tree a hero has put the most points in (none yet: the class's own leaning).
+function gearTree(p) {
+  if (!p || !p.talents || typeof treePoints !== 'function') return null;
+  const n = treePoints(p), top = Math.max(n[0], n[1], n[2]);
+  return top > 0 ? (TREE_GEAR[p.cls] || [])[n.indexOf(top)] || null : null;
+}
+
+// Rough value of an item, used for auto-picking vendor junk and "upgrade" arrows: for a hero (by the
+// tree they have built), or for a class by name.
+function itemScore(who, it) {
   if (!it || it.kind !== 'equip') return 0;
-  const cls = CLASSES[clsKey];
+  const clsKey = typeof who === 'string' ? who : who.cls, tree = typeof who === 'string' ? null : gearTree(who);
+  const cls = CLASSES[clsKey], prio = tree ? tree.prio : cls.prio, only = tree && tree.pw ? tree.pw : POWER_ONLY[clsKey];
   const w = { str: 0.3, agi: 0.3, sta: 0.6, int: 0.3, spi: 0.2 };
-  w[cls.prio[0]] = 1; w[cls.prio[1]] = Math.max(w[cls.prio[1]], 0.75); w[cls.prio[2]] = Math.max(w[cls.prio[2]], 0.5);
+  w[prio[0]] = 1; w[prio[1]] = Math.max(w[prio[1]], 0.75); w[prio[2]] = Math.max(w[prio[2]], 0.5);
   // power is the damage half of its stat: Spell Power of Intellect, Attack Power of Strength or Agility
-  w.sp = POWER_ONLY[clsKey] === 'ap' ? 0 : 0.9 * w.int;
-  w.ap = POWER_ONLY[clsKey] === 'sp' ? 0 : 0.5 * Math.max(w.str, w.agi);
+  w.sp = only === 'ap' ? 0 : 0.9 * w.int;
+  w.ap = only === 'sp' ? 0 : 0.5 * Math.max(w.str, w.agi);
   let s = 0;
   for (const k in it.stats) s += (w[k] != null ? w[k] : 0.2) * it.stats[k];
   for (const g of it.sockets || []) s += g ? (w[g.stat] || 0.2) * g.amt : 1.5; // an empty socket is worth a little too

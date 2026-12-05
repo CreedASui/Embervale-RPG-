@@ -196,12 +196,12 @@ function tidyBags() {
   // twice over: a one-hander taken up in place of a staff frees the hand for an orb passed by earlier
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p.cls, it) > G.wornScore(p, it) + 0.01 || (it.slot === 'weapon' && !suits(p.equip.weapon)))) { G.equipItem(p, i); stats.upgrades++; }
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p, it) > G.wornScore(p, it) + 0.01 || (it.slot === 'weapon' && !suits(p.equip.weapon)))) { G.equipItem(p, i); stats.upgrades++; }
   }
   // who can wield two weapons keeps the best spare one-hander in the off hand, if it beats what is there
   if (G.CLASSES[p.cls].dualOff && spec.hands !== 'shield' && spec.hands !== '2h') for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i], cur = p.equip.offhand, blade = spec.hands === 'dual' && !(cur && cur.slot === 'weapon'); // a dual-wielding tree takes any blade over a shield
-    if (it && !G.canOffhandWeapon(p, it) && (blade || G.offhandScore(p.cls, it) > G.offhandScore(p.cls, cur) + 0.01)) { G.equipOffhand(p, i); stats.upgrades++; }
+    if (it && !G.canOffhandWeapon(p, it) && (blade || G.offhandScore(p, it) > G.offhandScore(p, cur) + 0.01)) { G.equipOffhand(p, i); stats.upgrades++; }
   }
   if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
 }
@@ -347,7 +347,7 @@ while (Game.t < MAX_HOURS * 3600) {
           else {
             const r = G.questRewards(p, task.q);
             let pick = 0, bd = -1e9;
-            r.items.forEach((it, i) => { const d = G.itemScore(p.cls, it) - G.wornScore(p, it); if (d > bd) { bd = d; pick = i; } });
+            r.items.forEach((it, i) => { const d = G.itemScore(p, it) - G.wornScore(p, it); if (d > bd) { bd = d; pick = i; } });
             tidyBags();
             if (G.completeQuest(p, task.q.id, pick)) log('completed', task.q.name);
             tidyBags();
