@@ -101,5 +101,85 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(other === 0, 'nothing else echoes: ' + other);
   Game.timers = [];
 }
+
+// Spell Power and Attack Power on gear; staffs fill both hands; casters hold a blade and an orb
+{
+  const gear = (cls, slot, sub, n = 1) => genEquip({ ilvl: 20, q: 3, cls, slot, sub, rng: G.makeRng('pw' + cls + slot + sub + n) });
+  // what gear carries
+  for (const cls of ['mage', 'priest', 'warlock']) for (const sub of ['sword', 'mace', 'dagger', 'staff']) {
+    const it = gear(cls, 'weapon', sub);
+    ok(it.stats.int > 0 && it.stats.sp > 0 && !it.stats.ap, `a ${cls}'s ${sub} has Intellect and Spell Power: ` + JSON.stringify(it.stats));
+  }
+  for (const cls of ['warrior', 'rogue', 'hunter']) for (let n = 0; n < 6; n++) {
+    const it = genEquip({ ilvl: 20, q: 2, cls, slot: 'chest', rng: G.makeRng('pwc' + cls + n) });
+    ok(!it.stats.sp && (it.stats.ap > 0 || !(it.stats.str || it.stats.agi)), `${cls} gear has Attack Power, never Spell Power: ` + JSON.stringify(it.stats));
+  }
+  const robe = gear('mage', 'chest'), sword = gear('mage', 'weapon', 'sword'), orb = gear('mage', 'offhand'), staff = gear('mage', 'weapon', 'staff');
+  ok(sword.stats.sp >= robe.stats.sp * 0.6 && sword.stats.int < robe.stats.int, 'what is held carries twice the Spell Power for its Intellect');
+  ok(staff.stats.int >= sword.stats.int * 1.8 && staff.stats.int <= sword.stats.int * 2.2, 'a staff has twice the stats of a one-hander: ' + staff.stats.int + ' vs ' + sword.stats.int);
+  // what the stats do
+  const m = hero('mage', 20);
+  for (const k in m.equip) m.equip[k] = null;
+  recalcPlayer(m); const sp0 = m.st.sp, int0 = m.st.int;
+  m.equip.chest = robe; recalcPlayer(m);
+  ok(m.st.sp === sp0 + robe.stats.int + robe.stats.sp && m.st.int === int0 + robe.stats.int, 'Spell Power on gear adds to spell power, not to Intellect');
+  const wr = hero('warrior', 20), plate = gear('warrior', 'chest');
+  for (const k in wr.equip) wr.equip[k] = null;
+  recalcPlayer(wr); const ap0 = wr.st.ap;
+  wr.equip.chest = plate; recalcPlayer(wr);
+  ok(plate.stats.ap > 0 && wr.st.ap === ap0 + (plate.stats.str || 0) * 2 + plate.stats.ap, 'Attack Power on gear adds to attack power');
+  const hu = hero('hunter', 20), hide = genEquip({ ilvl: 20, q: 2, cls: 'hunter', slot: 'chest', suffixKey: 'grace', rng: G.makeRng('pwh') });
+  for (const k in hu.equip) if (k !== 'weapon') hu.equip[k] = null;
+  recalcPlayer(hu); const rap0 = hu.st.rap;
+  hu.equip.chest = hide; recalcPlayer(hu);
+  ok(hide.stats.ap > 0 && hu.st.rap === rap0 + hide.stats.agi * 2 + hide.stats.ap, 'and to a hunter\'s ranged power');
+  // the hands
+  ok(G.isTwoHand(staff) && !G.isTwoHand(sword), 'a staff is a two-handed weapon');
+  for (const cls of ['mage', 'priest', 'warlock', 'druid']) for (const sub of ['sword', 'mace', 'dagger']) ok(!G.canEquip(hero(cls, 20), gear(cls, 'weapon', sub)), `${cls}s can use a ${sub}`);
+  const c = hero('mage', 20);
+  c.equip.weapon = sword; c.equip.offhand = orb; recalcPlayer(c);
+  ok(!G.canEquip(c, gear('mage', 'offhand', undefined, 2)), 'a mage with a sword holds an orb beside it');
+  const both = c.st.int;
+  c.bags[0] = staff; equipItem(c, 0);
+  ok(c.equip.weapon === staff && !c.equip.offhand && c.bags.includes(orb) && c.bags.includes(sword), 'taking up a staff puts the orb away');
+  ok(G.canEquip(c, orb), 'and no orb goes beside a staff');
+  ok(Math.abs(c.st.int - both) <= 2, 'a staff is worth a one-hander and an orb: ' + c.st.int + ' vs ' + both);
+  // upgrades are judged over both hands
+  const big = genEquip({ ilvl: 26, q: 3, cls: 'mage', slot: 'weapon', sub: 'sword', rng: G.makeRng('pwbig') });
+  const d = hero('mage', 26); for (let i = 0; i < d.bags.length; i++) d.bags[i] = null;
+  d.equip.weapon = staff; d.equip.offhand = null;
+  ok(G.wornScore(d, sword) === G.itemScore('mage', staff), 'a lone one-hander has to beat the whole staff');
+  d.bags[1] = orb;
+  ok(G.wornScore(d, sword) === G.itemScore('mage', staff) - G.itemScore('mage', orb), 'with an orb waiting in the bags it has to beat the rest');
+  d.equip.weapon = big; d.equip.offhand = orb; d.bags[1] = null;
+  ok(G.wornScore(d, staff) === G.itemScore('mage', big) + G.itemScore('mage', orb), 'a staff has to beat both hands together');
+  // heroes from before: gear gains its power, a staff lets go of the orb
+  const old = () => {
+    const ch = newCharacter('O', 'human', 'priest', '#fff', '#000'); ch.level = 20;
+    const st = gear('priest', 'weapon', 'staff', 3), ob = gear('priest', 'offhand', undefined, 3), rb = gear('priest', 'chest', undefined, 3);
+    for (const it of [st, ob, rb]) { delete it.pw; delete it.stats.sp; delete it.stats.ap; }
+    ch.equip.weapon = st; ch.equip.offhand = ob; ch.equip.chest = rb;
+    return { ch, p: makePlayer(ch), st, ob, rb };
+  };
+  const o1 = old();
+  ok(o1.rb.stats.sp === Math.round(o1.rb.stats.int * 0.25 + (o1.rb.stats.spi || 0) * 0.15) && o1.rb.pw === 1, 'old gear gains Spell Power: ' + JSON.stringify(o1.rb.stats));
+  ok(!o1.p.equip.offhand && o1.p.bags.includes(o1.ob) && o1.ch.handsNote === o1.ob.name, 'an old hero\'s orb goes to the bags');
+  const sp1 = o1.rb.stats.sp; G.migratePower(o1.rb, 'priest');
+  ok(o1.rb.stats.sp === sp1, 'only once');
+  {
+    const ch = newCharacter('F', 'human', 'priest', '#fff', '#000'); ch.level = 20;
+    ch.equip.weapon = gear('priest', 'weapon', 'staff', 4); ch.equip.offhand = gear('priest', 'offhand', undefined, 4);
+    const p0 = makePlayer(JSON.parse(JSON.stringify(Object.assign({}, ch, { equip: Object.assign({}, ch.equip, { offhand: null }) }))));
+    const filled = makePlayer(ch);
+    ok(filled.bags.includes(ch.equip.offhand) || !filled.equip.offhand, 'room in the bags');
+    const ch2 = JSON.parse(JSON.stringify(ch)); ch2.equip.offhand = gear('priest', 'offhand', undefined, 5);
+    ch2.bags = ch2.bags.map((b, i) => b || { uid: 'j' + i, kind: 'junk', name: 'Pebble', price: 1 });
+    const stuck = makePlayer(ch2);
+    ok(stuck.equip.offhand && stuck.st.int === p0.st.int, 'with full bags the orb stays in the hand but adds nothing: ' + stuck.st.int + ' vs ' + p0.st.int);
+  }
+  // creatures: a tenth more health
+  const tpl = G.MOBS.meadow_boar, st20 = G.mobStats(tpl, 20);
+  ok(st20.maxHp === Math.round(G.mobBaseHp(20) * (tpl.hpMul || 1) * G.RANK[tpl.rank || 'normal'].hp * G.talentEraHp(20) * 1.1), 'creatures have a tenth more health: ' + st20.maxHp);
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);

@@ -89,7 +89,9 @@ with glowing circles and slams you can dodge or jump over. Pets for hunters and 
 a totem for the Stormcaller, a treant form for the Wildwarden.
 
 **Loot that matters.** Five quality tiers up to legendary, gear effects and procs, one-handed
-and two-handed weapons with distinct swing speeds, shields and orbs, two ring fingers, painted item art (sixteen more one-handed looks arrived with dual wielding), and gear
+and two-handed weapons with distinct swing speeds, shields and orbs, two ring fingers, Spell Power
+on caster gear and Attack Power on fighter gear (what is held in the hands carries twice the
+Spell Power), painted item art (sixteen more one-handed looks arrived with dual wielding), and gear
 that shows on your character piece by piece: better helms gain plumes, then horns, wings or
 feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
 glowing stones; and a rare or better chest piece comes with a cape for every class.
@@ -198,11 +200,11 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Dawnknight | Melee, healer | Plate | Maces, swords, greatswords, two-handed maces, shield |
 | Hunter | Ranged, pet | Mail | Bows |
 | Rogue | Melee, burst | Leather | Daggers, swords, maces; a second one in the off hand |
-| Priest | Healer, caster | Cloth | Staves, orb |
-| Stormcaller | Hybrid, totems | Mail | Maces, axes, two-handed maces, staffs, shield |
-| Mage | Caster | Cloth | Staves, orb |
-| Necromancer | Caster, pet | Cloth | Staves, orb |
-| Wildwarden | Hybrid, shapeshifter | Leather | Staves, maces, orb |
+| Priest | Healer, caster | Cloth | Staves (two-handed), or a mace, dagger or sword with an orb |
+| Stormcaller | Hybrid, totems | Mail | Maces, axes, shield; two-handed maces and staffs |
+| Mage | Caster | Cloth | Staves (two-handed), or a sword, dagger or mace with an orb |
+| Necromancer | Caster, pet | Cloth | Staves (two-handed), or a dagger, sword or mace with an orb |
+| Wildwarden | Hybrid, shapeshifter | Leather | Staves (two-handed), or a mace, dagger or sword with an orb |
 
 ## Controls
 
