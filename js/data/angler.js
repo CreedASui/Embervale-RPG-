@@ -167,7 +167,8 @@ for (const [cls, tree, name, kind, ab] of RELIC_LIST) { const id = `${cls}${tree
 function classRelics(cls) { return [0, 1, 2].map((t) => RELICS[cls + t]); }
 function makeRelic(id) {
   const r = RELICS[id];
-  const it = genEquip({ ilvl: 32, q: 5, cls: r.cls, slot: r.tree === 1 ? 'ring' : 'neck', req: LEVEL_CAP, name: r.name });
+  // one of a kind: every copy of a relic is the same piece
+  const it = genEquip({ ilvl: 32, q: 5, cls: r.cls, slot: r.tree === 1 ? 'ring' : 'neck', req: LEVEL_CAP, name: r.name, rng: makeRng('relic:' + id) });
   it.relic = id; it.look = 'relic';
   it.fx = Object.assign({}, it.fx, { [r.key]: RELIC_KINDS[r.kind].v });
   it.price = itemPrice(it);

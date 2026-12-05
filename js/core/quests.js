@@ -132,7 +132,7 @@ function questRewards(p, q) {
     for (const o of Object.values(QUESTS)) { if (o === q) break; if (o.reward && o.reward.choice && questZone(o) === zone) at += o.reward.choice; }
     for (let i = 0; i < q.reward.choice; i++) {
       const slot = deck[(at + i) % deck.length];
-      r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl }));
+      r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
     }
   }
   _rewardCache[key] = r;

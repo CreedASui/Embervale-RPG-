@@ -181,5 +181,80 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   const tpl = G.MOBS.meadow_boar, st20 = G.mobStats(tpl, 20);
   ok(st20.maxHp === Math.round(G.mobBaseHp(20) * (tpl.hpMul || 1) * G.RANK[tpl.rank || 'normal'].hp * G.talentEraHp(20) * 1.1), 'creatures have a tenth more health: ' + st20.maxHp);
 }
+
+// Legendaries are uniques: named pieces, each with its own stats, strike and power
+{
+  const { UNIQUES, UNIQUE_LIST, CLASSES, CLASS_ORDER, ARMOR_RANK, GEAR_PROCS } = G;
+  const usable = (cls, u) => {
+    const c = CLASSES[cls];
+    if (u.slot === 'weapon') return c.weapons.includes(u.sub);
+    if (u.slot === 'offhand') return c.offhand === u.sub;
+    if (ARMOR_RANK[u.sub] != null) return u.sub === c.armorType;
+    return true;
+  };
+  const names = new Set(), relicNames = new Set(Object.values(G.RELICS).map((r) => r.name));
+  for (const row of UNIQUE_LIST) {
+    const u = UNIQUES[row[0]];
+    ok(!names.has(u.name) && !relicNames.has(u.name), 'a name of its own: ' + u.name); names.add(u.name);
+    ok(Math.abs(Object.values(u.w).reduce((a, b) => a + b, 0) - 1) < 1e-9, u.name + ': the stats add up to one piece');
+    ok(GEAR_PROCS[u.proc] && u.pw >= 0.8 && u.pw <= 1.6, u.name + ': a strike and a share of power');
+    for (const c of u.cls) ok(usable(c, u), `${u.name} is found by ${c}s, who can use it`);
+  }
+  for (const cls of CLASS_ORDER) {
+    const mine = UNIQUE_LIST.map((r) => UNIQUES[r[0]]).filter((u) => u.cls.includes(cls));
+    const slots = new Set(mine.map((u) => u.slot)), kinds = new Set(mine.filter((u) => u.slot === 'weapon').map((u) => u.sub));
+    for (const sl of ['weapon', 'head', 'chest', 'legs', 'hands', 'feet', 'neck', 'ring']) ok(slots.has(sl), `${cls}: a legendary for the ${sl}`);
+    if (CLASSES[cls].offhand) ok(slots.has('offhand'), `${cls}: a legendary for the off hand`);
+    for (const sub of CLASSES[cls].weapons) ok(kinds.has(sub), `${cls}: a legendary ${sub}`);
+    // what a legendary find is
+    const seen = new Set();
+    for (let n = 0; n < 150; n++) {
+      const it = genEquip({ ilvl: 28, q: 5, cls, rng: G.makeRng('uq' + cls + n) }), u = UNIQUES[it.uq];
+      if (!u) { ok(false, `${cls}: a legendary that is no unique: ` + it.name); break; }
+      seen.add(u.id);
+      if (!(u.cls.includes(cls) && it.name === u.name && it.slot === u.slot && it.sub === u.sub && it.proc === u.proc && it.fx['gx_' + u.proc] > 0)) { ok(false, `${cls}: ${it.name} is not its unique`); break; }
+      const top = Object.keys(u.w).sort((x, y) => u.w[y] - u.w[x])[0], P = ['str', 'agi', 'sta', 'int', 'spi'];
+      const most = P.slice().sort((x, y) => (it.stats[y] || 0) - (it.stats[x] || 0))[0];
+      // (a shield has Stamina of its own on top)
+      if (u.sub !== 'shield' && it.stats[most] !== it.stats[top]) { ok(false, `${it.name}: its first stat is ${top}, not ${most} ` + JSON.stringify(it.stats)); break; }
+    }
+    ok(seen.size >= Math.min(mine.length, 8), `${cls} finds many different legendaries: ${seen.size} of ${mine.length}`);
+  }
+  // the user's examples: a great mace heavy with Strength, a dagger for casters, another for rogues
+  const mk = (id, cls, ilvl = 30) => genEquip({ ilvl, q: 5, cls, uq: id, rng: G.makeRng('mk' + id + cls) });
+  const maul = mk('mountainfall', 'warrior'), sword2 = mk('lastoath', 'warrior'), athame = mk('unspoken', 'mage'), fang = mk('hollowmoon', 'rogue');
+  ok(G.isTwoHand(maul) && maul.stats.str > sword2.stats.str * 1.3 && maul.stats.ap > 0 && !maul.stats.int, 'Mountainfall is a great mace heavy with Strength: ' + JSON.stringify(maul.stats));
+  ok(athame.sub === 'dagger' && athame.stats.int > 0 && athame.stats.sp > athame.stats.int * 0.6 && !athame.stats.agi && !athame.stats.ap, 'a dagger for casters: ' + JSON.stringify(athame.stats));
+  ok(fang.sub === 'dagger' && fang.stats.agi > 0 && fang.stats.ap > 0 && !fang.stats.int && !fang.stats.sp, 'and one for rogues: ' + JSON.stringify(fang.stats));
+  ok(!G.canEquip(hero('mage', 30), athame) && !G.canEquip(hero('rogue', 30), fang), 'each can be used by its finder');
+  // one of a kind: two finds of the same piece at the same level are the same piece
+  const a1 = mk('unspoken', 'mage'), a2 = genEquip({ ilvl: 30, q: 5, cls: 'mage', uq: 'unspoken', rng: G.makeRng('other') });
+  ok(JSON.stringify(a1.stats) === JSON.stringify(a2.stats) && JSON.stringify(a1.fx) === JSON.stringify(a2.fx) && a1.dmin === a2.dmin && a1.name === a2.name && a1.color === a2.color, 'the same piece twice: ' + JSON.stringify(a1.fx) + ' ' + JSON.stringify(a2.fx));
+  ok(mk('unspoken', 'mage', 20).stats.int < a1.stats.int, 'found earlier, it is weaker');
+  const r1 = G.makeRelic('mage0'), r2 = G.makeRelic('mage0');
+  ok(JSON.stringify(r1.stats) === JSON.stringify(r2.stats) && JSON.stringify(r1.fx) === JSON.stringify(r2.fx), 'every copy of a relic is the same too');
+  // no two alike in one haul; a slot asked for is the slot given
+  const three = []; for (let i = 0; i < 3; i++) three.push(genEquip({ ilvl: 30, q: 5, cls: 'hunter', slot: 'weapon', rng: G.makeRng('h3'), notUq: three.map((x) => x.uq) }));
+  ok(new Set(three.map((x) => x.uq)).size === 3 && three.every((x) => x.sub === 'bow'), 'three bows, three different ones: ' + three.map((x) => x.name).join(', '));
+  // a legendary from before becomes the unique nearest to it
+  const oldL = (cls, slot, sub, stats) => ({ uid: 'o' + slot + sub, kind: 'equip', slot, sub, ilvl: 28, q: 5, req: 27, name: 'Emberheart Thing of the Champion', stats, fx: { gx_flame: 106, crit: 0.03, tl_w_cruel: 1 }, proc: 'flame', sockets: [{ stat: 'str', amt: 4, tier: 3, name: 'Gem' }, null], dmin: 80, dmax: 120, speed: 3.9, hb: 1 });
+  const o = oldL('warrior', 'weapon', 'greatmace', { str: 34, sta: 9 });
+  G.migrateLegendary(o, 'warrior');
+  ok(o.uq === 'mountainfall' && o.name === 'Mountainfall' && o.stats.str === 34 && o.stats.sta === 9 && o.stats.ap > 0, 'a Strength maul becomes Mountainfall and keeps its stats: ' + JSON.stringify(o.stats));
+  ok(o.fx.gx_flame === 106 && o.fx.crit === 0.03 && o.fx.tl_w_cruel === 1 && o.sockets[0].amt === 4 && o.dmin === 80, 'its strike, effects, gem and damage stay');
+  const o2 = oldL('shaman', 'weapon', 'greatmace', { int: 17, str: 13, sta: 13 });
+  G.migrateLegendary(o2, 'shaman');
+  ok(o2.uq === 'tempestanvil' && o2.proc === 'storm' && o2.fx.gx_storm === 106 && !o2.fx.gx_flame && o2.stats.int > o2.stats.str, 'a caster\'s maul becomes the Anvil of the Tempest: ' + JSON.stringify(o2.stats));
+  const before = JSON.stringify(o2); G.migrateLegendary(o2, 'shaman');
+  ok(JSON.stringify(o2) === before, 'only once');
+  const rel = G.makeRelic('rogue1'), relBefore = JSON.stringify(rel); G.migrateLegendary(rel, 'rogue');
+  ok(JSON.stringify(rel) === relBefore, 'a relic is left as it is');
+  // the last quest offers three different legendaries
+  {
+    const p = hero('paladin', 30), q = Object.values(G.QUESTS).find((x) => x.reward && x.reward.q === 5);
+    const r = G.questRewards(p, q);
+    ok(r.items.length === 3 && r.items.every((it) => it.uq && UNIQUES[it.uq].cls.includes('paladin')) && new Set(r.items.map((it) => it.uq)).size === 3, 'the last quest: three different legendaries for the class: ' + r.items.map((it) => it.name).join(', '));
+  }
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);

@@ -134,10 +134,10 @@ function tidyBags() {
     const it = p.bags[i];
     if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.wornScore(p, it) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
   }
-  // a rogue keeps its second-best one-handed weapon in the off hand
-  if (G.CLASSES[p.cls].dualOff && !G.CLASSES[p.cls].offhand) for (let i = 0; i < p.bags.length; i++) {
-    const it = p.bags[i], cur = G.offWeapon(p);
-    if (it && !G.canOffhandWeapon(p, it) && (!cur || (it.dmin + it.dmax) / it.speed > (cur.dmin + cur.dmax) / cur.speed + 0.01)) { G.equipOffhand(p, i); stats.upgrades++; }
+  // who can wield two weapons keeps the best spare one-hander in the off hand, if it beats what is there
+  if (G.CLASSES[p.cls].dualOff) for (let i = 0; i < p.bags.length; i++) {
+    const it = p.bags[i];
+    if (it && !G.canOffhandWeapon(p, it) && G.offhandScore(p.cls, it) > G.offhandScore(p.cls, p.equip.offhand) + 0.01) { G.equipOffhand(p, i); stats.upgrades++; }
   }
   if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
 }

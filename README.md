@@ -88,7 +88,11 @@ points in an ability the hero cannot have learned yet: what improves a late abil
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
 a totem for the Stormcaller, a treant form for the Wildwarden.
 
-**Loot that matters.** Five quality tiers up to legendary, gear effects and procs, one-handed
+**Loot that matters.** Five quality tiers up to legendary - and every legendary is one of a
+kind: seventy-two named pieces, each with its own spread of stats, its own strike of power and
+its own share of Spell or Attack Power (Mountainfall, a great mace heavy with Strength; the
+Athame of Unspoken Names, a caster's dagger; the Fang of the Hollow Moon, a rogue's), beside
+the twenty-seven relics of the talent trees. Gear effects and procs, one-handed
 and two-handed weapons with distinct swing speeds, shields and orbs, two ring fingers, Spell Power
 on caster gear and Attack Power on fighter gear (what is held in the hands carries twice the
 Spell Power), painted item art (sixteen more one-handed looks arrived with dual wielding), and gear

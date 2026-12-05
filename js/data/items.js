@@ -137,6 +137,135 @@ function gearPower(it, clsKey, roll) {
   if (ap > 0 && only !== 'sp') st.ap = ap;
   it.pw = 1;
 }
+// ---------- legendaries ----------
+// Every legendary is one of a kind: a named piece with its own spread of stats, its own
+// strike of power and its own share of Spell Power or Attack Power (1 is the usual amount).
+// Found at any level from the high teens on, it has the strength of where it was found.
+// (The relics of js/data/angler.js are the legendary rings and amulets of the talent trees.)
+// [id, name, slot, kind, stats, proc, power, the classes it is found by]
+const UNIQUE_LIST = [
+  // two-handed
+  ['mountainfall', 'Mountainfall', 'weapon', 'greatmace', { str: 0.8, sta: 0.2 }, 'flame', 1.3, 'warrior paladin shaman'],
+  ['tempestanvil', 'Anvil of the Tempest', 'weapon', 'greatmace', { int: 0.45, str: 0.3, sta: 0.25 }, 'storm', 1.1, 'shaman paladin'],
+  ['lastoath', 'The Last Oath', 'weapon', 'greatsword', { str: 0.55, sta: 0.3, agi: 0.15 }, 'dawn', 1, 'warrior paladin'],
+  ['crownfall', 'Crownfall', 'weapon', 'greatsword', { sta: 0.55, str: 0.45 }, 'shadow', 0.9, 'warrior paladin'],
+  ['redwinter', 'Red Winter', 'weapon', 'greatsword', { str: 0.6, agi: 0.4 }, 'frost', 1.4, 'warrior'],
+  ['dawnchoir', 'Pillar of the Dawn Choir', 'weapon', 'staff', { spi: 0.5, int: 0.5 }, 'dawn', 1.1, 'priest druid'],
+  ['emberspire', 'Emberspire', 'weapon', 'staff', { int: 0.8, sta: 0.2 }, 'flame', 1.4, 'mage warlock'],
+  ['rootmother', "Rootmother's Crook", 'weapon', 'staff', { int: 0.4, sta: 0.35, spi: 0.25 }, 'life', 1, 'druid shaman'],
+  ['gravebloom', 'Gravebloom Stave', 'weapon', 'staff', { int: 0.55, sta: 0.45 }, 'shadow', 1.2, 'warlock priest'],
+  ['stormwake', 'Stormwake', 'weapon', 'staff', { int: 0.65, sta: 0.35 }, 'storm', 1.2, 'shaman mage'],
+  ['skysplitter', 'Skysplitter', 'weapon', 'bow', { agi: 0.8, sta: 0.2 }, 'storm', 1.3, 'hunter'],
+  ['wintersbreath', "Winter's Breath", 'weapon', 'bow', { agi: 0.5, int: 0.25, sta: 0.25 }, 'frost', 1, 'hunter'],
+  ['longwatch', 'The Long Watch', 'weapon', 'bow', { sta: 0.55, agi: 0.45 }, 'life', 0.9, 'hunter'],
+  // one-handed
+  ['emberfang', 'Emberfang', 'weapon', 'sword', { str: 0.6, sta: 0.25, agi: 0.15 }, 'flame', 1.1, 'warrior paladin'],
+  ['duskrazor', 'Duskrazor', 'weapon', 'sword', { agi: 0.7, sta: 0.3 }, 'shadow', 1.1, 'rogue'],
+  ['ninthstar', 'Blade of the Ninth Star', 'weapon', 'sword', { int: 0.7, spi: 0.3 }, 'frost', 1.4, 'mage warlock priest druid'],
+  ['unbroken', 'Gavel of the Unbroken', 'weapon', 'mace', { sta: 0.55, str: 0.45 }, 'life', 0.9, 'warrior paladin'],
+  ['morninglight', 'Morninglight Scepter', 'weapon', 'mace', { spi: 0.5, int: 0.5 }, 'dawn', 1.2, 'priest druid mage'],
+  ['gravebell', 'Gravebell', 'weapon', 'mace', { int: 0.6, sta: 0.4 }, 'shadow', 1.3, 'warlock mage priest'],
+  ['thunderhead', 'Thunderhead', 'weapon', 'mace', { int: 0.4, str: 0.35, sta: 0.25 }, 'storm', 1.1, 'shaman paladin'],
+  ['knucklebone', 'Old Knucklebone', 'weapon', 'mace', { agi: 0.5, str: 0.3, sta: 0.2 }, 'frost', 1, 'rogue'],
+  ['reaversgrin', "Reaver's Grin", 'weapon', 'axe', { str: 0.7, sta: 0.3 }, 'flame', 1.2, 'warrior shaman'],
+  ['galecleaver', 'Galecleaver', 'weapon', 'axe', { str: 0.4, int: 0.3, agi: 0.3 }, 'storm', 1, 'shaman warrior'],
+  ['hollowmoon', 'Fang of the Hollow Moon', 'weapon', 'dagger', { agi: 0.75, sta: 0.25 }, 'shadow', 1.3, 'rogue'],
+  ['patientneedle', 'The Patient Needle', 'weapon', 'dagger', { agi: 0.45, str: 0.3, sta: 0.25 }, 'frost', 1, 'rogue'],
+  ['unspoken', 'Athame of Unspoken Names', 'weapon', 'dagger', { int: 0.7, sta: 0.3 }, 'shadow', 1.6, 'warlock mage priest'],
+  ['starlessnight', 'Icicle of the Starless Night', 'weapon', 'dagger', { int: 0.5, spi: 0.5 }, 'frost', 1.2, 'mage priest druid'],
+  ['thornkiss', 'Thornkiss', 'weapon', 'dagger', { int: 0.4, agi: 0.3, sta: 0.3 }, 'life', 1, 'druid'],
+  // the off hand
+  ['sleepingking', 'Bulwark of the Sleeping King', 'offhand', 'shield', { sta: 0.6, str: 0.4 }, 'life', 0.9, 'warrior paladin'],
+  ['sunwall', 'Sunwall', 'offhand', 'shield', { str: 0.65, sta: 0.35 }, 'dawn', 1.2, 'paladin warrior shaman'],
+  ['tideturner', 'Tideturner', 'offhand', 'shield', { int: 0.5, sta: 0.5 }, 'frost', 1.1, 'shaman paladin'],
+  ['eyeninth', 'Eye of the Ninth Star', 'offhand', 'orb', { int: 0.75, spi: 0.25 }, 'frost', 1.5, 'mage warlock'],
+  ['kindghosts', 'Lantern of Kind Ghosts', 'offhand', 'orb', { spi: 0.6, int: 0.4 }, 'life', 1.1, 'priest druid'],
+  ['firstliar', 'Skull of the First Liar', 'offhand', 'orb', { int: 0.55, sta: 0.45 }, 'shadow', 1.2, 'warlock priest mage'],
+  ['greenheart', 'The Green Heart', 'offhand', 'orb', { int: 0.45, sta: 0.3, agi: 0.25 }, 'life', 1, 'druid'],
+  // cloth
+  ['c_head', 'Crown of the Ninth Star', 'head', 'cloth', { int: 0.65, spi: 0.35 }, 'frost', 1.3, 'mage priest warlock'],
+  ['c_chest', 'Shroud of Kind Ghosts', 'chest', 'cloth', { int: 0.4, spi: 0.3, sta: 0.3 }, 'life', 1, 'priest mage warlock'],
+  ['c_legs', 'Leggings of Unspoken Names', 'legs', 'cloth', { int: 0.6, sta: 0.4 }, 'shadow', 1.3, 'warlock mage priest'],
+  ['c_hands', 'Handwraps of the First Spark', 'hands', 'cloth', { int: 0.85, sta: 0.15 }, 'flame', 1.5, 'mage warlock priest'],
+  ['c_feet', 'Slippers of the Slow Hour', 'feet', 'cloth', { sta: 0.55, int: 0.45 }, 'storm', 0.9, 'mage priest warlock'],
+  // leather
+  ['l_head', 'Mask of the Hollow Moon', 'head', 'leather', { agi: 0.7, sta: 0.3 }, 'shadow', 1.2, 'rogue'],
+  ['l_head2', 'Antlers of the First Spring', 'head', 'leather', { int: 0.55, sta: 0.45 }, 'life', 1.1, 'druid'],
+  ['l_chest', "Cutthroat's Last Coat", 'chest', 'leather', { agi: 0.5, str: 0.25, sta: 0.25 }, 'flame', 1.1, 'rogue'],
+  ['l_chest2', 'Jerkin of the Green Heart', 'chest', 'leather', { int: 0.4, agi: 0.3, sta: 0.3 }, 'life', 1, 'druid'],
+  ['l_legs', 'Breeches of the Patient Knife', 'legs', 'leather', { agi: 0.5, str: 0.3, sta: 0.2 }, 'frost', 1, 'rogue'],
+  ['l_legs2', 'Mossfall Legguards', 'legs', 'leather', { int: 0.5, spi: 0.3, sta: 0.2 }, 'storm', 1.2, 'druid'],
+  ['l_hands', 'Fingers of the Quiet Hour', 'hands', 'leather', { agi: 0.85, sta: 0.15 }, 'shadow', 1.4, 'rogue'],
+  ['l_hands2', 'Grips of the Briar Queen', 'hands', 'leather', { int: 0.6, spi: 0.4 }, 'dawn', 1.2, 'druid'],
+  ['l_feet', 'Treads of the Last Shadow', 'feet', 'leather', { agi: 0.5, sta: 0.5 }, 'frost', 0.9, 'rogue druid'],
+  // mail
+  ['m_head', 'Crown of the Thunderhead', 'head', 'mail', { int: 0.5, sta: 0.3, str: 0.2 }, 'storm', 1.2, 'shaman'],
+  ['m_head2', "Hawk's Regard", 'head', 'mail', { agi: 0.65, int: 0.35 }, 'frost', 1.2, 'hunter'],
+  ['m_chest', 'Hauberk of the Long Hunt', 'chest', 'mail', { agi: 0.5, sta: 0.5 }, 'life', 1, 'hunter'],
+  ['m_chest2', 'Stormwake Hauberk', 'chest', 'mail', { str: 0.45, int: 0.3, sta: 0.25 }, 'flame', 1.1, 'shaman'],
+  ['m_legs', 'Legguards of the Rising Tide', 'legs', 'mail', { int: 0.55, sta: 0.45 }, 'frost', 1.2, 'shaman'],
+  ['m_legs2', 'Trailbreaker Leggings', 'legs', 'mail', { agi: 0.6, sta: 0.4 }, 'storm', 1.1, 'hunter'],
+  ['m_hands', 'Skysplitter Gauntlets', 'hands', 'mail', { agi: 0.8, int: 0.2 }, 'storm', 1.4, 'hunter'],
+  ['m_hands2', 'Fists of the Galecleaver', 'hands', 'mail', { str: 0.6, agi: 0.2, int: 0.2 }, 'storm', 1.3, 'shaman'],
+  ['m_feet', 'Winterstride', 'feet', 'mail', { agi: 0.55, sta: 0.45 }, 'frost', 1, 'hunter'],
+  ['m_feet2', 'Boots of the Rising Tide', 'feet', 'mail', { int: 0.5, sta: 0.3, spi: 0.2 }, 'life', 1, 'shaman'],
+  // plate
+  ['p_head', 'Helm of the Sleeping King', 'head', 'plate', { sta: 0.6, str: 0.4 }, 'life', 0.9, 'warrior paladin'],
+  ['p_chest', 'Breastplate of the Last Oath', 'chest', 'plate', { str: 0.5, sta: 0.3, int: 0.2 }, 'dawn', 1.1, 'paladin warrior'],
+  ['p_legs', 'Greaves of the Unbroken', 'legs', 'plate', { sta: 0.55, str: 0.45 }, 'shadow', 1, 'warrior paladin'],
+  ['p_hands', 'Mountainfall Gauntlets', 'hands', 'plate', { str: 0.85, agi: 0.15 }, 'flame', 1.4, 'warrior paladin'],
+  ['p_feet', 'Red Winter Sabatons', 'feet', 'plate', { str: 0.5, agi: 0.5 }, 'frost', 1.2, 'warrior'],
+  ['p_feet2', 'Sunwall Treads', 'feet', 'plate', { str: 0.4, int: 0.3, sta: 0.3 }, 'dawn', 1, 'paladin'],
+  // amulets and rings
+  ['n_mountain', 'Heart of the Mountain', 'neck', 'neck', { str: 0.6, sta: 0.4 }, 'flame', 1.2, 'warrior paladin shaman'],
+  ['n_star', 'Tear of the Ninth Star', 'neck', 'neck', { int: 0.7, spi: 0.3 }, 'frost', 1.4, 'mage priest warlock druid shaman'],
+  ['n_moon', 'Hollow Moon Pendant', 'neck', 'neck', { agi: 0.7, sta: 0.3 }, 'shadow', 1.2, 'rogue hunter druid'],
+  ['r_king', 'Band of the Sleeping King', 'ring', 'ring', { sta: 0.7, str: 0.3 }, 'life', 0.9, 'warrior paladin'],
+  ['r_ghosts', 'Loop of Kind Ghosts', 'ring', 'ring', { spi: 0.5, int: 0.5 }, 'life', 1.1, 'priest druid shaman mage warlock'],
+  ['r_hunt', 'Signet of the Long Hunt', 'ring', 'ring', { agi: 0.55, sta: 0.25, int: 0.2 }, 'storm', 1.1, 'hunter rogue'],
+  ['r_tempest', 'Coil of the Tempest', 'ring', 'ring', { str: 0.4, int: 0.35, sta: 0.25 }, 'storm', 1.1, 'shaman paladin'],
+];
+const UNIQUES = {};
+for (const [id, name, slot, sub, w, proc, pw, cls] of UNIQUE_LIST) UNIQUES[id] = { id, name, slot, sub, w, proc, pw, cls: cls.split(' ') };
+// The legendary a find turns out to be: one of the class's own (any, with no class), in the
+// slot asked for when there is one there, otherwise in a slot drawn the way other gear's is.
+function pickUnique(clsKey, slot, rng, not) {
+  let pool = UNIQUE_LIST.map((u) => UNIQUES[u[0]]).filter((u) => (!clsKey || u.cls.includes(clsKey)) && !(not && not.includes(u.id)));
+  if (!pool.length) pool = UNIQUE_LIST.map((u) => UNIQUES[u[0]]).filter((u) => !clsKey || u.cls.includes(clsKey));
+  if (!slot || !pool.some((u) => u.slot === slot)) {
+    const w = {};
+    for (const u of pool) w[u.slot] = SLOT_WEIGHT[u.slot];
+    slot = pickWeighted(rng, w);
+  }
+  return rng.pick(pool.filter((u) => u.slot === slot));
+}
+// A legendary from before they were all named takes the name, the stats and the strike of the
+// unique nearest to it in kind and in spread; its level, sockets and other effects stay.
+function migrateLegendary(it, clsKey) {
+  if (!it || it.kind !== 'equip' || (it.q || 0) < 5 || it.uq || it.relic || !it.stats) return;
+  const P = ['str', 'agi', 'sta', 'int', 'spi'];
+  const total = P.reduce((n, k) => n + (it.stats[k] || 0), 0);
+  let best = null, bs = -1;
+  for (const row of UNIQUE_LIST) {
+    const u = UNIQUES[row[0]];
+    if (u.slot !== it.slot || u.sub !== it.sub) continue;
+    let dot = 0, len = 0;
+    for (const k of P) { dot += (it.stats[k] || 0) * (u.w[k] || 0); len += (u.w[k] || 0) ** 2; }
+    const s = dot / Math.sqrt(len || 1) + (clsKey && u.cls.includes(clsKey) ? total * 0.05 : 0);
+    if (s > bs) { bs = s; best = u; }
+  }
+  if (!best) return;
+  const shield = it.slot === 'offhand' && it.sub === 'shield', budget = shield ? total / 1.3 : total;
+  it.stats = {};
+  for (const k in best.w) { const v = Math.round(budget * best.w[k]); if (v > 0) it.stats[k] = v; }
+  if (shield) it.stats.sta = (it.stats.sta || 0) + Math.max(1, Math.round(budget * 0.3));
+  const fx = {}; let val = gearProcValue(it.ilvl || 1);
+  for (const k in it.fx || {}) { if (k.startsWith('gx_')) val = it.fx[k]; else fx[k] = it.fx[k]; }
+  fx['gx_' + best.proc] = val;
+  it.fx = fx; it.proc = best.proc; it.uq = best.id; it.name = best.name;
+  gearPower(it, clsKey, best.pw);
+}
+
 // Gear made before power existed gains it once, at the plain amount.
 function migratePower(it, clsKey) { if (it && it.kind === 'equip' && it.stats && !it.pw) gearPower(it, clsKey); }
 
@@ -241,7 +370,7 @@ function rollGearFx(it, cls, rng) {
     const [k, v] = gearFxEntry(spec, tier);
     fx[k] = (fx[k] || 0) + v;
   }
-  if (it.q >= 5) { const pr = rng.pick(CLASS_PROCS[cls]); fx['gx_' + pr] = gearProcValue(it.ilvl); it.proc = pr; }
+  if (it.q >= 5) { const pr = it.uq ? UNIQUES[it.uq].proc : rng.pick(CLASS_PROCS[cls]); fx['gx_' + pr] = gearProcValue(it.ilvl); it.proc = pr; }
   it.fx = fx;
 }
 
@@ -293,22 +422,26 @@ function itemPrice(it) {
 // Generate a piece of equipment.
 // opts: { ilvl, q, cls, rng, slot, sub, prefix, suffixKey }
 function genEquip(opts) {
-  const rng = opts.rng || makeRng(Math.floor(Math.random() * 1e9));
+  let rng = opts.rng || makeRng(Math.floor(Math.random() * 1e9));
   const ilvl = Math.max(1, opts.ilvl | 0);
   const q = opts.q == null ? 2 : opts.q;
   const cls = opts.cls ? CLASSES[opts.cls] : null;
-  let slot = opts.slot;
+  // a legendary is always one of the uniques (a relic comes with its own name)
+  const uq = q >= 5 && !opts.name ? (opts.uq ? UNIQUES[opts.uq] : pickUnique(opts.cls, opts.slot, rng, opts.notUq)) : null;
+  if (uq) rng = makeRng('uq:' + uq.id + ':' + (opts.fxCls || opts.cls || '')); // one of a kind: every find of it is the same piece for its class
+  let slot = uq ? uq.slot : opts.slot;
   if (!slot) {
     const w = Object.assign({}, SLOT_WEIGHT);
     if (cls && !cls.offhand) delete w.offhand;
     slot = pickWeighted(rng, w);
   }
   const it = { uid: uid(), kind: 'equip', slot, ilvl, q, req: opts.req || itemReq(ilvl), stats: {} };
+  if (uq) it.uq = uq.id;
   let baseName;
   const tier = clamp(Math.floor((ilvl - 1) / 4), 0, COMMON_PREFIX.length - 1);
 
   if (slot === 'weapon') {
-    const sub = opts.sub || (cls ? rng.pick(cls.weapons) : rng.pick(Object.keys(WEAPON_BASES)));
+    const sub = uq ? uq.sub : opts.sub || (cls ? rng.pick(cls.weapons) : rng.pick(Object.keys(WEAPON_BASES)));
     const b = WEAPON_BASES[sub];
     it.sub = sub; it.hb = 1; it.lk = 3;
     const dps = (1.5 + 0.75 * ilvl) * QUALITY[q].dps * b.dpsMul;
@@ -320,7 +453,7 @@ function genEquip(opts) {
     it.color = rng.pick(sub === 'staff' || sub === 'bow' ? TINTS.wood : TINTS.metal);
     it.color2 = sub === 'staff' ? rng.pick(TINTS.orb) : rng.pick(TINTS.metal);
   } else if (slot === 'offhand') {
-    const sub = opts.sub || (cls && cls.offhand) || rng.pick(['shield', 'orb']);
+    const sub = uq ? uq.sub : opts.sub || (cls && cls.offhand) || rng.pick(['shield', 'orb']);
     it.sub = sub; it.lk = 3;
     baseName = OFFHAND_NAMES[sub][clamp(Math.floor((ilvl - 1) / 4.2), 0, 4)];
     if (sub === 'shield') it.armor = Math.round((20 + ilvl * 14) * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
@@ -330,7 +463,7 @@ function genEquip(opts) {
     baseName = JEWEL_NAMES[slot][clamp(Math.floor((ilvl - 1) / 5.5), 0, 3)];
     it.color = rng.pick(['#e0c050', '#c0c0d0', '#e06060', '#60c0e0', '#80e080']);
   } else {
-    const sub = opts.sub || (cls ? cls.armorType : rng.pick(Object.keys(ARMOR_NAMES)));
+    const sub = uq ? uq.sub : opts.sub || (cls ? cls.armorType : rng.pick(Object.keys(ARMOR_NAMES)));
     it.sub = sub;
     baseName = rng.pick(ARMOR_NAMES[sub][slot]);
     it.armor = Math.round((ARMOR_B[sub] + ilvl * ARMOR_A[sub]) * ARMOR_SLOT[slot] * (q >= 5 ? 1.35 : q >= 4 ? 1.25 : q >= 3 ? 1.15 : 1));
@@ -344,13 +477,13 @@ function genEquip(opts) {
   // stats
   const budget = (ilvl * 0.75 + 1) * SLOT_BUDGET[slot] * QUALITY[q].budget * (slot === 'weapon' && it.sub === 'staff' ? 2 : bothHands(it) ? BOTH_HANDS : 1);
   let suffixKey = opts.suffixKey;
-  if (q >= 2 && !suffixKey) {
+  if (q >= 2 && !suffixKey && !uq) {
     let list = cls ? CLASS_SUFFIX[opts.cls] : Object.keys(SUFFIX);
     if (q >= 3) { const m = list.filter((k) => MULTI_SUFFIX.includes(k)); if (m.length) list = m; }
     suffixKey = rng.pick(list);
   }
-  if (q >= 2 && suffixKey) {
-    const w = SUFFIX[suffixKey].w;
+  if (uq || (q >= 2 && suffixKey)) {
+    const w = uq ? uq.w : SUFFIX[suffixKey].w;
     for (const s in w) { const v = Math.round(budget * w[s]); if (v > 0) it.stats[s] = v; }
     if (!Object.keys(it.stats).length) it.stats[Object.keys(w)[0]] = 1;
   } else if (q === 1 && budget >= 1.5 && slot !== 'weapon') {
@@ -359,10 +492,12 @@ function genEquip(opts) {
   if (slot === 'offhand' && it.sub === 'shield' && q >= 2) it.stats.sta = (it.stats.sta || 0) + Math.max(1, Math.round(budget * 0.3));
 
   rollGearFx(it, opts.fxCls || opts.cls, rng);
+  if (uq && !it.proc) { it.fx = Object.assign({}, it.fx, { ['gx_' + uq.proc]: gearProcValue(ilvl) }); it.proc = uq.proc; } // found by no class in particular
 
   if (opts.base) baseName = opts.base;
   // name
-  if (opts.prefix) it.name = `${opts.prefix} ${baseName}`;
+  if (uq) it.name = uq.name;
+  else if (opts.prefix) it.name = `${opts.prefix} ${baseName}`;
   else if (q >= 5) it.name = `${GEAR_PROCS[it.proc] ? GEAR_PROCS[it.proc].name : 'Starfallen'} ${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 4) it.name = `${rng.pick(['Eternal', 'Undying', 'Starfallen', 'Exalted', 'Worldforged'])} ${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 3) it.name = `${rng.pick(RARE_PREFIX)} ${baseName}`;
@@ -376,7 +511,7 @@ function genEquip(opts) {
   // sockets: room for a cut gem. Legendaries have two, epics one or two, a rare now and then one.
   const ns = opts.sockets != null ? opts.sockets : q >= 5 ? 2 : q === 4 ? (rng.chance(0.2) ? 2 : 1) : q === 3 && rng.chance(0.25) ? 1 : 0;
   if (ns > 0) it.sockets = new Array(ns).fill(null);
-  gearPower(it, opts.cls, rng.r(0.7, 1.3));
+  gearPower(it, opts.cls, uq ? uq.pw : rng.r(0.7, 1.3));
   it.price = itemPrice(it);
   return it;
 }
@@ -516,6 +651,7 @@ function itemTooltipHTML(it, p, compare) {
   const qc = QUALITY[it.q || 0].color;
   let h = `<div class="tt-name" style="color:${qc}">${escapeHTML(it.name)}${it.count > 1 ? ' x' + it.count : ''}</div>`;
   if (it.kind === 'equip') {
+    if (it.uq || it.relic) h += '<div class="tt-dim">Unique</div>';
     h += `<div class="tt-row"><span>${isTwoHand(it) ? 'Two-Hand' : SLOT_NAME[it.slot]}</span><span>${it.sub ? cap(it.sub) : ''}</span></div>`;
     if (it.dmin) {
       h += `<div class="tt-row"><span>${it.dmin} - ${it.dmax} Damage</span><span>Speed ${it.speed.toFixed(1)}</span></div>`;
@@ -590,6 +726,8 @@ function wornSlot(p, it) {
 }
 // What it would replace there (null for an empty slot).
 function wornItem(p, it) { return (it && it.kind === 'equip' && p.equip[wornSlot(p, it)]) || null; }
+// What a piece is worth in the off hand: a second weapon strikes for half there.
+function offhandScore(clsKey, it) { return itemScore(clsKey, it) - (it && it.slot === 'weapon' && it.dmin ? ((it.dmin + it.dmax) / 2 / it.speed) * 1.1 : 0); }
 // The best piece in the bags for the off hand, were the main hand to leave it free.
 function bagOffhand(p, skip) {
   const cls = CLASSES[p.cls];
@@ -597,7 +735,7 @@ function bagOffhand(p, skip) {
   for (const it of p.bags) {
     if (!it || it === skip || it.kind !== 'equip' || it.req > p.level) continue;
     if (!(it.slot === 'offhand' ? it.sub === cls.offhand : it.slot === 'weapon' && cls.dualOff && cls.dualOff.includes(it.sub))) continue;
-    const s = itemScore(p.cls, it);
+    const s = offhandScore(p.cls, it);
     if (s > bs) { bs = s; best = it; }
   }
   return best;
@@ -606,8 +744,9 @@ function bagOffhand(p, skip) {
 // a one-hander taken up instead of a two-hander frees a hand for what waits in the bags.
 function wornScore(p, it) {
   const cur = wornItem(p, it), s = itemScore(p.cls, cur);
+  if (it && it.slot === 'offhand') return offhandScore(p.cls, cur);
   if (!it || it.slot !== 'weapon' || !cur || isTwoHand(it) === isTwoHand(cur)) return s;
-  return isTwoHand(it) ? s + itemScore(p.cls, p.equip.offhand) : s - itemScore(p.cls, bagOffhand(p, it));
+  return isTwoHand(it) ? s + offhandScore(p.cls, p.equip.offhand) : s - offhandScore(p.cls, bagOffhand(p, it));
 }
 
 // Rough value of an item for a class, used for auto-picking vendor junk and "upgrade" arrows.

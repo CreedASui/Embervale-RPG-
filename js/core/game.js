@@ -394,7 +394,7 @@ function rollLoot(m, p) {
   for (const q of gearDropQualities(rank, L, tpl)) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
-    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), notUq: out.map((d) => d.item && d.item.uq).filter(Boolean), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore
   // and treants herbs; bosses drop a pile
