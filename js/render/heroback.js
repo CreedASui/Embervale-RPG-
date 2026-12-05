@@ -96,7 +96,7 @@ function drawHumanoidBack(ctx, L, P) {
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const hipY = -H * 0.47, shY = -H * 0.795, th = hipY - shY;
   const fem = !!L.fem; // a woman's build: narrower shoulders, a waist, slighter limbs
-  const sw = H * 0.44 * W * (plate ? 1.03 : 1) * (fem ? 0.85 : 0.93), ww = H * 0.31 * W * (fem ? 0.91 : 0.95), hw = H * 0.08 * W;
+  const sw = H * 0.44 * (plate || mail ? (1 + (W - 1) * 0.5) * 0.92 : W) * (fem ? 0.85 : 0.93), ww = H * 0.31 * W * (fem ? 0.91 : 0.95), hw = H * 0.08 * W;
   const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1), half = H * 0.235;
   const sway = cs * 1.3 * u, bob = -Math.abs(cc) * 0.9 * u;
   const hp = heroHeadPos(L), hr = hp.r;

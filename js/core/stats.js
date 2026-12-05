@@ -14,7 +14,8 @@ const KILL_XP_SCALE = 0.6;
 // from its creatures, daily bounties, gathering and crafting. That leaves the time to
 // work each zone's materials up to the next zone's tier before moving on.
 function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
-function levelPace(L) { return 1.93 + 0.053 * L; }
+// (the first three levels go by quickly: a hero is at its weakest before its second spell)
+function levelPace(L) { return L <= 3 ? 1.2 : 1.95 + 0.053 * L; }
 function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }

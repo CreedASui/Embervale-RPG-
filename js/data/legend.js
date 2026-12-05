@@ -175,7 +175,7 @@ for (const z in RARES) {
 // Gleaming creatures. Any ordinary creature may, once in a long while, come into the world as
 // its gleaming self: larger, far tougher, with a name of its own, and worth the finding. It
 // stays where it is until someone fells it. One name for each kind.
-const GLEAM = { chance: 0.004, hp: 2.2, dmg: 1.2, size: 1.22, xp: 4, rep: 30, epic: 0.2 };
+const GLEAM = { chance: 0.002, hp: 2.2, dmg: 1.2, size: 1.22, xp: 4, rep: 30, epic: 0.2 };
 const GLEAM_NAMES = {
   young_wolf: 'Whitepaw', meadow_boar: 'Old Tuskgold', ratkin_scav: 'Pockets the Light-Fingered', ratkin_digger: 'Deepnail', redk_bandit: 'Red Mabry', redk_lookout: 'One-Eye Corwin',
   ridge_wolf: 'Ridgeshadow', vale_hornet: 'Queen Amberwing', scarecrow: 'Pumpkin Tom',

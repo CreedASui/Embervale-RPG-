@@ -584,6 +584,14 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 #tbuffs { left: 50%; top: 140px; width: 260px; transform: translateX(-50%); justify-content: center; }
 #errors { top: 150px; }
 #toasts { top: 176px; }
+/* one thing at a time at the top: with a target, its frame takes the place of the map's name line,
+   strip and renown bar; while a map's ribbon shows, the notices wait below it */
+#tf { top: 30px; transform: translateX(-50%); }
+#tbuffs { top: 84px; }
+.hud:has(#tf:not(.hidden)) #zone .sn, .hud:has(#tf:not(.hidden)) #zone .strip, .hud:has(#tf:not(.hidden)) #zone .rep { display: none; }
+.hud:has(#tf:not(.hidden)) #errors { top: 112px; }
+.hud:has(#tf:not(.hidden)) #banner { top: 128px; }
+.hud:has(#banner.show:not(.hidden)) #toasts { top: 262px; }
 
 /* On a short (wide-phone) stage, windows start near the top and never run
    past its bottom edge; their bodies scroll. */
