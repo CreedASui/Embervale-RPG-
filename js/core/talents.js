@@ -14,6 +14,15 @@ function withAbCtx(id, fn) {
 }
 
 function tal(u, key) { return (u && u.T && u.T[key]) || 0; }
+// How many talent points the hero has in each of its three trees.
+function treePoints(p) {
+  const n = [0, 0, 0], trees = TALENTS[p.cls] || [];
+  for (const id in p.talents || {}) {
+    const t = TALENT_BY_ID[id], i = t && t.cls === p.cls ? trees.findIndex((x) => x.id === t.tree) : -1;
+    if (i >= 0) n[i] += p.talents[id];
+  }
+  return n;
+}
 
 // The player whose talents apply to damage from u (the player, their pet or their totem).
 function talentOwner(u) {

@@ -10,6 +10,8 @@ const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i
 const RACE = arg('race', 'human'), CLS = arg('class', 'warrior');
 const QUIET = args.includes('--quiet');
 const MAX_HOURS = +arg('hours', 45);
+// TALENTS=none plays without talents, 0/1/2 (or --tree n) a tree; otherwise the class's main tree
+const TAL = process.env.TALENTS || arg('tree', 'main');
 
 const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
@@ -69,27 +71,68 @@ function goTo(screen, x) {
 }
 
 // ------------------------------------------------------------ fighting
+// How each talent tree is played. style: 'caster' holds back and casts, 'melee' closes in and keeps
+// swinging, 'bear' fights in Ironbark Form. hands: what the tree arms itself with.
+const SPEC = {
+  warrior: [{ hands: '2h' }, { hands: 'dual' }, { hands: 'shield' }],
+  paladin: [{ hands: 'shield' }, { hands: 'shield' }, { hands: '2h' }],
+  shaman: [{ style: 'caster' }, { style: 'melee', hands: '2h' }, { style: 'caster', hands: 'shield' }],
+  druid: [{ style: 'caster' }, { style: 'bear' }, { style: 'caster' }],
+};
+const TREE = TAL === 'none' ? -1 : TAL === 'main' ? G.TALENT_MAIN[CLS] : +TAL;
+const spec = (SPEC[CLS] || [])[TREE] || {};
 const HEALS = ['p_heal', 'pr_mend', 's_heal'];
+const BIG_HEALS = ['p_sunburst', 's_tide', 'd_grove']; // the healing trees' own spells
 const DOTS = { w_rend: 'rend', h_venom: 'venom', pr_blight: 'blight', wl_curse: 'wither', d_moon: 'moonbeam' };
+const NEAR = ['p_consec', 'w_slam', 'm_burst', 'r_whirl', 'd_tempest', 'pr_terrify', 'm_ring', 'w_cyclone', 'pr_nova', 'p_dawnwall']; // around the hero: only with a foe at hand
+// The abilities a hero's talents improve are used first, the tree's own spell before all.
+let favKey = '', fav = new Set();
+function favored() {
+  const key = Object.entries(p.talents || {}).map(([k, v]) => k + v).join();
+  if (key === favKey) return fav;
+  favKey = key; fav = new Set();
+  for (const id in p.talents || {}) {
+    const t = G.TALENT_BY_ID[id];
+    if (!t || !(p.talents[id] > 0)) continue;
+    for (const k in t.fx || {}) { const m = /^(?:dmg|crit|cast|cd|cost|dur)_(.+)$/.exec(k); if (m && G.ABIL[m[1]]) fav.add(m[1]); }
+  }
+  return fav;
+}
 function useAbilities(m) {
-  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
-  if (p.cls === 'druid' && p.level >= 8 && m.rank !== 'normal' && !p.form && G.inMelee(p, m) && !p.cast && p.res >= G.abilityCost(G.ABIL.d_bear, p.level)) return G.useAbility(p, G.ABIL.d_bear);
-  if (p.form === 'bear') return;
+  const f = favored(), hp = p.hp / p.st.maxHp, near = G.inMelee(p, m), foes = attackers().length;
+  const rank = (a) => (a.talent ? 2 : f.has(a.id) ? 1 : 0);
+  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl);
+  // the Wildwarden's Ironbark tree fights in its form; the other trees take it only against the strong
+  if (p.cls === 'druid' && G.knowsAbility(p, G.ABIL.d_bear)) {
+    const want = spec.style === 'bear' || (spec.style !== 'caster' && m.rank !== 'normal');
+    if (want && !p.form && near && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) return G.useAbility(p, G.ABIL.d_bear);
+    if (p.form === 'bear') { if (G.knowsAbility(p, G.ABIL.d_maul) && !(p.cds.d_maul > 0) && near && p.res >= G.playerCost(p, G.ABIL.d_maul)) G.useAbility(p, G.ABIL.d_maul); return; }
+  }
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
     if (G.playerCost(p, a) > p.res) continue;
-    if (['h_wolf', 'wl_imp', 'r_shroud', 'm_blink', 'd_bear'].includes(a.id)) continue;
-    if (HEALS.includes(a.id) && p.hp / p.st.maxHp > 0.45) continue;
-    if (a.id === 'd_bloom' && (p.hp / p.st.maxHp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
+    if (['h_wolf', 'wl_imp', 'm_blink', 'd_bear'].includes(a.id)) continue;
+    // Smoke Veil in a fight is the Shadow tree's Shadowstep
+    if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
+    if (HEALS.includes(a.id) && hp > (f.has(a.id) ? 0.6 : 0.45)) continue;
+    if (BIG_HEALS.includes(a.id) && hp > 0.7) continue;
+    if (a.id === 'd_bloom' && (hp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
     if (a.id === 'pr_ward' && p.auras.some((x) => x.id === 'pw_ward')) continue;
     if (a.id === 's_static' && p.auras.some((x) => x.id === 'static')) continue;
     if (DOTS[a.id] && m.auras.some((x) => x.src === p && x.id === DOTS[a.id])) continue;
-    if (a.id === 'w_finish' && m.hp / m.st.maxHp > 0.25) continue;
-    if (a.id === 'r_gut' && p.cp < 3) continue;
-    if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && p.hp / p.st.maxHp > 0.4) continue;
+    if (a.id === 'w_finish' && m.hp / m.st.maxHp > (G.tal(p, 'exec') ? 0.35 : 0.25)) continue;
+    if (a.finisher && a.id !== 'r_knee' && p.cp < 3) continue;
+    // crowd control is kept for a tight spot: a stun, a fear or a snare when hurt or outnumbered
+    if (a.id === 'r_knee' && !(p.cp >= 1 && hp < 0.5)) continue;
+    if (a.id === 'wl_dread' && !(hp < 0.5 || foes > 1)) continue;
+    if (a.id === 'pr_terrify' && !(hp < 0.5 || foes > 1)) continue;
+    if (a.id === 'd_vines' && near) continue;
+    if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && hp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
     if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
-    if (['p_consec', 'w_slam', 'm_burst', 'r_whirl', 'd_tempest', 'pr_terrify'].includes(a.id) && !G.inMelee(p, m)) continue;
+    if (NEAR.includes(a.id) && !near) continue;
+    // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon)
+    if (spec.style === 'melee' && a.cast && near && !HEALS.includes(a.id)) continue;
     const before = p.res;
     G.useAbility(p, a);
     if (p.cast || p.res !== before || p.cds[a.id] > 0) break;
@@ -120,8 +163,15 @@ function fight(m) {
   if (p.resType === 'mana' && p.res / p.st.maxRes < 0.15 && p.potionCd <= 0) G.usePotion(p, 'mp');
   const auto = G.autoAttackInfo(p);
   stop();
+  // a caster tree of a class that swings a weapon holds back and lets the foe come
+  const reach = auto.ranged ? auto.range * 0.75 : spec.style === 'caster' && !p.form ? 290 : 0;
   if (!p.cast) {
-    if (auto.ranged ? Math.abs(m.x - p.x) > auto.range * 0.75 : !G.inMelee(p, m)) approach(m);
+    if (reach ? Math.abs(m.x - p.x) > reach : !G.inMelee(p, m)) approach(m);
+  }
+  // a rogue opens from the Smoke Veil: the Gouging Strike out of it hits twice as hard
+  if (p.cls === 'rogue' && G.knowsAbility(p, G.ABIL.r_shroud)) {
+    if (G.hasFlag(p, 'stealth')) { if (G.inMelee(p, m)) G.useAbility(p, G.ABIL.r_gouge); return; }
+    if (!G.inCombat(p) && m.state !== 'chase' && !(p.cds.r_shroud > 0) && Math.abs(m.x - p.x) > 90 && Math.abs(m.x - p.x) < 420) { G.useAbility(p, G.ABIL.r_shroud); return; }
   }
   if (!p.autoAttack) G.startAttack(p);
   if (!G.Input.left && !G.Input.right) useAbilities(m);
@@ -132,17 +182,25 @@ function petHurt(below) { return petMaster() && p.pet && p.pet.alive && p.pet.hp
 function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
 
 // ------------------------------------------------------------ gear & bags
+// Does a piece suit the way the hero's tree arms itself? A two-hander tree passes one-handers and
+// shields by, a shield or dual-wield tree passes two-handers by, a dual-wield tree shields too.
+function suits(it) {
+  if (!spec.hands || !it) return true;
+  if (it.slot === 'weapon') return spec.hands === '2h' ? G.isTwoHand(it) : !G.isTwoHand(it);
+  if (it.slot === 'offhand') return spec.hands === 'shield';
+  return true;
+}
 function tidyBags() {
   for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
   // twice over: a one-hander taken up in place of a staff frees the hand for an orb passed by earlier
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && G.itemScore(p.cls, it) > G.wornScore(p, it) + 0.01) { G.equipItem(p, i); stats.upgrades++; }
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p.cls, it) > G.wornScore(p, it) + 0.01 || (it.slot === 'weapon' && !suits(p.equip.weapon)))) { G.equipItem(p, i); stats.upgrades++; }
   }
   // who can wield two weapons keeps the best spare one-hander in the off hand, if it beats what is there
-  if (G.CLASSES[p.cls].dualOff) for (let i = 0; i < p.bags.length; i++) {
-    const it = p.bags[i];
-    if (it && !G.canOffhandWeapon(p, it) && G.offhandScore(p.cls, it) > G.offhandScore(p.cls, p.equip.offhand) + 0.01) { G.equipOffhand(p, i); stats.upgrades++; }
+  if (G.CLASSES[p.cls].dualOff && spec.hands !== 'shield' && spec.hands !== '2h') for (let i = 0; i < p.bags.length; i++) {
+    const it = p.bags[i], cur = p.equip.offhand, blade = spec.hands === 'dual' && !(cur && cur.slot === 'weapon'); // a dual-wielding tree takes any blade over a shield
+    if (it && !G.canOffhandWeapon(p, it) && (blade || G.offhandScore(p.cls, it) > G.offhandScore(p.cls, cur) + 0.01)) { G.equipOffhand(p, i); stats.upgrades++; }
   }
   if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
 }
@@ -211,8 +269,6 @@ let task = null, taskT = 0, resting = false;
 const trail = [];
 const Input0 = () => (G.Input.left ? 'L' : '') + (G.Input.right ? 'R' : '');
 
-// TALENTS=none plays without talents; otherwise points go into the class's main tree
-const TAL = process.env.TALENTS || 'main';
 let trainedAt = -1;
 while (Game.t < MAX_HOURS * 3600) {
   // in town, buy whatever training the purse allows (as a player visiting the trainer would)
@@ -315,7 +371,7 @@ while (Game.t < MAX_HOURS * 3600) {
 }
 
 const won = p.done.has('sr_vhalor');
-console.log(`\n${RACE} ${CLS}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
+console.log(`\n${RACE} ${CLS}${TREE >= 0 ? ' (' + G.TALENTS[CLS][TREE].name + ')' : ''}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
 console.log(`time: fighting ${fmtT(stats.tFight || 0)}, resting ${fmtT(stats.tRest || 0)}${stats.restFor ? ' (' + Object.entries(stats.restFor).map(([k, v]) => k + ' ' + fmtT(v)).join(', ') + ')' : ''}, travel and the rest ${fmtT(Game.t - (stats.tFight || 0) - (stats.tRest || 0))}`);
 console.log(`hands: ${p.equip.weapon ? p.equip.weapon.sub : 'none'} + ${p.equip.offhand ? p.equip.offhand.sub || p.equip.offhand.slot : 'nothing'}`);
 if (dealt.pet) console.log(`pet: dealt ${Math.round((dealt.pet / (dealt.pet + dealt.me)) * 100)}% of the damage`);

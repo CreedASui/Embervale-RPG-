@@ -154,7 +154,7 @@ function useAbility(p, ab) {
     p.facing = sign(t.x - p.x) || p.facing;
   }
   if (ab.can) { const err = ab.can(p, t); if (err) return UI.error(err); }
-  if (p.form && !ab.toggle) setForm(p, null);
+  if (p.form && !ab.toggle && !ab.inForm) setForm(p, null); // Ancient Maul is the form's own blow
 
   if (ab.cast) {
     const inst = instantAura(p, ab);

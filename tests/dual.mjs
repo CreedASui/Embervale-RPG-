@@ -330,20 +330,20 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   const own = (pet) => (pet.st.hitMin + pet.st.hitMax) / 2;
   const boar = (h) => { const m = makeMob('meadow_boar', 24, h.x + 30); m.hp = m.st.maxHp = 1e9; Game.units.push(m); return m; };
   const beast = mk('hunter', 0);
-  ok(tal(beast.h, 'petAp') > 0 && Math.abs(avg(beast.pet) - own(beast.pet) - tal(beast.h, 'petAp') * (beast.h.st.rap / 14) * 2) < 1.5, 'a Beastbond wolf bites with a share of its hunter\'s Attack Power');
+  ok(tal(beast.h, 'petAp') > 0 && Math.abs(avg(beast.pet) / beast.h.st.pace - own(beast.pet) - tal(beast.h, 'petAp') * (beast.h.st.rap / 14) * 2) < 1.5, 'a Beastbond wolf bites with a share of its hunter\'s Attack Power');
   const before = avg(beast.pet); beast.h.st.rap += 280;
-  ok(Math.abs(avg(beast.pet) - before - tal(beast.h, 'petAp') * 40) < 1.5, 'and new gear shows in the very next bite');
+  ok(Math.abs((avg(beast.pet) - before) / beast.h.st.pace - tal(beast.h, 'petAp') * 40) < 1.5, 'and new gear shows in the very next bite');
   ok(tal(beast.h, 'petThreat') > 0 && tal(beast.h, 'petMana') > 0, 'the tree also holds enemies and gives mana back');
   let m = boar(beast.h), d = dealDamage(beast.pet, m, 100, 'physical', {});
   ok(d > 0 && Math.abs(m.threat.get(beast.pet) / d - 2.2 * (1 + tal(beast.h, 'petThreat'))) < 0.01, 'its bites draw more attention: ' + (m.threat.get(beast.pet) / d).toFixed(2) + ' a point');
   beast.h.res = 0; dealDamage(beast.pet, m, 100, 'physical', {});
   ok(Math.abs(beast.h.res - beast.h.st.maxRes * tal(beast.h, 'petMana')) < 0.5, 'and give the hunter mana back: ' + beast.h.res.toFixed(1));
   const mark = mk('hunter', 1);
-  ok(!tal(mark.h, 'petAp') && Math.abs(avg(mark.pet) - own(mark.pet)) < 1.5, 'a marksman\'s wolf bites for its own strength');
+  ok(!tal(mark.h, 'petAp') && Math.abs(avg(mark.pet) / mark.h.st.pace - own(mark.pet)) < 1.5, 'a marksman\'s wolf bites for its own strength');
   m = boar(mark.h); d = dealDamage(mark.pet, m, 100, 'physical', {}); mark.h.res = 0; dealDamage(mark.pet, m, 100, 'physical', {});
   ok(Math.abs(m.threat.get(mark.pet) / (2 * d) - 2.2) < 0.3 && mark.h.res < 1, 'and neither holds enemies harder nor feeds mana');
   const bone = mk('warlock', 1);
-  ok(tal(bone.h, 'petSp') > 0 && Math.abs(avg(bone.pet) - own(bone.pet) - tal(bone.h, 'petSp') * bone.h.st.sp) < 1.5, 'a Bonecraft skeleton strikes with a share of its master\'s Spell Power');
+  ok(tal(bone.h, 'petSp') > 0 && Math.abs(avg(bone.pet) / bone.h.st.pace - own(bone.pet) - tal(bone.h, 'petSp') * bone.h.st.sp) < 1.5, 'a Bonecraft skeleton strikes with a share of its master\'s Spell Power');
   m = boar(bone.h); d = dealDamage(bone.pet, m, 100, 'physical', {});
   ok(Math.abs(m.threat.get(bone.pet) / d - 1.8 * (1 + tal(bone.h, 'petThreat'))) < 0.01 && tal(bone.h, 'petThreat') > 0, 'and holds enemies harder');
   // the master's own blows give way while the pet lives, and only then
@@ -357,7 +357,16 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   for (const [cls, tree] of [['hunter', 1], ['hunter', 2], ['warlock', 0], ['warlock', 2]]) ok(!tal(mk(cls, tree).h, 'lead'), cls + ' tree ' + tree + ' keeps its own damage');
   ok(tal(beast.h, 'petSpeed') > 0 && tal(bone.h, 'petSpeed') > 0, 'the pets of both trees run their prey down');
   const blight = mk('warlock', 0);
-  ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
+  ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) / blight.h.st.pace - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
+  // the pace of a hero follows the trees its points are in
+  const TP = G.TREE_PACE;
+  for (const cls of G.CLASS_ORDER) for (const tree of [0, 1, 2]) {
+    const h = hero(cls, 24); h.talents = {}; G.autoTalents(h, tree); recalcPlayer(h);
+    const n = G.treePoints(h), all = n[0] + n[1] + n[2], want = (n[0] * TP[cls][0] + n[1] * TP[cls][1] + n[2] * TP[cls][2]) / all;
+    ok(all === 23 && n[tree] === 20 && Math.abs(h.st.pace - want) < 1e-9, cls + ' tree ' + tree + ' pace ' + h.st.pace.toFixed(3) + ' points ' + n);
+  }
+  const fresh = hero('mage', 1); fresh.talents = {}; recalcPlayer(fresh);
+  ok(Math.abs(fresh.st.pace - TP.mage[G.TALENT_MAIN.mage]) < 1e-9, 'a hero without talents keeps its class\'s usual pace');
   Game.units = [];
 }
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');

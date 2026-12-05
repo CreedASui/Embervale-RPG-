@@ -326,8 +326,8 @@ const DEEP = {
       passive: { id: 'd_brambles', name: "Brambles", max: 2, icon: ['vine', '#80c040', '#102000'], fx: { dmg_d_tempest: 0.1, cd_d_tempest: 1.5 }, desc: (r) => `Spirit Stampede deals ${10 * r}% more damage and its cooldown is ${(1.5 * r).toFixed(1)} sec shorter.` },
       mastery: { id: 'd_moonm', name: 'New Moon', icon: ['moon', '#ffffff', '#203060'], fx: { d_moonm: 1 }, desc: () => 'Moonfall also plants a free Starseed in the target.' } },
     { tree: 'feral', spell: {
-      id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical',
-      desc: (c) => `A huge swipe of bark and claw: weapon damage plus ${R(10 + 3.5 * rl(c))} to every enemy in front of you${tal(c, 'd_maulm') ? ', and you are healed for 3% of your maximum health per enemy struck' : ''}.`,
+      id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical', inForm: true,
+      desc: (c) => `A huge swipe of bark and claw: weapon damage plus ${R(10 + 3.5 * rl(c))} to every enemy in front of you${tal(c, 'd_maulm') ? ', and you are healed for 3% of your maximum health per enemy struck' : ''}. Keeps you in Ironbark Form.`,
       run: (c) => {
         const hit = enemiesNear(c, c.x + c.facing * 50, 100);
         for (const e of hit) meleeStrike(c, e, { bonus: 10 + 3.5 * rl(c) });

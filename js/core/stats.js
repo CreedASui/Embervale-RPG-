@@ -63,9 +63,21 @@ function mobStats(tpl, L) {
   };
 }
 
-// Evens out how long the road takes each class (measured with whole playthroughs): the ones that
-// clear packs fastest give a little, the slowest gain a little.
-const CLASS_PACE = { druid: 1.41, shaman: 1.08, warrior: 0.96, mage: 0.865, hunter: 0.955, paladin: 0.94, priest: 1.05, warlock: 1.1 };
+// Evens out how long the road takes, tree by tree (measured with whole playthroughs of all 27
+// talent trees, each played the way it is built): the trees that clear the road fastest give a
+// little, the slowest gain a little. A hero's damage follows the trees its talent points are in,
+// and the pet of a hunter or necromancer follows its master.
+const TREE_PACE = {
+  warrior: [0.96, 0.96, 0.96], paladin: [0.94, 0.94, 0.94], hunter: [0.955, 0.955, 0.955],
+  rogue: [1, 1, 1], priest: [1.05, 1.05, 1.05], shaman: [1.08, 1.08, 1.08],
+  mage: [0.865, 0.865, 0.865], warlock: [1.1, 1.1, 1.1], druid: [1.41, 1.41, 1.41],
+};
+function heroPace(p) {
+  const tp = TREE_PACE[p.cls];
+  if (!tp) return 1;
+  const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], all = n[0] + n[1] + n[2];
+  return all ? (n[0] * tp[0] + n[1] * tp[1] + n[2] * tp[2]) / all : tp[TALENT_MAIN[p.cls]];
+}
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };
 
@@ -113,7 +125,8 @@ function computeStats(p) {
   // build Rage as fast as quick ones do.
   const grip = twoH && !p.form && !cls.auto.ranged ? TWO_HAND_GRIP : 1;
 
-  let dmgMult = CLASS_PACE[p.cls] || 1;
+  const pace = heroPace(p);
+  let dmgMult = pace;
   if (p.race === 'orc') dmgMult *= 1.04;
   if (p.race === 'gnome') dmgMult *= cls.res !== 'mana' ? 1.05 : 1.03;
 
@@ -130,7 +143,7 @@ function computeStats(p) {
     crit: 0.05 + s.agi * 0.0005 + (p.race === 'elf' ? 0.02 : 0) + (T.crit || 0) + (p.form === 'bear' && T.primal ? 0.06 : 0),
     scrit: 0.05 + s.int * 0.0004 + (p.race === 'elf' ? 0.02 : 0) + (T.scrit || 0),
     dodge: 0.03 + s.agi * 0.0004 + (p.race === 'elf' ? 0.05 : 0) + (T.dodge || 0),
-    wmin, wmax, wspd, dmgMult, grip,
+    wmin, wmax, wspd, dmgMult, grip, pace,
     owmin: ow ? ow.dmin : 0, owmax: ow ? ow.dmax : 0, owspd: ow ? ow.speed : 0,
     // casters' spells hit harder (not in bear form), growing with level the way weapons grow for fighters
     spellMult: p.form === 'bear' || !cls.spellMult ? 1 : cls.spellMult * (1 + 0.016 * (L - 1)),

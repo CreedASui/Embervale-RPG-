@@ -48,7 +48,7 @@ function petStats(owner, kind) {
 // Read from the master's stats at every blow, so new gear shows at once.
 function petBlow(pet) {
   const o = pet.owner;
-  return rand(pet.st.hitMin, pet.st.hitMax) + tal(o, 'petAp') * (o.st.rap / 14) * 2 + tal(o, 'petSp') * o.st.sp;
+  return (rand(pet.st.hitMin, pet.st.hitMax) + tal(o, 'petAp') * (o.st.rap / 14) * 2 + tal(o, 'petSp') * o.st.sp) * (o.st.pace || 1); // it follows its master's pace
 }
 
 function summonPet(owner, kind) {
