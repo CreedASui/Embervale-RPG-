@@ -114,6 +114,7 @@ function gainRep(p, zone, amt, why) {
   const was = repRank(p.rep[z]);
   p.rep[z] = (p.rep[z] || 0) + amt;
   const now = repRank(p.rep[z]);
+  if (p.alive !== false && p.x != null) Game.texts.push({ x: p.x, y: p.y - p.h - 34, text: `+${amt} renown`, color: '#8fd0ff', size: 0.9, t: 0, life: 1.4, vx: 0 }); // seen where it is earned
   if (why) UI.log(`+${amt} renown with ${SCREENS[ZONES[z].hub].name}${typeof why === 'string' ? ` (${why})` : ''}.`, 'xp');
   if (now > was) {
     UI.toast(`${SCREENS[ZONES[z].hub].name}: you are now ${now === 2 || now === 3 ? '' : 'a '}${REP_RANKS[now].name}`, 'gold');
@@ -431,8 +432,7 @@ function legendKill(p, m) {
     // the town's own enemies are worth more to it than a wolf is
     const foe = tpl.foe && !tpl.rare && !m.gleam && m.rank !== 'boss' && repZone(zone);
     if (foe) amt = grey ? REP_GAIN.greyFoe : amt + REP_GAIN.foe;
-    const got = gainRep(p, zone, amt, tpl.rare || m.rank === 'boss');
-    if (foe && got) ftext(p, `+${got} renown`, '#e8c860', 0.85);
+    gainRep(p, zone, amt, tpl.rare || m.rank === 'boss');
   }
   if (m.gleam) gleamKill(p, m);
   if (tpl.rare) {

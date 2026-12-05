@@ -448,7 +448,40 @@ const UI = {
     if (this.wins.bank && !Game.objects.some((o) => o.t === 'bank' && Math.abs(o.x - Game.player.x) < 150)) this.closeWin('bank');
   },
 
+  // What an aura does, in words, from what it carries (for the tap on a buff or debuff).
+  auraTip(a) {
+    const out = [], pct = (v) => `${v >= 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`, F = a.flags || {}, M = a.mods || {};
+    if (a.desc) out.push(a.desc);
+    if (F.stun) out.push('Stunned: cannot move, attack or cast.');
+    if (F.root) out.push('Rooted: cannot move.');
+    if (F.fear) out.push('Terrified: runs in fear and cannot act.');
+    if (F.stealth) out.push('Hidden: creatures do not notice you until you strike.');
+    if (F.immune) out.push('Immune to all harm.');
+    if (M.speed != null) out.push(`Movement speed ${pct(M.speed)}.`);
+    if (M.haste != null) out.push(`Attack and casting speed ${pct(M.haste)}.`);
+    if (M.dmg != null) out.push(`Damage dealt ${pct(M.dmg)}.`);
+    if (M.taken != null) out.push(`Damage taken ${pct(M.taken)}.`);
+    if (M.dodge) out.push(`+${Math.round(M.dodge * 100)}% chance to dodge.`);
+    if (a.perTick > 0) out.push(`${Math.max(1, Math.round(a.perTick))} ${a.school || ''} damage every ${a.tick || 1} sec.`.replace('  ', ' '));
+    if (a.perTickHeal > 0) out.push(`Restores ${Math.max(1, Math.round(a.perTickHeal))} health every ${a.tick || 1} sec.`);
+    if (a.absorb > 0) out.push(`Absorbs the next ${Math.ceil(a.absorb)} damage.`);
+    if (a.thorns > 0) out.push(`Attackers take ${Math.round(a.thorns)} nature damage${a.charges > 0 ? ` (${a.charges} charge${a.charges > 1 ? 's' : ''} left)` : ''}.`);
+    const left = a.mins ? `${Math.ceil(a.dur / 60)} min` : a.dur < 1e4 ? `${Math.ceil(a.dur)} sec` : '';
+    return `<div class="tt-name" style="color:${a.debuff ? '#ff8070' : '#ffe9b0'}">${escapeHTML(a.name || '')}</div><div class="tt-dim">${a.debuff ? 'Debuff' : 'Buff'}${left ? ` · ${left} left` : ''}</div>${out.map((x) => `<div>${escapeHTML(x)}</div>`).join('')}`;
+  },
   renderAuras(el, auras, debuffView) {
+    el._auras = auras;
+    if (!el._tap) { // a tap (or click) on one says what it does; it fades on its own
+      el._tap = true;
+      el.addEventListener('pointerdown', (e) => {
+        const n = e.target.closest('.aura'); if (!n) return;
+        e.stopPropagation(); e.preventDefault();
+        const a = (el._auras || [])[[...el.children].indexOf(n)]; if (!a) return;
+        const r = n.getBoundingClientRect();
+        this.showTip(this.auraTip(a), r.left + r.width / 2, r.bottom + 90);
+        clearTimeout(this._auraT); this._auraT = setTimeout(() => this.hideTip(), 4000);
+      });
+    }
     const key = auras.map((a) => a.id + (a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : 'x')).join(',');
     if (el.dataset.k === key) return;
     el.dataset.k = key;
