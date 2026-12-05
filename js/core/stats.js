@@ -69,9 +69,9 @@ function mobStats(tpl, L) {
 // little, the slowest gain a little. A hero's damage follows the trees its talent points are in,
 // and the pet of a hunter or necromancer follows its master.
 const TREE_PACE = {
-  warrior: [0.88, 0.65, 1.28], paladin: [1.06, 1.34, 0.825], hunter: [0.935, 0.955, 1.18],
-  rogue: [0.79, 0.9, 1.02], priest: [1.04, 0.925, 1.05], shaman: [1.13, 0.73, 1.1],
-  mage: [0.88, 1.03, 0.85], warlock: [1.2, 0.955, 0.89], druid: [1.025, 1.085, 1.03],
+  warrior: [0.85, 0.65, 1.28], paladin: [1.06, 1.44, 0.825], hunter: [0.935, 0.955, 1.3],
+  rogue: [0.86, 0.9, 0.88], priest: [1.04, 0.95, 1.07], shaman: [1.21, 0.745, 1],
+  mage: [0.88, 1.03, 0.85], warlock: [1.2, 0.955, 0.89], druid: [1.025, 1.12, 1.03],
 };
 function heroPace(p) {
   const tp = TREE_PACE[p.cls];
