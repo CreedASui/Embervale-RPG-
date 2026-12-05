@@ -455,7 +455,7 @@ function legendKill(p, m) {
       p.ch.heroicDay = todayKey();
       giveShards(p, fresh ? HEROIC.shardsBoss : 8);
       if (fresh) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
-      else UI.log('The Heroic Citadel yields its full spoils once a day.', 'sys');
+      else UI.log('The Heroic Citadel yields its full spoils once every twelve hours (it turns over at noon and at midnight).', 'sys');
     } else if (m.rank === 'boss') { giveShards(p, 10); if (Math.random() < 0.3) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) }); }
     else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
   }

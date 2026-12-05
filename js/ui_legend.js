@@ -141,7 +141,7 @@ Object.assign(UI, {
         <div class="rf-row"><span>Creature health</span><b>${pct(s.hp)}</b></div><div class="rf-row"><span>Creature damage</span><b>${pct(s.dmg)}</b></div>
         <div class="rf-row"><span>The cache</span><b><img src="${artURL('shard')}">${riftShards(t) * (t > (p.riftTier || 0) ? 2 : 1)} shards, an epic${t > (p.riftTier || 0) ? ' (first clear: doubled)' : ''}</b></div></div>
       <div class="rf-mods">${mods.length ? mods.map((m) => `<div class="rf-mod"><b>${RIFT_MODS[m].name}</b><span>${RIFT_MODS[m].text}</span></div>`).join('') : '<div class="small dim">No modifiers at this tier.</div>'}</div>
-      ${mods.length ? '<div class="small dim rf-c">The modifiers of a tier change every day.</div>' : ''}
+      ${mods.length ? '<div class="small dim rf-c">The modifiers of a tier change every twelve hours.</div>' : ''}
       <div class="row"><button class="btn gold" id="rf-go">Enter the Rift</button><button class="btn" id="rf-x">Not now</button></div>`;
     $('#rf-dn', w).onclick = () => { this.riftTier--; SFX.play('click'); this.renderRift(); };
     $('#rf-up', w).onclick = () => { this.riftTier++; SFX.play('click'); this.renderRift(); };
