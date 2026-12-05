@@ -322,5 +322,33 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(Math.abs(b1.rage - 9) < 0.01 && Math.abs(a.rage - 9 * two.st.wspd / 2.2) < 0.01, 'and builds Rage by its weight: ' + a.rage.toFixed(1) + ' a blow, ' + b1.rage.toFixed(1) + ' for a sword');
   ok(Math.abs(a.rage / two.st.wspd - b1.rage / 2.2) < 0.01, 'as much Rage a second as a one-hander');
 }
+// Pet builds: the pet trees lend the pet its master's power, give mana back and make enemies turn on it
+{
+  const { petBlow, summonPet, dealDamage, tal } = G;
+  const mk = (cls, tree) => { const h = hero(cls, 24); h.talents = {}; G.autoTalents(h, tree); recalcPlayer(h); const pet = summonPet(h, cls === 'hunter' ? 'wolf' : 'skeleton'); return { h, pet }; };
+  const avg = (pet) => { let s = 0; for (let i = 0; i < 600; i++) s += petBlow(pet); return s / 600; };
+  const own = (pet) => (pet.st.hitMin + pet.st.hitMax) / 2;
+  const boar = (h) => { const m = makeMob('meadow_boar', 24, h.x + 30); m.hp = m.st.maxHp = 1e9; Game.units.push(m); return m; };
+  const beast = mk('hunter', 0);
+  ok(tal(beast.h, 'petAp') > 0 && Math.abs(avg(beast.pet) - own(beast.pet) - tal(beast.h, 'petAp') * (beast.h.st.rap / 14) * 2) < 1.5, 'a Beastbond wolf bites with a share of its hunter\'s Attack Power');
+  const before = avg(beast.pet); beast.h.st.rap += 280;
+  ok(Math.abs(avg(beast.pet) - before - tal(beast.h, 'petAp') * 40) < 1.5, 'and new gear shows in the very next bite');
+  ok(tal(beast.h, 'petThreat') > 0 && tal(beast.h, 'petMana') > 0, 'the tree also holds enemies and gives mana back');
+  let m = boar(beast.h), d = dealDamage(beast.pet, m, 100, 'physical', {});
+  ok(d > 0 && Math.abs(m.threat.get(beast.pet) / d - 2.2 * (1 + tal(beast.h, 'petThreat'))) < 0.01, 'its bites draw more attention: ' + (m.threat.get(beast.pet) / d).toFixed(2) + ' a point');
+  beast.h.res = 0; dealDamage(beast.pet, m, 100, 'physical', {});
+  ok(Math.abs(beast.h.res - beast.h.st.maxRes * tal(beast.h, 'petMana')) < 0.5, 'and give the hunter mana back: ' + beast.h.res.toFixed(1));
+  const mark = mk('hunter', 1);
+  ok(!tal(mark.h, 'petAp') && Math.abs(avg(mark.pet) - own(mark.pet)) < 1.5, 'a marksman\'s wolf bites for its own strength');
+  m = boar(mark.h); d = dealDamage(mark.pet, m, 100, 'physical', {}); mark.h.res = 0; dealDamage(mark.pet, m, 100, 'physical', {});
+  ok(Math.abs(m.threat.get(mark.pet) / (2 * d) - 2.2) < 0.3 && mark.h.res < 1, 'and neither holds enemies harder nor feeds mana');
+  const bone = mk('warlock', 1);
+  ok(tal(bone.h, 'petSp') > 0 && Math.abs(avg(bone.pet) - own(bone.pet) - tal(bone.h, 'petSp') * bone.h.st.sp) < 1.5, 'a Bonecraft skeleton strikes with a share of its master\'s Spell Power');
+  m = boar(bone.h); d = dealDamage(bone.pet, m, 100, 'physical', {});
+  ok(Math.abs(m.threat.get(bone.pet) / d - 1.8 * (1 + tal(bone.h, 'petThreat'))) < 0.01 && tal(bone.h, 'petThreat') > 0, 'and holds enemies harder');
+  const blight = mk('warlock', 0);
+  ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
+  Game.units = [];
+}
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');
 process.exit(bad ? 1 : 0);

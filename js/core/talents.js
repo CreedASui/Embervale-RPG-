@@ -241,7 +241,11 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
     if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
-  } else if (src.kind === 'pet' && T.spiritBond && amt > 0) healUnit(op, op, amt * 0.15, { hot: true });
+  } else if (src.kind === 'pet' && amt > 0) {
+    if (T.spiritBond) healUnit(op, op, amt * 0.15, { hot: true });
+    // Swift Recall: the wolf's bites give the hunter mana back
+    if (T.petMana && op.resType === 'mana' && !o.dot) op.res = Math.min(op.st.maxRes, op.res + op.st.maxRes * T.petMana);
+  }
 }
 
 // Legendary gear: a 15% chance on a direct hit, each proc at most every 3 sec.

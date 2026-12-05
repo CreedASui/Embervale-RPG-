@@ -128,6 +128,21 @@ const rows = [];
 const fails = [];
 const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
 const bosses = [['gnawbone', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
+// MANA=class,level: how long a full mana bar lasts in an endless fight, and the damage dealt before it runs dry
+if (process.env.MANA) {
+  const [c, l] = process.env.MANA.split(',');
+  let dry = 0, dealt = 0, dps = 0; const N = 6;
+  for (let i = 0; i < N; i++) {
+    const { p, m } = setup(c, +l, 'meadow_boar', +l);
+    m.st.maxHp = m.hp = 1e9; m.st.hitMin = 1; m.st.hitMax = 2; G.aggroMob(m, p);
+    let t = 0, at = 0;
+    for (; t < 240; t += dt) { botTurn(p, m); Game.update(dt); if (!at && p.res / p.st.maxRes < 0.15) { at = t; dealt += 1e9 - m.hp; } }
+    if (!at) { at = 240; dealt += 1e9 - m.hp; }
+    dry += at; dps += (1e9 - m.hp) / 240;
+  }
+  console.log(`${c} ${l} tree ${TAL}: mana lasts ${(dry / N).toFixed(0)}s, ${Math.round(dealt / N)} damage on one bar, ${(dps / N).toFixed(1)} dps over four minutes`);
+  process.exit(0);
+}
 // PETS=class,level: who deals and who takes the damage in twelve fights with a same-level creature
 if (process.env.PETS) {
   const [c, l] = process.env.PETS.split(','), L = +l;

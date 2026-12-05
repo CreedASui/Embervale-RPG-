@@ -297,7 +297,7 @@ const DEEP = {
         if (c.pet && c.pet.alive) { healUnit(c, c.pet, c.pet.st.maxHp * 0.2); if (tal(c, 'wl_handsm')) addAura(c.pet, { id: 'marrow', name: 'Hardened Marrow', dur: 10, mods: { taken: 0.7, dmg: 1.2 }, icon: ['fist', '#80c0a0', '#102018'] }, c); }
         return true;
       } },
-      passive: { id: 'wl_ossify', name: 'Ossify', max: 2, icon: ['shield', '#d0d0b0', '#302820'], fx: { petHp: 0.15, petDmg: 0.12 }, desc: (r) => `Your skeleton has ${15 * r}% more health and deals ${12 * r}% more damage.` },
+      passive: { id: 'wl_ossify', name: 'Ossify', max: 2, icon: ['shield', '#d0d0b0', '#302820'], fx: { petHp: 0.15, petDmg: 0.1 }, desc: (r) => `Your skeleton has ${15 * r}% more health and deals ${10 * r}% more damage.` },
       mastery: { id: 'wl_handsm', name: 'Hardened Marrow', icon: ['fist', '#c0ffd0', '#203028'], fx: { wl_handsm: 1, cd_wl_hands: 3 }, desc: () => 'Grave Hands also hardens your skeleton for 10 sec (30% less damage taken, 20% more damage dealt), and its cooldown is 3 sec shorter.' } },
     { tree: 'destro', spell: {
       id: 'wl_skull', name: 'Soulfire Skull', icon: ['skull', '#60ff80', '#002010'], cost: mc(30, 6), cd: 10, cast: 2, range: 400, school: 'shadow',
