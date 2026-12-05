@@ -111,6 +111,12 @@ function pickAnim(u, P, H) {
 
 // Draw a creature sprite with its feet at the current origin, facing +x.
 // P: pose from Render.poseFor (walk phase, moving, atk 0..1, wind, cast, dead...).
+// How wide a painted creature's shadow may be: it follows the painting, not the unit's hit box
+// (a turtle painted compact stands on a small shadow though it fights like a long crocodile).
+function spriteShadowW(tpl, H) {
+  const im = MobSprites.img[tpl.id];
+  return im && im.naturalHeight ? im.naturalWidth * ((H || spriteHeight(tpl)) / im.naturalHeight) * 0.68 : Infinity;
+}
 function drawMobSprite(ctx, u, P) {
   const im = MobSprites.img[u.tpl.id];
   const H = u.dh || spriteHeight(u.tpl);

@@ -407,7 +407,7 @@ const Render = {
     if (!u.alive) alpha = clamp(1 - (u.deadT - 9) / 3, 0, 1);
     ctx.globalAlpha = alpha;
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
-    shadowAt(ctx, u.w * (u.fly ? 0.6 : 1));
+    shadowAt(ctx, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * (u.fly ? 0.6 : 1));
     if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
     const sprite = u.tpl && MobSprites.has(u.tpl.id);
     ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
@@ -416,7 +416,7 @@ const Render = {
     if (!u.alive && !deathAnim) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
     if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
-    if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, u.w * 0.55, 8, 'rgba(160,220,255,0.6)'); }
+    if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * 0.55, 8, 'rgba(160,220,255,0.6)'); }
     if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
     ctx.filter = 'none';
     ctx.restore();
@@ -540,7 +540,8 @@ const Render = {
     const hostile = u.kind === 'mob';
     ctx.strokeStyle = hostile ? 'rgba(255,60,40,0.9)' : 'rgba(80,255,80,0.9)';
     ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, u.w * 0.65 + 6, 7 + u.w * 0.06, 0, 0, TAU); ctx.stroke();
+    const rw = Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity); // the ring fits the painting, like the shadow
+    ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, rw * 0.65 + 6, 7 + rw * 0.06, 0, 0, TAU); ctx.stroke();
   },
 
   drawPlate(ctx, u) {
