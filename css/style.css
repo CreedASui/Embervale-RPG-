@@ -106,7 +106,7 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .bar.res .fill { background: linear-gradient(#6aa0ff, var(--mana) 60%, #1a40a0); }
 .bar.res.rage .fill { background: linear-gradient(#ff6a5a, var(--rage) 60%, #801812); }
 .bar.res.energy .fill { background: linear-gradient(#fff07a, var(--energy) 60%, #a08a10); }
-.cps { color: #ffd84a; font-size: 12px; letter-spacing: 2px; line-height: 12px; height: 12px; }
+.cps { color: #ffd84a; font-size: 12px; letter-spacing: 2px; line-height: 12px; height: 12px; text-align: center; padding-left: 2px; }
 .tcast { position: relative; height: 11px; background: #1a1410; border: 1px solid #000; border-radius: 3px; overflow: hidden; }
 .tcast .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffd060, #d08a10); }
 .tcast span { position: absolute; inset: 0; text-align: center; font-size: 9.5px; line-height: 10px; text-shadow: 0 1px 2px #000; }
@@ -579,6 +579,9 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .uf-name { padding-left: 3px; }
 #pf { transform: scale(1.12); transform-origin: 0 0; }
 #pbuffs { top: 92px; }
+/* our buffs start under the portrait; our debuffs sit at the right end of the same row */
+#pbuffs { left: 12px; width: 262px; }
+#pbuffs .aura.debuff:first-child, #pbuffs .aura:not(.debuff) + .aura.debuff { margin-left: auto; }
 /* the target frame hangs under the zone name, centred, with its auras below */
 #tf { left: 50%; top: 58px; transform: translateX(-50%) scale(1.12); transform-origin: 50% 0; }
 #tbuffs { left: 50%; top: 140px; width: 260px; transform: translateX(-50%); justify-content: center; }
