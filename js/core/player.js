@@ -12,7 +12,7 @@ function newCharacter(name, race, cls, skin, hair, hairStyle, body) {
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false, era: 2,
-    ranks: { [first]: 1 }, slots: [first, null, null, null],
+    ranks: { [first]: 1 }, rankV: 2, slots: [first, null, null, null],
   };
 }
 

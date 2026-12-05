@@ -5,24 +5,30 @@
 // it (rl(c) in js/data/classes.js) instead of the caster's own level, so a
 // spell stays as strong as the rank you paid for until you train the next one.
 
-// Ranks open at the spell's own level, then at these levels (no sooner than
-// two levels after the previous rank). Abilities whose effect does not grow
+// Ranks open at the spell's own level and then every two levels, so a spell
+// never lags far behind its caster. Abilities whose effect does not grow
 // with level (a charge, a pet, a form, a shield wall) have a single rank, and
 // like before, their mana cost follows the caster's level.
-const RANK_STEPS = [4, 8, 12, 16, 20, 24, 28];
+const RANK_EVERY = 2;
+const OLD_RANK_STEPS = [4, 8, 12, 16, 20, 24, 28]; // how ranks fell before: used to carry old saves over
 const _ranks = {};
+function rankScales(ab) { return !ab.talent && /rl\(c\)/.test(String(ab.run) + String(ab.desc)); }
 function abilityRanks(ab) {
   if (_ranks[ab.id]) return _ranks[ab.id];
-  if (ab.talent) return (_ranks[ab.id] = [ab.lvl]); // talent spells: one rank, scaled by level
-  const scales = /rl\(c\)/.test(String(ab.run) + String(ab.desc));
   const out = [ab.lvl];
-  if (scales) for (const L of RANK_STEPS) if (L >= out[out.length - 1] + 2 && L <= LEVEL_CAP) out.push(L);
+  if (rankScales(ab)) for (let L = ab.lvl + RANK_EVERY; L <= LEVEL_CAP; L += RANK_EVERY) out.push(L);
   return (_ranks[ab.id] = out);
+}
+function oldAbilityRanks(ab) {
+  const out = [ab.lvl];
+  if (rankScales(ab)) for (const L of OLD_RANK_STEPS) if (L >= out[out.length - 1] + 2 && L <= LEVEL_CAP) out.push(L);
+  return out;
 }
 
 // What a rank costs at the trainer: grows with the level it opens at.
 // Training is where a character's gold goes: about a fifth of what it earns on the way up.
-function trainPrice(lvl) { return Math.round(lvl * lvl * 30 + 60); }
+// A new spell costs the full price; a further rank half of it (there are twice as many as there used to be).
+function trainPrice(lvl, rank) { const full = Math.round(lvl * lvl * 30 + 60); return rank > 1 ? Math.round(full / 2) : full; }
 
 function abilityRank(p, ab) { return ab.talent ? (talentRank(p, ab.talent) > 0 ? 1 : 0) : (p.ranks && p.ranks[ab.id]) || 0; }
 function knowsAbility(p, ab) { return abilityRank(p, ab) > 0; }
@@ -71,7 +77,7 @@ function trainerList(p) {
   return CLASSES[p.cls].abilities.filter((ab) => !ab.talent).map((ab) => {
     const ranks = abilityRanks(ab), cur = abilityRank(p, ab);
     if (cur >= ranks.length) return { ab, cur, max: ranks.length, state: 'max' };
-    const lvl = ranks[cur], price = trainPrice(lvl);
+    const lvl = ranks[cur], price = trainPrice(lvl, cur + 1);
     return { ab, cur, next: cur + 1, max: ranks.length, lvl, price, state: p.level >= lvl ? 'learn' : 'level' };
   });
 }
@@ -119,6 +125,15 @@ function migrateTraining(ch) {
     }
     if (ch.level > 1) ch.trainingIntro = true;
   }
+  else if (ch.rankV !== 2) {
+    // ranks used to come every four levels: keep each spell at the strength it was trained to
+    for (const ab of abs) {
+      const r = ch.ranks[ab.id]; if (!r || ab.talent) continue;
+      const was = oldAbilityRanks(ab), lv = was[Math.min(r, was.length) - 1];
+      ch.ranks[ab.id] = Math.max(1, abilityRanks(ab).filter((L) => L <= lv).length);
+    }
+  }
+  ch.rankV = 2;
   if (!Array.isArray(ch.slots)) ch.slots = abs.filter((ab) => ch.ranks[ab.id]).slice(0, WHEEL_SLOTS).map((ab) => ab.id);
   while (ch.slots.length < WHEEL_SLOTS) ch.slots.push(null);
   const known = (id) => ABIL[id] && (ABIL[id].talent ? ch.talents && ch.talents[ABIL[id].talent] : ch.ranks[id]);
