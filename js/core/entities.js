@@ -374,7 +374,10 @@ function updatePet(pet, dt) {
     if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = petBlow(pet); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
     return;
   }
-  if (!inMelee(pet, t)) { pathToward(pet, t, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return; }
+  if (!inMelee(pet, t)) {
+    if (tal(o, 'petSpeed')) pet.swing = Math.max(0.15, pet.swing - dt); // it pounces: the blow is ready on arrival
+    pathToward(pet, t, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return;
+  }
   const before = pet.swing;
   pet.swing -= dt;
   if (before > 0.32 && pet.swing <= 0.32) pet.anim.wind = 0;

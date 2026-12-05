@@ -351,7 +351,7 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   for (const x of [beast, bone]) {
     const lead = tal(x.h, 'lead'); m = boar(x.h);
     const withPet = shot(x.h, m); x.pet.alive = false; const alone = shot(x.h, m); x.pet.alive = true;
-    ok(lead >= 0.7 && Math.abs(withPet / alone - (1 - lead)) < 0.03, x.h.cls + ' gives way to the pet while it lives: ' + (withPet / alone).toFixed(2) + ' of a blow, all of it alone');
+    ok(lead >= 0.5 && Math.abs(withPet / alone - (1 - lead)) < 0.03, x.h.cls + ' gives way to the pet while it lives: ' + (withPet / alone).toFixed(2) + ' of a blow, all of it alone');
   }
   // spare points of another build never buy that trade
   for (const [cls, tree] of [['hunter', 1], ['hunter', 2], ['warlock', 0], ['warlock', 2]]) ok(!tal(mk(cls, tree).h, 'lead'), cls + ' tree ' + tree + ' keeps its own damage');

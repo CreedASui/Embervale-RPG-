@@ -245,7 +245,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
   } else if (src.kind === 'pet' && amt > 0) {
     if (T.spiritBond) healUnit(op, op, amt * 0.15, { hot: true });
-    // Swift Recall: the wolf's bites give the hunter mana back
+    // Swift Recall, Swift Raising: the pet's blows give its master mana back
     if (T.petMana && op.resType === 'mana' && !o.dot) op.res = Math.min(op.st.maxRes, op.res + op.st.maxRes * T.petMana);
   }
 }
