@@ -627,6 +627,7 @@ function giveXP(p, amt, why) {
 
 function levelUp(p) {
   const before = p.st;
+  const tooLow = Object.values(QUESTS).filter((q) => questStatus(p, q) === 'low'); // which quests this level opens
   p.level++;
   recalcPlayer(p, false);
   p.hp = p.st.maxHp;
@@ -639,6 +640,19 @@ function levelUp(p) {
   if (fresh.length) {
     UI.toast(`New training: ${fresh.map((e) => e.cur ? `${e.ab.name} rank ${e.next}` : e.ab.name).join(', ')}`, 'gold');
     UI.log(`A Class Trainer in any town can now teach you ${fresh.map((e) => e.cur ? `${e.ab.name} (rank ${e.next})` : e.ab.name).join(', ')}.`, 'xp');
+  }
+  // quests this level opened, by the place their giver stands in
+  const opened = tooLow.filter((q) => {
+    if (questStatus(p, q) !== 'available' || !NPCS[q.giver]) return false;
+    const sc = SCREENS[NPCS[q.giver].screen], z = sc && ZONES[sc.zone]; // not the other side's home ground
+    return !(z && z.faction && z.faction !== RACES[p.race].faction);
+  });
+  if (opened.length) {
+    const places = {};
+    for (const q of opened) { const n = NPCS[q.giver], sc = SCREENS[n.screen]; (places[sc ? sc.name : 'the world'] || (places[sc ? sc.name : 'the world'] = [])).push(q.name); }
+    const names = Object.keys(places);
+    UI.toast(`New quest${opened.length > 1 ? 's' : ''} unlocked at ${names.length > 2 ? names.slice(0, 2).join(', ') + ' and elsewhere' : names.join(' and ')}`, 'quest');
+    for (const k of names) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
   }
   if (talentsUnspent(p) > 0) { UI.toast('Talent point available (T)', 'gold'); UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp'); }
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
