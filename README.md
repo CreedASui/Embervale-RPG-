@@ -197,7 +197,10 @@ Thunderfern Basin is a side country: a lost jungle crater of great lizards reach
 off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
 Tyrannox, the Basin King, behind a door that needs the Sun Key.
 
-The road to level 30 is paced for about 25 hours for every class. Quests and creatures carry most of it; each
+The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
+of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it
+takes them on. Healer trees take about two hours longer and the two Bulwark (tank) trees three
+to four, since they give up damage for staying power. Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
 more, so gathering as you go through a zone keeps your professions in step with your level.
 
@@ -218,7 +221,7 @@ more, so gathering as you go through a zone keeps your professions in step with 
 **Pet masters.** A hunter's wolf and a necromancer's skeleton are a help in any build. In the pet
 trees (Beastbond, Bonecraft) they become the build: the first talent lends the pet a share of its
 master's Attack Power or Spell Power and, while the pet lives, takes most of the master's own
-damage away, so the pet deals about three quarters of the damage, holds the enemies on itself and
+damage away, so the pet deals more than two thirds of the damage, holds the enemies on itself and
 runs its prey down. Gear still counts, since the pet strikes with its master's power.
 
 ## Controls
@@ -264,6 +267,7 @@ node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
                              (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
+                             (--tree 0|1|2 plays one talent tree with its own skills and weapons)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
 
