@@ -44,6 +44,13 @@ function petStats(owner, kind) {
   };
 }
 
+// A pet's blow: its own strength, plus the share of its master's power that the pet talents lend it.
+// Read from the master's stats at every blow, so new gear shows at once.
+function petBlow(pet) {
+  const o = pet.owner;
+  return rand(pet.st.hitMin, pet.st.hitMax) + tal(o, 'petAp') * (o.st.rap / 14) * 2 + tal(o, 'petSp') * o.st.sp;
+}
+
 function summonPet(owner, kind) {
   const id = { imp: 'pet_imp', skeleton: 'pet_skeleton' }[kind] || 'pet_wolf';
   if (owner.pet && owner.pet.alive) {
@@ -364,7 +371,7 @@ function updatePet(pet, dt) {
   if (pet.tpl.ranged) {
     if (Math.abs(t.x - pet.x) > 280 || pet.air) { pathToward(pet, { x: t.x, gy: footY(pet) }, pet.st.speed, dt); return; }
     pet.swing -= dt;
-    if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = rand(pet.st.hitMin, pet.st.hitMax); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
+    if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = petBlow(pet); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }
     return;
   }
   if (!inMelee(pet, t)) { pathToward(pet, t, pet.st.speed, dt); return; }
@@ -373,7 +380,7 @@ function updatePet(pet, dt) {
   if (before > 0.32 && pet.swing <= 0.32) pet.anim.wind = 0;
   if (pet.swing <= 0) {
     pet.swing = 2.0; pet.anim.atk = 0;
-    if (!rollDodge(pet, t)) dealDamage(pet, t, rand(pet.st.hitMin, pet.st.hitMax), 'physical', { melee: true, crit: Math.random() < 0.05 });
+    if (!rollDodge(pet, t)) dealDamage(pet, t, petBlow(pet), 'physical', { melee: true, crit: Math.random() < 0.05 });
   }
 }
 

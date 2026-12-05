@@ -128,6 +128,24 @@ const rows = [];
 const fails = [];
 const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
 const bosses = [['gnawbone', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
+// PETS=class,level: who deals and who takes the damage in twelve fights with a same-level creature
+if (process.env.PETS) {
+  const [c, l] = process.env.PETS.split(','), L = +l;
+  const mob = normalMob[[30, 25, 20, 15, 10, 5, 1].find((k) => k <= L)];
+  const tot = { pet: 0, me: 0, onPet: 0, onMe: 0 };
+  const _deal = G.dealDamage;
+  G.dealDamage = function (src, tgt, amt, school, o) {
+    const d = _deal(src, tgt, amt, school, o) || 0;
+    if (src && tgt && tgt.kind === 'mob') tot[src.kind === 'pet' ? 'pet' : 'me'] += d;
+    if (src && src.kind === 'mob' && tgt) { if (tgt.kind === 'pet') tot.onPet += d; else if (tgt.kind === 'player') tot.onMe += d; }
+    return d;
+  };
+  let tt = 0, hp = 0, wins = 0; const N = 12;
+  for (let i = 0; i < N; i++) { const f = fight(c, L, mob, L); tt += f.t; hp += f.hpLeft; wins += f.win; }
+  const pct = (a, b) => Math.round((a / Math.max(1, a + b)) * 100) + '%';
+  console.log(`${c} ${L} tree ${TAL} vs ${mob}: ${(tt / N).toFixed(1)}s, health left ${Math.round((hp / N) * 100)}%, wins ${wins}/${N}, pet deals ${pct(tot.pet, tot.me)}, pet takes ${pct(tot.onPet, tot.onMe)} of the hits (${Math.round(tot.onMe / N)} on the owner per fight)`);
+  process.exit(0);
+}
 for (const cls of CLASS_ORDER) {
   const r = { class: cls };
   for (const L of [1, 5, 10, 15, 20, 25, 30]) {

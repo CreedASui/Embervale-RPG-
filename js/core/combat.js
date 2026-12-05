@@ -84,7 +84,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   // threat & aggro
   if (tgt.kind === 'mob' && src) {
     const k = src.kind === 'totem' ? src.owner : src;
-    const mult = src.kind === 'pet' ? (src.tpl.id === 'pet_wolf' ? 2.2 : src.tpl.id === 'pet_skeleton' ? 1.8 : 0.6) : 1;
+    const mult = src.kind === 'pet' ? (src.tpl.id === 'pet_wolf' ? 2.2 : src.tpl.id === 'pet_skeleton' ? 1.8 : 0.6) * (1 + tal(src.owner, 'petThreat')) : 1;
     tgt.threat.set(k, (tgt.threat.get(k) || 0) + amt * mult);
     if (tgt.state === 'idle') aggroMob(tgt, k);
   }
