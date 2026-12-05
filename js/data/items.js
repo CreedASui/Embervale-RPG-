@@ -118,6 +118,46 @@ const CLASS_SUFFIX = {
   warlock: ['insight', 'seer', 'sage', 'archmage'],
   druid: ['insight', 'sage', 'tempest', 'wild', 'seer'],
 };
+// A second family of suffixes: half the usual main stat, and a secondary effect in its place
+// (dodge, critical strikes, armor, health, mana return, attack speed, one school of magic, healing).
+// `main` takes the wearer's first stat (d when found by nobody in particular); fx uses the talent keys of p.T.
+const SIDE_SUFFIX = {
+  evasion: { n: 'of Evasion', main: 1, d: 'agi', fx: { dodge: 0.01 } },
+  precision: { n: 'of Precision', main: 1, d: 'agi', fx: { crit: 0.01 } },
+  brilliance: { n: 'of Brilliance', main: 1, d: 'int', fx: { scrit: 0.01 } },
+  bulwark: { n: 'of the Bulwark', w: { sta: 0.5 }, fx: { armor: 0.03 } },
+  vigor: { n: 'of Vigor', w: { sta: 0.5 }, fx: { hp: 0.02 } },
+  focus: { n: 'of Focus', main: 1, d: 'int', fx: { regen: 0.04 } },
+  swiftness: { n: 'of Swiftness', main: 1, d: 'agi', fx: { haste: 0.01 } },
+  mending: { n: 'of Mending', main: 1, d: 'int', fx: { heal: 0.02 } },
+  cinders: { n: 'of Cinders', main: 1, d: 'int', fx: { dmg_fire: 0.02 } },
+  rime: { n: 'of Rime', main: 1, d: 'int', fx: { dmg_frost: 0.02 } },
+  grove: { n: 'of the Grove', main: 1, d: 'int', fx: { dmg_nature: 0.02 } },
+  gloom: { n: 'of Gloom', main: 1, d: 'int', fx: { dmg_shadow: 0.02 } },
+  daybreak: { n: 'of Daybreak', main: 1, d: 'int', fx: { dmg_holy: 0.02 } },
+  starfire: { n: 'of Starfire', main: 1, d: 'int', fx: { dmg_arcane: 0.02 } },
+};
+const CLASS_SIDE = {
+  warrior: ['precision', 'bulwark', 'vigor', 'swiftness'],
+  paladin: ['precision', 'bulwark', 'vigor', 'daybreak', 'mending'],
+  hunter: ['precision', 'evasion', 'swiftness', 'vigor'],
+  rogue: ['precision', 'evasion', 'swiftness', 'vigor'],
+  priest: ['brilliance', 'focus', 'mending', 'daybreak', 'gloom'],
+  shaman: ['brilliance', 'focus', 'mending', 'grove', 'precision'],
+  mage: ['brilliance', 'focus', 'cinders', 'rime', 'starfire'],
+  warlock: ['brilliance', 'focus', 'gloom', 'vigor'],
+  druid: ['brilliance', 'focus', 'mending', 'grove', 'starfire', 'evasion'],
+};
+const SIDE_CHANCE = 0.3; // of uncommon and rare finds
+const SIDE_MAIN = 0.5; // share of the stat budget left to the main stat
+for (const k in SIDE_SUFFIX) SUFFIX[k] = SIDE_SUFFIX[k];
+function sideWeights(sx, clsKey) {
+  if (sx.w) return sx.w;
+  const cls = clsKey && CLASSES[clsKey];
+  // casters' effects ride on Intellect, fighters' on their own first stat
+  const stat = !cls ? sx.d : sx.d === 'int' ? (cls.prio.includes('int') ? 'int' : cls.prio[0]) : cls.prio[0] === 'int' ? (cls.prio.find((x) => x === 'agi' || x === 'str') || 'int') : cls.prio[0];
+  return { [stat]: SIDE_MAIN };
+}
 const MULTI_SUFFIX = ['champion', 'archmage', 'shadow', 'oracle', 'storm', 'thunder', 'wild', 'ranger'];
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit', sp: 'Spell Power', ap: 'Attack Power' };
 const STAT_KEYS = ['str', 'agi', 'sta', 'int', 'spi', 'sp', 'ap']; // every stat a piece can carry, in the order they are listed
@@ -384,6 +424,12 @@ function gearFxLines(fx) {
     if (k === 'petDmg') { out.push(`Your companion deals ${pct(v)} more damage.`); continue; }
     if (k === 'crit') { out.push(`+${pct(v)} critical strike chance.`); continue; }
     if (k === 'scrit') { out.push(`+${pct(v)} spell critical strike chance.`); continue; }
+    if (k === 'dodge') { out.push(`+${pct(v)} chance to dodge.`); continue; }
+    if (k === 'armor') { out.push(`+${pct(v)} armor.`); continue; }
+    if (k === 'hp') { out.push(`+${pct(v)} maximum health.`); continue; }
+    if (k === 'regen') { out.push(`+${pct(v)} mana regeneration.`); continue; }
+    if (k === 'haste') { out.push(`+${pct(v)} attack speed.`); continue; }
+    if (k === 'heal') { out.push(`+${pct(v)} healing done.`); continue; }
     if (k.startsWith('tl_')) { const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)]; if (t) out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`); continue; }
     const rl = typeof relicFxLine === 'function' ? relicFxLine(k, v) : null;
     if (rl) { out.push(rl); continue; }
@@ -481,9 +527,11 @@ function genEquip(opts) {
     let list = cls ? CLASS_SUFFIX[opts.cls] : Object.keys(SUFFIX);
     if (q >= 3) { const m = list.filter((k) => MULTI_SUFFIX.includes(k)); if (m.length) list = m; }
     suffixKey = rng.pick(list);
+    if (q <= 3 && !opts.noSide && rng.chance(SIDE_CHANCE)) suffixKey = rng.pick(cls ? CLASS_SIDE[opts.cls] : Object.keys(SIDE_SUFFIX));
   }
+  const side = !uq && suffixKey && SIDE_SUFFIX[suffixKey] ? SIDE_SUFFIX[suffixKey] : null;
   if (uq || (q >= 2 && suffixKey)) {
-    const w = uq ? uq.w : SUFFIX[suffixKey].w;
+    const w = uq ? uq.w : side ? sideWeights(side, opts.cls) : SUFFIX[suffixKey].w;
     for (const s in w) { const v = Math.round(budget * w[s]); if (v > 0) it.stats[s] = v; }
     if (!Object.keys(it.stats).length) it.stats[Object.keys(w)[0]] = 1;
   } else if (q === 1 && budget >= 1.5 && slot !== 'weapon') {
@@ -492,6 +540,7 @@ function genEquip(opts) {
   if (slot === 'offhand' && it.sub === 'shield' && q >= 2) it.stats.sta = (it.stats.sta || 0) + Math.max(1, Math.round(budget * 0.3));
 
   rollGearFx(it, opts.fxCls || opts.cls, rng);
+  if (side) it.fx = Object.assign({}, side.fx, it.fx); // the suffix's own effect, beside whatever a rare piece rolled
   if (uq && !it.proc) { it.fx = Object.assign({}, it.fx, { ['gx_' + uq.proc]: gearProcValue(ilvl) }); it.proc = uq.proc; } // found by no class in particular
 
   if (opts.base) baseName = opts.base;
@@ -500,7 +549,7 @@ function genEquip(opts) {
   else if (opts.prefix) it.name = `${opts.prefix} ${baseName}`;
   else if (q >= 5) it.name = `${GEAR_PROCS[it.proc] ? GEAR_PROCS[it.proc].name : 'Starfallen'} ${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 4) it.name = `${rng.pick(['Eternal', 'Undying', 'Starfallen', 'Exalted', 'Worldforged'])} ${baseName} ${SUFFIX[suffixKey].n}`;
-  else if (q === 3) it.name = `${rng.pick(RARE_PREFIX)} ${baseName}`;
+  else if (q === 3) it.name = `${rng.pick(RARE_PREFIX)} ${baseName}${side ? ' ' + side.n : ''}`;
   else if (q === 2) it.name = `${baseName} ${SUFFIX[suffixKey].n}`;
   else if (q === 0) it.name = `${rng.pick(['Cracked', 'Rusty', 'Tattered', 'Bent'])} ${baseName}`;
   else it.name = `${COMMON_PREFIX[tier]} ${baseName}`;

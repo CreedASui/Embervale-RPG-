@@ -59,14 +59,20 @@ const seen = { tl: 0, crit: 0, ab: 0, tspell: 0 };
 for (const cls of G.CLASS_ORDER) for (let i = 0; i < 400; i++) {
   const it = genEquip({ ilvl: 28, q: 3 + (i % 3), cls, slot: 'chest', rng: G.makeRng(cls + i) });
   const keys = Object.keys(it.fx || {}).filter((k) => !k.startsWith('gx_'));
-  ok(keys.length === (it.q >= 4 ? 2 : 1), `${cls} q${it.q}: ${JSON.stringify(it.fx)}`);
+  // a piece with a secondary suffix (of Vigor, of Evasion...) carries that effect beside the rolled ones
+  const side = Object.values(G.SIDE_SUFFIX).find((x) => it.name.endsWith(' ' + x.n));
+  const sideKey = side ? Object.keys(side.fx)[0] : null;
+  if (side) { ok(it.q === 3 && it.fx[sideKey] != null, `${it.name}: the suffix's effect is there`); seen.side = (seen.side || 0) + 1; }
+  const base = it.q >= 4 ? 2 : 1;
+  ok(keys.length === base + (side ? 1 : 0) || (side && keys.length === base), `${cls} q${it.q}: ${JSON.stringify(it.fx)}`);
   for (const k of keys) {
+    if (k === sideKey) continue;
     if (k.startsWith('tl_')) { seen.tl++; const tt = TALENT_BY_ID[k.slice(3)]; ok(tt && tt.cls === cls && tt.max >= 2 && !tt.spell, 'talent rank on a fitting talent: ' + k); }
     else if (k === 'crit' || k === 'scrit') seen.crit++;
     else { seen.ab++; const id = k.replace(/^[a-z]+_/, ''); if (G.ABIL[id] && G.ABIL[id].talent) seen.tspell++; }
   }
   ok(G.gearFxLines(it.fx).length === Object.keys(it.fx).length, 'every effect has a line: ' + JSON.stringify(it.fx));
 }
-ok(seen.tl > seen.ab && seen.crit > 0 && seen.tspell > 0, 'mix of effects ' + JSON.stringify(seen));
+ok(seen.tl > seen.ab && seen.crit > 0 && seen.tspell > 0 && seen.side > 0, 'mix of effects ' + JSON.stringify(seen));
 console.log(bad ? `racial: ${bad} failed` : 'racial: all ok', JSON.stringify(seen));
 process.exit(bad ? 1 : 0);
