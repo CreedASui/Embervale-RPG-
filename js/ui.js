@@ -941,7 +941,7 @@ const UI = {
         const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && (SCREENS[o.to].cave || SCREENS[o.to].fish || (SCREENS[o.to].side && !s.side)))
           .map((o) => (SCREENS[o.to].fish ? '≈ ' : SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name);
         const sep = i === 0 ? '' : s.side && !SCREENS[chain[i - 1]].side ? '<b>⤷</b>' : '<b>›</b>';
-        return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.map((d) => `<em>${escapeHTML(d)}</em>`).join('')}</div>`;
+        return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''} ${s.fish ? 'fish' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.map((d) => `<em${d[0] === '≈' ? ' class="fishd"' : ''}>${escapeHTML(d)}</em>`).join('')}</div>`;
       }).join('');
       return `<div class="mz ${zid === Game.screen.zone ? 'cur' : ''}"><div class="mz-n" style="color:${conColor(Math.round((z.lvl[0] + z.lvl[1]) / 2), p.level)}">${z.name} <small>${z.lvl[0]}-${z.lvl[1]}</small></div><div class="mz-cells">${cells}</div><div class="small dim">${z.blurb}</div></div>`;
     }).join('');
