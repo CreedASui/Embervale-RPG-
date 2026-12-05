@@ -591,6 +591,12 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .hud:has(#tf:not(.hidden)) #zone .sn, .hud:has(#tf:not(.hidden)) #zone .strip, .hud:has(#tf:not(.hidden)) #zone .rep { display: none; }
 .hud:has(#tf:not(.hidden)) #errors { top: 132px; }
 .hud:has(#tf:not(.hidden)) #banner { top: 146px; }
+/* the open menu row would cover the map name: the name moves into the gap beside it, or under it on a narrow screen */
+.hud:has(#menubar:not(.shut)) #zone { left: 266px; right: 430px; width: auto; transform: none; }
+@media (max-width: 859px) {
+  .hud:has(#menubar:not(.shut)) #zone { left: 50%; right: auto; width: 340px; transform: translateX(-50%); top: 52px; }
+  .hud:has(#menubar:not(.shut)):has(#tf:not(.hidden)) #zone { display: none; }
+}
 .hud:has(#banner.show:not(.hidden)) #toasts { top: 262px; }
 
 /* On a short (wide-phone) stage, windows start near the top and never run
