@@ -1043,6 +1043,7 @@ const UI = {
     let greet = npc.greet;
     if (factionLocked && !nq.available.length && !nq.turnin.length) greet = `${npc.name} looks you over. "You are not one of us, ${RACES[p.race].name}. But you are welcome to trade."`;
     const lowQ = Object.values(QUESTS).filter((q) => q.giver === npc.id && questStatus(p, q) === 'low');
+    if (npc.bounty && dailyUntil(p.ch)) greet += ` (${dailyDone(p).length}/${DAILY_PER_DAY} done: new bounties for ${p.name} in ${timeLeft(dailyUntil(p.ch))}.)`;
     body.innerHTML = `<div class="greet">${escapeHTML(greet)}</div>
       <div class="qopts">
         ${nq.turnin.map((q) => `<div class="qopt" data-t="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">?</b> ${escapeHTML(q.name)}</div>`).join('')}

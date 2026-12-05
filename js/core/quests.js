@@ -155,7 +155,7 @@ function completeQuest(p, qid, choice) {
   const r = questRewards(p, q);
   if (r.items.length && (choice == null || !r.items[choice])) { UI.error('Choose a reward first'); return false; }
   delete p.quests[qid];
-  if (q.daily) { const d = p.ch.daily && p.ch.daily.date === todayKey() ? p.ch.daily : (p.ch.daily = { date: todayKey(), done: [] }); d.done.push(qid); }
+  if (q.daily) dailyMark(p.ch, qid);
   else p.done.add(qid);
   // Exactly the one chosen item (a fresh copy, never the offer itself), plus
   // any potions the quest lists. Full bags never block a turn-in: what does

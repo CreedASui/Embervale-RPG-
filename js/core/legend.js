@@ -451,11 +451,11 @@ function legendKill(p, m) {
   if (sc.heroic) {
     if (tpl.id === 'malgrath') {
       Chron.bump('heroic');
-      const fresh = p.ch.heroicDay !== todayKey();
-      p.ch.heroicDay = todayKey();
+      const fresh = !(p.ch.heroicUntil > Date.now()); // this hero's own twelve hours
+      if (fresh) p.ch.heroicUntil = Date.now() + DAILY_HOURS * 3600e3;
       giveShards(p, fresh ? HEROIC.shardsBoss : 8);
       if (fresh) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
-      else UI.log('The Heroic Citadel yields its full spoils once every twelve hours (it turns over at noon and at midnight).', 'sys');
+      else UI.log(`The Heroic Citadel yields its full spoils once every twelve hours: again in ${timeLeft(p.ch.heroicUntil)} for ${p.name}.`, 'sys');
     } else if (m.rank === 'boss') { giveShards(p, 10); if (Math.random() < 0.3) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) }); }
     else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
   }
