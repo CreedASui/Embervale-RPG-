@@ -48,7 +48,7 @@ function drawAnglerBack(ctx, p) {
   if (c && p.alive) {
     const fake = c.spr || (c.spr = { tpl: c.tpl, dh: spriteHeight(c.tpl), anim: {}, fly: c.tpl.fly });
     ctx.save();
-    ctx.translate(c.x, GROUND);
+    ctx.translate(c.x, c.y == null ? GROUND : c.y);
     shadowAt(ctx, fake.dh * 0.5);
     if (c.tpl.fly) ctx.translate(0, -14 + Math.sin(c.anim.t * 2.6) * 4);
     else if (!c.vx) ctx.scale(1, 1 + Math.sin(c.anim.t * 2.2) * 0.02);

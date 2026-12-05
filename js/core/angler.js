@@ -177,8 +177,20 @@ function updateCritter(p, dt) {
   let c = Game.critter;
   if (!c || c.id !== id || c.screen !== Game.screen.id) c = Game.critter = { id, screen: Game.screen.id, x: clamp(p.x - p.facing * 46, 10, WORLD_W - 10), facing: p.facing, vx: 0, anim: { t: Math.random() * 4, walk: 0 }, tpl: PETS[id].tpl };
   c.anim.t += dt;
-  const want = clamp(p.x - p.facing * (p.mounted ? 78 : 46), 10, WORLD_W - 10), d = want - c.x, far = Math.abs(d);
-  if (far > 320) { c.x = want; c.vx = 0; return; }
+  // it keeps to the hero's footing: up on the ledge when the hero stands on one, never left on the floor below
+  if (c.y == null) c.y = footY(p);
+  const own = !p.air && footY(p) < GROUND ? platUnder(p.x, footY(p)) : null;
+  if (!p.air) c.gy = footY(p);
+  let want = clamp(p.x - p.facing * (p.mounted ? 78 : 46), 10, WORLD_W - 10);
+  if (own) want = clamp(want, Math.min(p.x, own.x1 + 10), Math.max(p.x, own.x2 - 10));
+  const d = want - c.x, far = Math.abs(d), gy = c.gy == null ? c.y : c.gy;
+  if (far > 320) { c.x = want; c.y = gy; c.vx = 0; return; }
+  if (c.y !== gy) { // a hop to the hero's level
+    const step = 620 * dt;
+    c.y = Math.abs(gy - c.y) <= step ? gy : c.y + Math.sign(gy - c.y) * step;
+    c.x += d * Math.min(1, dt * 7); if (far > 2) c.facing = Math.sign(d); c.vx = 0;
+    return;
+  }
   const speed = far > 14 || c.vx ? Math.min(p.st.speed * (p.mounted ? MOUNT_SPEED : 1) * 1.08, far * 5) : 0;
   c.vx = far > 3 && speed ? Math.sign(d) * speed : 0;
   if (c.vx) { c.x += c.vx * dt; c.facing = Math.sign(c.vx); c.anim.walk += Math.abs(c.vx) * dt * 0.055; } else c.facing = p.x >= c.x ? 1 : -1;
