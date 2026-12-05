@@ -143,7 +143,9 @@ const CRAFT_ADJ = {
 // (minTier, default 1): the tier picks the materials, the skill needed and the
 // item level. mats: [[type, n]...].
 const RECIPES = [];
-function addRecipe(r) { RECIPES.push(r); }
+// Ore is the scarce material (one vein, two crafts feed on it): every recipe asks a quarter less of it than written.
+const ORE_COST = 0.75;
+function addRecipe(r) { r.mats = r.mats.map(([m, n]) => (m === 'ore' ? [m, Math.max(2, Math.round(n * ORE_COST))] : [m, n])); RECIPES.push(r); }
 for (const [sub, noun, n] of [['sword', 'Longsword', 7], ['axe', 'War Axe', 7], ['mace', 'Mace', 7], ['dagger', 'Dagger', 5]]) addRecipe({ id: 'bs_' + sub, prof: 'blacksmithing', name: noun, make: { slot: 'weapon', sub }, mats: [['ore', n]], adj: 'ore' });
 addRecipe({ id: 'bs_shield', prof: 'blacksmithing', name: 'Shield', make: { slot: 'offhand', sub: 'shield' }, mats: [['ore', 7]], adj: 'ore' });
 // two-handers, from the first tier on: a lot of ore, nothing else
