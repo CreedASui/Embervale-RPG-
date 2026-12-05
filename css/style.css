@@ -591,11 +591,11 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .hud:has(#tf:not(.hidden)) #zone .sn, .hud:has(#tf:not(.hidden)) #zone .strip, .hud:has(#tf:not(.hidden)) #zone .rep { display: none; }
 .hud:has(#tf:not(.hidden)) #errors { top: 132px; }
 .hud:has(#tf:not(.hidden)) #banner { top: 146px; }
-/* the open menu row would cover the map name: the name moves into the gap beside it, or under it on a narrow screen */
-.hud:has(#menubar:not(.shut)) #zone { left: 266px; right: 430px; width: auto; transform: none; }
-@media (max-width: 859px) {
-  .hud:has(#menubar:not(.shut)) #zone { left: 50%; right: auto; width: 340px; transform: translateX(-50%); top: 52px; }
-  .hud:has(#menubar:not(.shut)):has(#tf:not(.hidden)) #zone { display: none; }
+/* the open menu would cover the centred map name on a phone: there it folds out as two short rows in the corner */
+@media (max-width: 1180px) {
+  #menubar:not(.shut), .is-touch #menubar:not(.shut) { display: grid; grid-template-columns: repeat(5, auto) auto; justify-content: end; }
+  #menubar:not(.shut) .mb-fold { grid-column: 6; grid-row: 1; }
+}
 }
 .hud:has(#banner.show:not(.hidden)) #toasts { top: 262px; }
 
