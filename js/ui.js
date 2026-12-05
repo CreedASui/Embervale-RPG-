@@ -400,7 +400,7 @@ const UI = {
     } else { tf.classList.add('hidden'); $('#tbuffs', hud).innerHTML = ''; }
     const buffs = p.auras.filter((a) => a.icon);
     if (p.tonic) buffs.push({ id: 'tonic', name: `${p.tonic.name} (${ELIXIRS[p.tonic.eid].text(p.tonic.tier)})`, dur: p.tonic.left, mins: true, icon: ['drop', ELIXIRS[p.tonic.eid].color, '#201810'] });
-    if (p.meal) buffs.push({ id: 'meal', name: `Well Fed: ${p.meal.name} (${foodText(p.meal.fid, p.meal.tier, p.cls)})`, dur: p.meal.left, mins: true, icon: ['drop', '#ffb060', '#201810'] });
+    if (p.meal) buffs.push({ id: 'meal', name: `Well Fed: ${p.meal.name} (${foodText(p.meal.fid, p.meal.tier, p)})`, dur: p.meal.left, mins: true, icon: ['drop', '#ffb060', '#201810'] });
     buffs.sort((a, b) => (a.debuff ? 1 : 0) - (b.debuff ? 1 : 0)); // buffs from the left, debuffs pushed to the right end
     this.renderAuras($('#pbuffs', hud), buffs, false);
     // cast bar
@@ -1161,7 +1161,7 @@ const UI = {
       const blk = craftBlock(p, r, tier);
       const c = skillColor(sk, tier);
       const odds = r.make.slot ? craftQualityOdds(sk, tier) : null;
-      const what = r.make.food ? `${makeFood(r.make.food, tier, 1).name}: Well Fed for ${FOOD_DUR / 60} minutes, ${foodText(r.make.food, tier, p.cls)}` : r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
+      const what = r.make.food ? `${makeFood(r.make.food, tier, 1).name}: Well Fed for ${FOOD_DUR / 60} minutes, ${foodText(r.make.food, tier, p)}` : r.make.potion ? `${tier >= 5 ? 3 : 2} × ${POTIONS[r.make.potion + potionTier(p, tier)].name}` : r.make.elixir ? `${makeElixir(r.make.elixir, tier).name}: ${ELIXIRS[r.make.elixir].text(tier)}${ELIXIRS[r.make.elixir].stat ? ' for 1 hour' : ''}`
         : r.make.bag ? `${BAGS[tailorBagSize(tier)].name} (${tailorBagSize(tier)} slots)` : r.make.gem ? `${makeGem(r.make.gem, tier, 1).name}: +${gemAmount(r.make.gem, tier)} ${STAT_NAMES[r.make.gem]} in a socket`
         : r.make.setting ? "Jeweler's Setting: adds a socket to a piece of gear that has none" : r.make.bigbag ? `${BAGS[r.make.bigbag].name} (${r.make.bigbag} slots)` : `${CRAFT_ADJ[r.adj][tier - 1]} ${r.name} · item level ${craftItemLevel(r, sk, tier)}, requires level ${itemReq(craftItemLevel(r, sk, tier))}${tier >= TIERS && craftIlvl(sk, tier) < TIER_ILVL[TIERS - 1] + 3 ? ' (grows with skill)' : ''}`;
       detail = `<div class="pf-craft">

@@ -139,7 +139,7 @@ function eatFood(p, i) {
   p.meal = { fid: it.fid, tier: it.tier, name: it.name, left: FOOD_DUR };
   recalcPlayer(p);
   healUnit(p, p, Math.round(p.st.maxHp * 0.3), { hot: true });
-  ftext(p, 'Well Fed: ' + foodText(it.fid, it.tier, p.cls), '#ffd890', 0.9);
+  ftext(p, 'Well Fed: ' + foodText(it.fid, it.tier, p), '#ffd890', 0.9);
   spawnFx('glow', p.x, p.y, { color: '#ffd890' });
   SFX.play('potion');
   Chron.bump('meal');

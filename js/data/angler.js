@@ -83,24 +83,30 @@ function makeBait(bid, count) { const b = BAITS[bid]; return { uid: uid(), kind:
 // ----------------------------------------------------------------- cooking
 const FOOD_TIER = ['Simple', 'Hearty', 'Savory', 'Spiced', 'Smoked', 'Glazed', 'Royal', 'Celestial'];
 const FOOD_DUR = 1800;
-// a meal's bonus: stamina and the eater's own main stat (Strength, Agility or Intellect by class);
+// a meal's bonus: stamina and the eater's own main stat (Strength, Agility or Intellect, by talent tree);
 // the feast adds Spirit
 const FOODS = {
   grill: { name: 'Grilled Fish', art: 'food_grill', q: 1, grade: 'c', n: 2, bonus: (t, main) => ({ sta: 2 + t, [main]: 1 + t }) },
   stew: { name: 'Fish Stew', art: 'food_stew', q: 2, grade: 'u', n: 2, bonus: (t, main) => ({ sta: 3 + t, [main]: 3 + t }) },
   feast: { name: "Angler's Feast", art: 'food_feast', q: 3, grade: 'r', n: 2, bonus: (t, main) => ({ sta: 3 + 2 * t, [main]: 3 + 2 * t, spi: 2 + t }) },
 };
-function foodBonus(fid, tier, cls) {
-  const main = CLASSES[cls].prio[0], b = FOODS[fid].bonus(tier, main), out = {};
+// (`who` is a hero or a class name. A hero's meal feeds the stat of the tree they have built: a
+// Stormblade eats for Strength, a Thunderhead for Intellect, from the same dish.)
+function foodMain(who) {
+  const tree = typeof who === 'string' ? null : gearTree(who), prio = tree ? tree.prio : CLASSES[typeof who === 'string' ? who : who.cls].prio;
+  return prio.find((k) => k !== 'sta' && k !== 'spi') || prio[0];
+}
+function foodBonus(fid, tier, who) {
+  const main = foodMain(who), b = FOODS[fid].bonus(tier, main), out = {};
   for (const k in b) if (b[k]) out[k] = (out[k] || 0) + b[k];
   return out;
 }
-function foodText(fid, tier, cls) { const b = foodBonus(fid, tier, cls); return Object.keys(b).map((k) => `+${b[k]} ${STAT_NAMES[k]}`).join(', '); }
+function foodText(fid, tier, who) { const b = foodBonus(fid, tier, who); return Object.keys(b).map((k) => `+${b[k]} ${STAT_NAMES[k]}`).join(', '); }
 function makeFood(fid, tier, count) {
   const f = FOODS[fid];
   return { uid: uid(), kind: 'food', fid, tier, art: f.art, name: `${FOOD_TIER[tier - 1]} ${f.name}`, q: f.q, count: count || 1, stack: 10, price: Math.round(MAT_PRICE[tier - 1] * FISH_GRADE[f.grade].price * 2.5) };
 }
-function mealBonus(p) { return p.meal && FOODS[p.meal.fid] ? foodBonus(p.meal.fid, p.meal.tier, p.cls) : null; }
+function mealBonus(p) { return p.meal && FOODS[p.meal.fid] ? foodBonus(p.meal.fid, p.meal.tier, p) : null; }
 for (const fid in FOODS) { const r = { id: 'ck_' + fid, prof: 'cooking', name: FOODS[fid].name, make: { food: fid }, mats: [['fish', FOODS[fid].n]] }; addRecipe(r); RECIPE_BY_ID[r.id] = r; }
 // The fish a cooking recipe takes at a tier: of the lands of that tier, the one the cook carries most of.
 function foodMats(r, tier, p) {
@@ -213,7 +219,7 @@ function anglerTooltip(it, p) {
     const f = MATS[it.mid].fish, s = FISH_SPOT_BY_ZONE[f.zone], rec = typeof fishRecord === 'function' ? fishRecord(f.id) : null;
     return `<div>${FISH_GRADE[f.grade].name} fish · ${escapeHTML(s.name)}</div><div class="tt-dim">${f.grade === 't' ? 'A trophy: sell it dear, or keep it to boast.' : `Cooks into ${FOODS[Object.keys(FOODS).find((k) => FOODS[k].grade === f.grade)].name}.`}</div>${rec ? `<div class="tt-dim">Caught ${rec.n} · best ${rec.w.toFixed(1)} kg</div>` : ''}`;
   }
-  if (it.kind === 'food') return `<div class="tt-stat">Use: Well Fed for ${FOOD_DUR / 60} minutes${p ? `: ${foodText(it.fid, it.tier, p.cls)}` : ''}, and restores some health.</div><div class="tt-dim">The second bonus is always the eater's main stat: Strength for warriors and dawnknights, Agility for hunters and rogues, Intellect for casters.</div><div class="tt-dim">A meal runs beside any elixir. Not in combat.</div>`;
+  if (it.kind === 'food') return `<div class="tt-stat">Use: Well Fed for ${FOOD_DUR / 60} minutes${p ? `: ${foodText(it.fid, it.tier, p)}` : ''}, and restores some health.</div><div class="tt-dim">The second bonus is always the eater's main stat: Strength for warriors and dawnknights, Agility for hunters and rogues, Intellect for casters.</div><div class="tt-dim">A meal runs beside any elixir. Not in combat.</div>`;
   if (it.kind === 'bait') return `<div class="tt-stat">${BAITS[it.bid].desc}</div>`;
   return '';
 }
