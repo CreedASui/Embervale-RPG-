@@ -328,6 +328,15 @@ function dropAt(m, d) {
   Game.drops.push(d);
 }
 
+// The loot line: the amount comes first and bold, and pieces of one kind picked up together
+// (three ores from one vein) are counted on one line instead of three.
+function logLoot(it) {
+  const n = it.count || 1, key = it.kind === 'mat' ? it.mid : null, L = Game.lootLine;
+  const html = (k) => `You receive loot: ${k > 1 ? `<b class="qty">${k} ×</b> ` : ''}<span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>`;
+  if (key && L && L.key === key && Game.t - L.t < 2.5 && L.el && L.el.isConnected) { L.n += n; L.t = Game.t; L.el.innerHTML = html(L.n); return; }
+  Game.lootLine = { key, n, t: Game.t, el: UI.log(html(n), 'loot', true) };
+}
+
 function collectDrop(p, d, silent) {
   if (d.money) { p.money += d.money; if (!silent) { UI.log(`You loot ${fmtMoney(d.money)}.`, 'money'); SFX.play('coin'); } return true; }
   if (d.quest) {
@@ -340,7 +349,7 @@ function collectDrop(p, d, silent) {
     if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground'); d.full = true; return false; }
     d.full = false;
     if (!silent) SFX.play('loot');
-    UI.log(`You receive loot: <span style="color:${QUALITY[d.item.q].color}">[${escapeHTML(d.item.name)}]</span>${d.item.count > 1 ? ' x' + d.item.count : ''}`, 'loot', true);
+    logLoot(d.item);
     if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');
     if (d.item.q >= 5 && !silent) SFX.play('levelup');
     return true;

@@ -22,7 +22,8 @@ function hasFlag(u, f) {
 function canAct(u) { return u.alive && !hasFlag(u, 'stun') && !hasFlag(u, 'fear'); }
 
 function dist(a, b) { return Math.abs(a.x - b.x); }
-function reach(a, b) { return 34 + (a.w + b.w) * 0.36; }
+// The hero's own arm is a little longer than a creature's: a blow that looks as if it lands, lands.
+function reach(a, b) { return 34 + (a.kind === 'player' ? 12 : 0) + (a.w + b.w) * 0.36; }
 function inMelee(a, b) { return dist(a, b) <= reach(a, b) && sameLevel(a, b); }
 
 // Everything hostile to c within r of x, on the level of `at` (a unit or a height; c's own by default):

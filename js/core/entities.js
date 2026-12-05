@@ -362,13 +362,19 @@ function updatePet(pet, dt) {
   if (!t) for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase' && (u.threat.has(o) || u.threat.has(pet))) { t = u; break; }
   if (!o.alive) t = null;
   if (!t) {
-    const fx = o.x - o.facing * 46;
+    // its place is a step behind its owner, but on the owner's own ledge: behind a hero who stands at
+    // a lip there is only air, and a pet sent there climbs up, walks off and climbs again for ever
+    let fx = o.x - o.facing * 46;
+    const own = footY(o) < GROUND ? platUnder(o.x, footY(o)) : null;
+    if (own) fx = clamp(fx, Math.min(o.x, own.x1 + 12), Math.max(o.x, own.x2 - 12));
     if (Math.abs(fx - pet.x) > 30 || Math.abs(footY(o) - footY(pet)) > 30 || pet.air) pathToward(pet, { x: fx, gy: footY(o) }, pet.st.speed * (Math.abs(fx - pet.x) > 200 ? 1.4 : 1), dt);
     else pet.facing = o.facing;
     return;
   }
   pet.facing = sign(t.x - pet.x) || pet.facing;
   if (pet.tpl.ranged) {
+    // a pet that shoots keeps to its owner's footing: it climbs or drops with them in a fight too
+    if (!pet.air && Math.abs(footY(o) - footY(pet)) > 30) { pathToward(pet, { x: o.x, gy: footY(o) }, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return; }
     if (Math.abs(t.x - pet.x) > 280 || pet.air) { pathToward(pet, { x: t.x, gy: footY(pet) }, pet.st.speed * (1 + tal(o, 'petSpeed')), dt); return; }
     pet.swing -= dt;
     if (pet.swing <= 0) { pet.swing = 2.0; pet.anim.atk = 0; pet.anim.wind = 0.3; const dmg = petBlow(pet); fireProjectile(pet, t, 'fire', (tt) => dealDamage(pet, tt, dmg, 'fire', { crit: Math.random() < 0.05 })); }

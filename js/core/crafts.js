@@ -304,9 +304,11 @@ function finishNode(p, o) {
   const pid = nodeProf(o);
   const got = [makeMat(o.kind + o.tier, randi(1, 3))];
   if (o.kind === 'ore' && Math.random() < 0.2) got.push(makeMat('gem' + o.tier, 1));
+  // what it yields falls to the ground beside the node, one piece at a time, to be picked up like any loot
+  const at = { x: o.x, y: o.y || GROUND, h: 40, gy: o.y || GROUND };
   for (const it of got) {
-    if (addItem(p, it)) UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
-    else { UI.error('Inventory is full'); dropAt({ x: o.x, y: GROUND, h: 40 }, { item: it }); }
+    for (let i = it.count; i > 0; i--) { const d = { item: Object.assign({}, it, { count: 1 }) }; dropAt(at, d); d.vx *= 0.3; } // a short hop: they land within reach
+    ftext(at, `+${it.count} ${it.name}`, QUALITY[it.q].color, 1);
   }
   profXP(p, pid, o.tier);
   skillUp(p, pid, o.tier);

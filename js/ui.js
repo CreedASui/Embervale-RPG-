@@ -553,6 +553,7 @@ const UI = {
     el.appendChild(line);
     while (el.children.length > (Input.touch ? 3 : 5)) el.firstChild.remove();
     setTimeout(() => line.classList.add('old'), 5000);
+    return line;
   },
   questMsg(msg) { this.toast(msg, 'quest'); },
   yell(msg) { this.emoteLine(msg, 'yell'); },
