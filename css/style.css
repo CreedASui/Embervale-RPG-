@@ -909,3 +909,11 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .cps i.on { filter: drop-shadow(0 0 3px rgba(255, 190, 60, 0.9)); opacity: 1; transform: scale(1.12); }
 .cps.full i.on { animation: cpfull 0.8s ease-in-out infinite alternate; }
 @keyframes cpfull { from { filter: drop-shadow(0 0 2px rgba(255, 190, 60, 0.8)); } to { filter: drop-shadow(0 0 6px rgba(255, 120, 40, 1)) brightness(1.25); } }
+/* our frame: the face sits in the kit's painted ring, and the two bars are taller so their numbers sit in the middle */
+#pf .portrait { border: none; box-shadow: none; width: 54px; height: 54px; margin: -1px 4px 0 1px; }
+#pf .uf-name .lv { left: 45px; top: 51px; }
+#pf::before { display: block; content: ''; position: absolute; left: -2px; top: -2px; width: 76px; height: 75px; background: url(../assets/ui/ring.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; z-index: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+#pf .bar { height: 22px; flex: none; }
+#pf .bar span { font-size: 10px; line-height: 14px; }
+#pbuffs { top: 100px; }
+#tracker, .is-touch #tracker { top: 128px; }
