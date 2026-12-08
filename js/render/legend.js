@@ -64,7 +64,9 @@ function drawHazards(ctx) {
       ctx.translate(h.x, h.y); ctx.scale(1, 0.3);
       ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = rgba(col, 0.14); ctx.fill();
       ctx.beginPath(); ctx.arc(0, 0, h.r * k, 0, TAU); ctx.fillStyle = rgba(col, 0.22 + 0.2 * k); ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = rgba(col, calm ? 0.8 : 0.5 + Math.sin(Game.t * 14) * 0.3); ctx.stroke();
+      // a dark rim under the coloured one, so a pale ring (frost, storm) reads on snow or bright grass too
+      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(12,10,24,0.4)'; ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = rgba(col, calm ? 0.85 : 0.6 + Math.sin(Game.t * 14) * 0.3); ctx.stroke();
       ctx.restore();
       // a boss's rain: something drops out of the sky onto the ring in its last moments
       const f = h.fall ? (h.t - (h.arm - 0.45)) / 0.45 : -1;
@@ -77,9 +79,35 @@ function drawHazards(ctx) {
       continue;
     }
     const left = h.arm + h.dur - h.t, a = Math.min(1, left / 0.6, (h.t - h.arm) / 0.25);
-    if (spellFx('rift_fire')) drawFxFrame(ctx, 'rift_fire', Game.t * 10 + h.x, h.x, h.y + 3, h.r * 2.5 * (94 / 170), false, a);
+    if (h.kind === 'smoldering') drawEmbers(ctx, h, a);
+    else if (spellFx('rift_fire')) drawFxFrame(ctx, 'rift_fire', Game.t * 10 + h.x, h.x, h.y + 3, h.r * 2.5 * (94 / 170), false, a);
     else { ctx.save(); ctx.translate(h.x, h.y); ctx.scale(1, 0.3); ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = `rgba(150,90,255,${0.45 * a})`; ctx.fill(); ctx.restore(); }
   }
+}
+
+// A Smoldering creature's burning trail: scorched ground with low orange flames and rising
+// sparks, code-drawn (the Rift's own fire is violet and means something else).
+function drawEmbers(ctx, h, a) {
+  const t = Game.t, r = h.r;
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  ctx.save(); ctx.scale(1, 0.3);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = `rgba(48,14,6,${0.55 * a})`; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, TAU); ctx.fillStyle = `rgba(255,108,28,${(0.38 + 0.1 * Math.sin(t * 9 + h.x)) * a})`; ctx.fill();
+  ctx.restore();
+  for (let i = 0; i < 6; i++) {
+    const x = (i / 5 - 0.5) * r * 1.4 + Math.sin(i * 2.3 + t * 3) * 3, w = 5 + (i % 2) * 2;
+    const fh = (17 + (i % 3) * 7) * (0.65 + 0.35 * Math.sin(t * 11 + i * 1.7 + h.x));
+    ctx.globalAlpha = 0.9 * a;
+    ctx.fillStyle = '#ff6a1c';
+    ctx.beginPath(); ctx.moveTo(x - w, 0); ctx.quadraticCurveTo(x - w, -fh * 0.5, x, -fh); ctx.quadraticCurveTo(x + w, -fh * 0.5, x + w, 0); ctx.fill();
+    ctx.fillStyle = '#ffd060';
+    ctx.beginPath(); ctx.moveTo(x - w * 0.5, 0); ctx.quadraticCurveTo(x - w * 0.5, -fh * 0.3, x, -fh * 0.55); ctx.quadraticCurveTo(x + w * 0.5, -fh * 0.3, x + w * 0.5, 0); ctx.fill();
+    const k = (t * 0.9 + i / 6) % 1; // a spark rising off each tongue
+    ctx.globalAlpha = (1 - k) * a;
+    circle(ctx, x + Math.sin(i * 4.1 + t * 2) * 6, -fh - k * 26, 1.6, '#ffc050');
+  }
+  ctx.restore();
 }
 
 // The curtain across a Rift room's way on while creatures still stand.

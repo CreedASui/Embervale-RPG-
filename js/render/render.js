@@ -138,6 +138,7 @@ const Render = {
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, false);
     for (const u of list) this.drawUnit(ctx, u);
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, true);
+    for (const u of list) if (u.alive && u.cast && u.cast.kind === 'heal' && u.cast.tgt && u.cast.tgt !== u && u.cast.tgt.alive) this.drawHealLink(ctx, u, u.cast.tgt);
     drawHeroLegend(ctx, p);
     drawAnglerBack(ctx, p);
     this.drawPlayer(ctx, p);
@@ -431,14 +432,23 @@ const Render = {
     if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
     ctx.filter = 'none';
     ctx.restore();
-    if (u.alive && u.kind === 'mob' && hasFlag(u, 'immune')) { // untouchable for now (a boss between phases): a gold shell
-      const hh = unitHeight(u), cy = u.y - (u.fly ? 26 : 0) - hh * 0.5, rx = Math.max(u.w * 0.62, hh * 0.42), ry = hh * 0.62;
-      ellipse(ctx, u.x, cy, rx, ry, 'rgba(255,230,140,0.22)');
-      ctx.strokeStyle = 'rgba(255,224,120,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+    // untouchable for now (a boss between phases, a Warded creature): a gold shell about its body (the
+    // painting's own width, as its shadow), and while a ward gathers, a gold ring closing on it
+    const shell = u.alive && u.kind === 'mob' && hasFlag(u, 'immune');
+    if (shell || (u.alive && u.wardT > 0)) {
+      const hh = unitHeight(u), bw = Math.min(u.w, sprite ? spriteShadowW(u.tpl, u.dh) : Infinity), cy = u.y - (u.fly ? 26 : 0) - hh * 0.5, rx = Math.max(bw * 0.62, hh * 0.42), ry = hh * 0.62;
+      if (shell) {
+        ellipse(ctx, u.x, cy, rx, ry, 'rgba(255,230,140,0.24)');
+        ctx.strokeStyle = 'rgba(255,224,120,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+      } else {
+        const k = 1 + 0.9 * clamp(u.wardT / 0.8, 0, 1);
+        ctx.strokeStyle = `rgba(255,214,90,${0.9 - 0.45 * (k - 1)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, cy, rx * k, ry * k, 0, 0, TAU); ctx.stroke();
+      }
     }
     // status effects
     if (u.alive) {
       if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
+
       // the danger marks pulse; under reduced motion they hold steady (the fill-in still counts down)
       const ta = typeof Settings !== 'undefined' && Settings.calm ? 0.9 : 0.6 + 0.4 * Math.sin(Game.t * 14);
       if (u.tele && u.tele.shape === 'rect') { // a sweep: the whole front of it, filling outward, too tall to jump
@@ -486,6 +496,21 @@ const Render = {
       }
       if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
     }
+  },
+
+  // A healer mending another: a green thread from its hand to its ally, over both, so the player sees
+  // whom it saves (and whom to stop it saving).
+  drawHealLink(ctx, u, tg) {
+    const hx = u.x + u.facing * u.w * 0.35, hy = u.y - (u.fly ? 26 : 0) - unitHeight(u) * 0.62, tx = tg.x, ty = tg.y - (tg.fly ? 26 : 0) - unitHeight(tg) * 0.55;
+    const k = clamp(u.cast.el / u.cast.total, 0, 1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(90,255,120,${0.3 + 0.2 * k})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,255,225,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -Game.t * 70; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    ctx.lineCap = 'butt';
+    const r = 9 + 5 * k + Math.sin(Game.t * 10) * 1.5;
+    ctx.fillStyle = 'rgba(120,255,150,0.35)'; ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,255,210,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+    circle(ctx, hx, hy, 4, 'rgba(200,255,210,0.9)');
   },
 
   drawPlayer(ctx, p) {
@@ -613,6 +638,10 @@ const Render = {
     ctx.fillStyle = u.gleam ? '#bff4ff' : mobNameColor(u);
     ctx.fillText(label, u.x, top - 12);
     if (u.gleam) { ctx.font = '10px "Trebuchet MS", sans-serif'; const kind = `Gleaming ${u.kindName}`; ctx.strokeText(kind, u.x, top - 26); ctx.fillStyle = '#e8f8ff'; ctx.fillText(kind, u.x, top - 26); ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; }
+    if (u.affixLine) { // its affixes, in gold over its name (over a gleam's kind line)
+      const ay = top - (u.gleam ? 38 : 26);
+      ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.strokeText(u.affixLine, u.x, ay); ctx.fillStyle = '#ffd040'; ctx.fillText(u.affixLine, u.x, ay);
+    }
     // level badge
     const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');
     ctx.font = 'bold 11px sans-serif';

@@ -393,5 +393,180 @@ for (const [id, m] of Object.entries(MOBS)) {
   E.dealDamage = dd;
 }
 
+// affixes: named traits for champions; never a banned pair, at most one control and one defence
+{
+  const { AFFIXES, AFFIX_BAN, RARES } = G;
+  for (const [k, a] of Object.entries(AFFIXES)) if (!a.name || !['off', 'ctl', 'def'].includes(a.cat)) err(`affix ${k}: needs a name and a category`);
+  if (!AFFIX_BAN.some((b) => b.includes('frostbound') && b.includes('stormcalled'))) err('affixes: frost rings must never roll with the storm');
+  for (const z in RARES) if (!AFFIXES[RARES[z].affix]) err(`rare ${RARES[z].id}: no affix of its own`);
+}
+{
+  const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  E.Input = { left: false, right: false, jumpPressed: false }; E.Store.get = (k, f) => f; E.Store.set = () => true;
+  const { Game, AFFIXES, AFFIX_BAN } = E, DT = 1 / 30;
+  for (let i = 0; i < 400; i++) {
+    const n = 1 + (i % 3), got = E.rollAffixes({ ab: i % 5 ? [] : [{ t: 'web' }] }, n, E.makeRng('aff' + i));
+    const cats = got.map((k) => AFFIXES[k].cat);
+    if (got.length !== n || new Set(got).size !== n || cats.filter((c) => c === 'ctl').length > 1 || cats.filter((c) => c === 'def').length > 1
+      || AFFIX_BAN.some((b) => b.every((k) => got.includes(k))) || (i % 5 === 0 && got.includes('frostbound'))) { err('rollAffixes: bad set ' + got.join()); break; }
+  }
+  const fresh = () => {
+    Object.assign(Game, { mode: 'play', t: 0, units: [], projectiles: [], ground: [], waves: [], hazards: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], rift: null });
+    Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
+    const ch = E.newCharacter('Test', 'human', 'warrior', '#fff', '#000'); ch.level = 20; delete ch.ranks; delete ch.slots;
+    const p = E.makePlayer(ch); Game.player = p; p.x = 200; p.st.dodge = 0; p.st.maxHp = p.hp = 1e5; return p;
+  };
+  const run = (secs, ...ms) => {
+    for (let t = 0; t < secs - 1e-9; t += DT) {
+      Game.t += DT; for (const m of ms) E.updateMob(m, DT);
+      E.updateHazards(DT);
+      for (let i = Game.timers.length - 1; i >= 0; i--) if (Game.timers[i].at <= Game.t) { const tm = Game.timers[i]; Game.timers.splice(i, 1); tm.fn(); }
+    }
+  };
+  const fight = (id, x, aff) => { const m = E.giveAffixes(E.makeMob(id, 20, x, null), aff); Game.units.push(m); E.aggroMob(m, Game.player); for (const k in m.abT) m.abT[k] = 99; for (const k in m.affT) m.affT[k] = 99; return m; };
+  // a Rift room's champion: the middle creature of the first group, from tier 3, guarded, tougher, with affixes
+  let p = fresh();
+  const room = { id: 'rift1', rift: 1 };
+  const dressed = (tier, key, id) => { Game.rift = { tier, mods: [] }; return E.dressMob(E.makeMob(id || 'timber_wolf', 30, 400, key), room); };
+  const plainHp = dressed(5, '0:0').st.maxHp, c5 = dressed(5, '0:1'), c8 = dressed(8, '0:1'), c14 = dressed(14, '0:1');
+  if (!c5.champion || c5.guardMax !== 60 || c5.affixes.length !== 1 || c5.st.maxHp !== Math.round(E.mobStats(c5.tpl, 30).maxHp * E.riftScale(5).hp * 1.2)) err('champion: tier 5 should give the middle creature guard 60, 1.2x health and one affix');
+  if (c8.affixes.length !== 2 || c14.affixes.length !== 3) err('champion: two affixes from tier 8, three from tier 14');
+  if (dressed(2, '0:1').champion || dressed(5, '0:0').champion || dressed(5, '0:0', 'malgrath').affixes || !(plainHp < c5.st.maxHp)) err('champion: none below tier 3, none off its spawn, never a boss');
+  Game.rift = null;
+  const hg = E.dressMob(E.makeMob('citadel_guard', 30, 400, '0:0'), { id: 'oc1h', heroic: 1 });
+  if (!hg.affixes || hg.affixes.length !== 1 || hg.guardMax) err('heroic: each Dreadguard carries one affix (and no guard)');
+  // a champion's kill leaves two shards
+  p = fresh(); const sh = p.shards || 0; const ck = dressed(5, '0:1'); Game.rift = null; Game.units.push(ck); E.killUnit(ck, p);
+  if ((p.shards || 0) !== sh + 2) err('champion: its kill should leave 2 shards, got ' + ((p.shards || 0) - sh));
+  // Swift: a third faster on its feet, quicker blows
+  const sw = E.giveAffixes(E.makeMob('timber_wolf', 20, 400, null), ['swift']), base = E.makeMob('timber_wolf', 20, 400, null);
+  if (Math.abs(sw.st.speed / base.st.speed - 1.3) > 1e-9 || !(sw.st.atkSpeed < base.st.atkSpeed)) err('swift: 1.3x speed and quicker swings');
+  // Stormcalled: three strikes 0.7 s apart, each where the hero then stands; the creature holds a danger token meanwhile
+  p = fresh(); let m = fight('timber_wolf', 420, ['stormcalled']); m.affT.stormcalled = 0;
+  run(DT, m); p.x = 260; run(0.75, m);
+  const st = Game.hazards.filter((h) => h.kind === 'stormcalled');
+  if (st.length !== 2 || st[0].x !== 200 || st[1].x !== 260 || st[0].school !== 'nature' || !E.mustWait(fight('timber_wolf', 600, []))) err('stormcalled: strikes follow the hero, and it holds the token, got ' + st.map((h) => h.x).join());
+  // Frostbound: three rings in a row with room between; a hit roots, and the root is its maker's (so it waits)
+  p = fresh(); m = fight('timber_wolf', 420, ['frostbound']); m.affT.frostbound = 0;
+  run(DT, m);
+  const fr = Game.hazards.filter((h) => h.kind === 'frostbound').map((h) => h.x - p.x).sort((a, b) => a - b);
+  if (fr.join() !== '-130,0,130') err('frostbound: rings at -130, 0, +130, got ' + fr.join());
+  run(1.7, m);
+  const fz = p.auras.find((a) => a.name === 'Frozen');
+  if (!fz || fz.src !== m || !E.lockedIn(m, p)) err('frostbound: a ring should root, and the root should hold its maker\'s moves');
+  // ... and frost rings wait while another creature winds up
+  p = fresh(); m = fight('timber_wolf', 420, ['frostbound']); const other = fight('citadel_guard', 600, []); other.tele = { ab: { r: 90 }, t: 1, total: 1, x: 200 };
+  m.affT.frostbound = 0; run(DT, m);
+  if (Game.hazards.length || !(m.affT.frostbound >= 0.4)) err('frostbound: should wait for the danger token');
+  // Smoldering: a burning patch where it walks, at most every 2.5 s
+  p = fresh(); p.x = 100; m = fight('timber_wolf', 600, ['smoldering']); m.affT.smoldering = 0;
+  run(2, m);
+  const sm = Game.hazards.filter((h) => h.kind === 'smoldering');
+  if (sm.length !== 1 || !sm[0].fire || sm[0].dur !== 4) err('smoldering: one burning patch per 2.5 s while it moves, got ' + sm.length);
+  // Warded: a 0.8 s gold ring, then 3 s untouchable; a stun as it gathers breaks it
+  p = fresh(); m = fight('timber_wolf', 240, ['warded']); m.affT.warded = 0;
+  run(DT, m);
+  if (!(m.wardT > 0.7)) err('warded: a ward should gather first');
+  run(0.85, m);
+  if (!E.hasFlag(m, 'immune') || E.dealDamage(p, m, 50, 'physical', {}) !== 0) err('warded: then it should be untouchable');
+  run(3.1, m);
+  if (E.hasFlag(m, 'immune')) err('warded: for 3 s only');
+  m.affT.warded = 0; run(DT, m); E.addAura(m, { id: 'stun', name: 'S', dur: 1, flags: { stun: 1 }, debuff: 1 }, p); run(1.2, m);
+  if (E.hasFlag(m, 'immune') || m.wardT) err('warded: a stun as it gathers should break the ward');
+  // Packleader: once a fight it calls two lesser copies of its kind, which crumble when it falls
+  p = fresh(); m = fight('timber_wolf', 420, ['packleader']); m.affT.packleader = 0;
+  run(0.2, m); run(0.2, m);
+  const pack = Game.units.filter((u) => u.summoner === m);
+  if (pack.length !== 2 || pack.some((u) => u.tpl.id !== 'timber_wolf' || !u.summoned)) err('packleader: two copies of its kind, once');
+  E.killUnit(m, p);
+  if (pack.some((u) => u.alive)) err('packleader: the pack crumbles with its leader');
+  // a rare's pack is of the creature it is drawn from, not more rares
+  p = fresh(); m = fight('rare_rot', 420, ['packleader']); m.affT.packleader = 0; run(0.1, m);
+  if (Game.units.filter((u) => u.summoner === m).some((u) => u.tpl.id !== 'rot_treant')) err('packleader: a rare calls its base creature');
+  // a master that gives up the fight takes its help with it
+  const pk2 = Game.units.filter((u) => u.summoner === m); E.evadeMob(m);
+  if (!pk2.length || pk2.some((u) => u.alive)) err('packleader: an evading master should take its pack with it');
+  // Bloodthirsty: a quarter of what it draws comes back to it
+  p = fresh(); m = fight('timber_wolf', 230, ['bloodthirsty']); m.hp = m.st.maxHp * 0.5; const h0 = m.hp;
+  const done = E.mobHit(m, p, 1);
+  if (!(done > 0) || Math.abs(m.hp - (h0 + done * 0.25)) > 1e-6) err('bloodthirsty: should mend 25% of the damage it deals');
+}
+
+// camps: a band answers together from its fire, healers mend the worst hurt, a fleeing one fetches help
+{
+  const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  E.Input = { left: false, right: false, jumpPressed: false }; E.Store.get = (k, f) => f; E.Store.set = () => true;
+  const { Game } = E, DT = 1 / 30;
+  const fresh = () => {
+    Object.assign(Game, { mode: 'play', t: 0, units: [], projectiles: [], ground: [], waves: [], hazards: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], rift: null });
+    Game.screen = { id: 'sim', zone: 'brightvale' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
+    const ch = E.newCharacter('Test', 'human', 'warrior', '#fff', '#000'); ch.level = 5; delete ch.ranks; delete ch.slots;
+    const p = E.makePlayer(ch); Game.player = p; p.x = 200; p.st.dodge = 0; p.st.maxHp = p.hp = 1e5; return p;
+  };
+  const put = (id, x) => { const m = E.makeMob(id, 5, x, null); Game.units.push(m); return m; };
+  const run = (secs, ...ms) => { for (let t = 0; t < secs - 1e-9; t += DT) { Game.t += DT; for (const m of ms) E.updateMob(m, DT); } };
+  for (const [id, b] of [['redk_bandit', 'redk'], ['redk_lookout', 'redk'], ['tidecaller', 'mire'], ['eclipse_knight', 'eclipse']]) if (MOBS[id].band !== b) err(`${id}: should be of band ${b}`);
+  // every early camp keeps one linked pair: a member within 110 px of one of another kind of its band
+  for (const id of ['bv4', 'sf4', 'gw5', 'sm4', 'tb4']) {
+    const sp = SCREENS[id].spawns.flatMap(([m, xs]) => xs.map((x) => ({ m, x })));
+    if (!sp.some((a) => sp.some((b) => a.m !== b.m && MOBS[a.m].band && MOBS[a.m].band === MOBS[b.m].band && Math.abs(a.x - b.x) < 110))) err(`${id}: no mixed pair of its band close enough to pull together`);
+  }
+  let p = fresh();
+  const b1 = put('redk_bandit', 720), lk = put('redk_lookout', 800), far = put('redk_lookout', 960);
+  E.aggroMob(b1, p);
+  if (lk.state !== 'chase' || far.state !== 'idle') err('band: a camp member within 110 px should join, one further off should not');
+  // a healer mends the worst hurt ally below 55% (not itself when it is whole), and the line shows its target
+  p = fresh();
+  const tc = put('tidecaller', 400), ml = put('mireling', 470), ml2 = put('mireling', 500);
+  for (const u of [tc, ml, ml2]) E.aggroMob(u, p);
+  for (const k in tc.abT) tc.abT[k] = 99; tc.abT.heal = 0;
+  ml.hp = ml.st.maxHp * 0.5; ml2.hp = ml2.st.maxHp * 0.3; p.x = 380;
+  run(DT, tc);
+  if (!(tc.cast && tc.cast.kind === 'heal' && tc.cast.tgt === ml2)) err('healer: should cast on the worst hurt ally');
+  const before = ml2.hp; run(2.1, tc);
+  if (!(ml2.hp > before)) err('healer: the heal should land on its ally');
+  tc.abT.heal = 0; ml.hp = ml.st.maxHp; ml2.hp = ml2.st.maxHp * 0.9; run(DT, tc);
+  if (tc.cast && tc.cast.kind === 'heal') err('healer: nobody below 55%, no heal');
+  // fleeing for help: a bandit low on health runs to the next of its camp and brings it in
+  p = fresh(); p.x = 300;
+  const fl = put('redk_bandit', 360), help = put('redk_lookout', 560);
+  E.aggroMob(fl, p); help.state = 'idle';
+  for (const k in fl.abT) fl.abT[k] = 99; fl.hp = fl.st.maxHp * 0.1;
+  run(DT, fl);
+  const fa = fl.auras.find((a) => a.flags && a.flags.fear);
+  if (!fa || fa.fearTo !== help) err('flee: a fleeing bandit should run to the lookout');
+  run(4, fl);
+  if (help.state !== 'chase' || E.hasFlag(fl, 'fear')) err('flee: on arrival the help should join and the fear end');
+}
+
+// the death recap: what struck the hero in its last six seconds, grouped, the worst first, with hints;
+// and a hero who fell in a lair may rise at its door
+{
+  const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  E.Input = { left: false, right: false, jumpPressed: false }; E.Store.get = (k, f) => f; E.Store.set = () => true;
+  const { Game } = E;
+  Object.assign(Game, { mode: 'play', t: 100, units: [], projectiles: [], ground: [], waves: [], hazards: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], rift: null });
+  Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
+  const ch = E.newCharacter('Test', 'human', 'warrior', '#fff', '#000'); ch.level = 20; delete ch.ranks; delete ch.slots;
+  const p = E.makePlayer(ch); Game.player = p; p.st.dodge = 0; p.st.maxHp = p.hp = 1e6; p.st.armor = 0;
+  const m = E.makeMob('malgrath', 20, 400, null);
+  E.dealDamage(m, p, 50, 'physical', {});
+  Game.t = 101; E.dealDamage(m, p, 300, 'shadow', { what: 'Soul Rend', kind: 'stomp' }); E.dealDamage(m, p, 200, 'shadow', { what: 'Soul Rend', kind: 'stomp' });
+  E.dealDamage(null, p, 100, 'fire', { who: 'The Rift', what: 'Rift fire', kind: 'hazard' });
+  Game.t = 95; E.dealDamage(m, p, 9999, 'physical', {}); // too long ago
+  Game.t = 102;
+  const sum = (w) => p.hurtLog.filter((e) => e.what === w && e.t >= Game.t - 6).reduce((a, e) => a + e.amt, 0);
+  const rec = E.deathRecap(p, Game.t);
+  if (rec.length !== 3 || rec[0].what !== 'Soul Rend' || rec[0].who !== m.name || rec[0].sum !== sum('Soul Rend') || rec[0].hint !== 'Jump or step out of the red circle'
+    || rec[1].what !== 'Rift fire' || rec[1].hint !== 'Step off the glowing ring' || rec[2].what !== 'Attack' || rec[2].hint) err('recap: ' + JSON.stringify(rec));
+  for (let i = 0; i < 20; i++) E.dealDamage(m, p, 1, 'physical', {});
+  if (p.hurtLog.length !== 10) err('recap: the hurt log keeps the last ten');
+  const ent = E.lairEntrance(SCREENS.oc3), here = E.lairEntrance(SCREENS.gw5c);
+  if (!ent || ent.id !== 'oc1' || ent.x !== 110 || !here || here.id !== 'gw5c' || E.lairEntrance(SCREENS.rift2) || E.lairEntrance(SCREENS.gw5)) err('rise: the way in is oc1 from oc3, the lair itself for gw5c, none in the Rift or the open');
+  p.alive = false; p.hp = 0; Game.transition = null; Game.player.ch.screen = 'gw5c';
+  E.releaseSpirit(p, here);
+  if (!p.alive || p.hp !== Math.round(p.st.maxHp * 0.5) || Game.screen.id !== 'gw5c' || p.x !== 110 || p.hurtLog.length) err('rise: should revive at the lair door with half health, got ' + Game.screen.id + ' ' + p.x);
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

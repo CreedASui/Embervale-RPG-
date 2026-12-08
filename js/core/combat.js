@@ -77,6 +77,12 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   }
   if (amt <= 0) { ftext(tgt, 'Absorb', '#ffffff'); return 0; }
   if (tgt.kind === 'player' && tgt.T) amt = talentOnHurt(tgt, src, amt, o);
+  // the hero's last few hurts, for the death recap: who, with what (o.what, o.kind), and how much
+  if (tgt.kind === 'player') {
+    const L = tgt.hurtLog || (tgt.hurtLog = []);
+    L.push({ t: Game.t, who: src ? src.name : o.who || 'The ground', what: o.what || (o.dot ? 'Damage over time' : 'Attack'), kind: o.kind || null, amt });
+    if (L.length > 10) L.shift();
+  }
 
   tgt.hp -= amt;
   tgt.anim.hurt = 0.18;
@@ -263,7 +269,7 @@ function updateAuras(u, dt) {
         a.tickT -= a.tick;
         const src = a.src && (a.src.alive || a.src.kind === 'player') ? a.src : null;
         withAbCtx(a.ab || null, () => {
-          if (a.perTick) dealDamage(src, u, a.perTick, a.school || 'physical', { dot: true });
+          if (a.perTick) dealDamage(src, u, a.perTick, a.school || 'physical', { dot: true, what: a.name, who: a.src && a.src.name });
           if (a.perTickHeal) healUnit(a.src || u, u, a.perTickHeal, { hot: true });
           if (a.manaPct && u.resType === 'mana') u.res = Math.min(u.st.maxRes, u.res + u.st.maxRes * a.manaPct);
         });

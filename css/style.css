@@ -243,6 +243,13 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 #w-vendor { left: 160px; top: 70px; width: 380px; z-index: 21; }
 #w-stable { left: 180px; top: 80px; width: 360px; z-index: 21; }
 #w-death { left: 50%; top: 140px; transform: translateX(-50%); width: 380px; z-index: 40; }
+/* the death recap: what struck you, the worst first, with how to meet it */
+.recap { margin: 2px 6px 0; padding: 4px 0; border-bottom: 1px solid rgba(212, 176, 106, 0.25); text-align: center; }
+.recap .rc { padding: 2px 0; line-height: 15px; }
+.recap .rc-n { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recap .rc-n b { color: #ffd8a0; }
+.recap .rc-a { color: #ff7060; font-weight: bold; }
+.recap .rc-h { font-size: 11px; color: var(--dim); font-style: italic; }
 #w-victory { left: 50%; top: 50px; transform: translateX(-50%); width: 560px; z-index: 40; }
 #w-intro { left: 50%; top: 50px; transform: translateX(-50%); width: 600px; z-index: 40; max-height: 450px; }
 .slot { position: relative; width: 44px; height: 44px; border: 1px solid #4a4030; border-radius: 5px; background: #0c0a10; overflow: hidden; cursor: pointer; flex: none; }

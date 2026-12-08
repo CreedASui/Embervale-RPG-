@@ -668,13 +668,45 @@ function onPlayerDeath(p) {
   UI.death();
 }
 
-function releaseSpirit(p) {
+// Back on your feet with half health (and mana), auras and cooldowns cleared: in the last town you
+// passed through, or with `at` ({ id, x }, see lairEntrance) at the door of the lair you fell in.
+function releaseSpirit(p, at) {
   const hub = p.lastHub || FACTIONS[RACES[p.race].faction].start;
   p.alive = true;
   p.hp = Math.round(p.st.maxHp * 0.5);
   if (p.resType === 'mana') p.res = Math.round(p.st.maxRes * 0.5);
-  p.auras = []; p.cds = {};
+  p.auras = []; p.cds = {}; p.hurtLog = [];
   p.combatT = -99;
+  if (at) { Game.goScreen(at.id, at.x, true); UI.toast('You rise at the entrance, weakened but alive.', 'info'); return; }
   Game.goScreen(hub, 120, true);
   UI.toast('You return to the world, weakened but alive.', 'info');
+}
+// Where a hero who fell in a lair may rise: just inside its way out, in this room or (for halls of
+// several rooms) the first one, back along the way in. Not in the Rift, which is run from its start.
+function lairEntrance(sc) {
+  for (let s = sc, n = 0; s && s.cave && !s.rift && n < 5; s = SCREENS[s.left], n++) {
+    const door = (s.objects || []).find((o) => o.t === 'door' && o.kind === 'exit');
+    if (door) { const w = s.w || VW; return { id: s.id, x: door.x < w / 2 ? door.x + 60 : door.x - 60 }; }
+  }
+  return null;
+}
+
+// The death recap: what struck the hero in its last six seconds, grouped by foe and blow, the worst
+// first (four at most), each with a word on how to meet it next time.
+const DEATH_HINT = {
+  stomp: 'Jump or step out of the red circle', nova: 'Leave the dashed ring before the cast ends', lunge: 'Jump the red lane',
+  bash: 'Step back while its bar fills', hazard: 'Step off the glowing ring', wave: 'Jump the shockwave',
+  rain: 'Move between the falling rings', sweep: 'Get behind it', eye: 'Run in to the boss',
+};
+function deathRecap(p, now) {
+  const by = {}, out = [];
+  for (const e of p.hurtLog || []) {
+    if (e.t < now - 6) continue;
+    const k = e.who + '|' + e.what;
+    const r = by[k] || (by[k] = out[out.push({ who: e.who, what: e.what, kind: null, sum: 0 }) - 1]);
+    r.sum += e.amt; if (e.kind) r.kind = e.kind;
+  }
+  out.sort((a, b) => b.sum - a.sum);
+  for (const r of out) r.hint = DEATH_HINT[r.kind] || (typeof AFFIXES !== 'undefined' && AFFIXES[r.kind] && AFFIXES[r.kind].hint) || '';
+  return out.slice(0, 4);
 }

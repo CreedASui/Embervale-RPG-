@@ -258,7 +258,8 @@ function riftStart(p, tier) {
 }
 function riftSealed() { return Game.units.some((u) => u.kind === 'mob' && u.alive); }
 
-// A fresh creature takes on what its room asks: Rift tiers and modifiers, heroic halls.
+// A fresh creature takes on what its room asks: Rift tiers and modifiers (and a room's champion),
+// heroic halls (whose Dreadguards carry an affix).
 function dressMob(m, sc) {
   let hp = 1, dmg = 1;
   if (sc.rift && Game.rift) {
@@ -267,12 +268,109 @@ function dressMob(m, sc) {
     if (R.mods.includes('hastened')) { m.st.speed *= 1.25; m.st.atkSpeed *= 0.85; }
     if (m.rank === 'boss') { m.name = `Echo of ${m.name}`; m.echo = true; }
     m.riftMob = true;
-  } else if (sc.heroic) { hp = HEROIC.hp; dmg = HEROIC.dmg; }
+    if (R.tier >= CHAMPION.tier && m.rank !== 'boss' && m.spawnIdx === '0:1') {
+      m.champion = true; setGuard(m, CHAMPION.guard);
+      giveAffixes(m, rollAffixes(m, 1 + CHAMPION.more.filter((t) => R.tier >= t).length, liveRng()));
+    }
+  } else if (sc.heroic) {
+    hp = HEROIC.hp; dmg = HEROIC.dmg;
+    if (m.tpl.id === 'citadel_guard') giveAffixes(m, rollAffixes(m, 1, liveRng()));
+  }
+  m.dressHp = hp; m.dressDmg = dmg; // what a pack it calls is dressed in too
+  if (m.champion) hp *= CHAMPION.hp;
   if (hp !== 1 || dmg !== 1) {
     m.st.maxHp = Math.round(m.st.maxHp * hp); m.hp = m.st.maxHp;
     m.st.hitMin = Math.max(1, Math.round(m.st.hitMin * dmg)); m.st.hitMax = Math.max(2, Math.round(m.st.hitMax * dmg));
   }
   return gleamRoll(m, sc);
+}
+
+// ----------------------------------------------------------------- affixes (AFFIXES, js/data/legend.js)
+function liveRng() { return makeRng(Math.floor(Math.random() * 2147483647)); }
+// n affixes for m: at most one of control and one of defence, never a banned pair, and no frost
+// rings on a creature that already roots with a web.
+function rollAffixes(m, n, rng, exclude) {
+  const out = [], webs = (m.ab || []).some((a) => a.t === 'web');
+  for (const k of rng.shuffle(Object.keys(AFFIXES))) {
+    if (out.length >= n) break;
+    if ((exclude && exclude.includes(k)) || (webs && k === 'frostbound')) continue;
+    const cat = AFFIXES[k].cat;
+    if (cat !== 'off' && out.some((o) => AFFIXES[o].cat === cat)) continue;
+    if (AFFIX_BAN.some((b) => b.includes(k) && out.some((o) => b.includes(o)))) continue;
+    out.push(k);
+  }
+  return out;
+}
+function giveAffixes(m, list) {
+  if (!list || !list.length) return m;
+  m.affixes = list.slice(); m.affT = {};
+  m.affixLine = list.map((k) => AFFIXES[k].name).join(' · '); // the gold line over its name
+  for (const k of list) m.affT[k] = (AFFIXES[k].every || 2) * rand(0.4, 0.7);
+  if (list.includes('swift')) { m.st.speed *= 1.3; m.st.atkSpeed /= 1.15; }
+  if (list.includes('bloodthirsty')) m.thirst = 0.25;
+  return m;
+}
+// What a Packleader calls: lesser copies of its own kind (a rare's, of the creature it is drawn from),
+// dressed for the room as it is.
+function affixPack(m, t) {
+  const id = m.tpl.rare && RARES[m.tpl.rare] ? RARES[m.tpl.rare].base : m.tpl.id, n0 = Game.units.length;
+  summonAdds(m, id, 2, t);
+  for (const a of Game.units.slice(n0)) {
+    a.st.maxHp = Math.round(a.st.maxHp * (m.dressHp || 1)); a.hp = a.st.maxHp;
+    a.st.hitMin = Math.max(1, Math.round(a.st.hitMin * (m.dressDmg || 1))); a.st.hitMax = Math.max(2, Math.round(a.st.hitMax * (m.dressDmg || 1)));
+  }
+  UI.emote(`${m.name} calls its pack!`); SFX.play('roar');
+}
+// A creature's affixes at work, every frame of a fight. Timers run on; a move waits while the creature
+// is busy with its own wind-up, and the two ground attacks take a danger token like any special.
+function updateAffixes(m, t, dt) {
+  const T = m.affT, p = Game.player;
+  const moved = m.affX != null && Math.abs(m.x - m.affX) > 0.5; m.affX = m.x;
+  for (const k of m.affixes) if (T[k] > 0) T[k] -= dt;
+  // the ward lands when its gold ring has closed (a stun as it gathers breaks it)
+  if (m.wardT > 0 && (m.wardT -= dt) <= 0) {
+    m.wardT = 0;
+    addAura(m, { id: 'ward', name: 'Warded', dur: 3, flags: { immune: 1 }, icon: ['shield', '#ffd040', '#3a2800'] }, m);
+    ftext(m, 'Warded', '#ffd040', 1.1); SFX.play('ward');
+  }
+  if (m.tele || m.cast || m.castLock > 0 || !p || !p.alive) return;
+  for (const k of m.affixes) {
+    if (T[k] > 0) continue;
+    if (k === 'smoldering') {
+      if (!moved) continue;
+      T[k] = AFFIXES[k].every;
+      addHazard({ x: m.x, y: m.fly ? floorBelow(m.x, m.y) : footY(m), r: 38, arm: 0.6, dur: 4, tick: 0.6, dmg: Math.max(1, Math.round(p.st.maxHp * 0.03)), fire: true,
+        school: 'fire', src: m, who: m.name, what: 'Burning trail', kind: 'smoldering' });
+    } else if (k === 'stormcalled' || k === 'frostbound') {
+      if (lockedIn(m, t) || t !== p) continue;
+      if (mustWait(m)) { T[k] = rand(0.5, 1.5); continue; }
+      T[k] = AFFIXES[k].every;
+      SFX.play('warn');
+      if (k === 'stormcalled') {
+        // three strikes, each where the hero then stands: move after each
+        tellWarning(m, { t: k }, `${m.name} calls down the storm! Move after the first strike!`);
+        for (let i = 0; i < 3; i++) setTimeout0(i * 0.7, () => {
+          if (!m.alive || !p.alive) return;
+          addHazard({ x: clamp(p.x, 24, WORLD_W - 24), y: footY(p), r: 45, arm: 1.0, burst: true, fall: true, dmg: Math.max(1, Math.round(p.st.maxHp * 0.08)),
+            school: 'nature', color: '#80c0ff', src: m, who: m.name, what: 'Storm strike', kind: 'stormcalled' });
+        });
+        m.recoverT = Game.t + 3.0; // its token is held until the last strike has fallen
+      } else {
+        // three frost rings in a row about the hero, with room to stand between them
+        tellWarning(m, { t: k }, `${m.name} calls frost rings! Step between them!`);
+        for (const off of [-130, 0, 130]) addHazard({ x: clamp(p.x + off, 24, WORLD_W - 24), y: footY(p), r: 44, arm: 1.6, burst: true, dmg: Math.max(1, Math.round(p.st.maxHp * 0.1)),
+          root: 1.5, school: 'frost', color: '#a0e0ff', src: m, who: m.name, what: 'Frost ring', kind: 'frostbound' });
+        m.recoverT = Game.t + 2.2;
+      }
+      return;
+    } else if (k === 'warded') {
+      if (m.hp / m.st.maxHp < 0.25 || m.wardT > 0 || hasFlag(m, 'immune')) continue;
+      T[k] = AFFIXES[k].every; m.wardT = 0.8;
+    } else if (k === 'packleader') {
+      if (m.used.pack) continue;
+      m.used.pack = 1; affixPack(m, t);
+    }
+  }
 }
 
 // ----------------------------------------------------------------- gleaming creatures
@@ -284,7 +382,10 @@ function gleamRoll(m, sc, force) {
   const ss = Game.screenState && Game.screenState[sc.id], kept = ss && ss.gleam && m.spawnIdx != null && ss.gleam[m.spawnIdx];
   if (!force && !kept && (Math.random() >= GLEAM.chance || Game.units.some((u) => u.gleam && u.alive))) return m;
   m.gleam = true; m.kindName = m.name; m.name = name;
-  m.st.maxHp = Math.round(m.st.maxHp * GLEAM.hp); m.hp = m.st.maxHp;
+  // from level 6 it carries an affix (the same one each time this spawn's gleam comes back), and is
+  // a little less of a wall for it
+  if (m.level >= GLEAM.affixLvl) giveAffixes(m, rollAffixes(m, 1, makeRng('gleam-' + sc.id + '-' + m.spawnIdx)));
+  m.st.maxHp = Math.round(m.st.maxHp * (m.affixes ? GLEAM.affixHp : GLEAM.hp)); m.hp = m.st.maxHp;
   m.st.hitMin = Math.max(1, Math.round(m.st.hitMin * GLEAM.dmg)); m.st.hitMax = Math.max(2, Math.round(m.st.hitMax * GLEAM.dmg));
   m.size *= GLEAM.size; m.w *= GLEAM.size; m.h *= GLEAM.size; if (m.dh) m.dh *= GLEAM.size;
   if (ss && m.spawnIdx != null) (ss.gleam || (ss.gleam = {}))[m.spawnIdx] = 1;
@@ -347,7 +448,8 @@ function addHazard(h) { (Game.hazards = Game.hazards || []).push(Object.assign({
 function hazardHits(h, p) { return p.alive && Math.abs(p.x - h.x) <= h.r && Math.abs(footY(p) - h.y) < 44 && !(p.air && p.y < h.y - 46); }
 function hazardHurt(h, p, dot) {
   dealDamage(null, p, h.dmg, h.school || (h.burst ? 'shadow' : 'fire'), { dot, who: h.who || 'The Rift', what: h.what || (h.burst ? 'Volatile burst' : 'Rift fire'), kind: h.kind || 'hazard' });
-  if (h.root && p.alive) addAura(p, { id: 'root', name: 'Frozen', dur: h.root, flags: { root: 1 }, debuff: 1, icon: ['frost', '#a0e0ff', '#103050'] });
+  // the root is its maker's (h.src), so that creature holds its other big moves while it lasts (lockedIn)
+  if (h.root && p.alive) addAura(p, { id: 'root', name: 'Frozen', dur: h.root, flags: { root: 1 }, debuff: 1, icon: ['frost', '#a0e0ff', '#103050'] }, h.src || null);
 }
 function updateHazards(dt) {
   const p = Game.player, hs = Game.hazards;
@@ -383,7 +485,7 @@ function maybeRare(sc, force) {
   if (!sure && Math.random() >= RARE.chance) return null;
   const p = Game.player;
   const x = p.x < WORLD_W / 2 ? rand(WORLD_W * 0.6, WORLD_W * 0.8) : rand(WORLD_W * 0.2, WORLD_W * 0.4);
-  const m = placeOnSpawn(makeMob(r.id, r.lvl, x, null), { plat: null });
+  const m = giveAffixes(placeOnSpawn(makeMob(r.id, r.lvl, x, null), { plat: null }), r.affix ? [r.affix] : []);
   Game.units.push(m);
   setTimeout0(0.8, () => { UI.toast(`Rare: ${r.name} prowls here!`, 'rare'); SFX.play('aggro'); });
   return m;
@@ -444,6 +546,7 @@ function legendKill(p, m) {
     gainRep(p, zone, amt, tpl.rare || m.rank === 'boss');
   }
   if (m.gleam) gleamKill(p, m);
+  if (m.champion) giveShards(p, CHAMPION.shards);
   if (tpl.rare) {
     (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
     const L = m.level;

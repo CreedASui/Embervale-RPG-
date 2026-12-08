@@ -1254,11 +1254,20 @@ const UI = {
 
   // ---------------------------------------------------------------- death / victory / intro
   death() {
-    const el = this.openWin('death');
+    const p = Game.player, el = this.openWin('death');
     $('.wt', el).textContent = 'You have died';
     $('.x', el).remove();
-    $('.wb', el).innerHTML = `<div class="pad">Your spirit lingers... You will return to <b>${escapeHTML(SCREENS[Game.player.lastHub].name)}</b> with half health. Nothing is lost.</div><div class="row"><button class="btn gold" id="rel">Release Spirit</button></div>`;
-    $('#rel', el).onclick = () => { this.closeWin('death'); releaseSpirit(Game.player); };
+    // what struck you, the worst first, each with how to meet it (a hint said once)
+    const said = new Set();
+    const rows = deathRecap(p, Game.t).map((r) => {
+      const h = r.hint && !said.has(r.hint) ? (said.add(r.hint), r.hint) : '';
+      return `<div class="rc"><div class="rc-n"><b>${escapeHTML(r.what)}</b> · ${escapeHTML(r.who)} · <span class="rc-a">${Math.round(r.sum)}</span></div>${h ? `<div class="rc-h">${escapeHTML(h)}</div>` : ''}</div>`;
+    }).join('');
+    const hub = escapeHTML(SCREENS[p.lastHub].name), rise = lairEntrance(Game.screen);
+    $('.wb', el).innerHTML = `${rows ? `<div class="recap">${rows}</div>` : ''}<div class="pad center small">${rise ? `Rise at this lair's door or return to <b>${hub}</b>, with half health.` : `Your spirit lingers... You will return to <b>${hub}</b> with half health.`} Nothing is lost.</div>
+      <div class="row">${rise ? '<button class="btn" id="rise">Rise at the entrance</button>' : ''}<button class="btn gold" id="rel">Release Spirit</button></div>`;
+    $('#rel', el).onclick = () => { this.closeWin('death'); releaseSpirit(p); };
+    if (rise) $('#rise', el).onclick = () => { this.closeWin('death'); releaseSpirit(p, rise); };
   },
 
   victory(p) {
