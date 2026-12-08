@@ -420,13 +420,22 @@ node tests/data.mjs          world data integrity: every quest, NPC, door and li
 node tests/smoke.mjs         browser test (Playwright): plays, opens every window, visits every screen
 node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
-node tools/fightsim.mjs      every class against same-level creatures and every boss
-                             (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)
+node tools/fightsim.mjs      every class against same-level creatures, packs of three and every boss
+                             (TALENTS=0|1|2 picks a tree, armed and played as tools/spec.mjs says; SEED=n makes
+                             the tables repeatable; DPS=class,level, PETS=class,level and MANA=class,level measure
+                             one class, PACK=n fights n creatures at once there and in TRACE=class,creature,level;
+                             --check fails a lost fight, CI runs it for all three trees)
+node tools/fightsim.mjs with RIFT=tier,epic|set|max[,class]   every tree through the Rift at a tier; RIFT=scan,...
+                             finds the highest tier each tree clears inside par, against the targets
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
                              (--tree 0|1|2 plays one talent tree with its own skills and weapons; it ends with
                              a LOOT and ECONOMY ledger: upgrades when they fell, dry spells, gold by source and
                              sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band,
-                             --boon plays an alt with Heir's Boon)
+                             --boon plays an alt with Heir's Boon; --seed n, or SEED=n, plays the same game every
+                             time, and the last line is the run as JSON)
+node tools/scorecard.mjs     every tree plays the game with 3 seeds (hours: 81 whole games, 4 at a time), then a
+                             card per tree against the median tree: time, deaths, rest for mana, and the lever its
+                             time points at (--class, --tree, --seeds, --out DIR --resume)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
 

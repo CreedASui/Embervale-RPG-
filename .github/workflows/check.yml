@@ -14,6 +14,9 @@ jobs:
         run: node tests/data.mjs
       - name: XP progression
         run: node tools/balance.mjs --check
+      # creatures and every boss, for all 27 trees; seeded, so the same code always gives the same verdict
+      - name: Every talent tree wins its fights
+        run: for t in 0 1 2; do SEED=1 TALENTS=$t node tools/fightsim.mjs --check || exit 1; done
       - name: A bot finishes the game
         run: node tools/autoplay.mjs --race orc --class warrior --quiet --check
       - name: Single-file build

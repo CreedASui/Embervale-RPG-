@@ -7,7 +7,10 @@
 // upgrades when they fell, dry spells, rare-find gaps, gold by source and sink, and potions.
 // --shop buys a mount at 10 and Swift Riding at 25; --bands fails a run whose ledger is out of band.
 // --boon plays an alt with Heir's Boon (the player already has a level-30 hero): creatures give 40% more.
+// --seed N (or SEED=N) makes the run repeatable: the same seed plays the same game (tools/load.mjs).
+// Unseeded is the default, as CI runs it. The last line is the run as JSON, for tools/scorecard.mjs.
 import { loadGame } from './load.mjs';
+import { treeOf, specOf } from './spec.mjs';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
@@ -16,8 +19,9 @@ const QUIET = args.includes('--quiet');
 const MAX_HOURS = +arg('hours', 45);
 // TALENTS=none plays without talents, 0/1/2 (or --tree n) a tree; otherwise the class's main tree
 const TAL = process.env.TALENTS || arg('tree', 'main');
+const SEED = arg('seed', process.env.SEED || '');
 
-const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js'], { seed: SEED });
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
@@ -152,16 +156,9 @@ function goTo(screen, x) {
 }
 
 // ------------------------------------------------------------ fighting
-// How each talent tree is played. style: 'caster' holds back and casts, 'melee' closes in and keeps
-// swinging, 'bear' fights in Elderbark Form. hands: what the tree arms itself with.
-const SPEC = {
-  warrior: [{ hands: '2h' }, { hands: 'dual' }, { hands: 'shield' }],
-  paladin: [{ hands: 'shield' }, { hands: 'shield' }, { hands: '2h' }],
-  shaman: [{ style: 'caster' }, { style: 'melee', hands: '2h' }, { style: 'caster', hands: 'shield' }],
-  druid: [{ style: 'caster' }, { style: 'bear' }, { style: 'caster' }],
-};
-const TREE = TAL === 'none' ? -1 : TAL === 'main' ? G.TALENT_MAIN[CLS] : +TAL;
-const spec = (SPEC[CLS] || [])[TREE] || {};
+// How each talent tree is played and armed: tools/spec.mjs, shared with tools/fightsim.mjs.
+const TREE = treeOf(G, CLS, TAL);
+const spec = specOf(CLS, TREE);
 const HEALS = ['p_heal', 'pr_mend', 's_heal'];
 const BIG_HEALS = ['p_sunburst', 's_tide', 'd_grove']; // the healing trees' own spells
 const DOTS = { w_rend: 'rend', h_venom: 'venom', pr_blight: 'blight', wl_curse: 'wither', d_moon: 'moonbeam' };
@@ -221,8 +218,10 @@ function useAbilities(m) {
     if (seething(a) && hp > 0.35) continue;
     if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
     if (NEAR.includes(a.id) && !near) continue;
-    // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon)
-    if (spec.style === 'melee' && a.cast && near && !HEALS.includes(a.id)) continue;
+    // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon; one an
+    // aura has made instant does not), once it knows an instant strike to swing between (before that,
+    // its bolt is all it has)
+    if (spec.style === 'melee' && a.cast && !instant(a) && near && !HEALS.includes(a.id) && abil.some((b) => !b.cast && b.range === 'melee')) continue;
     const before = p.res, gcd = p.gcd;
     G.useAbility(p, a);
     if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
@@ -300,19 +299,23 @@ function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.ali
 
 // ------------------------------------------------------------ gear & bags
 // Does a piece suit the way the hero's tree arms itself? A two-hander tree passes one-handers and
-// shields by, a shield or dual-wield tree passes two-handers by, a dual-wield tree shields too.
+// shields by once it holds a two-hander (until then a better one-hander is still a better weapon),
+// a shield or dual-wield tree passes two-handers by, a dual-wield tree shields too.
 function suits(it) {
   if (!spec.hands || !it) return true;
-  if (it.slot === 'weapon') return spec.hands === '2h' ? G.isTwoHand(it) : !G.isTwoHand(it);
+  if (it.slot === 'weapon') return spec.hands === '2h' ? G.isTwoHand(it) || !G.isTwoHand(p.equip.weapon) : !G.isTwoHand(it);
   if (it.slot === 'offhand') return spec.hands === 'shield';
   return true;
 }
 function tidyBags() {
   for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
   // twice over: a one-hander taken up in place of a staff frees the hand for an orb passed by earlier
+  // (a weapon the tree does not fight with is swapped out at once, and so is a two-hander tree's
+  // one-hander when its first two-hander turns up)
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p, it) > G.wornScore(p, it) + 0.01 || (it.slot === 'weapon' && !suits(p.equip.weapon)))) { G.equipItem(p, i); stats.upgrades++; }
+    const swap = it && it.slot === 'weapon' && (!suits(p.equip.weapon) || (spec.hands === '2h' && G.isTwoHand(it) && !G.isTwoHand(p.equip.weapon)));
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p, it) > G.wornScore(p, it) + 0.01 || swap)) { G.equipItem(p, i); stats.upgrades++; }
   }
   // who can wield two weapons keeps the best spare one-hander in the off hand, if it beats what is there
   if (G.CLASSES[p.cls].dualOff && spec.hands !== 'shield' && spec.hands !== '2h') for (let i = 0; i < p.bags.length; i++) {
@@ -399,7 +402,7 @@ function plan() {
 }
 
 // ------------------------------------------------------------ main loop
-const stats = { deaths: 0, upgrades: 0, grindKills: 0, zones: {}, stuck: 0 };
+const stats = { deaths: 0, upgrades: 0, grindKills: 0, zones: {}, stuck: 0, diedLvl: [] };
 let lastProgress = 0, lastKey = '';
 const zoneLog = [];
 let curZone = null;
@@ -440,6 +443,7 @@ while (Game.t < MAX_HOURS * 3600) {
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
     stats.deaths++; stats.diedAt = stats.diedAt || {}; stats.diedAt[Game.screen.id] = (stats.diedAt[Game.screen.id] || 0) + 1;
+    stats.diedLvl.push(p.level);
     const last = recent.filter((r) => Game.t - r.t < 12);
     const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
     if (task && task.q && (task.kind === 'hunt' || task.kind === 'gather')) {
@@ -584,5 +588,10 @@ const spent = p.money - owed;
 const ecoBad = spent < 200000 || spent > 800000;
 if (lootBad.length) console.log(`LOOT OUT OF BAND: ${lootBad.join('; ')}`);
 if (ecoBad) console.log(`ECONOMY OUT OF BAND: ${spent < 0 ? '-' : ''}${money(spent)} left after a mount${G.SWIFT ? ' and Swift Riding' : ''}${SHOP ? '' : ' (reckoned)'} (want 20g to 80g)`);
+// the run in one line, for tools/scorecard.mjs: game seconds spent fighting, resting for health and
+// for mana, and on the road (travel and the rest), and the deaths, those of the first hour apart
+const rf = stats.restFor || {}, secs = (v) => Math.round(v || 0);
+console.log(JSON.stringify({ cls: CLS, tree: TREE, seed: SEED === '' ? null : /^\d+$/.test(SEED) ? +SEED : SEED, won, level: p.level, total: secs(Game.t), fight: secs(stats.tFight), restHp: secs(rf.health), restMana: secs(rf.mana), restPet: secs(rf.pet),
+  travel: secs(Game.t - (stats.tFight || 0) - (stats.tRest || 0)), deaths: stats.deaths, deathsL1to6: stats.diedLvl.filter((L) => L <= 6).length }));
 if (args.includes('--check') && !won) process.exit(1);
 if (args.includes('--bands') && (lootBad.length || ecoBad)) process.exit(2);

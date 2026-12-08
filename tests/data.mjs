@@ -2,7 +2,8 @@
 // at something that exists, and every quest must be completable in the world.
 // Run: node tests/data.mjs
 import fs from 'node:fs';
-import { loadGame } from '../tools/load.mjs';
+import { loadGame, SEED_DATE } from '../tools/load.mjs';
+import { SPEC } from '../tools/spec.mjs';
 
 const G = loadGame();
 const { SCREENS, NPCS, QUESTS, MOBS, GATHER, ZONES, HUBS, CLASSES, CLASS_ORDER, RACES } = G;
@@ -2668,6 +2669,64 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.heroFullName(p.ch) !== 'T, Keeper of Deeds') err('a title that is not "the" or "of" follows a comma');
   // a reward's name in the toast and the Rewards bar: an aura by its name, a title in quotes
   if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
+}
+
+// The tuning tools: a seed makes a run repeatable (its own random stream and a stopped clock), and
+// without one the game keeps the real Math and Date the tests have always used
+{
+  const a = loadGame([], { seed: 7 }), b = loadGame([], { seed: 7 }), c = loadGame([], { seed: 8 });
+  const draw = (X) => [0, 1, 2, 3].map(() => X.Math.random());
+  const da = draw(a), db = draw(b), dc = draw(c);
+  if (da.join() !== db.join() || da.join() === dc.join() || da.some((v) => !(v >= 0 && v < 1))) err(`a seed gives its own repeatable stream: ${da} / ${db} / ${dc}`);
+  if (a.Date.now() !== SEED_DATE || new a.Date().getTime() !== SEED_DATE || new a.Date(0).getTime() !== 0) err('a seeded game reads a stopped clock, and a date it is given as it is');
+  if (a.todayKey() !== b.todayKey()) err('two seeded games share the same day (the Rift\'s modifiers and the bounty board)');
+  if (a.genEquip({ ilvl: 10, q: 2, slot: 'chest', cls: 'mage' }).name !== b.genEquip({ ilvl: 10, q: 2, slot: 'chest', cls: 'mage' }).name) err('seeded games roll the same loot');
+  if (!process.env.SEED && (G.Math !== Math || G.Date !== Date)) err('without a seed the game runs on the real Math and Date');
+  if (loadGame([], { seed: 'rift' }).Math.random() === loadGame([], { seed: 'tier' }).Math.random()) err('a word seeds a stream of its own');
+}
+// How the bots arm and play each tree (tools/spec.mjs): what a tree asks for, its class can hold
+{
+  for (const [cls, trees] of Object.entries(SPEC)) {
+    const c = CLASSES[cls];
+    if (!c) { err(`SPEC: no class ${cls}`); continue; }
+    if (trees.length > 3) err(`SPEC ${cls}: more than three trees`);
+    trees.forEach((sp, i) => {
+      const at = `SPEC ${cls} ${G.TALENTS[cls][i].name}`;
+      if (sp.style && !['caster', 'melee', 'bear'].includes(sp.style)) err(`${at}: unknown style ${sp.style}`);
+      if (sp.style === 'bear' && !c.abilities.some((a) => a.id === 'd_bear')) err(`${at}: fights in a form its class does not have`);
+      if (sp.hands === '2h' && !c.weapons.some((w) => G.isTwoHand({ slot: 'weapon', sub: w }))) err(`${at}: a two-hander tree of a class without one`);
+      if (sp.hands === 'dual' && !(c.dualOff && c.weapons.some((w) => !G.isTwoHand({ slot: 'weapon', sub: w })))) err(`${at}: two weapons for a class that cannot hold them`);
+      if (sp.hands === 'shield' && c.offhand !== 'shield') err(`${at}: a shield for a class without one`);
+      if (sp.hands && !['2h', 'dual', 'shield'].includes(sp.hands)) err(`${at}: unknown hands ${sp.hands}`);
+      // a melee tree swings between its strikes: it has an instant melee strike to swing with
+      if (sp.style === 'melee' && !c.abilities.some((a) => !a.cast && a.range === 'melee')) err(`${at}: a melee tree with no instant strike`);
+    });
+  }
+}
+// Holy Nova (Radiant Soul) and the Choirbell Charm's splash: each feeds on a bolt's own hits, never on
+// the other's, so a Lightbearer with the relic hitting a pack ends its blow (they once fed each other
+// until the stack gave out)
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game } = H;
+  Object.assign(Game, { mode: 'play', t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], hazards: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+  const ch = H.newCharacter('T', 'human', 'priest', '#fff', '#000');
+  ch.level = 30; delete ch.ranks; delete ch.slots;
+  const p = H.makePlayer(ch); Game.player = p;
+  H.autoTalents(p, 1);
+  p.equip.ring = H.makeRelic('priest1');
+  H.recalcPlayer(p);
+  const foes = [500, 530, 560].map((x) => { const m = H.makeMob('timber_wolf', 30, x, null); m.st.maxHp = m.hp = 1e7; Game.units.push(m); return m; });
+  let hits = 0;
+  const _deal = H.dealDamage;
+  H.dealDamage = function (...a) { if (++hits > 200) throw new Error('runaway'); return _deal.apply(this, a); };
+  try {
+    H.withAbCtx('pr_bolt', () => H.dealDamage(p, foes[0], 200, 'holy', {}));
+    if (!(p.T.holyNova && p.T.rlsplash_pr_bolt)) err('the test hero has Radiant Soul and the Choirbell Charm');
+    if (hits > 12 || !foes.slice(1).every((m) => m.hp < m.st.maxHp)) err(`a bolt into a pack: ${hits} hits, its neighbours struck ${foes.slice(1).map((m) => m.st.maxHp - m.hp)}`);
+  } catch (e) { err('a Hallowed Bolt with Radiant Soul and the Choirbell Charm runs away: ' + e.message); }
+  H.dealDamage = _deal;
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

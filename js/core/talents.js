@@ -493,7 +493,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     if (T.eclipse && AB_CTX === 'd_thorn' && !o.dot && Math.random() < 0.35) {
       setTimeout0(0.15, () => { if (tgt.alive && op.alive) withAbCtx('d_moon', () => ABIL.d_moon.run(op, tgt)); });
     }
-    if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot) {
+    if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot && !o.relic) { // (not off a relic's splash: the two would feed each other forever)
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
