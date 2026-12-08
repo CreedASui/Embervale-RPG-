@@ -150,9 +150,30 @@ await go('bv1', await page.evaluate(() => NPCS.wren.x - 40));
 await page.evaluate(() => window.__game.Game.interact());
 await wait(300);
 await shot('an13-stable');
-// the stable's list: a face, a name and a price for each mount, and a Buy button
+// the stable's list: a face, a name and a price for each mount, and a Buy button for what the
+// hero can buy now (a tag naming what is missing for the rest)
 await page.click('[data-mt]'); await wait(300);
-R.mountShop = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-shop .mt-row')]; return r.length === 2 && r.every((x) => /url\(/.test(x.querySelector('.mt-face i').style.backgroundImage) && x.querySelector('[data-buy]')); });
+const shopOk = () => page.evaluate(() => {
+  const p = window.__game.Game.player, r = [...document.querySelectorAll('.mt-shop .mt-row:not(.mt-swift)')], ms = Object.values(MOUNTS).filter((m) => m.price);
+  const tag = (x) => (x.querySelector('.mt-tag') || {}).textContent || '';
+  return r.length === 2 && r.every((x, i) => {
+    const m = ms[i], why = ownMount(m.id) ? 'Owned' : p.level < m.lvl ? `From level ${m.lvl}` : p.money < m.price ? 'short' : '';
+    return /url\(/.test(x.querySelector('.mt-face i').style.backgroundImage) && (why ? (why === 'short' ? / short$/.test(tag(x)) : tag(x) === why) && !x.querySelector('[data-buy]') : !!x.querySelector('[data-buy].gold'));
+  });
+});
+// and Swift Riding, the hero's own lesson, below them
+const swiftOk = () => page.evaluate(() => {
+  const p = window.__game.Game.player, r = document.querySelector('.mt-shop .mt-swift');
+  const why = p.ch.swift ? 'Learned' : !heroMount(p.ch) ? 'Needs a mount' : p.level < SWIFT.lvl ? `From level ${SWIFT.lvl}` : p.money < SWIFT.price ? 'short' : '';
+  return !!r && /Swift Riding/.test(r.textContent) && /url\(/.test(r.querySelector('.mt-face i').style.backgroundImage) && (why ? (why === 'short' ? / short$/.test((r.querySelector('.mt-tag') || {}).textContent) : (r.querySelector('.mt-tag') || {}).textContent === why) && !r.querySelector('[data-swift]') : !!r.querySelector('[data-swift].gold'));
+});
+R.mountShop = await shopOk();
+R.swiftRow = await swiftOk();
+// with the level and the money: Buy buttons, and a tag for Swift Riding until there is a mount
+await page.evaluate(() => { const p = window.__game.Game.player; p.level = Math.max(p.level, MOUNTS.courser.lvl); p.money += 1000000; UI.mountShop(p, 'gold'); });
+await wait(200);
+R.mountShopBuy = (await shopOk()) && (await swiftOk()) && (await page.evaluate(() => document.querySelectorAll('.mt-shop [data-buy]').length === 2));
+await page.evaluate(() => { const p = window.__game.Game.player; p.money -= 1000000; });
 await shot('an13b-mount-shop');
 await page.evaluate(() => document.querySelector('.mt-shop').remove());
 R.mountBuy = await page.evaluate(() => { const p = window.__game.Game.player; UI.closeAll(); const m = p.money; buyMount(p, 'courser'); return ownMount('courser') && p.money === m - MOUNTS.courser.price && heroMount(p.ch) === 'courser'; });
@@ -160,6 +181,11 @@ await go('bv1', 300);
 R.mounted = await page.evaluate(() => { const p = window.__game.Game.player; toggleMount(p); return p.mounted === 'courser'; });
 await page.keyboard.down('d'); await wait(700);
 R.fast = await page.evaluate(() => { const p = window.__game.Game.player; return Math.abs(p.vx) > p.st.speed * 1.4; });
+// Swift Riding: bought once by this hero at level 25, every mount runs faster
+R.swift = await page.evaluate(() => { const p = window.__game.Game.player, L = p.level; p.level = SWIFT.lvl; p.money += SWIFT.price; const m = p.money; buySwift(p); const ok = p.ch.swift === 1 && p.money === m - SWIFT.price && mountSpeed(p) === SWIFT.speed; p.level = L; return ok; });
+await wait(400);
+R.swiftFast = await page.evaluate(() => { const p = window.__game.Game.player; return Math.abs(p.vx) > p.st.speed * 1.7; });
+await page.evaluate(() => { window.__game.Game.player.ch.swift = 0; });
 await shot('an14-riding');
 await page.keyboard.up('d'); await wait(200);
 await shot('an15-mounted-idle');

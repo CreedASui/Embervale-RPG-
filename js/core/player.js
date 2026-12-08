@@ -455,7 +455,7 @@ function updatePlayer(p, dt) {
   if (!stunned && !feared && !Game.transition && !UI.blocking()) dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
   if (feared) dir = p.facing;
   if (rooted || stunned) dir = 0;
-  const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? MOUNT_SPEED : 1);
+  const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? mountSpeed(p) : 1);
   // Ropes: hold Up at one (or Down at its top) to take hold, climb with Up and Down, and step off at
   // either end; Left or Right lets go, Jump leaps off.
   if (!p.climb && !stunned && !rooted && !feared && !Game.transition && !UI.blocking()) {
@@ -519,7 +519,7 @@ function usePotion(p, type) {
   p.bags.forEach((it, i) => {
     if (it && it.kind === 'potion' && POTIONS[it.pid].type === type && POTIONS[it.pid].req <= p.level && POTIONS[it.pid].amount > bestAmt) { best = i; bestAmt = POTIONS[it.pid].amount; }
   });
-  if (best < 0) return UI.error(`No ${type === 'hp' ? 'healing' : 'mana'} potions`);
+  if (best < 0) return UI.error(`No ${type === 'hp' ? 'healing' : 'mana'} potions: town merchants sell them`);
   useItem(p, best);
 }
 
@@ -715,6 +715,11 @@ function levelUp(p) {
     for (const k of names) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
   }
   if (talentsUnspent(p) > 0) { UI.toast('Talent point available (T)', 'gold'); UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp'); }
+  // the stable's lesson: a hero who rides can now learn to ride faster
+  if (typeof SWIFT !== 'undefined' && p.level === SWIFT.lvl && !p.ch.swift && typeof heroMount === 'function' && heroMount(p.ch)) {
+    UI.toast('Swift Riding: a stable master can now teach you to ride faster', 'gold');
+    UI.log(`A stable master in town can now teach you Swift Riding for ${fmtMoney(SWIFT.price)}: your mounts run three-quarters again as fast.`, 'xp');
+  }
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();
 }

@@ -403,9 +403,18 @@ function gleamKill(p, m) {
   C.gleam[id] = (C.gleam[id] || 0) + 1; Chron.dirty = true;
   if (ss && ss.gleam) delete ss.gleam[m.spawnIdx];
   const L = m.level;
-  dropAt(m, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < GLEAM.epic ? 4 : 3, cls: p.cls }) });
+  dropAt(m, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < GLEAM.epic ? 4 : 3, cls: p.cls, build: heroBuild(p) }) });
+  p.ch.lootDry = 0; // a rare find: the dry spell is over
   dropAt(m, { money: Math.round(randi(L * 3 + 2, L * 7 + 6) * 6) });
   UI.toast(`✦ ${m.name} has been felled!${first ? ' A new gleam for the bestiary.' : ''}`, 'gleam'); shake(5);
+}
+
+// The slot of a class-set piece the hero still lacks: one with no piece of the set worn, in the bags
+// or in the shared bank (with all five owned, any of them).
+function setPieceSlot(p) {
+  const own = [...Object.values(p.equip || {}), ...(p.bags || []), ...(typeof Bank !== 'undefined' ? Bank.load() : [])];
+  const miss = SET_SLOTS.filter((s) => !own.some((it) => it && it.set === p.cls && it.slot === s));
+  return pick(miss.length ? miss : SET_SLOTS);
 }
 
 // The cache an echo leaves behind.
@@ -414,12 +423,13 @@ function riftOpenCache(p, o) {
   if (!R || R.looted) return;
   R.looted = true; o.open = true;
   const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
-  const at = { x: o.x, y: GROUND, h: 70 };
+  const at = { x: o.x, y: GROUND, h: 70, cache: true }; // a cache sprays its loot (see dropAt)
   giveShards(p, riftShards(tier) * (first ? 2 : 1));
   dropAt(at, { money: 30000 + 8000 * tier });
-  const leg = Math.random() < Math.min(0.25, 0.04 + 0.015 * tier);
-  dropAt(at, { item: genEquip({ ilvl: 31 + (tier >= 5 ? 1 : 0), q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn' }) });
-  if (Math.random() < Math.min(0.6, 0.18 + 0.04 * tier)) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+  const leg = Math.random() < RIFT_CACHE.legendary(tier);
+  const ilvl = 31 + (tier >= 5 ? 1 : 0);
+  dropAt(at, { item: genEquip({ ilvl, q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn', build: heroBuild(p), notUq: leg ? ownedUniques(p, ilvl) : undefined }) });
+  if (Math.random() < RIFT_CACHE.set(tier)) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
   for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
   anglerRift(p, tier, at);
   p.riftTier = Math.max(p.riftTier || 0, tier);
@@ -510,7 +520,7 @@ function trialFinish(p) {
     const money = 2000 + def.lvl * def.lvl * 60;
     p.money += money;
     UI.log(`Trial reward: ${fmtMoney(money)}.`, 'money');
-    giveReward(p, genEquip({ ilvl: def.lvl + 1, q: 3, cls: p.cls, req: Math.min(LEVEL_CAP, def.lvl), prefix: 'Summit' }));
+    giveReward(p, genEquip({ ilvl: def.lvl + 1, q: 3, cls: p.cls, req: Math.min(LEVEL_CAP, def.lvl), prefix: 'Summit', build: heroBuild(p) }));
     gainRep(p, def.zone, REP_GAIN.trial, 'trial');
   }
   UI.dirty(); Game.save();
@@ -554,15 +564,17 @@ function legendKill(p, m) {
   if (tpl.rare) {
     (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
     const L = m.level;
-    dropAt(at, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.35 ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix }) });
+    dropAt(at, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.35 ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix, build: heroBuild(p) }) });
+    p.ch.lootDry = 0;
     dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), ZONE_TIER[tpl.rare], 1) });
     UI.toast(`${m.name} has been slain!`, 'epic'); shake(6);
   }
   if (tpl.world) {
     giveShards(p, 30);
     for (let i = 0; i < 2; i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
-    dropAt(at, { item: genEquip({ ilvl: 32, req: LEVEL_CAP, q: Math.random() < 0.25 ? 5 : 4, cls: p.cls, prefix: tpl.lootPrefix }) });
-    if (Math.random() < 0.5) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+    const q = Math.random() < 0.25 ? 5 : 4;
+    dropAt(at, { item: genEquip({ ilvl: 32, req: LEVEL_CAP, q, cls: p.cls, prefix: tpl.lootPrefix, build: heroBuild(p), notUq: q >= 5 ? ownedUniques(p, 32) : undefined }) });
+    if (Math.random() < 0.5) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
   }
   if (sc.heroic) {
     if (tpl.id === 'malgrath') {
@@ -570,9 +582,9 @@ function legendKill(p, m) {
       const fresh = !(p.ch.heroicUntil > Date.now()); // this hero's own twelve hours
       if (fresh) p.ch.heroicUntil = Date.now() + DAILY_HOURS * 3600e3;
       giveShards(p, fresh ? HEROIC.shardsBoss : 8);
-      if (fresh) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) });
+      if (fresh) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
       else UI.log(`The Heroic Citadel yields its full spoils once every twelve hours: again in ${timeLeft(p.ch.heroicUntil)} for ${p.name}.`, 'sys');
-    } else if (m.rank === 'boss') { giveShards(p, 10); if (Math.random() < 0.3) dropAt(at, { item: makeSetPiece(p.cls, pick(SET_SLOTS)) }); }
+    } else if (m.rank === 'boss') { giveShards(p, 10); if (Math.random() < 0.3) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) }); }
     else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
   }
   if (m.echo && Game.rift && !Game.rift.won) {

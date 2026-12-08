@@ -138,10 +138,14 @@ function petSource(c) {
 
 // ----------------------------------------------------------------- mounts
 const MOUNT_SPEED = 1.5;
+// Swift Riding: learned once by each hero (mounts are the account's, the skill to ride them fast
+// is the hero's own), at a stable master from level 25. It lifts every mount's pace.
+const SWIFT = { lvl: 25, price: 750000, speed: 1.75 };
+function mountSpeed(p) { return p && p.ch && p.ch.swift ? SWIFT.speed : MOUNT_SPEED; }
 // face: where the head is in the painting (centre x, centre y, width of the crop, as shares of the image).
 const MOUNTS = {
-  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
-  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 400000, lvl: 10, how: 'Sold by stable masters for 40 gold, from level 10.' },
+  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 250000, lvl: 10, how: 'Sold by stable masters for 25 gold, from level 10.' },
+  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 250000, lvl: 10, how: 'Sold by stable masters for 25 gold, from level 10.' },
   strider: { name: 'Riftstrider', size: 1.8, seat: [-0.02, 0.55], face: [0.86, 0.2, 0.32], shards: 300, how: 'The Riftwarden trades it for 300 Rift Shards.' },
   raptor: { name: 'Fernclaw Runner', size: 1.6, seat: [0.0, 0.58], face: [0.86, 0.2, 0.32], how: 'Handler Okka raises one for you in Thunderfern Basin: bring her eggs from Thunder Flats.' },
   stag: { name: 'Starfall Stag', size: 1.9, seat: [0, 0.5], face: [0.87, 0.33, 0.34], how: 'A rare prize from Voidmaw, the world boss.' },
@@ -185,7 +189,7 @@ function relicFxLine(k, v) {
   const m = k.match(/^rl([a-z]+)_(.+)$/);
   return m && RELIC_KINDS[m[1]] && ABIL[m[2]] ? RELIC_KINDS[m[1]].text(ABIL[m[2]].name, v) : null;
 }
-const RELIC_ODDS = { rift: (tier) => Math.min(0.3, 0.06 + 0.02 * tier), heroic: 0.3, world: 0.25 };
+const RELIC_ODDS = { rift: (tier) => Math.min(0.42, 0.06 + 0.02 * tier), heroic: 0.3, world: 0.25 }; // the Rift: 42% from tier 18
 
 // ----------------------------------------------------------------- deeds
 ACH_CATS.fish = 'Angling';

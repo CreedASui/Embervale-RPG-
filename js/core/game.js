@@ -205,22 +205,44 @@ const Game = {
   // ------------------------------------------------------------- loot on the ground
   updateDrops(dt) {
     const p = this.player;
+    let shine = 0;
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
       d.t += dt;
+      if (d.t < 0) continue; // part of a spray that has not left its boss or cache yet
       if (!d.landed) {
         d.vy += 1300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
         const dg = (d.gy || GROUND) - 6; // lands on the footing its owner stood on
-        if (d.y >= dg) { d.y = dg; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
+        if (d.y >= dg) { d.y = dg; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; this.dropLanded(p, d); } }
         d.x = clamp(d.x, 12, WORLD_W - 12);
       }
-      if (!p.alive || d.t < 0.35) continue;
+      // an epic or legendary piece of gear glitters where it lies (a few at a time), and waits a
+      // moment longer before it is picked up, so it is seen first
+      const fine = d.item && d.item.q >= 4 && d.item.kind === 'equip';
+      if (fine && d.landed && shine++ < DROP_SHINE.max && (d.spk = (d.spk || 0) - dt) <= 0) {
+        d.spk += 1 / DROP_SHINE.rate;
+        this.particles.push({ x: d.x + rand(-9, 9), y: d.y - rand(2, 16), vx: rand(-6, 6), vy: rand(-46, -26), life: DROP_SHINE.life, t: 0, c: QUALITY[d.item.q].color, s: rand(2.5, 4), sp: 1 });
+      }
+      if (!p.alive || d.t < (fine ? 0.9 : 0.35)) continue;
       const dx = p.x - d.x;
-      if (Math.abs(dx) < 80 && Math.abs(p.y - d.y) < 90 && d.t > 0.6 && !d.full) d.x += sign(dx) * Math.min(Math.abs(dx), 260 * dt);
+      if (Math.abs(dx) < 80 && Math.abs(p.y - d.y) < 90 && d.t > (fine ? 0.9 : 0.6) && !d.full) d.x += sign(dx) * Math.min(Math.abs(dx), 260 * dt);
       if (Math.abs(dx) < 22 && Math.abs(p.y - 20 - d.y) < 60) {
         if (collectDrop(p, d, false)) this.drops.splice(i, 1);
       }
     }
+  },
+
+  // A piece of gear touches the ground: an upgrade for the hero gets a green arrow; a rare or
+  // finer one rings out with a sting of its quality (one at a time: within 0.4 s only a finer
+  // one sounds again), and a legendary bursts and shakes the view.
+  dropLanded(p, d) {
+    const it = d.item;
+    if (!it || it.kind !== 'equip') return;
+    d.up = typeof isUpgrade === 'function' && isUpgrade(p, it);
+    const q = Math.min(5, it.q || 0);
+    if (q < 3) return;
+    if (!(this.t - (this.stingT || 0) < 0.4 && (this.stingQ || 0) >= q)) { this.stingT = this.t; this.stingQ = q; SFX.play('drop' + q); }
+    if (q >= 5) { burstParticles(d.x, d.y - 10, QUALITY[5].color, 24); shake(3); }
   },
 
   // ------------------------------------------------------------- interaction
@@ -346,8 +368,16 @@ function finishGather(p, o) {
   Game.save();
 }
 
+// The glitter over an epic or legendary piece on the ground: sparkles a second per piece, how
+// long each lives, and how many pieces glitter at once (6 pieces x 5 alive: 30 sparkles at most).
+const DROP_SHINE = { rate: 6, life: 0.8, max: 6 };
+// Loot hops out of whatever dropped it. A boss, an elite, a rare or gleaming creature, a glint
+// goblin and a Rift cache (at.cache) spray theirs: wider, one piece after another (m.fanN counts
+// them), so a big haul fans out across the ground instead of landing in a heap.
 function dropAt(m, d) {
-  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.gy = m.fly ? floorBelow(d.x, m.y) : (m.gy == null ? floorBelow(d.x, m.y) : m.gy); d.vx = rand(-110, 110); d.vy = rand(-420, -260); d.t = 0;
+  const fan = !!(m.cache || (m.kind === 'mob' && (m.rank !== 'normal' || m.tpl.rare || m.tpl.hoard || m.gleam)));
+  const i = fan ? (m.fanN = (m.fanN || 0) + 1) - 1 : 0;
+  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.gy = m.fly ? floorBelow(d.x, m.y) : (m.gy == null ? floorBelow(d.x, m.y) : m.gy); d.vx = fan ? rand(-160, 160) : rand(-110, 110); d.vy = rand(-420, -260); d.t = -0.12 * i;
   Game.drops.push(d);
 }
 
@@ -371,7 +401,7 @@ function collectDrop(p, d, silent) {
   if (d.item) {
     if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground'); d.full = true; return false; }
     d.full = false;
-    if (!silent) SFX.play('loot');
+    if (!silent) { SFX.play('loot'); UI.flyIcon(d.item, d.x, d.y); } // into the bags, where the eye can follow it
     logLoot(d.item);
     if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');
     if (d.item.q >= 5 && !silent) SFX.play('levelup');
@@ -383,25 +413,45 @@ function collectDrop(p, d, silent) {
 // Gear qualities a kill drops (0 poor .. 5 legendary). Bosses drop rare gear
 // early and epic, then legendary, later on; elites always drop something, and
 // ordinary creatures now and then drop a rare, epic or (late) legendary find.
-function gearDropQualities(rank, L, tpl) {
+// The floor rises with level: white and grey pieces only in the first lands, greens
+// up to the Cinderpeak, and from there on only the rare finds, twice as often.
+// With a hero given (`p`), a dry spell raises the chance of a rare find until one
+// is certain (p.ch.lootDry counts the kills since the last one; grey creatures do
+// not count and get no help); the list is then marked `forced`. `aim` is the share of the
+// late rare finds (when they are all an ordinary creature drops) that come for the hero's
+// weakest slot, as the sure find of a dry spell always does.
+const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, start: 0.7, sure: 1.8, aim: 0.5 };
+function gearDropQualities(rank, L, tpl, p) {
   const r = Math.random;
   if (rank === 'boss') {
     // epics are a prize, not a wage: a zone boss usually drops rare gear, the last ones epic
     if (tpl.final) return [5, r() < 0.4 ? 5 : 4];
     if (L >= 24) return [r() < 0.12 ? 5 : r() < 0.6 ? 4 : 3, 3];
-    if (L >= 17) return [r() < 0.04 ? 5 : r() < 0.4 ? 4 : 3, r() < 0.5 ? 3 : 2];
+    if (L >= 17) return [r() < 0.04 ? 5 : r() < 0.4 ? 4 : 3, 3];
     if (L >= 11) return [r() < 0.25 ? 4 : 3, r() < 0.5 ? 3 : 2];
     return [r() < 0.06 ? 4 : 3, 2];
   }
   if (rank === 'elite') {
     const x = r();
-    return [L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.05 ? 4 : x < 0.35 ? 3 : 2];
+    return [L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.05 ? 4 : x < 0.35 || L >= RARE_FIND.lateLvl ? 3 : 2];
   }
   const out = [];
-  if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2);
-  else if (r() < 0.03) out.push(0);
-  // the rare find: about one kill in 100, an epic one in 1,200
-  if (r() < 0.01) { const x = r(); out.push(L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.08 ? 4 : 3); }
+  if (L <= 5) { if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2); else if (r() < 0.03) out.push(0); }
+  else if (L < RARE_FIND.lateLvl) { if (r() < 0.07) out.push(2); }
+  // the rare find: about one kill in 100 (one in 50 late), never more than 180 (90) apart;
+  // an epic about one kill in 1,250 at any level, and from level 20 a legendary one in 10,000
+  const late = L >= RARE_FIND.lateLvl, F = late ? RARE_FIND.late : RARE_FIND.early;
+  let chance = F, forced = false;
+  if (p && p.ch && xpLevelMult(L, p.level) > 0) {
+    const d = (p.ch.lootDry = (p.ch.lootDry || 0) + 1), s = RARE_FIND.start / F, e = RARE_FIND.sure / F;
+    chance = d >= e ? 1 : d <= s ? 0.6 * F : 0.6 * F + 0.03 * F * (d - s);
+    forced = d >= e;
+  }
+  if (r() < chance) {
+    const x = r();
+    out.push(L >= 20 && x < (late ? 0.005 : 0.01) ? 5 : L >= 10 && x < (late ? 0.04 : 0.08) ? 4 : 3);
+    if (forced) out.forced = true;
+  }
   return out;
 }
 
@@ -424,22 +474,42 @@ function rollLoot(m, p) {
   if (tpl.junk && Math.random() < 0.55) out.push({ item: makeJunk(tpl.junk[0], L * 4 + 3, tpl.junk[1]) });
   if (beast && rank === 'normal' && Math.random() < 0.2) out.push({ money: randi(L, L * 3 + 2) });
   const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
-  for (const q of gearDropQualities(rank, L, tpl)) {
+  // a summoned add or an echo drops no gear: it neither counts toward a rare find nor ends a dry spell
+  const real = !m.summoned && !m.echo, qs = gearDropQualities(rank, L, tpl, real ? p : null);
+  // a find that ends a long dry spell comes for the slot where the hero is weakest, and so do half
+  // the late ones; a weapon comes for the hand they fight with (a two-hander for a two-hander)
+  const aimed = real && rank === 'normal' && qs.some((q) => q >= 3) && (qs.forced || (L >= RARE_FIND.lateLvl && Math.random() < RARE_FIND.aim));
+  const aim = aimed ? weakestSlot(p) : undefined, held = aim === 'weapon' && p.equip.weapon;
+  const aimSub = held ? pick(CLASSES[p.cls].weapons.filter((s) => isTwoHand({ slot: 'weapon', sub: s }) === isTwoHand(held))) : undefined;
+  for (const q of qs) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
-    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), notUq: out.map((d) => d.item && d.item.uq).filter(Boolean), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    const cls = own ? p.cls : clsFor(), ilvl = L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0);
+    // a legendary passes over the ones the hero already has, and over the others in this haul
+    const notUq = out.map((d) => d.item && d.item.uq).filter(Boolean);
+    if (q >= 5) notUq.push(...ownedUniques(p, ilvl));
+    // the talent effects of a find for the hero's own class favour the talents they have learned
+    out.push({ item: genEquip({ ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, slot: aim && q >= 3 ? aim : undefined, sub: aim && q >= 3 ? aimSub : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
+  if (real && p.ch && out.some((d) => d.item && d.item.q >= 3)) p.ch.lootDry = 0;
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore
   // and treants herbs; bosses drop a pile
   const mt = tierForLevel(L), mat = matDropType(tpl);
   if (mat && Math.random() < (rank === 'normal' ? MAT_DROP[mat] : 1)) out.push({ item: makeMat(mat + mt, rank === 'boss' ? randi(3, 5) : rank === 'elite' ? randi(2, 3) : randi(1, 2)) });
   // bags: the size grows with the zone
   if (Math.random() < (rank === 'boss' ? 0.25 : rank === 'elite' ? 0.1 : 0.02)) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (Math.random() < 0.15 ? 1 : 0))) });
-  if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
+  // potions are a find, not a wage: merchants and alchemists keep a hero supplied
+  if (Math.random() < (rank === 'normal' ? 0.015 : 0.3)) {
     const tier = L >= 28 && rank !== 'normal' ? 6 : L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
   }
-  for (const o of questLootFor(p, tpl.id)) if (Math.random() < o.p) out.push({ quest: o, name: o.item });
+  // quest items: each miss raises the next kill's chance, until the item is certain (questLootChance);
+  // the misses are kept per objective on the quest (st.miss), so they last through a reload
+  for (const { o, st, i } of questLootFor(p, tpl.id)) {
+    const miss = (st.miss || (st.miss = []))[i] || 0;
+    if (Math.random() < questLootChance(o, miss)) { out.push({ quest: o, name: o.item }); st.miss[i] = 0; }
+    else st.miss[i] = miss + 1;
+  }
   return out;
 }
 

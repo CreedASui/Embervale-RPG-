@@ -35,6 +35,7 @@ function acceptQuest(p, qid) {
   const q = QUESTS[qid];
   if (questStatus(p, q) !== 'available') return;
   p.quests[qid] = { prog: (q.obj || []).map(() => 0) };
+  questBuild(p, q); // the offer just seen is the one paid out, whatever talents come before then
   UI.log(`Quest accepted: ${q.name}`, 'quest');
   SFX.play('questaccept');
   if (!q.obj) UI.toast(`Deliver to ${NPCS[q.to].name}`, 'info');
@@ -67,14 +68,22 @@ function questOnKill(p, mobId) {
   questProgress(p, (o) => o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId));
 }
 
-// Which quest-loot can this creature drop for the player right now?
+// Which quest-loot can this creature drop for the player right now? Each entry is the objective,
+// the quest's state and the objective's index in it.
 function questLootFor(p, mobId) {
   const out = [];
   for (const qid in p.quests) {
     const q = QUESTS[qid], st = p.quests[qid];
-    (q.obj || []).forEach((o, i) => { if (o.t === 'loot' && o.from.includes(mobId) && st.prog[i] < o.n) out.push(o); });
+    (q.obj || []).forEach((o, i) => { if (o.t === 'loot' && o.from.includes(mobId) && st.prog[i] < o.n) out.push({ o, st, i }); });
   }
   return out;
+}
+
+// The chance a kill drops a quest item after `miss` kills in a row without one: each miss adds a
+// quarter of the base chance, and by twice the expected kills the item is certain (a 35% drop
+// never takes more than 6 kills, a 60% one more than 4).
+function questLootChance(o, miss) {
+  return miss >= Math.ceil(2 / o.p) - 1 ? 1 : Math.min(1, o.p * (1 + 0.25 * miss));
 }
 
 function questNeedsGather(p, g) {
@@ -115,10 +124,23 @@ function npcMarker(p, npcId) {
 
 // Rewards are generated deterministically per character so the offer is stable.
 const _rewardCache = {};
+// The chance a quest's gear comes out a quality finer for a hero (uncommon by the quest's level).
+const QUEST_FINER = { rare: (lvl) => (lvl < 10 ? 0.1 : lvl < 18 ? 0.25 : 0.5), epic: 0.1 };
 // The zone a quest belongs to: where its giver stands.
 function questZone(q) { const n = NPCS[q.giver]; return (n && SCREENS[n.screen] && SCREENS[n.screen].zone) || 'world'; }
+// The build a quest's gear leans to: the hero's as it was when they took the quest (kept on the
+// quest, st.bt, so the offer stays as shown through any talents learned or unlearned on the way;
+// a quest taken before this was kept gets it the first time it is asked), else the hero's now.
+function questBuild(p, q) {
+  const st = p.quests && p.quests[q.id];
+  if (st && st.bt) { const b = st.bt.ids.slice(); if (!b.length) b.tree = st.bt.tree || []; return b; }
+  const b = heroBuild(p);
+  if (st) st.bt = { ids: b.slice(), tree: b.length ? undefined : b.tree };
+  return b;
+}
 function questRewards(p, q) {
-  const key = p.ch.id + ':' + q.id + ':' + p.level;
+  // a rare or finer offer's talent effects lean to the hero's build (questBuild)
+  const build = questBuild(p, q), key = p.ch.id + ':' + q.id + ':' + p.level + ':' + (build.length ? build.join(',') : (build.tree || [])[0]);
   if (_rewardCache[key]) return _rewardCache[key];
   const r = { xp: questXP(q, p.level), money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
   if (q.reward && q.reward.choice) {
@@ -130,9 +152,14 @@ function questRewards(p, q) {
     const zone = questZone(q), deck = makeRng('deck:' + p.ch.id + ':' + zone).shuffle(slots.slice());
     let at = 0;
     for (const o of Object.values(QUESTS)) { if (o === q) break; if (o.reward && o.reward.choice && questZone(o) === zone) at += o.reward.choice; }
+    // now and then a hero's offer comes out finer: uncommon gear rare (more often the further the
+    // road), rare gear epic; epic and legendary rewards stay as they are. Fixed per hero and quest.
+    const base = q.reward.q || 2, x = makeRng('qup:' + p.ch.id + ':' + q.id).f();
+    const qual = base === 2 && x < QUEST_FINER.rare(q.lvl) ? 3 : base === 3 && x < QUEST_FINER.epic ? 4 : base;
+    r.finer = qual > base;
     for (let i = 0; i < q.reward.choice; i++) {
       const slot = deck[(at + i) % deck.length];
-      r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
+      r.items.push(genEquip({ ilvl: q.lvl + 1, q: qual, cls: p.cls, slot, rng, req: q.lvl, build, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
     }
   }
   _rewardCache[key] = r;
@@ -141,9 +168,10 @@ function questRewards(p, q) {
 
 // Into the bags, else on the ground at the player's feet, where it waits
 // (on that screen, even after you leave) until there is room to pick it up.
-function giveReward(p, it) {
+// It flies to the bags from the hero, or from the reward chosen in the quest window (fromChoice).
+function giveReward(p, it, fromChoice) {
   const name = `<span style="color:${(QUALITY[it.q] || QUALITY[1]).color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`;
-  if (addItem(p, it)) { UI.log(`You receive: ${name}`, 'loot', true); return; }
+  if (addItem(p, it)) { UI.log(`You receive: ${name}`, 'loot', true); UI.flyIcon(it, p.x, p.y - p.h * 0.5, !!fromChoice); return; }
   dropAt({ x: p.x, y: GROUND, h: 40 }, { item: it, full: true });
   UI.log(`Your bags are full: ${name} was dropped at your feet. Make room, then walk over it.`, 'loot', true);
   UI.toast(`Bags full: ${it.name} is on the ground`, 'info');
@@ -162,7 +190,7 @@ function completeQuest(p, qid, choice) {
   // not fit lands at the player's feet.
   for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':' + qid + ':')) delete _rewardCache[k];
   if (r.items.length) {
-    const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it);
+    const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it, true);
     p.ch.recentSlots = [...(p.ch.recentSlots || []), ...r.items.map((x) => x.slot)].slice(-4);
     for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':')) delete _rewardCache[k]; // later offers see the new history
   }

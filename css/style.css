@@ -329,6 +329,15 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .ctx { position: absolute; z-index: 70; width: 250px; padding: 8px; }
 .ctx-tip { font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
 .ctx-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+/* an item card too tall for the screen flows into two columns, the comparison on the right */
+.ctx.cols { width: 500px; }
+.tooltip.cols { width: 520px; max-width: 520px; }
+.ctx.cols .ctx-tip, .tooltip.cols { column-count: 2; column-gap: 16px; }
+.ctx.cols .ctx-tip > div, .tooltip.cols > div { break-inside: avoid; }
+.ctx.cols .tt-cmp, .tooltip.cols .tt-cmp { break-before: column; margin-top: 0; padding-top: 0; border-top: 0; }
+/* a card still too tall (a set piece) balances its columns, and one taller even then scrolls */
+.ctx.cols.flow .tt-cmp, .tooltip.cols.flow .tt-cmp { break-before: auto; margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.ctx-tip.scroll { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 4px 14px 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
 
 /* ---------------- touch ---------------- */
 .touch { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
@@ -366,6 +375,13 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .mbtn.pts { position: relative; }
 .mbtn.pts::after { content: attr(data-n); position: absolute; top: -6px; right: -6px; min-width: 14px; height: 14px; border-radius: 7px; background: #c02818; color: #fff; font-size: 10px; font-weight: bold; line-height: 14px; text-align: center; }
 @keyframes ptsGlow { 50% { box-shadow: 0 0 2px rgba(255, 210, 90, 0.3); } }
+/* loot flying into the bags: its icon fills a disc ringed in its quality's colour (--gq); the Bags
+   button bumps and glows in that colour as it lands, and the purse flashes gold as it counts up */
+#ui .fly { position: absolute; left: 0; top: 0; width: 30px; height: 30px; padding: 0; box-sizing: border-box; border-radius: 50%; object-fit: cover; border: 2px solid var(--gq, #fff); background: radial-gradient(circle at 40% 35%, #3c3a48 0%, #121218 78%); box-shadow: 0 0 7px var(--gq, #fff), 0 2px 4px rgba(0, 0, 0, 0.7); z-index: 50; pointer-events: none; will-change: transform, opacity; }
+.mbtn.got { animation: gotBump 0.18s ease-out; filter: drop-shadow(0 0 6px var(--gq, #ffd25a)); }
+@keyframes gotBump { from { transform: scale(1.12); } to { transform: scale(1); } }
+#money.flash { animation: moneyFlash 0.4s ease-out; }
+@keyframes moneyFlash { from { transform: scale(1.12); text-shadow: 0 0 8px #ffd25a, 0 0 3px #ffd25a, 0 1px 2px #000; } to { transform: none; text-shadow: 0 1px 2px #000; } }
 .tal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
 .tal-top .big-n { font-size: 18px; }
 .tal-trees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -921,6 +937,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .mt-row.on { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(255, 210, 120, 0.1); }
 .mt-row.lock { cursor: default; opacity: 0.8; }
 .mt-shop .mt-row { cursor: default; }
+.mt-shop .modal { width: 400px; } /* room for a tag beside Swift Riding's line */
 .mt-face { flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #4a4034, #17130f); box-shadow: 0 0 0 2px #8a6a34, 0 0 0 3px #1a1410; }
 .mt-face i { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
 .mt-row.lock .mt-face i { filter: brightness(0) opacity(0.55); }
@@ -928,6 +945,8 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .mt-row.on .mt-txt b { color: #ffd66e; }
 .mt-tag { flex: none; font-size: 10.5px; padding: 2px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.35); color: #c9b98f; }
 .mt-row.on .mt-tag { color: #ffd66e; } .mt-row.lock .mt-tag { color: #8a8478; }
+.mt-head { display: flex; align-items: center; gap: 8px; margin: 3px 2px -2px; font-size: 10.5px; color: #c9b98f; }
+.mt-head::after { content: ''; flex: 1; height: 1px; background: rgba(255, 210, 120, 0.22); }
 
 /* the opening story: drifting backdrops with a few written lines */
 .story { position: absolute; inset: 0; z-index: 90; pointer-events: auto; background: #000; overflow: hidden; cursor: pointer; opacity: 1; transition: opacity 0.6s; }

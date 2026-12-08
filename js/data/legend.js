@@ -115,6 +115,9 @@ function riftMods(tier) {
 }
 function riftScale(tier) { return { hp: 1 + RIFT.hp * (tier - 1), dmg: 1 + RIFT.dmg * (tier - 1) }; }
 function riftShards(tier) { return RIFT.shards + RIFT.shardsTier * tier; }
+// The cache's odds keep growing to the last tier: a legendary in place of the epic (34% at tier 20)
+// and a class-set piece beside it (80% from tier 16). A relic's odds are RELIC_ODDS.rift.
+const RIFT_CACHE = { legendary: (tier) => 0.04 + 0.015 * tier, set: (tier) => Math.min(0.8, 0.18 + 0.04 * tier) };
 const ZONE_THEME = { brightvale: 'meadow', scorchfield: 'savanna', greywood: 'forest', saltmarsh: 'beach', duskfen: 'swamp', cinderpeak: 'volcanic', thunderfern: 'jungle', frostspire: 'snow', starfall: 'sky' };
 // The ordinary creatures of a zone's open maps, and the bosses of its lairs (the Citadel's count for Frostspire).
 const ZONE_CREATURES = {}, ZONE_BOSSES = {};

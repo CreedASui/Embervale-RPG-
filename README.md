@@ -140,6 +140,32 @@ Spell Power), painted item art (sixteen more one-handed looks arrived with dual 
 that shows on your character piece by piece: better helms gain plumes, then horns, wings or
 feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
 glowing stones; and a rare or better chest piece comes with a cape for every class.
+What creatures drop rises with the land: plain pieces only in the first lands, uncommon ones up to
+the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
+rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
+90 apart), cut for the slot where you are weakest, and so is every other late rare find; a weapon
+comes for the hand you fight with (a two-hander for a two-hander). Potions are a find rather than a
+wage: quests give a potion or two, and the town merchants and alchemists keep you supplied. The
+talent effects on a hero's own finds name a talent they have learned four times in five; one for a
+talent not learned shows grey and counts for little toward the upgrade arrow. Held up against what
+you wear, a piece gives its verdict first (an upgrade for your build, or weaker), then the ring it
+would replace and the effects gained and lost. A two-hander is held up against the weapon and the
+shield or off-hand piece it takes off together; a one-hander that only beats your second weapon is
+called an upgrade for your off hand and compared with that one. At a turn-in a tap on a reward
+chooses it and shows its card beside the window. Quest gear can come out finer for a hero: uncommon
+turns rare one time in ten in the first lands, one in four in the middle ones and one in two late,
+and rare turns epic one time in ten. A quest's offer leans to the talents you had when you took it,
+and stays as shown until you hand it in. A legendary or a
+set piece you already have, worn, in your bags or in the bank, is passed over while others remain.
+A find shows its worth before you touch it: an uncommon piece glows, a rare one sends up a short
+beam, an epic a tall pulsing one that glitters, a legendary a column of light to the top of the view
+with a burst as it lands. Rare and finer pieces lie on the ground as their painted icon, an epic or
+legendary waits a moment before it is picked up, and an upgrade for you carries a green arrow.
+Bosses, elites, rare creatures, glint goblins and Rift caches spray their loot one piece after
+another. What you pick up flies into your bags, the purse counts up, and a quest turned in rolls out
+rings of gold. Quest items come with a rising chance: every kill without one makes the next
+likelier, and none takes more than twice the kills it should (one that drops 35% of the time never
+more than six).
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank (one tab of 30 slots,
@@ -159,6 +185,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   tier 2, adds modifiers that change with the day: Hastened, Bulwark, Savage, Swarming, Volatile
   (the slain burst a moment after they fall) and Molten Ground (rift fire wells up under your
   feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
+  The higher the tier, the likelier the cache holds a legendary instead (34% at tier 20), a piece of
+  your class set (80% from tier 16) and a relic (42% from tier 18).
 - *The Heroic Citadel.* The Obsidian Citadel's gate offers a second, harder run of its halls at
   level 30, once a day for a full reward.
 - *Class regalia and gems.* The Riftwarden trades shards for five-piece class sets (Ironvow,
@@ -194,9 +222,12 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   half-hour buff. The Chronicle has a fish page with counts and record weights.
 - *Companions and mounts.* Thirteen small companions drop from rare creatures, bosses, the
   world boss, Rift caches and fishing, and follow whichever hero you call them with. Five
-  mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw, and a
+  mounts (two from stable masters for 25 gold at level 10, one for Rift Shards, one from Voidmaw, and a
   Fernclaw Runner raised from the egg in a Thunderfern Basin quest) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
+  Swift Riding, a hero's own lesson from a stable master at level 25 for 75 gold, makes every
+  mount run three-quarters again as fast; a hero who rides hears of it on reaching 25. The stable
+  shows a Buy button for what you can buy now and says what is missing for the rest.
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
   can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.
@@ -309,7 +340,9 @@ node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
                              (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
-                             (--tree 0|1|2 plays one talent tree with its own skills and weapons)
+                             (--tree 0|1|2 plays one talent tree with its own skills and weapons; it ends with
+                             a LOOT and ECONOMY ledger: upgrades when they fell, dry spells, gold by source and
+                             sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
 

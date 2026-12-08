@@ -5,6 +5,9 @@
 const $ = (sel, root) => (root || document).querySelector(sel);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
+// Loot flying into the bags: the kinds that fly (any quest reward but materials and junk does too),
+// how many at once, the icon's size, the height of its arc, the flight's and the button's bump's ms.
+const FLY = { kinds: ['equip', 'bag', 'gem', 'setting', 'recipe'], max: 4, size: 30, arc: 110, ms: 450, bump: 180 };
 const UI = {
   root: null, wins: {}, isDirty: true, preview: null, sel: null, npc: null, detail: null, choice: null,
   errT: 0, logLines: [], createState: null,
@@ -521,7 +524,7 @@ const UI = {
 
   refreshDirty() {
     const p = Game.player;
-    $('#money', this.hud).innerHTML = fmtMoneyHTML(p.money);
+    this.showMoney(p);
     this.renderTracker();
     this.renderZone();
     if (this.wins.char) this.renderChar();
@@ -608,6 +611,60 @@ const UI = {
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => el.classList.add('fade'), 2600);
     setTimeout(() => el.remove(), 3400);
+  },
+  // Loot goes into the bags where the eye can follow it: the item's icon, in a ring of its quality's
+  // colour, arcs from where it was picked up (world x, y), or from the chosen reward in the quest
+  // window (fromChoice), to the Bags button (the fold arrow while the menu is folded), which bumps
+  // as it lands. Materials, junk and potions only bump the button; at most FLY.max fly at once.
+  flyIcon(it, x, y, fromChoice) {
+    if (!this.hud || !it) return;
+    const mb = $('#menubar', this.hud), btn = mb && $(mb.classList.contains('shut') ? '.mb-fold' : '[data-w="bags"]', mb);
+    if (!btn || !btn.offsetParent) return;
+    const col = (QUALITY[Math.min(5, it.q || 0)] || QUALITY[1]).color;
+    const bump = () => {
+      btn.style.setProperty('--gq', col); btn.classList.remove('got'); void btn.offsetWidth; btn.classList.add('got');
+      clearTimeout(btn.gotT); btn.gotT = setTimeout(() => btn.classList.remove('got'), FLY.bump);
+    };
+    const flies = FLY.kinds.includes(it.kind) || (fromChoice != null && it.kind !== 'mat' && it.kind !== 'junk');
+    if (!flies || this.flying >= FLY.max || !Render.scale) return bump();
+    // the stage's own units: #ui is scaled with the stage, so a screen rectangle is divided once
+    const s = Render.scale, box = this.root.getBoundingClientRect();
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2 - box.left) / s, y: (r.top + r.height / 2 - box.top) / s }; };
+    const rw = fromChoice ? $('#w-npc [data-rw].sel .slot', this.root) : null;
+    const a = rw ? centre(rw) : { x: x - (Render.camX || 0), y: y - 8 + (STAGE_H - VH) + (Render.camY || 0) }, b = centre(btn);
+    const cy = a.y - FLY.arc, r = FLY.size / 2;
+    const el = h(`<img class="fly" alt="" src="${itemIcon(it)}">`);
+    el.style.setProperty('--gq', col);
+    this.root.appendChild(el);
+    this.flying = (this.flying || 0) + 1;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / FLY.ms), e = k * k, u = 1 - e; // eased in along a curve through a point above the start
+      const px = u * u * a.x + 2 * u * e * a.x + e * e * b.x, py = u * u * a.y + 2 * u * e * cy + e * e * b.y;
+      el.style.transform = `translate(${px - r}px, ${py - r}px) scale(${1 - 0.45 * e})`;
+      if (k > 0.75) el.style.opacity = 1 - (k - 0.75) * 1.6;
+      if (k < 1 && el.isConnected) return requestAnimationFrame(step);
+      el.remove(); this.flying--; bump();
+    };
+    step(t0);
+  },
+  // How much gold the purse shows: a gain counts up over 0.4 s with a gold flash; a loss is shown at once.
+  showMoney(p) {
+    const el = this.hud && $('#money', this.hud);
+    if (!el) return;
+    const to = p.money, from = this.moneyShown;
+    if (from == null || to <= from || this.moneyFor !== el) { cancelAnimationFrame(this.moneyRaf); this.moneyFor = el; this.moneyShown = this.moneyTo = to; el.innerHTML = fmtMoneyHTML(to); return; }
+    if (to === this.moneyTo) return; // already counting up to it
+    this.moneyTo = to;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    cancelAnimationFrame(this.moneyRaf);
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 400), v = Math.round(from + (to - from) * (1 - (1 - k) * (1 - k) * (1 - k)));
+      if (v !== this.moneyShown || k >= 1) { this.moneyShown = k >= 1 ? to : v; el.innerHTML = fmtMoneyHTML(this.moneyShown); }
+      if (k < 1) this.moneyRaf = requestAnimationFrame(step);
+    };
+    this.moneyRaf = requestAnimationFrame(step);
   },
   log(msg, cls, isHTML) {
     if (!this.hud) return;
@@ -698,7 +755,7 @@ const UI = {
     const gfx = {};
     for (const s of EQUIP_SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
     for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
-    const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
+    const gl = gearFxLines(gfx, p), fxl = gl.map((l, i) => `<div class="tt-stat${gl.dead.has(i) ? ' tt-dim' : ''}">• ${escapeHTML(l)}</div>`);
     // two tabs: the hero in its gear, and the numbers
     const tab = ['stats', 'looks'].includes(this.charTab) ? this.charTab : 'gear';
     const tabs = `<div class="tabs">${[['gear', 'Gear'], ['looks', 'Wardrobe'], ['stats', 'Stats']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-ctab="${k}">${n}</button>`).join('')}</div>`;
@@ -802,16 +859,31 @@ const UI = {
     }
     if (gems) actions.splice(1, 0, ['Remove gems', () => unsocket(p, { where, key })]);
     actions.push(['Cancel', () => {}]);
-    const compare = where === 'bag' ? wornItem(p, it) : null;
+    const compare = where === 'bag' || where === 'bank' ? wornItem(p, it) : null;
     const el = h(`<div class="ctx panel"><div class="ctx-tip">${itemTooltipHTML(it, p, compare)}</div><div class="ctx-acts"></div></div>`);
     const acts = $('.ctx-acts', el);
     for (const [label, fn] of actions) { const b = h(`<button class="btn sm">${escapeHTML(label)}</button>`); b.onclick = () => { this.closeCtx(); fn(); }; acts.appendChild(b); }
     this.root.appendChild(el);
+    this.fitCard(el, $('.ctx-tip', el));
     this.ctxEl = el;
     this.hideTip();
     const r = this.toLocal(e.clientX, e.clientY);
-    el.style.left = clamp(r.x + 10, 4, VW - 250) + 'px';
+    el.style.left = clamp(r.x + 10, 4, VW - el.offsetWidth - 4) + 'px';
     el.style.top = clamp(r.y - 40, 4, STAGE_H - el.offsetHeight - 4) + 'px';
+  },
+  // An item card taller than the screen flows into two columns, the comparison on the right; one
+  // still too tall (a set piece, with its set list) lets the columns balance; and a card taller
+  // even then shows from its top and scrolls (a tap menu; a hover tip is cut at the bottom).
+  fitCard(el, body) {
+    const max = STAGE_H - 8;
+    if (el.offsetHeight <= max) return;
+    el.classList.add('cols');
+    if (el.offsetHeight <= max) return;
+    el.classList.add('flow');
+    if (el.offsetHeight <= max || !body) return;
+    el.classList.remove('cols', 'flow');
+    body.classList.add('scroll');
+    body.style.maxHeight = Math.max(120, max - (el.offsetHeight - body.offsetHeight)) + 'px';
   },
   closeCtx() { if (this.ctxEl) { this.ctxEl.remove(); this.ctxEl = null; } },
   toLocal(cx, cy) { const r = document.getElementById('stage').getBoundingClientRect(); const s = r.width / VW; return { x: (cx - r.left) / s, y: (cy - r.top) / s }; },
@@ -840,11 +912,18 @@ const UI = {
     if (!html) return;
     this.showTip(html, e.clientX, e.clientY);
   },
-  showTip(html, cx, cy) {
+  // `side`: a window the card should stand clear of (beside it, level with the tap) where there is room
+  showTip(html, cx, cy, side) {
     const t = this.tip;
-    t.innerHTML = html; t.classList.remove('hidden');
+    t.innerHTML = html; t.classList.remove('hidden', 'cols', 'flow'); t.style.left = t.style.top = '0px'; // measured at full width
+    this.fitCard(t, null);
     const r = this.toLocal(cx, cy);
     const w = t.offsetWidth, hh = t.offsetHeight;
+    if (side) {
+      const b = side.getBoundingClientRect(), a = this.toLocal(b.left, b.top), z = this.toLocal(b.right, b.bottom);
+      const x = VW - z.x - 12 >= w ? z.x + 8 : a.x - 12 >= w ? a.x - 8 - w : null;
+      if (x != null) { t.style.left = x + 'px'; t.style.top = clamp(r.y - hh / 2, 4, STAGE_H - hh - 4) + 'px'; return; }
+    }
     t.style.left = clamp(r.x + 16, 4, VW - w - 4) + 'px';
     t.style.top = clamp(r.y - hh - 10, 4, STAGE_H - hh - 4) + 'px';
   },
@@ -871,7 +950,17 @@ const UI = {
     this.rewardItems = r.items;
     w.querySelectorAll('[data-rw]').forEach((el) => {
       const i = +el.dataset.rw;
-      el.onclick = (e) => { if (this.detail && this.detail.mode === 'turnin') { this.choice = i; this.renderNPC(); } else if (Input.touch) this.showTip(itemTooltipHTML(r.items[i], Game.player, wornItem(Game.player, r.items[i])), e.clientX, e.clientY); };
+      // a tap at a turn-in chooses the reward; on a phone it also shows the piece's card, held up
+      // against what is worn (a second tap on the chosen one puts the card away)
+      el.onclick = (e) => {
+        if (this.detail && this.detail.mode === 'turnin') {
+          const again = this.choice === i;
+          this.choice = i; this.renderNPC();
+          if (!Input.touch) return;
+          if (again && !this.tip.classList.contains('hidden')) { this.hideTip(); return; }
+        } else if (!Input.touch) return;
+        this.showTip(itemTooltipHTML(r.items[i], Game.player, wornItem(Game.player, r.items[i])), e.clientX, e.clientY, w);
+      };
     });
   },
 
@@ -1117,9 +1206,9 @@ const UI = {
         ${mode === 'offer' ? '<button class="btn gold" id="q-acc">Accept</button>' : ''}
         ${mode === 'turnin' ? `<button class="btn gold" id="q-done" ${questRewards(p, q).items.length && this.choice == null ? 'disabled' : ''}>Complete Quest</button>` : ''}
         <button class="btn" id="q-back">Back</button></div>`;
-      const acc = $('#q-acc', body); if (acc) acc.onclick = () => { acceptQuest(p, q.id); this.detail = null; this.renderNPC(); };
-      const dn = $('#q-done', body); if (dn) dn.onclick = () => { if (dn.disabled) return; dn.disabled = true; if (completeQuest(p, q.id, this.choice)) { this.detail = null; this.choice = null; this.renderNPC(); } else dn.disabled = false; };
-      $('#q-back', body).onclick = () => { this.detail = null; this.choice = null; this.renderNPC(); };
+      const acc = $('#q-acc', body); if (acc) acc.onclick = () => { this.hideTip(); acceptQuest(p, q.id); this.detail = null; this.renderNPC(); };
+      const dn = $('#q-done', body); if (dn) dn.onclick = () => { if (dn.disabled) return; dn.disabled = true; this.hideTip(); if (completeQuest(p, q.id, this.choice)) { this.detail = null; this.choice = null; this.renderNPC(); } else dn.disabled = false; };
+      $('#q-back', body).onclick = () => { this.hideTip(); this.detail = null; this.choice = null; this.renderNPC(); };
       this.bindRewardTips(w, q);
       return;
     }
@@ -1397,7 +1486,9 @@ function zoneChain(zid) {
 
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
-  return itemScore(p, it) > wornScore(p, it);
+  // the tooltip's verdict uses the same tests: better than what is worn, or (for a hero with two
+  // weapons) better than what the off hand holds
+  return itemScore(p, it) > wornScore(p, it) + 0.01 || offhandUpgrade(p, it);
 }
 
 function abilityMeta(p, ab) {
@@ -1439,7 +1530,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const text = mode === 'turnin' ? q.done : q.text;
   const where = !q.obj ? '' : `<div class="small dim">Quest giver: ${escapeHTML(NPCS[q.giver].name)}, ${escapeHTML(SCREENS[NPCS[q.giver].screen].name)}</div>`;
   const rewards = `<div class="ph sm">Rewards</div>
-    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
+    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}${r.finer ? ` <span style="color:${QUALITY[r.items[0].q].color}">· Finer than usual: ${QUALITY[r.items[0].q].name}</span>` : ''}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     ${q.reward && q.reward.mount && MOUNTS[q.reward.mount] ? `<div class="small" style="color:${QUALITY[4].color}">Mount: ${escapeHTML(MOUNTS[q.reward.mount].name)}${ownMount(q.reward.mount) ? ' <span class="dim">(already in your stable)</span>' : ''}</div>` : ''}
     <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
@@ -1459,7 +1550,7 @@ function bestRewardIndex(p, items) {
 
 function rewardRowsHTML(p, items, choice) {
   return items.map((it, i) => {
-    const err = canEquip(p, it);
+    const err = canEquip(p, it), fl = gearFxLines(it.fx, p);
     const st = [];
     if (it.dmin) st.push(`${it.dmin}-${it.dmax} Dmg`, `${it.speed.toFixed(1)} spd`, `<b>${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} DPS</b>`);
     if (it.armor) st.push(`${it.armor} Armor`);
@@ -1470,7 +1561,7 @@ function rewardRowsHTML(p, items, choice) {
         <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span></div>
         <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
         <div class="rw-st">${st.join(' · ')}</div>
-        ${gearFxLines(it.fx).map((l) => `<div class="rw-fx">Equip: ${escapeHTML(l)}</div>`).join('')}
+        ${fl.map((l, j) => `<div class="rw-fx${fl.dead.has(j) ? ' tt-dim' : ''}">Equip: ${escapeHTML(l)}</div>`).join('')}
       </div></div>`;
   }).join('');
 }

@@ -3,8 +3,10 @@
 // reach the next zone's minimum level. Run: node tools/balance.mjs
 import { loadGame } from './load.mjs';
 
-const G = loadGame();
-const { ZONES, SCREENS, NPCS, QUESTS, MOBS, xpToNext, killXP, questXP, LEVEL_CAP, mobStats } = G;
+const G = loadGame(['js/core/quests.js']);
+const { ZONES, SCREENS, NPCS, QUESTS, MOBS, xpToNext, killXP, questXP, LEVEL_CAP, mobStats, questLootChance } = G;
+// the kills a quest item takes on average: each miss raises the next kill's chance (questLootChance)
+const lootKills = (o) => { let e = 0, left = 1; for (let k = 0; left > 1e-9; k++) { e += left; left *= 1 - questLootChance(o, k); } return e; };
 
 // average spawn level of each mob
 const mobLvl = {};
@@ -57,7 +59,7 @@ function run(faction, verbose) {
       const q = avail[0];
       for (const o of q.obj || []) {
         if (o.t === 'kill') { const ms = Array.isArray(o.m) ? o.m : [o.m]; kill(ms[0], o.n); const tpl = MOBS[ms[0]]; if (tpl.ab) for (const a of tpl.ab) if (a.t === 'summon') kill(a.mob, a.n * a.at.length); }
-        if (o.t === 'loot') kill(o.from[0], Math.ceil(o.n / o.p));
+        if (o.t === 'loot') kill(o.from[0], Math.ceil(o.n * lootKills(o)));
         if (o.t === 'gather') { kill(zoneMobs[0], Math.ceil(o.n / 2)); totalSec += o.n * 6; }
       }
       const x = questXP(q, p.level); qxp += x; gain(x); totalSec += 25;

@@ -54,9 +54,9 @@ Object.assign(UI, {
     }).join('');
     const mounts = Object.values(MOUNTS).map((m) => {
       const own = !!C.mounts[m.id], on = own && mnt === m.id;
-      return `<div class="mt-row ${own ? '' : 'lock'} ${on ? 'on' : ''}" data-mnt="${own ? m.id : ''}">${mountFace(m, 46)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${escapeHTML(own ? 'Half again as fast' : m.how)}</div></div><span class="mt-tag">${on ? 'Your mount' : own ? 'Choose' : 'Not found'}</span></div>`;
+      return `<div class="mt-row ${own ? '' : 'lock'} ${on ? 'on' : ''}" data-mnt="${own ? m.id : ''}">${mountFace(m, 46)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${escapeHTML(own ? (ch.swift ? 'Three-quarters again as fast' : 'Half again as fast') : m.how)}</div></div><span class="mt-tag">${on ? 'Your mount' : own ? 'Choose' : 'Not found'}</span></div>`;
     }).join('');
-    return `<div class="ch-rw ch-scroll"><h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride half again as fast, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="mt-list">${mounts}</div>
+    return `<div class="ch-rw ch-scroll"><h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride ${ch.swift ? 'three-quarters again as fast with Swift Riding' : 'half again as fast'}, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="mt-list">${mounts}</div>
       <h4>Companions <span class="small dim">${Object.keys(PETS).filter((k) => C.pets[k]).length}/12 · a small friend that follows you</span></h4><div class="ch-cols">${pets}</div></div>
       <div class="small dim ch-foot">Companions and mounts are found once and kept by all your heroes.</div>`;
   },
@@ -70,7 +70,7 @@ Object.assign(UI, {
   anglerNpcOpts(p, npc) {
     let s = '';
     if (npc.angler) s += `<div class="qopt" data-ck="1">♨ ${profSkill(p, 'cooking') ? 'Cook at the fire' : 'Teach me to cook <span class="dim small">(free)</span>'}</div>`;
-    if (npc.stable) s += `<div class="qopt" data-mt="gold">♞ Show me your mounts${ownedMounts().length ? '' : ' <span class="dim small">(from level 10)</span>'}</div>`;
+    if (npc.stable) s += `<div class="qopt" data-mt="gold">♞ Show me your mounts${ownedMounts().length ? (p.level >= SWIFT.lvl && !p.ch.swift ? ' <span class="small gold-t">· Swift Riding</span>' : '') : ' <span class="dim small">(from level 10)</span>'}</div>`;
     if (npc.shardVendor && !ownMount('strider')) s += `<div class="qopt" data-mt="shards">♞ The Riftstrider <span class="dim small">(${MOUNTS.strider.shards} Rift Shards)</span></div>`;
     return s;
   },
@@ -87,14 +87,28 @@ Object.assign(UI, {
   mountShop(p, kind) {
     const old = this.root.querySelector('.mt-shop'); if (old) old.remove();
     const list = Object.values(MOUNTS).filter((m) => (kind === 'gold' ? m.price : m.shards));
+    // a Buy button only for what can be bought now; otherwise a tag naming what is missing
+    const short = (c) => { // what is missing, to the silver: "6g 66s short"
+      const m = Math.ceil((c - p.money) / 100), g = Math.floor(m / 100), sv = m % 100;
+      return `<span class="mt-tag">${[g ? g + 'g' : '', sv || !g ? sv + 's' : ''].filter(Boolean).join(' ')} short</span>`;
+    };
     const rows = list.map((m) => {
       const own = ownMount(m.id), cost = m.price ? fmtMoney(m.price) : `${m.shards} Rift Shards`;
-      const can = !own && (m.price ? p.level >= m.lvl && p.money >= m.price : (p.shards || 0) >= m.shards);
-      return `<div class="mt-row ${own ? 'on' : ''}">${mountFace(m, 54)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${own ? 'In your stable' : cost + (m.lvl ? ` · level ${m.lvl}` : '')}</div></div>${own ? '<span class="mt-tag">Owned</span>' : `<button class="btn sm ${can ? 'gold' : ''}" data-buy="${m.id}">Buy</button>`}</div>`;
+      const why = own ? '<span class="mt-tag">Owned</span>' : m.price ? (p.level < m.lvl ? `<span class="mt-tag">From level ${m.lvl}</span>` : p.money < m.price ? short(m.price) : '') : (p.shards || 0) < m.shards ? `<span class="mt-tag">${m.shards - (p.shards || 0)} shards short</span>` : '';
+      return `<div class="mt-row ${own ? 'on' : ''}">${mountFace(m, 54)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${own ? 'In your stable' : cost + (m.lvl ? ` · level ${m.lvl}` : '')}</div></div>${why || `<button class="btn sm gold" data-buy="${m.id}">Buy</button>`}</div>`;
     }).join('');
-    const el = h(`<div class="modal-bg mt-shop"><div class="panel modal"><div class="pk-t">Mounts</div><div class="pad small">A mount carries you half again as fast, out of combat and out of doors. Bought once, it is ridden by every hero of yours.${kind === 'gold' ? ` You are level ${p.level} with ${fmtMoney(p.money)}.` : ` You have ${p.shards || 0} Rift Shards.`}</div><div class="mt-list one">${rows}</div><div class="row"><button class="btn" data-x="1">Close</button></div></div></div>`);
+    // Swift Riding: the stable's one lesson, learned by each hero for themselves
+    let swift = '';
+    if (kind === 'gold') {
+      const mnt = heroMount(p.ch);
+      const why = p.ch.swift ? '<span class="mt-tag">Learned</span>' : !mnt ? '<span class="mt-tag">Needs a mount</span>' : p.level < SWIFT.lvl ? `<span class="mt-tag">From level ${SWIFT.lvl}</span>` : p.money < SWIFT.price ? short(SWIFT.price) : '';
+      swift = `<div class="mt-head">For ${escapeHTML(p.name)} alone</div><div class="mt-row mt-swift ${p.ch.swift ? 'on' : ''}">${mountFace(MOUNTS[mnt || 'courser'], 54)}<div class="mt-txt"><b>Swift Riding</b><div class="small dim">Three-quarters again as fast${p.ch.swift ? '' : `<br>${fmtMoney(SWIFT.price)} · level ${SWIFT.lvl}`}</div></div>${why || '<button class="btn sm gold" data-swift="1">Buy</button>'}</div>`;
+    }
+    const el = h(`<div class="modal-bg mt-shop"><div class="panel modal"><div class="pk-t">Mounts</div><div class="pad small">A mount carries you half again as fast, out of combat and out of doors. Bought once, it is ridden by every hero of yours.${p.ch.swift ? ` ${escapeHTML(p.name)} rides three-quarters again as fast with Swift Riding.` : ''}${kind === 'gold' ? ` You are level ${p.level} with <span style="white-space:nowrap">${fmtMoney(p.money)}</span>.` : ` You have ${p.shards || 0} Rift Shards.`}</div><div class="mt-list one">${rows}${swift}</div><div class="row"><button class="btn" data-x="1">Close</button></div></div></div>`);
     el.querySelector('[data-x]').onclick = () => el.remove();
     el.querySelectorAll('[data-buy]').forEach((b) => { b.onclick = () => { buyMount(p, b.dataset.buy); this.renderNPC(); if (ownMount(b.dataset.buy)) this.mountShop(p, kind); }; });
+    const sw = el.querySelector('[data-swift]');
+    if (sw) sw.onclick = () => { buySwift(p); this.renderNPC(); if (p.ch.swift) this.mountShop(p, kind); };
     this.root.appendChild(el);
   },
 
