@@ -49,6 +49,9 @@ const Icons = {
   // The web build carries them inside the page (TALENT_DATA, see tools/build.mjs).
   talentSrc(k) { return typeof TALENT_DATA !== 'undefined' && TALENT_DATA[k] ? TALENT_DATA[k] : 'assets/talents/' + k + '.webp'; },
   talent(t) { return t.spell && SPELL_ART.has(t.spell) ? this.spell(t.spell) : TALENT_ART.has(t.id) ? this.talentSrc(t.id) : this.get(t.icon[0], t.icon[1], t.icon[2]); },
+  // A buff or debuff: the painting of the talent that made it (a.tal) when there is one,
+  // else its glyph (which shows a spell's painting when it matches that spell's icon).
+  aura(a) { return a.tal && TALENT_ART.has(a.tal) ? this.talentSrc(a.tal) : this.get(a.icon[0], a.icon[1], a.icon[2]); },
   tree(cls, tr) { const k = 'tree_' + cls + '_' + tr.id; return TALENT_ART.has(k) ? this.talentSrc(k) : this.get(tr.icon[0], tr.icon[1], tr.icon[2]); },
   // auto attack: melee, bow or wand
   attack(p) { return this.spell(CLASSES[p.cls].auto.ranged ? (p.cls === 'hunter' ? 'shoot' : 'wand') : 'attack'); },

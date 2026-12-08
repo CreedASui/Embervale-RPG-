@@ -30,12 +30,14 @@ function makePlayer(ch) {
   migrateEra(ch);
   migrateBags(ch);
   migrateTraining(ch);
-  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
+  migrateTalentSets(ch);
+  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) { migrateWeapon(it); migrateItemName(it); }
   // legendaries from before they were all named become the unique nearest to them
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) migrateLegendary(it, ch.cls);
   // gear from before Spell Power and Attack Power gains them: worn pieces for this class, the rest for whoever wears them
   for (const it of Object.values(ch.equip || {})) migratePower(it, ch.cls);
   for (const it of ch.bags || []) migratePower(it);
+  if (typeof Bank !== 'undefined') { const slots = Bank.load(); if (slots.map(migrateItemName).some(Boolean)) Bank.save(slots); }
   if (typeof Bank !== 'undefined') { const slots = Bank.load(); if (slots.some((it) => it && it.kind === 'equip' && (!it.pw || (it.q >= 5 && !it.uq && !it.relic)))) { for (const it of slots) { migrateLegendary(it); migratePower(it); } Bank.save(slots); } }
   // a staff needs both hands now: what the other hand held goes back to the bags
   // (with no room there it stays where it is, idle, until a later visit finds room)
@@ -159,9 +161,10 @@ function useAbility(p, ab) {
   const cdl = p.cds[ab.id] || 0;
   if (cdl > 0) return cdl <= QUEUE_LEAD ? queueAbility(p, ab) : UI.error('That ability is not ready yet', 'ab:' + ab.id);
   if (!ab.offGcd && p.gcd > 0) return queueAbility(p, ab);
-  const cost = playerCost(p, ab);
+  const inst = instantAura(p, ab); // a cast it makes instant and free goes off even with too little left
+  const cost = inst && inst.free ? 0 : playerCost(p, ab);
   if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
-  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Shadowstep is not ready yet' : 'Cannot do that while in combat');
+  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Vanishing Act is not ready yet' : 'Cannot do that while in combat');
 
   let t = p;
   const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
@@ -184,12 +187,11 @@ function useAbility(p, ab) {
   if (p.form && !ab.toggle && !ab.inForm) setForm(p, null); // Ancient Maul is the form's own blow
 
   if (ab.cast) {
-    const inst = instantAura(p, ab);
     if (inst) {
-      removeAura(p, inst.id);
+      if (!inst.keep) removeAura(p, inst.id); // a window (Squall Line) lasts its time out
       if (inst.id === 'pom') p.pomReady = Game.t + 20;
       if (!ab.offGcd) p.gcd = 1;
-      executeAbility(p, ab, t);
+      executeAbility(p, ab, t, !!inst.free);
       return;
     }
     p.cast = { ab, t, el: 0, total: playerCast(p, ab) / (aMod(p, 'haste') * raceHaste(p)) };
@@ -200,8 +202,8 @@ function useAbility(p, ab) {
   executeAbility(p, ab, t);
 }
 
-function executeAbility(p, ab, t) {
-  const cost = ab.toggle && p.form ? 0 : playerCost(p, ab);
+function executeAbility(p, ab, t, free) {
+  const cost = free || (ab.toggle && p.form) ? 0 : playerCost(p, ab);
   const cp0 = p.cp || 0;
   p.finisherCp = ab.finisher ? cp0 : 0;
   const ok = withAbCtx(ab.id, () => ab.run(p, t));
@@ -441,7 +443,8 @@ function updatePlayer(p, dt) {
     p.tonic.left -= dt;
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
-  if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Presence of Mind', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
+  if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
+  if (p.seetheAura || tal(p, 'seethe')) updateSeething(p);
   runQueue(p);
 
   const I = Input;

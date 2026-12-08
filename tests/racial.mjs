@@ -19,9 +19,9 @@ const has = (u, id) => u.auras.some((a) => a.id === id);
 
 // orc: a kill enrages, pets hit harder
 let p = hero('orc', 'hunter');
-G.raceOnKill(p); ok(has(p, 'bloodfury'), 'orc: Bloodfury after a kill');
+G.raceOnKill(p); ok(has(p, 'bloodfury'), 'orc: Warblood after a kill');
 const wolf = mobOf('wolf', p);
-ok(Math.abs(G.talentDamageMult(p, { kind: 'pet' }, wolf, 'physical', {}) - G.talentDamageMult(hero('elf', 'hunter'), { kind: 'pet' }, wolf, 'physical', {}) - 0.1) < 1e-6, 'orc: Command adds 10% to pets');
+ok(Math.abs(G.talentDamageMult(p, { kind: 'pet' }, wolf, 'physical', {}) - G.talentDamageMult(hero('elf', 'hunter'), { kind: 'pet' }, wolf, 'physical', {}) - 0.1) < 1e-6, 'orc: Warleader adds 10% to pets');
 // undead: a kill feeds, stuns are short, shadow hurts less
 p = hero('undead', 'mage'); p.hp = 10; p.res = 0; G.raceOnKill(p);
 ok(p.hp > 10 && p.res > 0, 'undead: Devour restores health and mana');
@@ -29,14 +29,14 @@ let a = G.addAura(p, { id: 'stun', name: 'S', dur: 4, flags: { stun: 1 }, debuff
 // gnome: slows are short
 p = hero('gnome', 'mage'); a = G.addAura(p, { id: 'slow', name: 'S', dur: 6, mods: { speed: 0.5 }, debuff: 1 }, mobOf('humanoid', p)); ok(a && Math.abs(a.dur - 3) < 1e-6, 'gnome: slows last half as long');
 // dwarf: stone below 35%
-p = hero('dwarf', 'warrior'); p.hp = p.st.maxHp * 0.3; G.raceAfterHurt(p, null, {}); ok(has(p, 'stoneform'), 'dwarf: Stoneform'); p.auras = []; G.raceAfterHurt(p, null, {}); ok(!has(p, 'stoneform'), 'dwarf: once a minute');
+p = hero('dwarf', 'warrior'); p.hp = p.st.maxHp * 0.3; G.raceAfterHurt(p, null, {}); ok(has(p, 'stoneform'), 'dwarf: Granite Skin'); p.auras = []; G.raceAfterHurt(p, null, {}); ok(!has(p, 'stoneform'), 'dwarf: once a minute');
 // minotaur: the stomp stuns what is near
 p = hero('minotaur', 'warrior'); const near = mobOf('humanoid', p); let stomped = false;
 for (let i = 0; i < 200 && !stomped; i++) { G.raceAfterHurt(p, near, { melee: true }); stomped = has(near, 'stun'); }
-ok(stomped, 'minotaur: War Stomp stuns');
+ok(stomped, 'minotaur: Hoofquake stuns');
 // troll: faster, more so when hurt; beasts take more
-p = hero('troll', 'warrior'); ok(G.raceHaste(p) === 1.05, 'troll: Berserking'); p.hp = p.st.maxHp * 0.4; ok(G.raceHaste(p) === 1.15, 'troll: faster when hurt');
-ok(G.talentDamageMult(p, p, mobOf('wolf', p), 'physical', {}) - G.talentDamageMult(p, p, mobOf('humanoid', p), 'physical', {}) > 0.049, 'troll: Beast Slayer');
+p = hero('troll', 'warrior'); ok(G.raceHaste(p) === 1.05, 'troll: Fever Pitch'); p.hp = p.st.maxHp * 0.4; ok(G.raceHaste(p) === 1.15, 'troll: faster when hurt');
+ok(G.talentDamageMult(p, p, mobOf('wolf', p), 'physical', {}) - G.talentDamageMult(p, p, mobOf('humanoid', p), 'physical', {}) > 0.049, 'troll: Beastbane');
 // human and elf
 ok(hero('human', 'warrior').st.str === hero('orc', 'warrior').st.str - (G.RACES.orc.base.str - G.RACES.human.base.str) + 1, 'human: +1 to stats');
 ok(Math.abs(hero('elf', 'rogue').st.crit - hero('human', 'rogue').st.crit - 0.02 - (G.RACES.elf.base.agi - G.RACES.human.base.agi - 1) * 0.0005) < 1e-6, 'elf: +2% crit');

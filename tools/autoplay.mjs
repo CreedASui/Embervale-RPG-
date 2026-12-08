@@ -72,7 +72,7 @@ function goTo(screen, x) {
 
 // ------------------------------------------------------------ fighting
 // How each talent tree is played. style: 'caster' holds back and casts, 'melee' closes in and keeps
-// swinging, 'bear' fights in Ironbark Form. hands: what the tree arms itself with.
+// swinging, 'bear' fights in Elderbark Form. hands: what the tree arms itself with.
 const SPEC = {
   warrior: [{ hands: '2h' }, { hands: 'dual' }, { hands: 'shield' }],
   paladin: [{ hands: 'shield' }, { hands: 'shield' }, { hands: '2h' }],
@@ -98,11 +98,17 @@ function favored() {
   }
   return fav;
 }
+// An aura that makes this ability's next cast instant (Squall Line, Static Build-up, Kindled
+// Faith...), and what the cast costs with it.
+const instant = (a) => (a.cast ? G.instantAura(p, a) : null);
+const costOf = (a) => { const i = instant(a); return i && i.free ? 0 : G.playerCost(p, a); };
+const seething = (a) => G.tal(p, 'seethe') > 0 && p.resType === 'rage' && !['w_finish', 'w_iron', 'w_charge'].includes(a.id) && p.res - costOf(a) < G.SEETHE_RAGE;
 function useAbilities(m) {
   const f = favored(), hp = p.hp / p.st.maxHp, near = G.inMelee(p, m), foes = attackers().length;
-  const rank = (a) => (a.talent ? 2 : f.has(a.id) ? 1 : 0);
+  // a cast an aura has just made instant goes first, then the tree's spell, then what the talents improve
+  const rank = (a) => { const i = instant(a); return i && i.instant !== '*' ? 3 : a.talent ? 2 : f.has(a.id) ? 1 : 0; };
   const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl);
-  // the Wildwarden's Ironbark tree fights in its form; the other trees take it only against the strong
+  // the Wildwarden's Elderbark tree fights in its form; the other trees take it only against the strong
   if (p.cls === 'druid' && G.knowsAbility(p, G.ABIL.d_bear)) {
     const want = spec.style === 'bear' || (spec.style !== 'caster' && m.rank !== 'normal');
     if (want && !p.form && near && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) return G.useAbility(p, G.ABIL.d_bear);
@@ -110,11 +116,11 @@ function useAbilities(m) {
   }
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
-    if (G.playerCost(p, a) > p.res) continue;
+    if (costOf(a) > p.res) continue;
     if (['h_wolf', 'wl_imp', 'm_blink', 'd_bear'].includes(a.id)) continue;
-    // Smoke Veil in a fight is the Shadow tree's Shadowstep
+    // Smoke Veil in a fight is the Shadow tree's Vanishing Act
     if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
-    if (HEALS.includes(a.id) && hp > (f.has(a.id) ? 0.6 : 0.45)) continue;
+    if (HEALS.includes(a.id) && hp > (instant(a) ? 0.7 : f.has(a.id) ? 0.6 : 0.45)) continue; // an instant Mend is taken sooner
     if (BIG_HEALS.includes(a.id) && hp > 0.7) continue;
     if (a.id === 'd_bloom' && (hp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
     if (a.id === 'pr_ward' && p.auras.some((x) => x.id === 'pw_ward')) continue;
@@ -123,19 +129,22 @@ function useAbilities(m) {
     if (a.id === 'w_finish' && m.hp / m.st.maxHp > (G.tal(p, 'exec') ? 0.35 : 0.25)) continue;
     if (a.finisher && a.id !== 'r_knee' && p.cp < 3) continue;
     // crowd control is kept for a tight spot: a stun, a fear or a snare when hurt or outnumbered
-    if (a.id === 'r_knee' && !(p.cp >= 1 && hp < 0.5)) continue;
+    // with Pinned Prey the shuriken also opens a sure critical Gouging Strike: thrown on one or two points
+    if (a.id === 'r_knee' && !(p.cp >= 1 && (hp < 0.5 || (G.tal(p, 'pinned') > 0 && p.cp <= 2)))) continue;
     if (a.id === 'wl_dread' && !(hp < 0.5 || foes > 1)) continue;
     if (a.id === 'pr_terrify' && !(hp < 0.5 || foes > 1)) continue;
     if (a.id === 'd_vines' && near) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && hp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
+    // Seething: a Warrior keeps its Rage above the line and spends only what is over it
+    if (seething(a) && hp > 0.35) continue;
     if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
     if (NEAR.includes(a.id) && !near) continue;
     // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon)
     if (spec.style === 'melee' && a.cast && near && !HEALS.includes(a.id)) continue;
-    const before = p.res;
+    const before = p.res, gcd = p.gcd;
     G.useAbility(p, a);
-    if (p.cast || p.res !== before || p.cds[a.id] > 0) break;
+    if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
   }
 }
 // Close in on a creature, climbing to its ledge or dropping to its level like a player.

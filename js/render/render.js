@@ -574,7 +574,7 @@ const Render = {
     // a hard landing: the knees give and the body sinks over planted feet, then rises (drawn in the
     // pose, so the painted weapon and shield only move with the hands, never squashed)
     if (p.alive && p.anim.land > 0 && !p.climb && !p.mounted) { const r = clamp(p.anim.land / LAND_T, 0, 1); P = Object.assign({}, P, { land: r * r * (3 - 2 * r) * (p.anim.landK || 1) }); }
-    if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
+    if (p.form === 'bear') { // Elderbark Form: the painted elderbark treant (the ironbark sprite), or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
       // each swing plays the treant's slam over 0.6 s (the player's own swing pose is much shorter)

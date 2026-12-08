@@ -395,6 +395,29 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .is-touch #w-talents { top: 4px; max-height: 532px; }
 .is-touch .tn { width: 50px; height: 50px; }
 .is-touch .tn.cap { width: 56px; height: 56px; }
+/* the two saved builds, centred on the top line; the tree buttons under it */
+.tal-top { display: grid; grid-template-columns: 1fr auto 1fr; position: relative; }
+.tal-note { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); z-index: 3; white-space: nowrap; padding: 3px 12px; border-radius: 6px; font-size: 12.5px; font-weight: bold; color: #ff6a50; background: rgba(24, 12, 14, 0.96); border: 1px solid #a03a28; box-shadow: var(--shadow); pointer-events: none; transition: opacity 0.6s; }
+.tal-note.info { color: #a8e0ff; border-color: #3a6a90; }
+.tal-note.fade { opacity: 0; }
+.tal-top .tal-act { justify-self: end; }
+.tal-sets { display: flex; align-items: center; gap: 4px; }
+.tal-sets i { font-style: normal; color: var(--dim); }
+.tal-set { min-width: 74px; }
+.tal-fill { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; margin-bottom: 6px; } /* each button over its own tree */
+.tal-fb { display: flex; align-items: center; gap: 6px; }
+.tal-fb img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 1px var(--edge); }
+.tal-fb:disabled img { filter: grayscale(1) brightness(0.6); }
+/* a row 2 pair: learn one or the other */
+.tal-row .or { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 -6px; }
+/* a learned talent whose abilities are all off the skill wheel */
+.tn.idle::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ffae2a; border: 1px solid #2a1600; box-shadow: 0 0 5px rgba(255, 174, 42, 0.8); }
+.tn.cap.idle::after { top: 1px; right: 1px; }
+.ti-wheel { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 3px 8px; margin-top: 3px; font-size: 12px; color: #ffc45a; }
+.ti-wheel span { text-align: right; }
+/* the info box stays in view at the foot of the scrolling window (over its 8px padding): on a phone the trees fill it */
+.tal-info { position: sticky; bottom: -8px; z-index: 2; background: #221e2c; box-shadow: 0 -6px 12px rgba(0, 0, 0, 0.5); }
+.sp-row.focus { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; background: rgba(255, 210, 90, 0.1); }
 
 /* quest reward preview */
 .rw { align-items: flex-start; padding: 5px 6px; border: 1px solid rgba(212, 176, 106, 0.22); background: rgba(255, 255, 255, 0.025); }
@@ -532,6 +555,11 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 /* pressed a moment early: a pulsing gold ring on the frame until it fires (the red out-of-range ring sits inside it) */
 .wh-btn.queued::before { content: ""; position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; z-index: 1; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.95), 0 0 6px 1px rgba(255, 196, 64, 0.55); animation: whq 0.25s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes whq { from { opacity: 0.55; } to { opacity: 1; } }
+/* the next cast of this ability is instant: a gold ring pulses round the button */
+.wh-btn.proc::before { content: ""; position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px rgba(255, 226, 130, 0.95), 0 0 16px 6px rgba(255, 186, 60, 0.85), inset 0 0 12px 4px rgba(255, 210, 110, 0.7); pointer-events: none; animation: wh-proc 0.8s ease-in-out infinite alternate; }
+@keyframes wh-proc { from { opacity: 0.6; } to { opacity: 1; } }
+/* pressed early while its instant cast is ready: the proc halo, pulsing at the queued pace */
+.wh-btn.proc.queued::before { box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.95), 0 0 0 3px rgba(255, 226, 130, 0.95), 0 0 16px 6px rgba(255, 186, 60, 0.85); animation: whq 0.25s ease-in-out infinite alternate; }
 .wh-atk { right: 18px; bottom: 18px; width: 92px; height: 92px; }
 .wh-sk { width: 62px; height: 62px; }
 .wh-sk.s0 { right: 146px; bottom: 17px; }

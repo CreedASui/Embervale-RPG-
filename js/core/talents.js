@@ -4,7 +4,7 @@
 
 // The ability whose effects are resolving right now ('auto' for weapon swings,
 // null for anything else). Projectiles, auras, ground effects and timers
-// remember it, so a talent such as "Rend deals 20% more damage" also reaches
+// remember it, so a talent such as "Bleeding Cut deals 20% more damage" also reaches
 // the ticks that land seconds later.
 let AB_CTX = null;
 function withAbCtx(id, fn) {
@@ -35,9 +35,11 @@ function talentOwner(u) {
 function talentPoints(p) { return Math.max(0, p.level - 1); }
 function talentRank(p, id) { return (p.talents && p.talents[id]) || 0; }
 // Ranks that gear adds to a learned talent, past its maximum if need be (up to TALENT_OVER).
+// A talent marked noGear counts steps or charges rather than a plain amount: gear rolled
+// for it before its rework is inert (gearTalents rolls it no more).
 function talentBonus(p, id) {
   const t = TALENT_BY_ID[id];
-  if (!t || t.max < 2 || !talentRank(p, id)) return 0;
+  if (!t || t.max < 2 || t.noGear || !talentRank(p, id)) return 0;
   let n = 0;
   for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx['tl_' + id]) n += it.fx['tl_' + id]; }
   return Math.min(TALENT_OVER, n);
@@ -50,16 +52,46 @@ function treeSpent(p, treeId) {
 }
 function talentsUnspent(p) { return talentPoints(p) - talentSpent(p); }
 
+// A hero holds one capstone: the one it has learned other than `except`, or null.
+function heldCapstone(p, except) {
+  for (const tr of TALENTS[p.cls] || []) for (const x of tr.talents) if (x.cap && x.id !== except && talentRank(p, x.id) > 0) return x;
+  return null;
+}
+
+// A hero learns one talent of each row 2 pair: the one it holds instead of t, or null.
+function pickHeld(p, t) {
+  if (!t || !t.pick) return null;
+  const tr = (TALENTS[t.cls] || []).find((x) => x.id === t.tree);
+  return (tr ? tr.talents : []).find((x) => x.pick === t.pick && x.id !== t.id && talentRank(p, x.id) > 0) || null;
+}
+
 // Why a point cannot go into this talent right now, or null.
 function talentBlock(p, id) {
   const t = TALENT_BY_ID[id];
   if (!t || t.cls !== p.cls) return 'Not your class';
   if (talentRank(p, id) >= t.max) return 'Fully learned';
+  // before the points check, so a second capstone or the other half of a pair stays greyed out even with no points to spend
+  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to switch)`; }
+  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Switch trades it for this)`; }
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
   const need = TALENT_REQ[t.row];
   const have = treeSpent(p, t.tree);
   if (have < need) return `Requires ${need} points in ${TALENTS[p.cls].find((x) => x.id === t.tree).name} (${have}/${need})`;
   return null;
+}
+
+// A spell a talent has just taught goes on the wheel if there is room (and it is not there
+// already); otherwise a toast says where to find it.
+function grantTalentSpell(p, sid) {
+  const on = !!(p.slots && p.slots.includes(sid));
+  const i = on || !p.slots ? -1 : p.slots.indexOf(null);
+  if (i >= 0) p.slots[i] = sid;
+  if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${on || i >= 0 ? '' : '. Put it on your skill wheel from Spells.'}`, 'gold');
+}
+// A talent spell whose talent the hero no longer holds leaves the wheel.
+function dropLostTalentSpells(p) {
+  if (!p.slots) return;
+  for (let i = 0; i < p.slots.length; i++) { const ab = ABIL[p.slots[i]]; if (ab && ab.talent && !talentRank(p, ab.talent)) p.slots[i] = null; }
 }
 
 function learnTalent(p, id) {
@@ -68,28 +100,91 @@ function learnTalent(p, id) {
   p.talents[id] = talentRank(p, id) + 1;
   applyTalents(p);
   const sid = TALENT_BY_ID[id].spell;
-  if (sid) { // a talent that teaches a spell puts it on the wheel if there is room
-    const i = p.slots ? p.slots.indexOf(null) : -1;
-    if (i >= 0) p.slots[i] = sid;
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
-  }
+  if (sid) grantTalentSpell(p, sid);
   return null;
+}
+
+// The auras a talent build leaves on its hero: a reset or a change of build takes them away.
+const TALENT_AURAS = ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield', 'seethe', 'static_up', 'kindle_up', 'dawnans', 'stormeye'];
+function clearTalentAuras(p) {
+  if (!p.auras) return;
+  for (let i = p.auras.length - 1; i >= 0; i--) if (TALENT_AURAS.includes(p.auras[i].id)) p.auras.splice(i, 1);
 }
 
 function resetTalents(p) {
   p.talents = {};
-  applyTalents(p);
-  if (p.slots) p.slots = p.slots.map((id) => (id && ABIL[id] && ABIL[id].talent ? null : id));
-  for (const id of ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield']) removeAura(p, id);
+  applyTalents(p); // takes the talent spells off the wheel
+  clearTalentAuras(p);
 }
 
-// Spend the character's points along a talent plan (bots, "Suggest" button).
-function autoTalents(p, treeIdx) {
-  const plan = talentPlan(p.cls, treeIdx);
+// Of a row 2 pair, take the other talent instead of the one learned, at the same rank: the
+// tree keeps its points, so the rows above stay open. Out of combat only, like a reset.
+function switchPick(p, id) {
+  const t = TALENT_BY_ID[id], o = t && t.cls === p.cls ? pickHeld(p, t) : null;
+  if (!o) return 'Nothing to switch';
+  if (inCombat(p)) return 'Cannot change talents in combat';
+  const r = talentRank(p, o.id);
+  if (r > t.max) return `${t.name} holds only ${t.max} points`;
+  delete p.talents[o.id];
+  p.talents[id] = r;
+  clearTalentAuras(p);
+  applyTalents(p);
+  return null;
+}
+
+// The abilities a talent works through: those its fx keys name, the spell it teaches
+// and its abs list. The talent window says when one the hero knows is not on the wheel.
+const TALENT_TARGET_KEY = /^(?:dmg|cd|cast|cost|dur|crit)_(.+)$/;
+function talentTargets(t) {
+  const out = [];
+  const add = (id) => { if (id && ABIL[id] && !out.includes(id)) out.push(id); };
+  for (const k in t.fx || {}) { const m = TALENT_TARGET_KEY.exec(k); if (m) add(m[1]); }
+  add(t.spell);
+  for (const id of t.abs || []) add(id);
+  return out;
+}
+// Of those, the ones the hero knows but has not put on its skill wheel.
+function talentOffWheel(p, t) { return talentTargets(t).filter((id) => knowsAbility(p, ABIL[id]) && !(p.slots || []).includes(id)); }
+// A learned talent that works only through abilities the hero has left off the wheel.
+function talentIdle(p, t) {
+  if (!talentRank(p, t.id)) return false;
+  const known = talentTargets(t).filter((id) => knowsAbility(p, ABIL[id]));
+  return known.length > 0 && known.every((id) => !(p.slots || []).includes(id));
+}
+
+// A tree button of the talent window: spend the free points in tree i, along its plan, and
+// put the spells it teaches on the wheel. Returns how many points went in.
+function fillTalentTree(p, i) {
+  const before = talentSpent(p), had = new Set(Object.keys(p.talents).filter((id) => p.talents[id] > 0));
+  autoTalents(p, i, true);
+  for (const id in p.talents) { const t = TALENT_BY_ID[id]; if (t && t.spell && p.talents[id] > 0 && !had.has(id)) grantTalentSpell(p, t.spell); }
+  return talentSpent(p) - before;
+}
+// Whether tree i has a talent that can take a point now (the tree button is lit).
+function treeCanTake(p, i) {
+  const tr = (TALENTS[p.cls] || [])[i];
+  return !!tr && tr.talents.some((t) => !talentBlock(p, t.id));
+}
+
+// Spend the character's points along a talent plan (bots, the tree buttons of the talent
+// window). The second tree is the one the hero has already put points in, and a row 2
+// choice the hero has made stands. With onlyTree the points go into treeIdx alone.
+// A talent that works from a later level (t.from: the ability it hooks arrives then)
+// waits while another talent of its row can take the point.
+function autoTalents(p, treeIdx, onlyTree) {
+  const n = treePoints(p), trees = TALENTS[p.cls] || [];
+  let other = null;
+  for (let i = 0; i < n.length; i++) if (i !== treeIdx && n[i] > 0 && (other == null || n[i] > n[other])) other = i;
+  let plan = talentPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
+  if (onlyTree && trees[treeIdx]) plan = plan.filter((id) => TALENT_BY_ID[id].tree === trees[treeIdx].id);
+  const count = (id) => plan.filter((x) => x === id).length;
+  const open = (id) => talentRank(p, id) < count(id) && !talentBlock(p, id);
   for (const id of plan) {
     if (talentsUnspent(p) <= 0) break;
-    const want = plan.filter((x) => x === id).length;
-    if (talentRank(p, id) < want && !talentBlock(p, id)) p.talents[id] = talentRank(p, id) + 1;
+    if (!open(id)) continue;
+    const t = TALENT_BY_ID[id];
+    if (t.from > p.level && plan.some((x) => x !== id && TALENT_BY_ID[x].tree === t.tree && TALENT_BY_ID[x].row === t.row && !(TALENT_BY_ID[x].from > p.level) && open(x))) continue;
+    p.talents[id] = talentRank(p, id) + 1;
   }
   applyTalents(p);
 }
@@ -115,19 +210,23 @@ function talentFx(p) {
   return T;
 }
 
-// A talent build that the current trees no longer allow (a row's requirement
-// moved): every learned talent needs its row's points in the rows below it.
-function talentsValid(p) {
+// Why the current trees no longer allow this talent build, or null: every learned
+// talent needs its row's points in the rows below it, a hero learns one talent of
+// each row 2 pair, and it holds one capstone.
+function talentsInvalidWhy(p) {
+  let caps = 0;
   for (const id in p.talents) {
     const t = TALENT_BY_ID[id];
     if (!t || !p.talents[id]) continue;
-    if (p.talents[id] > t.max) return false;
+    if (t.cap) caps++;
+    if (p.talents[id] > t.max || pickHeld(p, t)) return 'the trees changed';
     let below = 0;
     for (const k in p.talents) { const u = TALENT_BY_ID[k]; if (u && u.tree === t.tree && u.row < t.row) below += p.talents[k]; }
-    if (below < TALENT_REQ[t.row]) return false;
+    if (below < TALENT_REQ[t.row]) return 'the trees changed';
   }
-  return true;
+  return caps > 1 ? 'a hero can hold only one capstone' : null;
 }
+function talentsValid(p) { return !talentsInvalidWhy(p); }
 
 // Recompute p.T (and the stats that depend on it), keeping hp/res proportional.
 function applyTalents(p) {
@@ -136,14 +235,61 @@ function applyTalents(p) {
   let over = talentSpent(p) - talentPoints(p);
   if (over > 0) p.talents = {};
   for (const id of Object.keys(p.talents)) if (!TALENT_BY_ID[id] || TALENT_BY_ID[id].cls !== p.cls) delete p.talents[id];
-  if (!talentsValid(p)) { p.talents = {}; p.talentsWereReset = true; }
+  const why = talentsInvalidWhy(p);
+  if (why) {
+    p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why;
+    clearTalentAuras(p);
+  }
+  dropLostTalentSpells(p); // a build given back (or changed) takes its talent spells off the wheel
+  p.staticN = 0; p.kindleN = 0; // the counts toward Static Build-up and Kindled Faith start over
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
 }
 
+// ---------------------------------------------------------------- two saved builds
+// A hero keeps two talent builds, each with its own skill wheel, on its saved character:
+// ch.talentSets [{ talents, slots }, { talents, slots }] and ch.activeSet. The active
+// build is what p.talents and p.slots hold; its entry is brought up to date on a change.
+// A build never taken up has slots: null and starts from the wheel the hero has then.
+const TALENT_SETS = 2;
+function migrateTalentSets(ch) {
+  const ok = (x) => x && typeof x.talents === 'object' && x.talents && (Array.isArray(x.slots) || x.slots === null);
+  if (!Array.isArray(ch.talentSets) || ch.talentSets.length !== TALENT_SETS || !ch.talentSets.every(ok)) {
+    // the build the hero has becomes the first; the second starts with every point unspent
+    ch.talentSets = [{ talents: Object.assign({}, ch.talents || {}), slots: (ch.slots || []).slice() }, { talents: {}, slots: null }];
+    ch.activeSet = 0;
+  }
+  if (ch.activeSet !== 1) ch.activeSet = 0;
+}
+// Why the hero cannot change builds right now, or null.
+function talentSetBlock(p) {
+  if (inCombat(p)) return 'Cannot change builds in combat';
+  if (p.cast) return 'Cannot change builds while casting';
+  return null;
+}
+// Put the active build away and take up build i: its talents and its wheel, less what it no longer knows.
+function swapTalentSet(p, i) {
+  const err = talentSetBlock(p);
+  if (err) return err;
+  const ch = p.ch;
+  migrateTalentSets(ch);
+  if (i === ch.activeSet || !ch.talentSets[i]) return null;
+  const wheel = p.slots.slice();
+  ch.talentSets[ch.activeSet] = { talents: Object.assign({}, p.talents), slots: wheel };
+  clearTalentAuras(p);
+  const next = ch.talentSets[i];
+  ch.activeSet = i;
+  p.talents = Object.assign({}, next.talents);
+  applyTalents(p); // a stored build the trees no longer allow is given back here (p.talentResetWhy)
+  const slots = (next.slots || wheel).slice(0, WHEEL_SLOTS);
+  while (slots.length < WHEEL_SLOTS) slots.push(null);
+  p.slots = slots.map((id) => (id && ABIL[id] && knowsAbility(p, ABIL[id]) ? id : null));
+  return null;
+}
+
 // ---------------------------------------------------------------- racial traits that react to a fight
-// Troll: Berserking.
+// Troll: Fever Pitch.
 function raceHaste(p) { return p.race === 'troll' ? (p.hp < p.st.maxHp * 0.5 ? 1.15 : 1.05) : 1; }
 // Gnome: roots and slows are shrugged off; undead: stuns and fears.
 function raceAuraHook(p, a) {
@@ -152,20 +298,20 @@ function raceAuraHook(p, a) {
 }
 function raceOnKill(p) {
   if (p.kind !== 'player' || !p.alive) return;
-  if (p.race === 'orc') addAura(p, { id: 'bloodfury', name: 'Bloodfury', dur: 8, mods: { dmg: 1.1 }, icon: ['star', '#e04020', '#300800'] }, p);
+  if (p.race === 'orc') addAura(p, { id: 'bloodfury', name: 'Warblood', dur: 8, mods: { dmg: 1.1 }, icon: ['star', '#e04020', '#300800'] }, p);
   if (p.race === 'undead') { p.hp = Math.min(p.st.maxHp, p.hp + p.st.maxHp * 0.05); if (p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * 0.05); ftext(p, 'Devour', '#b0e080', 0.85); }
 }
 function raceAfterHurt(p, src, o) {
   if (p.race === 'dwarf' && p.hp < p.st.maxHp * 0.35 && Game.t >= (p.raceReady || 0)) {
     p.raceReady = Game.t + 60;
-    addAura(p, { id: 'stoneform', name: 'Stoneform', dur: 8, mods: { taken: 0.75 }, icon: ['shield', '#a0a0a0', '#303030'] }, p);
-    ftext(p, 'Stoneform!', '#d0d0d0', 1);
+    addAura(p, { id: 'stoneform', name: 'Granite Skin', dur: 8, mods: { taken: 0.75 }, icon: ['shield', '#a0a0a0', '#303030'] }, p);
+    ftext(p, 'Granite Skin!', '#d0d0d0', 1);
   }
   if (p.race === 'minotaur' && o && o.melee && src && src.kind === 'mob' && Game.t >= (p.raceReady || 0) && Math.random() < 0.2) {
     p.raceReady = Game.t + 20;
     spawnFx('ring', p.x, p.y, { color: '#e0c080', r: 120 }); shake(4); SFX.play('slam');
-    ftext(p, 'War Stomp!', '#e0c080', 1);
-    for (const u of Game.units) if (u.kind === 'mob' && u.alive && Math.abs(u.x - p.x) < 130 && Math.abs(u.y - p.y) < 90) addAura(u, { id: 'stun', name: 'War Stomp', dur: 2, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#e0c080', '#402010'] }, p);
+    ftext(p, 'Hoofquake!', '#e0c080', 1);
+    for (const u of Game.units) if (u.kind === 'mob' && u.alive && Math.abs(u.x - p.x) < 130 && Math.abs(u.y - p.y) < 90) addAura(u, { id: 'stun', name: 'Hoofquake', dur: 2, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#e0c080', '#402010'] }, p);
   }
 }
 
@@ -187,10 +333,27 @@ function cutBy(p, key, base) { const g = gearFx(p, key); return tal(p, key) - g 
 function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - cutBy(p, 'cd_' + ab.id, ab.cd)) : 0; }
 function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - cutBy(p, 'cast_' + ab.id, ab.cast)) : 0; }
 
-// An aura that makes the next cast of these abilities instant ('*' = any).
+// An aura that makes the next cast of these abilities instant: a.instant is an ability id,
+// a list of them or '*' (any). One that stays for its whole duration (a.keep, a window) is
+// used before one a cast would spend; a.free also makes the cast cost nothing.
 function instantAura(p, ab) {
   if (!ab.cast) return null;
-  return p.auras.find((a) => a.instant && (a.instant === '*' || a.instant === ab.id)) || null;
+  let hit = null;
+  for (const a of p.auras) {
+    const i = a.instant;
+    if (!i || !(i === '*' || i === ab.id || (Array.isArray(i) && i.includes(ab.id)))) continue;
+    if (a.keep) return a;
+    if (!hit) hit = a;
+  }
+  return hit;
+}
+
+// What lights the skill wheel's gold ring: an aura that makes this ability's own next cast
+// instant. Stopped Clock ('*', ready for any spell most of the time) keeps to its buff icon.
+function instantProc(p, ab) {
+  if (!ab.cast) return null;
+  for (const a of p.auras) { const i = a.instant; if (i && i !== '*' && (i === ab.id || (Array.isArray(i) && i.includes(ab.id)))) return a; }
+  return null;
 }
 
 // Damage multiplier from the attacker's talents.
@@ -203,13 +366,15 @@ function talentDamageMult(op, src, tgt, school, o) {
   if (o.dot) m += T.dot || 0;
   if (o.auto) m += T.auto || 0;
   if (src.kind === 'pet') m += T.petDmg || 0;
-  if (op.race === 'orc' && (src.kind === 'pet' || src.kind === 'totem')) m += 0.1; // Command
-  if (op.race === 'troll' && tgt.tpl && BEAST_ARCH.includes(tgt.tpl.arch)) m += 0.05; // Beast Slayer
+  if (op.race === 'orc' && (src.kind === 'pet' || src.kind === 'totem')) m += 0.1; // Warleader
+  if (op.race === 'troll' && tgt.tpl && BEAST_ARCH.includes(tgt.tpl.arch)) m += 0.05; // Beastbane
   if (T.shatter && school !== 'physical') {
     if (hasFlag(tgt, 'root')) m += 0.5;
     else if (tgt.auras.some((a) => a.debuff && a.mods && a.mods.speed < 1)) m += 0.25;
   }
   if (T.sealFate && src.finisherCp >= 5) m += 0.2;
+  if (T.dawnAns && ab === 'p_strike' && src === op && hasAuraId(op, 'dawnans')) m += T.dawnAns; // Dawn's Answer
+  if (T.pinned && pinnedBy(tgt, src)) m += T.pinned; // Pinned Prey
   if (typeof beastBonus === 'function') m += beastBonus(tgt); // the bestiary: creatures you know well
   // a pet master fights through the pet: while it lives, the master's own blows give way (the pet trees' first talents)
   if (T.lead && src.kind === 'player' && op.pet && op.pet.alive) m *= 1 - Math.min(0.85, T.lead);
@@ -217,6 +382,78 @@ function talentDamageMult(op, src, tgt, school, o) {
 }
 
 function talentCrit(c) { return c.kind === 'player' && AB_CTX ? tal(c, 'crit_' + AB_CTX) : 0; }
+
+function hasAuraId(u, id) { for (const a of u.auras) if (a.id === id) return true; return false; }
+// Pinned Prey: a creature this rogue's Pinning Shuriken has marked takes its next Gouging
+// Strike as a critical hit (meleeStrike), with more damage (talentDamageMult).
+function pinnedBy(t, c) {
+  if (AB_CTX !== 'r_gouge' || !t || !tal(c, 'pinned')) return false;
+  for (const a of t.auras) if (a.id === 'pinned' && a.src === c) return true;
+  return false;
+}
+
+// Static Build-up: Nature hits other than Lightning Bolt (and its echoes, damage over time,
+// gear procs and relics) build charges; enough of them make the next Lightning Bolt instant and
+// free. No charge builds while one waits or while Squall Line already makes bolts instant.
+function staticCharge(op, o) {
+  if (o.dot || o.echo || o.proc || o.relic || AB_CTX === 's_bolt' || hasAuraId(op, 'static_up') || hasAuraId(op, 'stormeye')) return;
+  op.staticN = (op.staticN || 0) + 1;
+  if (op.staticN < Math.max(3, 6 - op.T.staticN)) return;
+  op.staticN = 0;
+  addAura(op, { id: 'static_up', name: 'Static Build-up', dur: 10, instant: 's_bolt', free: 1, desc: 'Your next Lightning Bolt is instant and costs no mana.', icon: ['bolt', '#80c0ff', '#102040'] }, op);
+  ftext(op, 'Static Build-up!', '#a0d0ff', 0.9);
+}
+
+// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant. The count goes
+// on while one waits, so a Mend saved for later stays ready.
+function kindleCharge(op) {
+  op.kindleN = (op.kindleN || 0) + 1;
+  if (op.kindleN < Math.max(2, 5 - op.T.kindle)) return;
+  op.kindleN = 0;
+  addAura(op, { id: 'kindle_up', name: 'Kindled Faith', dur: 10, instant: 'pr_mend', desc: 'Your next Mend is instant.', icon: ['heart', '#ffe0a0', '#804020'] }, op);
+}
+
+// Marrow Splinters: a Bone Lance bursts into splinters that strike every enemy behind its
+// target, on its footing, within 300 px.
+function splinterBehind(op, tgt, amt) {
+  const dir = Math.sign(tgt.x - op.x) || op.facing, hit = [];
+  for (const e of Game.units) {
+    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e)) continue;
+    const d = (e.x - tgt.x) * dir;
+    if (d > 0 && d <= 300) hit.push(e);
+  }
+  for (const e of hit) {
+    spawnFx('drain', tgt.x, tgt.y - tgt.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: SCHOOL_COLOR.shadow });
+    dealDamage(op, e, amt, 'shadow', { splinter: true });
+  }
+}
+
+// Locust Queen: when a creature carrying the necromancer's Plague Swarm dies (killUnit),
+// the swarm leaps to up to two enemies near it that carry none, at full strength.
+function swarmLeap(c, dead) {
+  let n = 0;
+  withAbCtx('wl_swarm', () => {
+    for (const e of enemiesNear(c, dead.x, 160, 0, dead)) {
+      if (n >= 2) break;
+      if (e === dead || e.kind !== 'mob' || hasAuraId(e, 'swarm')) continue;
+      addAura(e, makeSwarmAura(c), c);
+      spawnFx('drain', dead.x, dead.y - dead.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: '#a0d040' });
+      if (typeof spellFxCast === 'function') spellFxCast(c, ABIL.wl_swarm, e);
+      n++;
+    }
+  });
+}
+
+// Seething: a Warrior's attacks quicken while its Rage is at SEETHE_RAGE or more (updatePlayer).
+const SEETHE_RAGE = 60;
+function updateSeething(p) {
+  const v = tal(p, 'seethe'), want = v > 0 && p.resType === 'rage' && p.res >= SEETHE_RAGE;
+  const a = p.seetheAura && p.auras.includes(p.seetheAura) ? p.seetheAura : null;
+  // it lasts as long as the Rage does: a duration past 1e4 shows no countdown
+  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 1e5, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
+  else if (a && !want) { removeAura(p, 'seethe'); p.seetheAura = null; }
+  else if (a) { a.mods.haste = 1 + v; a.dur = 1e5; }
+}
 
 // After a hit landed: leech, procs and capstones.
 function talentAfterHit(src, tgt, amt, raw, school, o) {
@@ -229,12 +466,20 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     if (T.swiftmend && AB_CTX === 'd_tempest') healUnit(op, op, amt * 0.2, { hot: true });
     if (T.primal && op.form === 'bear' && o.crit) healUnit(op, op, op.st.maxHp * 0.05, { hot: true });
     if (T.sealFate && AB_CTX === 'r_gouge' && o.crit) addCombo(op, 1);
+    if (T.r_cutsm && AB_CTX === 'r_cuts' && o.crit && !o.echo && !o.proc) addCombo(op, 1); // Thousand Cuts
+    if (T.staticN && school === 'nature') staticCharge(op, o);
+    if (T.kindle && AB_CTX === 'pr_bolt' && !o.dot && !o.nova && !o.echo && !o.proc && !o.relic) kindleCharge(op);
+    // Steady Draw: every auto shot that lands takes time off Quick Shot's cooldown
+    if (T.steady && o.auto && op.cds.h_quick > 0) op.cds.h_quick = Math.max(0, op.cds.h_quick - T.steady);
+    if (T.splinter && AB_CTX === 'wl_bolt' && !o.dot && !o.splinter && !o.echo && !o.proc && !o.relic) splinterBehind(op, tgt, raw * T.splinter);
+    // Hunter's Instinct: a Bola Shot that lands throws a Blazing Snare under its target, once every 10 sec
+    if (T.snareBola && AB_CTX === 'h_hobble' && !o.dot && !o.relic && Game.t >= (op.snareReady || 0)) { op.snareReady = Game.t + 10; withAbCtx('h_trap', () => ABIL.h_trap.run(op, tgt)); }
     if (T.ignite && school === 'fire' && o.crit && !o.dot && tgt.alive) {
-      addAura(tgt, { id: 'ignite', name: 'Ignite', ab: 'ignite', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (amt * 0.5) / 2, icon: ['flame', '#ffe040', '#602000'] }, op);
+      addAura(tgt, { id: 'ignite', name: 'Smolder', ab: 'ignite', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (amt * 0.5) / 2, icon: ['flame', '#ffe040', '#602000'] }, op);
     }
     if (T.nightfall && o.dot && school === 'shadow' && Math.random() < 0.15 && !op.auras.some((a) => a.id === 'nightfall')) {
-      addAura(op, { id: 'nightfall', name: 'Nightfall', dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
-      ftext(op, 'Nightfall!', '#c080ff', 0.9);
+      addAura(op, { id: 'nightfall', name: "Night's Harvest", dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
+      ftext(op, "Night's Harvest!", '#c080ff', 0.9);
     }
     // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again
     if (T.overload && (AB_CTX === 's_bolt' || AB_CTX === 's_fork') && !o.echo && Math.random() < 0.35) {
@@ -251,7 +496,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
-    if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
+    if (!o.dot && !o.proc && !o.echo && !o.nova && !o.splinter && amt > 0) gearProcs(op, tgt, T);
   } else if (src.kind === 'pet' && amt > 0) {
     if (T.spiritBond) healUnit(op, op, amt * 0.15, { hot: true });
     // Swift Recall, Swift Raising: the pet's blows give its master mana back
@@ -282,7 +527,7 @@ function gearProcs(p, tgt, T) {
   }
 }
 
-// When a player takes damage: Soul Link, Second Wind, Retribution.
+// When a player takes damage: Marrow Ward, Grit, Searing Halo.
 function talentOnHurt(p, src, amt, o) {
   const T = p.T || {};
   if (T.soulLink && p.pet && p.pet.alive && amt > 1) {
@@ -300,8 +545,8 @@ function talentAfterHurt(p, src, o) {
   raceAfterHurt(p, src, o);
   if (T.secondWind && p.hp < p.st.maxHp * 0.3 && Game.t >= (p.swReady || 0)) {
     p.swReady = Game.t + 45;
-    addAura(p, { id: 'secondwind', name: 'Second Wind', dur: 6, tick: 1, perTickHeal: p.st.maxHp * 0.05, icon: ['heart', '#ff6060', '#401010'] }, p);
-    ftext(p, 'Second Wind!', '#80ff80', 1);
+    addAura(p, { id: 'secondwind', name: 'Grit', dur: 6, tick: 1, perTickHeal: p.st.maxHp * 0.05, icon: ['heart', '#ff6060', '#401010'] }, p);
+    ftext(p, 'Grit!', '#80ff80', 1);
   }
   if (T.retAura && o.melee && src && src.alive && src.kind === 'mob') {
     withAbCtx(null, () => dealDamage(p, src, 3 + 1.6 * p.level + p.st.sp * 0.12, 'holy', {}));
@@ -312,7 +557,7 @@ function talentAfterHurt(p, src, o) {
 function talentOnKill(p) {
   const T = p.T || {};
   raceOnKill(p);
-  if (T.rampage) { addAura(p, { id: 'rampage', name: 'Rampage', dur: 12, mods: { dmg: 1.2, haste: 1.2 }, icon: ['star', '#ff3010', '#300000'] }, p); }
+  if (T.rampage) { addAura(p, { id: 'rampage', name: 'Red Tide', dur: 12, mods: { dmg: 1.2, haste: 1.2 }, icon: ['star', '#ff3010', '#300000'] }, p); }
   if (T.spiritTap) {
     healUnit(p, p, p.st.maxHp * 0.15, { hot: true });
     if (p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * 0.15);
@@ -347,7 +592,7 @@ function talentAfterAura(t, a, src) {
   if (T.swiftmend && a.ab === 'd_bloom' && a.perTickHeal) healUnit(src, t, a.perTickHeal * (a.dur / a.tick) * 0.5, {});
 }
 
-// Shadowstep: Smoke Veil in combat makes every creature fighting you lose track of you.
+// Vanishing Act: Smoke Veil in combat makes every creature fighting you lose track of you.
 function talentVanish(p) {
   for (const m of Game.units) {
     if (m.kind !== 'mob' || !m.alive || !m.threat || !m.threat.has(p)) continue;

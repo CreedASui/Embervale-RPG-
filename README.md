@@ -49,7 +49,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
   </tr>
   <tr>
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs</sub></td>
-    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level</sub></td>
+    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a choice in each, one capstone per hero, two saved builds</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/character.jpg" alt="Character sheet"><br><sub><b>Character sheet</b> — your hero in the gear they wear</sub></td>
@@ -81,8 +81,19 @@ that live up there: every ledge has at least one. A yellow name marks a passive 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
 a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
-reshape how it plays, and some single-point talents teach a whole new spell. A row never asks for
-points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
+reshape how it plays, and some single-point talents teach a whole new spell; the mastery under it
+changes how that spell plays (Squall Line turns the Thunderhead into a window of instant, free
+Lightning Bolts, and with Locust Queen a Plague Swarm leaps on when its host dies). The first points
+change play too: Static Build-up turns Nature hits into a free instant bolt, Pinned Prey marks
+a target for a sure critical strike, Marrow Splinters drives a Bone Lance through a whole line, and
+the skill wheel lights up an ability whose next cast is instant. Each tree also has a
+capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
+each tree asks for a choice between two talents (in most trees one hits harder and the other keeps you
+standing), and Switch trades one for the other without a reset.
+A row never asks for points in an ability the hero cannot have learned yet: what improves a late ability
+sits in a late row, and a talent whose ability is not on the skill wheel says so, with one tap to put it
+there. A tree's button spends the free points in that tree along a ready-made build, and every hero keeps
+two builds, each with its own wheel, to swap between outside a fight.
 
 **Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
@@ -137,7 +148,7 @@ leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 acros
 tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
 Frostlily, Ashveil and Starblossom herbs, and the hides, cloth and gems of the frozen heights, the
 Citadel and the sky-islands. High-tier recipes add greatswords and warmauls, warbows, signets and
-pendants, the Flask of the Titan and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
+pendants, the Mountainheart Flask and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
 and crafting give experience, and top-tier crafted gear keeps growing with your skill.
 
 **After the story.** At level 30 the game opens up instead of ending:

@@ -306,12 +306,17 @@ const UI = {
       this.log('Abilities are now taught by Class Trainers, found in every town. You keep everything you knew; new abilities and stronger ranks cost gold to learn. Your skill wheel holds four abilities: choose them in Spells (P).', 'sys', true);
       setTimeout(() => this.toast('New: Class Trainers and the skill wheel', 'info'), 1500);
     }
-    if (p.talentsWereReset) {
-      delete p.talentsWereReset;
-      this.log('The talent trees grew a new row, so your talent points were given back. Open Talents (T) to spend them again.', 'sys', true);
-      setTimeout(() => this.toast('Talents refunded: the trees have a new row!', 'info'), 1200);
-    }
+    this.talentsRefunded(1200);
     this.dirty();
+  },
+  // A talent build the trees no longer allow was given back (on loading, or on taking up a stored build).
+  talentsRefunded(delay) {
+    const p = Game.player;
+    if (!p || !p.talentsWereReset) return;
+    const why = p.talentResetWhy || 'the trees changed';
+    delete p.talentsWereReset; delete p.talentResetWhy;
+    this.log(`Your talent points were given back: ${why}. Open Talents and tap a tree to spend them again.`, 'sys', true);
+    setTimeout(() => this.toast(`Talents refunded: ${why}`, 'info'), delay);
   },
 
   buildTouch() {
@@ -440,7 +445,10 @@ const UI = {
       if (!ab) continue;
       const own = p.cds[ab.id] || 0, cd = Math.max(own, ab.offGcd ? 0 : p.gcd);
       sweep(b, cd > 0 ? cd / (own > 0 ? playerCd(p, ab) : 1) : 0, own >= 1 ? Math.ceil(own) : '');
-      b.classList.toggle('nores', p.res < playerCost(p, ab) && !(ab.toggle && p.form));
+      // lit while an aura makes its next cast instant (Squall Line, Static Build-up, Kindled Faith...)
+      const inst = ab.cast ? instantAura(p, ab) : null;
+      b.classList.toggle('proc', !!instantProc(p, ab));
+      b.classList.toggle('nores', p.res < (inst && inst.free ? 0 : playerCost(p, ab)) && !(ab.toggle && p.form));
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
       const far = p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
       b.classList.toggle('far', !!far);
@@ -508,7 +516,7 @@ const UI = {
     const key = auras.map((a) => a.id + (a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : 'x')).join(',');
     if (el.dataset.k === key) return;
     el.dataset.k = key;
-    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.get(a.icon[0], a.icon[1], a.icon[2])}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
+    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.aura(a)}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
   },
 
   refreshDirty() {
@@ -543,7 +551,7 @@ const UI = {
       b.dataset.drawn = 1; b.dataset.ab = id || '';
       b.classList.toggle('empty', !ab);
       const img = b.querySelector('img');
-      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'queued'); }
+      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'queued', 'proc'); }
     }
   },
 
@@ -664,6 +672,7 @@ const UI = {
     if (!w) return;
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
+    if (name === 'spells') this.spellFocus = null;
     if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); if (this.wins.qm) this.closeWin('qm'); }
     if ((name === 'vendor' || name === 'bank' || name === 'qm') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
@@ -881,11 +890,13 @@ const UI = {
         const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length, at = p.slots.indexOf(ab.id);
         const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${ab.talent ? 'learned from the ' + TALENT_BY_ID[ab.talent].name + ' talent' : p.level < ab.lvl ? 'a trainer teaches it at level ' + ab.lvl : 'learn it from a class trainer'}</span>`;
         const slots = known ? `<div class="sw-btns">${[0, 1, 2, 3].map((i) => `<button class="sw-b ${at === i ? 'on' : ''}" data-ab="${ab.id}" data-i="${i}">${i + 1}</button>`).join('')}</div>` : '';
-        return `<div class="sp-row ${known ? '' : 'locked'}"><img src="${Icons.ability(ab)}"><div class="sp-txt"><div class="sp-n">${ab.name} ${rank}</div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${abilityDesc(p, ab, known ? 0 : 1)}</div></div>${slots}</div>`;
+        return `<div class="sp-row ${known ? '' : 'locked'} ${this.spellFocus === ab.id ? 'focus' : ''}"><img src="${Icons.ability(ab)}"><div class="sp-txt"><div class="sp-n">${ab.name} ${rank}</div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${abilityDesc(p, ab, known ? 0 : 1)}</div></div>${slots}</div>`;
       }).join('')}</div>
       <div class="small dim pad-t">New abilities and stronger ranks are taught by the Class Trainer in every town. ${classTips(p)}</div>`;
     wb.querySelectorAll('.sw-b').forEach((b) => (b.onclick = () => { SFX.play('click'); const i = +b.dataset.i; slotAbility(p, i, p.slots[i] === b.dataset.ab ? null : b.dataset.ab); }));
     wb.scrollTop = st;
+    // come from a talent's "Put on wheel": that ability's row is lit and brought into view once
+    if (this.spellFocusScroll) { this.spellFocusScroll = false; const row = wb.querySelector('.sp-row.focus'); if (row) row.scrollIntoView({ block: 'center' }); }
   },
 
   // ---------------------------------------------------------------- talents
@@ -899,43 +910,94 @@ const UI = {
     const node = (t) => {
       const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
       const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
-      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}${talentBonus(p, t.id) ? `<i class="rk-g">+${talentBonus(p, t.id)}</i>` : ''}</span></div>`;
+      // idle: learned, but every ability it works through is off the skill wheel
+      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''} ${talentIdle(p, t) ? 'idle' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}${talentBonus(p, t.id) ? `<i class="rk-g">+${talentBonus(p, t.id)}</i>` : ''}</span></div>`;
     };
     const tree = (tr) => {
       const spent = treeSpent(p, tr.id);
       const rows = TALENT_REQ.map((_, row) => {
         const locked = spent < TALENT_REQ[row];
-        return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${tr.talents.filter((t) => t.row === row).map(node).join('')}</div>`;
+        const ts = tr.talents.filter((t) => t.row === row);
+        // a pair to choose from reads "A or B"
+        return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${ts.map(node).join(ts[0] && ts[0].pick ? '<span class="or">or</span>' : '')}</div>`;
       }).join('');
       return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.tree(p.cls, tr)}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div>${TREE_MASTERY[tr.id] ? `<div class="small tal-mast">${masteryText(tr.id)}</div>` : ''}</div></div>${rows}</div>`;
     };
     const t = TALENT_BY_ID[this.tsel];
     const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
     const trName = trees.find((x) => x.id === t.tree).name;
+    migrateTalentSets(p.ch);
+    const act = p.ch.activeSet;
+    const offWheel = talentOffWheel(p, t);
+    const swap = !r && pickHeld(p, t); // the other half of a pair is learned: trade it in place
     $('.wb', w).innerHTML = `<div class="tal">
-      <div class="tal-top"><span>Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent · one point per level from 2 to ${LEVEL_CAP}</span></span>
-        <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
+      <div class="tal-top"><span class="tal-pts">Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent</span></span>
+        <span class="tal-sets">${p.ch.talentSets.map((_, i) => `<button class="btn sm tal-set ${i === act ? 'on' : ''}" data-set="${i}">Build ${i + 1}</button>`).join('<i>·</i>')}</span>
+        <span class="tal-act"><button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
+      ${free > 0 ? `<div class="tal-fill">${trees.map((tr, i) => `<button class="btn sm tal-fb" data-fill="${i}" ${treeCanTake(p, i) ? '' : 'disabled'}><img src="${Icons.tree(p.cls, tr)}"><span>Spend in ${tr.name}</span></button>`).join('')}</div>` : ''}
       <div class="tal-trees">${trees.map(tree).join('')}</div>
       <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
-        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
+        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone, one per hero' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : t.pick ? ' · choose one of two' : ''}</span></div>
         ${r ? `<div>${t.desc(r + talentBonus(p, t.id))}</div>` : ''}
         ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
         ${t.spell ? `<div class="small dim">${abilityMeta(p, ABIL[t.spell])}</div><div class="small">${abilityDesc(p, ABIL[t.spell])}</div>` : ''}
         ${blk && blk !== 'Fully learned' ? `<div class="tt-bad small">${blk}</div>` : ''}
-      </div><button class="btn gold" id="tal-learn" ${blk ? 'disabled' : ''}>${r >= t.max ? 'Learned' : 'Learn'}</button></div>
+        ${offWheel.length ? `<div class="ti-wheel">${offWheel.map((id) => `<span>${ABIL[id].name} is not on your skill wheel</span><button class="btn sm" data-wheel="${id}">Put on wheel</button>`).join('')}</div>` : ''}
+      </div>${swap ? `<button class="btn gold" id="tal-switch">Switch</button>` : `<button class="btn gold" id="tal-learn" ${blk ? 'disabled' : ''}>${r >= t.max ? 'Learned' : 'Learn'}</button>`}</div>
     </div>`;
     w.querySelectorAll('[data-tal]').forEach((el) => {
       el.onclick = () => { if (this.tsel === el.dataset.tal && !Input.touch) this.learnSel(); else { this.tsel = el.dataset.tal; SFX.play('click'); this.renderTalents(); } };
     });
-    $('#tal-learn', w).onclick = () => this.learnSel();
+    if ($('#tal-learn', w)) $('#tal-learn', w).onclick = () => this.learnSel();
+    if ($('#tal-switch', w)) $('#tal-switch', w).onclick = () => {
+      const err = switchPick(p, t.id);
+      if (err) { this.error(err); return this.talNote(err); }
+      Game.save(); SFX.play('quest'); spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
+      this.renderTalents(); if (this.wins.char) this.renderChar(); this.dirty();
+      this.talNote(`${t.name} takes the place of ${swap.name}`, 'info');
+    };
     $('#tal-reset', w).onclick = () => {
-      if (inCombat(p)) return this.error('Cannot reset talents in combat');
-      this.confirm('Unlearn all talents and get your points back?', () => { resetTalents(p); Game.save(); SFX.play('close'); this.renderTalents(); this.dirty(); });
+      if (inCombat(p)) { this.error('Cannot reset talents in combat'); return this.talNote('Cannot reset talents in combat'); }
+      this.confirm(`Unlearn every talent of Build ${act + 1} and get its points back? The other build is kept.`, () => { resetTalents(p); Game.save(); SFX.play('close'); this.renderTalents(); this.dirty(); });
     };
-    $('#tal-sug', w).onclick = () => {
-      const main = trees.reduce((b, tr, i) => (treeSpent(p, tr.id) > treeSpent(p, trees[b].id) ? i : b), talentSpent(p) ? 0 : TALENT_MAIN[p.cls]);
-      autoTalents(p, main); Game.save(); SFX.play('levelup'); this.renderTalents(); this.dirty();
-    };
+    // a tree button spends the free points along that tree's ready-made build
+    w.querySelectorAll('[data-fill]').forEach((b) => (b.onclick = () => {
+      const tr = trees[+b.dataset.fill];
+      if (!fillTalentTree(p, +b.dataset.fill)) { this.error(`No talent in ${tr.name} can take a point now`); return this.talNote(`No talent in ${tr.name} can take a point now`); }
+      Game.save(); SFX.play('levelup'); spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
+      this.renderTalents(); if (this.wins.char) this.renderChar(); if (this.wins.spells) this.renderSpells(); this.dirty();
+      // the fill may have learned talents that work through abilities left off the wheel
+      const idle = trees.reduce((n, x) => n + x.talents.filter((u) => talentIdle(p, u)).length, 0);
+      if (idle) this.talNote(`${idle} talent${idle > 1 ? 's work' : ' works'} through abilities not on your wheel (amber dot)`, 'info');
+    }));
+    w.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => {
+      const i = +b.dataset.set;
+      if (i === p.ch.activeSet) return;
+      const err = swapTalentSet(p, i);
+      if (err) { this.error(err); return this.talNote(err); }
+      Game.save(); SFX.play('equip');
+      const why = p.talentsWereReset && (p.talentResetWhy || 'the trees changed');
+      this.talentsRefunded(600);
+      this.renderTalents(); if (this.wins.char) this.renderChar(); if (this.wins.spells) this.renderSpells(); this.dirty();
+      if (why) this.talNote(`Build ${i + 1} was given back: ${why}`, 'info');
+      else if (!talentSpent(p)) this.talNote(`Build ${i + 1} is empty: spend its points. Build ${act + 1} is kept.`, 'info');
+    }));
+    // with a free slot the ability goes straight onto the wheel; else Spells opens on its row
+    w.querySelectorAll('[data-wheel]').forEach((b) => (b.onclick = () => {
+      const id = b.dataset.wheel, i = p.slots.indexOf(null);
+      SFX.play('click');
+      if (i >= 0) { slotAbility(p, i, id); this.renderTalents(); if (this.wins.spells) this.renderSpells(); return this.talNote(`${ABIL[id].name} is on your skill wheel`, 'info'); }
+      this.spellFocus = id; this.spellFocusScroll = true; this.openWin('spells');
+    }));
+  },
+  // A short note under the build buttons: the HUD's messages sit behind an open window.
+  talNote(msg, kind) {
+    const top = this.wins.talents && $('.tal-top', this.wins.talents);
+    if (!top) return;
+    let n = $('.tal-note', top);
+    if (!n) { n = h('<div class="tal-note"></div>'); top.appendChild(n); }
+    n.textContent = msg; n.className = `tal-note ${kind || ''}`;
+    clearTimeout(this.talNoteT); this.talNoteT = setTimeout(() => n.classList.add('fade'), 2200);
   },
   learnSel() {
     const p = Game.player;
@@ -1356,15 +1418,15 @@ function abilityTooltip(p, ab) {
 
 function classTips(p) {
   return {
-    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Rend up, finish with Finishing Blow.',
+    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Bleeding Cut up, finish with Finishing Blow.',
     paladin: 'Mana-based melee. Sunbrand Strike on cooldown, heal yourself between fights, and stun dangerous casters with Solar Lance.',
     hunter: 'Your wolf holds enemies while you shoot. Keep distance, and Bola Shot anything that reaches you to root it.',
     rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Pinning Shuriken. Open from Smoke Veil for double damage.',
-    priest: 'Shield up before a fight, dot with Shadow Blight, then Holy Bolt. Heal yourself with Mend, and Sanctuary Bell if overwhelmed.',
+    priest: 'Shield up before a fight, dot with Shadow Blight, then Hallowed Bolt. Heal yourself with Mend, and Sanctuary Bell if overwhelmed.',
     shaman: 'Raise a Storm Pylon, throw Lightning Bolts, break healers\' spells with Gale Snap, and fight in melee with a shield.',
     mage: 'Fireball from range. When enemies get close, Ice Ring freezes them and shields you; step away and keep casting.',
-    warlock: 'Raise your skeleton to hold enemies, set Grave Rot, then Bone Lance. Soul Siphon heals you. Wail of the Dead sends a dangerous enemy running.',
-    druid: 'Cast from range in your own shape, heal with Verdant Bloom. For tough fights, take Ironbark Form to tank with high armor.',
+    warlock: 'Stir the Bones for a skeleton to hold enemies, set Grave Rot, then Bone Lance. Grave Draught heals you. Wail of the Dead sends a dangerous enemy running.',
+    druid: 'Cast from range in your own shape, heal with Verdant Bloom. For tough fights, take Elderbark Form to tank with high armor.',
   }[p.cls];
 }
 
@@ -1413,16 +1475,17 @@ function rewardRowsHTML(p, items, choice) {
   }).join('');
 }
 
+// Syllables for a suggested name; no pair spells a name from another game or book.
 function randomName(race) {
   const parts = {
     human: [['Al', 'Bren', 'Cor', 'Ed', 'Mar', 'Ros', 'Wil', 'Tess'], ['ric', 'wyn', 'den', 'ira', 'ton', 'elle', 'mund']],
-    dwarf: [['Bor', 'Dur', 'Grim', 'Thra', 'Hel', 'Bru'], ['in', 'gar', 'dun', 'ga', 'nna', 'mek']],
+    dwarf: [['Bor', 'Dur', 'Grim', 'Thra', 'Hel', 'Bru'], ['rek', 'gar', 'dun', 'ga', 'nna', 'mek']],
     elf: [['Ael', 'Ely', 'Syl', 'Tha', 'Lor', 'Ny'], ['wen', 'thir', 'ara', 'dris', 'iel', 'anna']],
     gnome: [['Fizz', 'Tink', 'Bim', 'Wiz', 'Nib', 'Sprock'], ['wick', 'bolt', 'le', 'gear', 'sy', 'ket']],
-    orc: [['Gro', 'Thrag', 'Kar', 'Mog', 'Ur', 'Zug'], ['mash', 'gul', 'nak', 'dar', 'ka', 'rok']],
+    orc: [['Bru', 'Thrag', 'Kar', 'Mog', 'Ur', 'Dak'], ['tusk', 'gul', 'nak', 'dar', 'ka', 'rok']],
     undead: [['Mor', 'Vex', 'Sil', 'Cra', 'Ash', 'Nyx'], ['ten', 'ith', 'ul', 'vane', 'ira', 'grave']],
     minotaur: [['Bram', 'Tor', 'Hoof', 'Gar', 'Mak', 'Hrun'], ['hide', 'horn', 'dur', 'ok', 'ra', 'stomp']],
-    troll: [['Zul', 'Ja', 'Vol', 'Ra', 'Tik', 'Zan'], ['jin', 'ko', 'zi', 'tal', 'mun', 'ji']],
+    troll: [['Zek', 'Ja', 'Mok', 'Ra', 'Tik', 'Uzo'], ['wa', 'ko', 'zi', 'tal', 'mun', 'ji']],
   }[race];
   return pick(parts[0]) + pick(parts[1]);
 }

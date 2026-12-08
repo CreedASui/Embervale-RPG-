@@ -95,8 +95,9 @@ function botTurn(p, m) {
   const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
-    if ((G.Input.left || G.Input.right) && a.cast) continue;
-    if (G.playerCost(p, a) > p.res) continue;
+    const inst = a.cast ? G.instantAura(p, a) : null; // an instant cast does not stop the bot's step
+    if ((G.Input.left || G.Input.right) && a.cast && !inst) continue;
+    if ((inst && inst.free ? 0 : G.playerCost(p, a)) > p.res) continue;
     if (['h_wolf', 'wl_imp'].includes(a.id) && p.pet && p.pet.alive) continue;
     if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
     if (a.id === 'm_blink' || a.id === 'd_bear') continue;
@@ -109,9 +110,11 @@ function botTurn(p, m) {
     if (a.id === 'r_gut' && p.cp < 3) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && p.hp / p.st.maxHp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
-    const before = p.res;
+    // Seething: a Warrior keeps its Rage above the line and spends only what is over it
+    if (G.tal(p, 'seethe') && !['w_finish', 'w_iron', 'w_charge'].includes(a.id) && p.res - G.playerCost(p, a) < G.SEETHE_RAGE && p.hp / p.st.maxHp > 0.35) continue;
+    const before = p.res, gcd = p.gcd;
     useAbility(p, a);
-    if (p.cast || p.res !== before || p.cds[a.id] > 0) break;
+    if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
   }
   // drink a potion when low
   if (p.hp / p.st.maxHp < 0.3 && p.potionCd <= 0) G.usePotion(p, 'hp');

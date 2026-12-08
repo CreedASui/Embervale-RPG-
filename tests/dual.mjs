@@ -366,7 +366,7 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   for (const cls of G.CLASS_ORDER) for (const tree of [0, 1, 2]) {
     const h = hero(cls, 24); h.talents = {}; G.autoTalents(h, tree); recalcPlayer(h);
     const n = G.treePoints(h), all = n[0] + n[1] + n[2], want = (n[0] * TP[cls][0] + n[1] * TP[cls][1] + n[2] * TP[cls][2]) / all;
-    ok(all === 23 && n[tree] === 20 && Math.abs(h.st.pace - want) < 1e-9, cls + ' tree ' + tree + ' pace ' + h.st.pace.toFixed(3) + ' points ' + n);
+    ok(all === 23 && n[tree] === 18 && Math.abs(h.st.pace - want) < 1e-9, cls + ' tree ' + tree + ' pace ' + h.st.pace.toFixed(3) + ' points ' + n);
   }
   const fresh = hero('mage', 1); fresh.talents = {}; recalcPlayer(fresh);
   ok(Math.abs(fresh.st.pace - TP.mage[G.TALENT_MAIN.mage]) < 1e-9, 'a hero without talents keeps its class\'s usual pace');
