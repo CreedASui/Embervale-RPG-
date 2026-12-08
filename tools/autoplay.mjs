@@ -377,12 +377,14 @@ while (Game.t < MAX_HOURS * 3600) {
   if (Game.screen && Game.screen.safe && trainedAt !== p.level + ':' + Game.screen.id) {
     trainedAt = p.level + ':' + Game.screen.id;
     for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); stats.trained = (stats.trained || 0) + e.price; led('train', -e.price); log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
-    // and tops up on potions at the town's merchant: five of the strongest it sells (mana too, for a caster)
+    // and tops up on potions at the town's merchant: up to five, of the strongest it sells, counting
+    // what the bags already hold of that tier and the one below (mana too, for a caster)
     const v = (Game.screen.npcs || []).map((id) => NPCS[id]).find((n) => n && n.vendor);
     if (v) for (const type of p.resType === 'mana' ? ['hp', 'mp'] : ['hp']) {
-      const e = v.vendor.filter((x) => G.POTIONS[x] && G.POTIONS[x].type === type && G.POTIONS[x].req <= p.level).sort((a, b) => G.POTIONS[b].amount - G.POTIONS[a].amount)[0];
+      const sold = v.vendor.filter((x) => G.POTIONS[x] && G.POTIONS[x].type === type && G.POTIONS[x].req <= p.level).sort((a, b) => G.POTIONS[b].amount - G.POTIONS[a].amount), e = sold[0];
       if (!e) continue;
-      const have = () => p.bags.reduce((n, it) => n + (it && it.kind === 'potion' && it.pid === e ? it.count : 0), 0);
+      const floor = sold[1] ? G.POTIONS[sold[1]].amount : 0;
+      const have = () => p.bags.reduce((n, it) => n + (it && it.kind === 'potion' && G.POTIONS[it.pid].type === type && G.POTIONS[it.pid].amount >= floor && G.POTIONS[it.pid].req <= p.level ? it.count : 0), 0);
       while (have() < 5 && p.money >= G.POTIONS[e].price && G.freeSlots(p) > 0) {
         const m0 = p.money; G.buyItem(p, e);
         if (p.money === m0) break;
@@ -526,7 +528,10 @@ const earned = faucets.reduce((a, [, v]) => a + v, 0);
 console.log(`ECONOMY faucets ${faucets.map(([k, v]) => `${k} ${money(v)} (${pc(v, earned)})`).join(', ')}`);
 console.log(`ECONOMY sinks ${sinks.map(([k, v]) => `${k} ${money(v)}`).join(', ') || 'none'}; purse ${G.fmtMoney(p.money)}`);
 const potLeft = p.bags.reduce((n, it) => n + (it && it.kind === 'potion' ? it.count : 0), 0);
-console.log(`POTIONS dropped ${POT.drop}, from quests ${POT.quest}, bought ${POT.bought}, drunk ${POT.drunk}, left ${potLeft}`);
+// what is left that still matters: potions of a kind the hero drinks, of the two strongest tiers they can drink
+const useful = (it) => { const d = G.POTIONS[it.pid], tiers = Object.values(G.POTIONS).filter((x) => x.type === d.type && x.req <= p.level).map((x) => x.amount).sort((a, b) => b - a); return (d.type === 'hp' || p.resType === 'mana') && d.amount >= (tiers[1] || 0); };
+const potLive = p.bags.reduce((n, it) => n + (it && it.kind === 'potion' && useful(it) ? it.count : 0), 0);
+console.log(`POTIONS dropped ${POT.drop}, from quests ${POT.quest}, bought ${POT.bought}, drunk ${POT.drunk}, left ${potLeft} (${potLive} of a kind and tier still worth drinking)`);
 // the bands a run should land in: drops that matter, no long dry spells, and a purse that ends
 // with something left after a mount and Swift Riding (paid for with --shop, or reckoned here).
 // --bands makes a run outside them fail (the loot targets are the whole loot plan's, not met by

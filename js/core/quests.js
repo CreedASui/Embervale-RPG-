@@ -35,6 +35,7 @@ function acceptQuest(p, qid) {
   const q = QUESTS[qid];
   if (questStatus(p, q) !== 'available') return;
   p.quests[qid] = { prog: (q.obj || []).map(() => 0) };
+  questBuild(p, q); // the offer just seen is the one paid out, whatever talents come before then
   UI.log(`Quest accepted: ${q.name}`, 'quest');
   SFX.play('questaccept');
   if (!q.obj) UI.toast(`Deliver to ${NPCS[q.to].name}`, 'info');
@@ -127,8 +128,19 @@ const _rewardCache = {};
 const QUEST_FINER = { rare: (lvl) => (lvl < 10 ? 0.1 : lvl < 18 ? 0.25 : 0.5), epic: 0.1 };
 // The zone a quest belongs to: where its giver stands.
 function questZone(q) { const n = NPCS[q.giver]; return (n && SCREENS[n.screen] && SCREENS[n.screen].zone) || 'world'; }
+// The build a quest's gear leans to: the hero's as it was when they took the quest (kept on the
+// quest, st.bt, so the offer stays as shown through any talents learned or unlearned on the way;
+// a quest taken before this was kept gets it the first time it is asked), else the hero's now.
+function questBuild(p, q) {
+  const st = p.quests && p.quests[q.id];
+  if (st && st.bt) { const b = st.bt.ids.slice(); if (!b.length) b.tree = st.bt.tree || []; return b; }
+  const b = heroBuild(p);
+  if (st) st.bt = { ids: b.slice(), tree: b.length ? undefined : b.tree };
+  return b;
+}
 function questRewards(p, q) {
-  const key = p.ch.id + ':' + q.id + ':' + p.level;
+  // a rare or finer offer's talent effects lean to the hero's build (questBuild)
+  const build = questBuild(p, q), key = p.ch.id + ':' + q.id + ':' + p.level + ':' + (build.length ? build.join(',') : (build.tree || [])[0]);
   if (_rewardCache[key]) return _rewardCache[key];
   const r = { xp: questXP(q, p.level), money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
   if (q.reward && q.reward.choice) {
@@ -147,7 +159,7 @@ function questRewards(p, q) {
     r.finer = qual > base;
     for (let i = 0; i < q.reward.choice; i++) {
       const slot = deck[(at + i) % deck.length];
-      r.items.push(genEquip({ ilvl: q.lvl + 1, q: qual, cls: p.cls, slot, rng, req: q.lvl, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
+      r.items.push(genEquip({ ilvl: q.lvl + 1, q: qual, cls: p.cls, slot, rng, req: q.lvl, build, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
     }
   }
   _rewardCache[key] = r;

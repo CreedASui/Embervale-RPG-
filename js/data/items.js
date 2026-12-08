@@ -457,7 +457,7 @@ function gearFxLines(fx, p) {
       const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)];
       if (!t) continue;
       if (!p || typeof talentRank !== 'function') out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`);
-      else if (talentRank(p, t.id) > 0) out.push(`+${v} to ${t.name} (talent${talentRank(p, t.id) >= t.max ? ', past its maximum' : ''}).`);
+      else if (talentRank(p, t.id) > 0) out.push(`+${v} to ${t.name} (talent${talentRank(p, t.id) >= t.max ? ': lifts it past its maximum' : ''}).`);
       else { out.dead.add(out.length); out.push(`+${v} to ${t.name} (talent, not learned).`); }
       continue;
     }
@@ -735,10 +735,9 @@ function itemTooltipHTML(it, p, compare) {
     // held up against what is worn (or an empty slot), a piece the hero can use gets a verdict
     // first, by the bag arrow's test
     const verdict = p && compare !== undefined && compare === wornItem(p, it) && !canEquip(p, it) && !EQUIP_SLOTS.some((s) => p.equip[s] === it);
-    if (verdict) {
-      const up = itemScore(p, it) > wornScore(p, it) + 0.01, empty = !compare;
-      h += `<div class="${up ? 'up' : 'down'}">${up ? (empty ? '▲ Upgrade: the slot is empty' : '▲ Upgrade for your build') : empty ? '▼ Adds nothing to your build' : '▼ Weaker than what you wear'}</div>`;
-    }
+    // (a one-hander that does not beat the main hand may still beat the second weapon)
+    const up = verdict && itemScore(p, it) > wornScore(p, it) + 0.01, off = verdict && !up && offhandUpgrade(p, it), empty = !compare;
+    if (verdict) h += `<div class="${up || off ? 'up' : 'down'}">${up ? (empty ? '▲ Upgrade: the slot is empty' : '▲ Upgrade for your build') : off ? '▲ Upgrade for your off hand' : empty ? '▼ Adds nothing to your build' : '▼ Weaker than what you wear'}</div>`;
     if (it.uq || it.relic) h += '<div class="tt-dim">Unique</div>';
     h += `<div class="tt-row"><span>${isTwoHand(it) ? 'Two-Hand' : SLOT_NAME[it.slot]}</span><span>${it.sub ? cap(it.sub) : ''}</span></div>`;
     if (it.dmin) {
@@ -757,19 +756,16 @@ function itemTooltipHTML(it, p, compare) {
     h += `<div class="${p && it.req > p.level ? 'tt-bad' : ''}">Requires Level ${it.req}</div>`;
     if (err && !(p && it.req > p.level)) h += `<div class="tt-bad">${escapeHTML(err)}</div>`;
     h += `<div class="tt-dim">Item Level ${it.ilvl}</div>`;
-    if (compare) {
-      // which ring goes, the numbers, then the effects only one of the two has (a dead one in grey)
-      const d = it.slot === 'ring' ? [`Replaces: ${escapeHTML(compare.name)}`] : [];
-      d.push(...itemScoreDiff(p, it, compare));
-      const cl = gearFxLines(compare.fx, p);
-      fl.forEach((l, i) => { if (!cl.includes(l)) d.push(`<span class="${fl.dead.has(i) ? 'tt-dim' : 'up'}">Gains: ${escapeHTML(l)}</span>`); });
-      cl.forEach((l, i) => { if (!fl.includes(l)) d.push(`<span class="${cl.dead.has(i) ? 'tt-dim' : 'down'}">Loses: ${escapeHTML(l)}</span>`); });
-      const ns = (it.sockets || []).length, nw = (compare.sockets || []).length, also = [];
-      if (ns !== nw) also.push(`${ns || 'No'} socket${ns === 1 ? '' : 's'} (yours: ${nw || 'none'})`);
-      if (!it.set !== !compare.set) also.push(it.set ? 'a set piece (yours is not)' : 'yours is a set piece');
-      if (also.length) d.push(`<span class="tt-dim">${cap(also.join(' · '))}</span>`);
-      if (d.length) h += `<div class="tt-cmp">Compared to equipped:<br>${d.join('<br>')}</div>`;
-    } else if (p && !verdict && !wornItem(p, it)) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
+    // held up against what it would replace: the off hand's weapon for a one-hander that only
+    // beats that one; the weapon and the off hand both for a two-hander that takes both hands
+    const held = p && p.equip.offhand;
+    if (off) h += held ? gearCompareHTML(p, it, [held], 'Compared to your off hand', fl) : '<div class="tt-cmp"><span class="up">Your off hand is empty</span></div>';
+    else if (compare) {
+      const both = held && compare === p.equip.weapon && isTwoHand(it) && !isTwoHand(compare);
+      const free = p && compare === p.equip.weapon && it.slot === 'weapon' && !isTwoHand(it) && isTwoHand(compare) && bagOffhand(p, it);
+      const first = both ? `Replaces: ${escapeHTML(compare.name)} and ${escapeHTML(held.name)}` : it.slot === 'ring' ? `Replaces: ${escapeHTML(compare.name)}` : free ? `<span class="tt-dim">Frees your off hand for ${escapeHTML(free.name)}</span>` : '';
+      h += gearCompareHTML(p, it, both ? [compare, held] : [compare], 'Compared to equipped', fl, first);
+    } else if (p && !verdict && !err && !wornItem(p, it)) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
   } else if (it.kind === 'potion') {
     const pd = POTIONS[it.pid];
     h += `<div class="tt-stat">Use: Restores ${pd.amount} ${pd.type === 'hp' ? 'health' : 'mana'}.</div><div class="tt-dim">${POTION_CD} sec cooldown</div>`;
@@ -804,6 +800,32 @@ function itemTooltipHTML(it, p, compare) {
 }
 
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// The comparison block of an item card: an opening line (which ring goes, or both pieces a
+// two-hander takes off), the numbers against what is worn (two pieces count together), then the
+// effects only one side has (a dead one in grey), and a line on sockets and sets.
+function gearCompareHTML(p, it, was, head, fl, first) {
+  const d = first ? [first] : [];
+  d.push(...itemScoreDiff(p, it, was.length > 1 ? gearPair(was[0], was[1]) : was[0]));
+  const wfx = {}; // the effects of the pieces it replaces, a rank on both counted twice
+  for (const w of was) for (const k in w.fx || {}) wfx[k] = (wfx[k] || 0) + w.fx[k];
+  const cl = gearFxLines(wfx, p);
+  fl.forEach((l, i) => { if (!cl.includes(l)) d.push(`<span class="${fl.dead.has(i) ? 'tt-dim' : 'up'}">Gains: ${escapeHTML(l)}</span>`); });
+  cl.forEach((l, i) => { if (!fl.includes(l)) d.push(`<span class="${cl.dead.has(i) ? 'tt-dim' : 'down'}">Loses: ${escapeHTML(l)}</span>`); });
+  const ns = (it.sockets || []).length, nw = was.reduce((n, w) => n + (w.sockets || []).length, 0), wset = was.some((w) => w.set), also = [];
+  if (ns !== nw) also.push(`${ns || 'No'} socket${ns === 1 ? '' : 's'} (yours: ${nw || 'none'})`);
+  if (!it.set !== !wset) also.push(it.set ? `a set piece (yours ${was.length > 1 ? 'are' : 'is'} not)` : `${was.length > 1 ? 'one of yours' : 'yours'} is a set piece`);
+  if (also.length) d.push(`<span class="tt-dim">${cap(also.join(' · '))}</span>`);
+  return d.length ? `<div class="tt-cmp">${head}:<br>${d.join('<br>')}</div>` : '';
+}
+// A weapon and what the off hand holds, as one piece to hold a two-hander against: their stats,
+// armor and gems together, and the main hand's damage per second plus what a second weapon adds.
+function gearPair(a, b) {
+  const stats = Object.assign({}, a.stats);
+  for (const k in b.stats) stats[k] = (stats[k] || 0) + b.stats[k];
+  const dps = (w, k) => (w && w.dmin ? ((w.dmin + w.dmax) / 2 / w.speed) * k : 0), v = dps(a, 1) + (b.slot === 'weapon' ? dps(b, DUAL_OFF_MULT) : 0);
+  return { name: a.name, stats, armor: (a.armor || 0) + (b.armor || 0), sockets: [...(a.sockets || []), ...(b.sockets || [])], dmin: v, dmax: v, speed: 1, fx: {} };
+}
 
 function itemScoreDiff(p, it, eq) {
   const out = [];
@@ -845,6 +867,13 @@ function wornScore(p, it) {
   if (it && it.slot === 'offhand') return offhandScore(p, cur);
   if (!it || it.slot !== 'weapon' || !cur || isTwoHand(it) === isTwoHand(cur)) return s;
   return isTwoHand(it) ? s + offhandScore(p, p.equip.offhand) : s - offhandScore(p, bagOffhand(p, it));
+}
+// For a hero who fights with two weapons: a one-hander that would do more in the off hand than
+// the weapon held there now (or than an empty off hand). A shield or orb held there is left be.
+function offhandUpgrade(p, it) {
+  const cur = p.equip.offhand;
+  if (!it || it.slot !== 'weapon' || (cur && cur.slot !== 'weapon') || canOffhandWeapon(p, it)) return false;
+  return offhandScore(p, it) > offhandScore(p, cur) + 0.01;
 }
 
 // What a talent tree wants from gear where it differs from its class: the three stats that count,

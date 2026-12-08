@@ -394,8 +394,10 @@ function collectDrop(p, d, silent) {
 // up to the Cinderpeak, and from there on only the rare finds, twice as often.
 // With a hero given (`p`), a dry spell raises the chance of a rare find until one
 // is certain (p.ch.lootDry counts the kills since the last one; grey creatures do
-// not count and get no help); the list is then marked `forced`.
-const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, start: 0.7, sure: 1.8 };
+// not count and get no help); the list is then marked `forced`. `aim` is the share of the
+// late rare finds (when they are all an ordinary creature drops) that come for the hero's
+// weakest slot, as the sure find of a dry spell always does.
+const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, start: 0.7, sure: 1.8, aim: 0.5 };
 function gearDropQualities(rank, L, tpl, p) {
   const r = Math.random;
   if (rank === 'boss') {
@@ -451,6 +453,11 @@ function rollLoot(m, p) {
   const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
   // a summoned add or an echo drops no gear: it neither counts toward a rare find nor ends a dry spell
   const real = !m.summoned && !m.echo, qs = gearDropQualities(rank, L, tpl, real ? p : null);
+  // a find that ends a long dry spell comes for the slot where the hero is weakest, and so do half
+  // the late ones; a weapon comes for the hand they fight with (a two-hander for a two-hander)
+  const aimed = real && rank === 'normal' && qs.some((q) => q >= 3) && (qs.forced || (L >= RARE_FIND.lateLvl && Math.random() < RARE_FIND.aim));
+  const aim = aimed ? weakestSlot(p) : undefined, held = aim === 'weapon' && p.equip.weapon;
+  const aimSub = held ? pick(CLASSES[p.cls].weapons.filter((s) => isTwoHand({ slot: 'weapon', sub: s }) === isTwoHand(held))) : undefined;
   for (const q of qs) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
@@ -458,9 +465,8 @@ function rollLoot(m, p) {
     // a legendary passes over the ones the hero already has, and over the others in this haul
     const notUq = out.map((d) => d.item && d.item.uq).filter(Boolean);
     if (q >= 5) notUq.push(...ownedUniques(p, ilvl));
-    // a find that ends a long dry spell comes for the slot where the hero is weakest; the talent
-    // effects of a find for the hero's own class favour the talents they have learned
-    out.push({ item: genEquip({ ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, slot: qs.forced && q >= 3 ? weakestSlot(p) : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    // the talent effects of a find for the hero's own class favour the talents they have learned
+    out.push({ item: genEquip({ ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, slot: aim && q >= 3 ? aim : undefined, sub: aim && q >= 3 ? aimSub : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
   if (real && p.ch && out.some((d) => d.item && d.item.q >= 3)) p.ch.lootDry = 0;
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore

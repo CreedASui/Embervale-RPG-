@@ -102,13 +102,19 @@ glowing stones; and a rare or better chest piece comes with a cape for every cla
 What creatures drop rises with the land: plain pieces only in the first lands, uncommon ones up to
 the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
 rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
-90 apart), cut for the slot where you are weakest. Potions are a find rather than a wage: the town
-merchants and alchemists keep you supplied. The talent effects on a hero's own finds name a talent
-they have learned four times in five; one for a talent not learned shows grey and counts for little
-toward the upgrade arrow. Held up against what you wear, a piece gives its verdict first (an upgrade
-for your build, or weaker), then the ring it would replace and the effects gained and lost. Quest
-gear can come out finer for a hero: uncommon turns rare one time in ten in the first lands, one in
-four in the middle ones and one in two late, and rare turns epic one time in ten. A legendary or a
+90 apart), cut for the slot where you are weakest, and so is every other late rare find; a weapon
+comes for the hand you fight with (a two-hander for a two-hander). Potions are a find rather than a
+wage: quests give a potion or two, and the town merchants and alchemists keep you supplied. The
+talent effects on a hero's own finds name a talent they have learned four times in five; one for a
+talent not learned shows grey and counts for little toward the upgrade arrow. Held up against what
+you wear, a piece gives its verdict first (an upgrade for your build, or weaker), then the ring it
+would replace and the effects gained and lost. A two-hander is held up against the weapon and the
+shield or off-hand piece it takes off together; a one-hander that only beats your second weapon is
+called an upgrade for your off hand and compared with that one. At a turn-in a tap on a reward
+chooses it and shows its card beside the window. Quest gear can come out finer for a hero: uncommon
+turns rare one time in ten in the first lands, one in four in the middle ones and one in two late,
+and rare turns epic one time in ten. A quest's offer leans to the talents you had when you took it,
+and stays as shown until you hand it in. A legendary or a
 set piece you already have, worn, in your bags or in the bank, is passed over while others remain.
 A find shows its worth before you touch it: an uncommon piece glows, a rare one sends up a short
 beam, an epic a tall pulsing one that glitters, a legendary a column of light to the top of the view
@@ -179,7 +185,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   Fernclaw Runner raised from the egg in a Thunderfern Basin quest) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
   Swift Riding, a hero's own lesson from a stable master at level 25 for 75 gold, makes every
-  mount run three-quarters again as fast.
+  mount run three-quarters again as fast; a hero who rides hears of it on reaching 25. The stable
+  shows a Buy button for what you can buy now and says what is missing for the rest.
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
   can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.

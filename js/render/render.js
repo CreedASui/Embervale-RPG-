@@ -23,7 +23,7 @@ function backdropTopColor(bg) {
 
 // The beams over gear on the ground by quality (height, width, base alpha; a legendary's reaches
 // the top of the view) and how many are drawn at once.
-const DROP_BEAM = { 3: { h: 90, w: 4, a: 0.45 }, 4: { h: 160, w: 7, a: 0.35 }, 5: { h: 0, w: 10, a: 0.55 }, max: 6 };
+const DROP_BEAM = { 3: { h: 90, w: 6, a: 0.55 }, 4: { h: 160, w: 7, a: 0.35 }, 5: { h: 0, w: 10, a: 0.55 }, max: 6 };
 // The painted icon of a piece on the ground, once loaded: one Image per icon, found once per item.
 const dropIcons = new WeakMap(), dropImgs = new Map();
 function dropIcon(it) {
@@ -631,23 +631,25 @@ const Render = {
   },
 
   // The beam over a rare (short), epic (tall, pulsing) or legendary (to the top of the view) piece:
-  // a soft column in the quality's colour with a brighter core. Its gradient is made once per quality.
+  // a soft column in the quality's colour with a brighter core, edged in a faint shadow so a blue
+  // beam still stands out on snow or a blue sky. Its gradients are made once per quality.
   drawDropBeam(ctx, x, y, q, qc) {
     const B = DROP_BEAM[q], top = VH - STAGE_H - (this.camY || 0) - 4;
     const h = B.h || Math.max(B.w, y - top);
     const G = this.beamG || (this.beamG = {});
-    if (!G[q]) { // the column in the quality's colour, and its core, the same colour paled toward white
-      const [r, g, b] = hexToRgb(qc), pale = `rgb(${(r + 510) / 3 | 0},${(g + 510) / 3 | 0},${(b + 510) / 3 | 0})`;
-      G[q] = [qc, pale].map((c) => {
+    if (!G[q]) { // the column in the quality's colour, its core paled toward white, and the edges
+      const grad = (c, a0, a1, a2) => {
         const gr = ctx.createLinearGradient(0, 0, 0, -(B.h || VH));
-        gr.addColorStop(0, rgba(c, 1)); gr.addColorStop(0.55, rgba(c, B.h ? 0.45 : 0.6)); gr.addColorStop(1, rgba(c, B.h ? 0 : 0.2));
+        gr.addColorStop(0, rgba(c, a0)); gr.addColorStop(0.55, rgba(c, a1)); gr.addColorStop(1, rgba(c, a2));
         return gr;
-      });
+      };
+      G[q] = [grad(qc, 1, B.h ? 0.6 : 0.6, B.h ? 0 : 0.2), grad(shade(qc, 2 / 3), 1, B.h ? 0.6 : 0.6, B.h ? 0 : 0.2), grad('#000000', 0.7, 0.35, 0)];
     }
     const a = q === 4 ? B.a + 0.25 * (0.5 + 0.5 * Math.sin(Game.t * 4 * Math.PI)) : B.a;
     ctx.save(); ctx.translate(x, y); ctx.fillStyle = G[q][0];
     if (q >= 4) { ctx.globalAlpha = a * 0.3; ctx.fillRect(-B.w * 1.5, -h, B.w * 3, h); } // a soft halo
     ctx.globalAlpha = Math.min(1, a * 1.4); ctx.fillRect(-B.w / 2, -h, B.w, h);
+    ctx.fillStyle = G[q][2]; ctx.fillRect(-B.w / 2 - 1, -h, 1, h); ctx.fillRect(B.w / 2, -h, 1, h);
     ctx.globalAlpha = Math.min(1, a * 1.9); ctx.fillStyle = G[q][1]; ctx.fillRect(-B.w / 6, -h, B.w / 3, h);
     ctx.restore();
   },

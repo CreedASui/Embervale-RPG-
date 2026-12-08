@@ -405,5 +405,148 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   } finally { Math.random = rnd; }
 }
 
+// loot fixes: a sure find for the weapon comes for the hand the hero fights with; every rare find
+// ends a dry spell; the shared bank counts for duplicates; a two-weapon hero hears of off-hand
+// upgrades; gear the hero cannot wear is never called an upgrade; quest gear leans to the build;
+// and a loot beam's core is pale, not black
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js', 'js/render/render.js']);
+  const rnd = Math.random, bankLoad = C.Bank.load;
+  try {
+    const hero = (cls, lvl) => { const ch = C.newCharacter('F' + cls, 'human', cls, '#fff', '#000'); ch.level = lvl; const p = C.makePlayer(ch); C.Game.player = p; return p; };
+    const mob = { tpl: C.MOBS[Object.keys(C.MOBS).find((k) => !C.MOBS[k].rank && C.MOBS[k].money && !C.MOBS[k].hoard)], level: 20, rank: 'normal' };
+    // the weapon slot as the weakest: rare gear everywhere else, an old weapon in hand
+    for (const [cls, sub, two] of [['warrior', 'greatmace', true], ['mage', 'staff', true], ['priest', 'staff', true], ['warrior', 'sword', false]]) {
+      const p = hero(cls, 20);
+      for (const s of C.EQUIP_SLOTS) p.equip[s] = s === 'offhand' && (two || !C.CLASSES[cls].offhand) ? null : C.genEquip({ ilvl: 21, q: 3, cls, slot: s === 'ring2' ? 'ring' : s, rng: C.makeRng('fw' + cls + s) });
+      p.equip.weapon = C.genEquip({ ilvl: 10, q: 3, cls, slot: 'weapon', sub, rng: C.makeRng('fw-old' + cls) });
+      if (C.weakestSlot(p) !== 'weapon') { err(`${cls} with an old ${sub}: the weakest slot should be the weapon, got ${C.weakestSlot(p)}`); continue; }
+      let n = 0;
+      for (let i = 0; i < 40; i++) {
+        p.ch.lootDry = 89;
+        const d = C.rollLoot(mob, p).find((x) => x.item && x.item.kind === 'equip');
+        if (!d || d.item.q >= 5) continue; // a legendary is the unique it is
+        n++;
+        if (d.item.slot !== 'weapon' || C.isTwoHand(d.item) !== two) err(`${cls} with a ${sub}: the sure find should be a ${two ? 'two' : 'one'}-handed weapon, got ${d.item.slot} ${d.item.sub}`);
+      }
+      if (n < 30) err(`${cls}: too few sure finds to judge (${n})`);
+    }
+    // every rare find ends a dry spell: a hoard, a gleaming creature and a named rare
+    const p = hero('warrior', 20);
+    C.Game.screen = C.SCREENS.bv7; C.Game.screenState = { bv7: { dead: {} } }; C.Game.drops = [];
+    p.ch.lootDry = 50; C.rollLoot({ tpl: C.MOBS.glint_goblin, level: 20, rank: 'normal' }, p);
+    if (p.ch.lootDry !== 0) err(`a hoard kill should end the dry spell: ${p.ch.lootDry}`);
+    p.ch.lootDry = 50; C.gleamKill(p, { tpl: mob.tpl, level: 20, x: 300, y: 452, gy: 452, h: 30, spawnIdx: 0, gleam: 1, name: 'Gleaming' });
+    if (p.ch.lootDry !== 0) err(`a gleaming kill should end the dry spell: ${p.ch.lootDry}`);
+    p.ch.lootDry = 50; C.legendKill(p, { tpl: C.MOBS.rare_strawjack, level: 7, rank: 'elite', x: 300, y: 452, gy: 452, h: 50, name: 'Old Strawjack', threat: new Map() });
+    if (p.ch.lootDry !== 0) err(`a named rare's kill should end the dry spell: ${p.ch.lootDry}`);
+    // the shared bank: a legendary kept there is passed over, and so is a set piece's slot
+    const mine = C.UNIQUE_LIST.map((u) => C.UNIQUES[u[0]]).filter((u) => u.cls.includes('warrior'));
+    p.bags = p.bags.map(() => null);
+    const banked = C.genEquip({ ilvl: 30, q: 5, cls: 'warrior', uq: mine[0].id, rng: C.makeRng('bk') });
+    C.Bank.load = () => [banked, C.makeSetPiece('warrior', 'feet'), null];
+    if (!C.ownedUniques(p, 30).includes(mine[0].id)) err('a legendary in the bank should count as owned');
+    if (C.ownedUniques(p, 31).includes(mine[0].id)) err('an older legendary in the bank may come again');
+    for (let i = 0; i < 20; i++) if (C.setPieceSlot(p) === 'feet') err('a set piece in the bank should not come again while others are missing');
+    C.Bank.load = bankLoad;
+    // two weapons: an off-hand upgrade is called one, beside a main hand it does not beat
+    const r = hero('rogue', 20);
+    r.equip.weapon = C.genEquip({ ilvl: 21, q: 3, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: C.makeRng('rm') });
+    r.equip.offhand = C.genEquip({ ilvl: 6, q: 1, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: C.makeRng('ro') });
+    const kris = C.genEquip({ ilvl: 18, q: 3, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: C.makeRng('rk') });
+    const tk = C.itemTooltipHTML(kris, r, C.wornItem(r, kris));
+    if (C.itemScore(r, kris) > C.wornScore(r, kris) || !C.offhandUpgrade(r, kris) || !tk.includes('▲ Upgrade for your off hand') || tk.includes('▼')) err('a rogue should hear that a better dagger is an off-hand upgrade: ' + tk);
+    const twig = C.genEquip({ ilvl: 3, q: 1, cls: 'rogue', slot: 'weapon', sub: 'dagger', rng: C.makeRng('rt') });
+    if (C.offhandUpgrade(r, twig) || !C.itemTooltipHTML(twig, r, C.wornItem(r, twig)).includes('▼ Weaker than what you wear')) err('a weak dagger is no off-hand upgrade');
+    const w = hero('warrior', 20);
+    w.equip.weapon = C.genEquip({ ilvl: 21, q: 3, cls: 'warrior', slot: 'weapon', sub: 'sword', rng: C.makeRng('wm') });
+    w.equip.offhand = C.genEquip({ ilvl: 6, q: 1, cls: 'warrior', slot: 'offhand', sub: 'shield', rng: C.makeRng('ws') });
+    if (C.offhandUpgrade(w, C.genEquip({ ilvl: 18, q: 3, cls: 'warrior', slot: 'weapon', sub: 'sword', rng: C.makeRng('wx') }))) err('a shield in the off hand is not called worse than a sword');
+    // and its card holds it up against the off hand's weapon, not the main hand's
+    if (!tk.includes('Compared to your off hand:') || tk.includes('Compared to equipped') || !C.itemScoreDiff(r, kris, r.equip.offhand).every((l) => tk.includes(l))) err('an off-hand upgrade should be compared with the off hand: ' + tk);
+    const r0 = r.equip.offhand; r.equip.offhand = null;
+    if (!C.itemTooltipHTML(kris, r, C.wornItem(r, kris)).includes('Your off hand is empty')) err('an empty off hand should be named on an off-hand upgrade');
+    r.equip.offhand = r0;
+    // a two-hander takes off the weapon and the shield both: the card names both and counts both
+    const gs = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'weapon', sub: 'greatsword', rng: C.makeRng('wg') }), tg = C.itemTooltipHTML(gs, w, C.wornItem(w, gs));
+    const pair = C.gearPair(w.equip.weapon, w.equip.offhand);
+    if (!tg.includes(`Replaces: ${w.equip.weapon.name} and ${w.equip.offhand.name}`) || !C.itemScoreDiff(w, gs, pair).every((l) => tg.includes(l)) || pair.armor !== (w.equip.weapon.armor || 0) + w.equip.offhand.armor) err('a two-hander should be held up against the weapon and the shield together: ' + tg);
+    // a one-hander in place of a two-hander frees the off hand for what waits in the bags
+    const t2 = hero('warrior', 20); t2.equip.weapon = gs; t2.equip.offhand = null; t2.bags[0] = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'offhand', sub: 'shield', rng: C.makeRng('wb') });
+    const sw = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'weapon', sub: 'sword', rng: C.makeRng('wsw') });
+    if (!C.itemTooltipHTML(sw, t2, C.wornItem(t2, sw)).includes(`Frees your off hand for ${t2.bags[0].name}`)) err('a one-hander should say it frees the off hand for the shield in the bags');
+    // a talent lifted past its maximum says so plainly
+    const tm = C.gearTalents('warrior')[0], tt = C.TALENT_BY_ID[tm];
+    w.talents = { [tm]: tt.max };
+    if (!C.gearFxLines({ ['tl_' + tm]: 1 }, w)[0].includes('lifts it past its maximum')) err('a maxed talent effect should read as lifting it past its maximum');
+    // gear the hero cannot wear, or not yet, is no upgrade for an empty slot
+    const m = hero('mage', 20); m.equip.head = null;
+    const plate = C.genEquip({ ilvl: 20, q: 2, slot: 'head', sub: 'plate', rng: C.makeRng('pl') }), high = C.genEquip({ ilvl: 26, q: 2, cls: 'mage', slot: 'head', rng: C.makeRng('hi') }), cloth = C.genEquip({ ilvl: 18, q: 2, cls: 'mage', slot: 'head', rng: C.makeRng('cl') });
+    high.req = 25; cloth.req = 18;
+    for (const it of [plate, high]) for (const cmp of [undefined, null]) if (/Empty slot - an upgrade|▲/.test(C.itemTooltipHTML(it, m, cmp))) err(`${it.sub} req ${it.req}: gear a level-20 mage cannot wear was called an upgrade`);
+    if (!C.itemTooltipHTML(cloth, m).includes('Empty slot - an upgrade!')) err('a wearable piece for an empty slot is still an upgrade');
+    // quest gear: a rare offer's talent effects lean to the hero's build, and a new talent deals a fresh offer
+    const QS = Object.values(C.QUESTS).filter((q) => q.reward && q.reward.choice && q.lvl >= 12 && q.lvl <= 28);
+    for (const cls of ['mage', 'warrior']) {
+      let n = 0, mineN = 0;
+      for (let h = 0; h < 12; h++) {
+        const hp = C.makePlayer(Object.assign(C.newCharacter('B' + h, 'human', cls, '#fff', '#000'), { id: 'bq' + cls + h, level: 20 }));
+        const tr = C.gearTalents(cls, C.TALENT_MAIN[cls]).slice(0, 4);
+        hp.talents = Object.fromEntries(tr.map((id) => [id, 2]));
+        for (const q of QS) for (const it of C.questRewards(hp, q).items) for (const k in it.fx || {}) if (k.startsWith('tl_')) { n++; if (tr.includes(k.slice(3))) mineN++; }
+      }
+      if (!n || mineN / n < 0.6) err(`${cls} quest rewards: ${mineN} of ${n} talent effects for learned talents`);
+    }
+    // an offer not yet taken follows the build; once taken it is fixed, whatever talents come
+    // (a quest taken before the build was kept is fixed the first time its offer is shown)
+    const sig = (r) => r.items.map((it) => it.name + JSON.stringify(it.fx) + JSON.stringify(it.stats)).join('|');
+    const tals = C.gearTalents('mage', 1), qx = QS.find((q) => (q.reward.q || 2) >= 3) || QS[0];
+    const hq = C.makePlayer(Object.assign(C.newCharacter('R', 'human', 'mage', '#fff', '#000'), { id: 'respec', level: 20 }));
+    hq.talents = {}; const o1 = C.questRewards(hq, qx);
+    if (C.questRewards(hq, qx) !== o1) err('the same hero, level and talents get the same offer');
+    hq.talents = { [tals[0]]: 1 };
+    if (C.questRewards(hq, qx) === o1) err('a new talent should deal a fresh offer for a quest not yet taken');
+    let changed = 0, took = 0;
+    for (let h = 0; h < 30; h++) {
+      const hp = C.makePlayer(Object.assign(C.newCharacter('K' + h, 'human', 'mage', '#fff', '#000'), { id: 'keep' + h, level: 20 }));
+      hp.talents = { [tals[h % tals.length]]: 1 };
+      for (const q of QS.filter((q) => C.questStatus(hp, q) === 'available').slice(0, 3)) {
+        C.acceptQuest(hp, q.id); took++;
+        const before = sig(C.questRewards(hp, q));
+        hp.talents = { [tals[h % tals.length]]: 1, [tals[(h + 1) % tals.length]]: 2 };
+        const s1 = sig(C.questRewards(hp, q));
+        hp.talents = {}; // a respec
+        if (s1 !== before || sig(C.questRewards(hp, q)) !== before) changed++;
+        hp.talents = { [tals[h % tals.length]]: 1 };
+      }
+    }
+    if (!took || changed) err(`a quest's offer should stay as shown once taken: ${changed} of ${took} changed after new talents`);
+    const old = C.makePlayer(Object.assign(C.newCharacter('O', 'human', 'mage', '#fff', '#000'), { id: 'oldsave', level: 20 }));
+    old.talents = { [tals[0]]: 1 }; old.quests[qx.id] = { prog: [] }; // saved before the build was kept
+    const ob = sig(C.questRewards(old, qx)); old.talents = { [tals[1]]: 2 };
+    if (sig(C.questRewards(old, qx)) !== ob || !old.quests[qx.id].bt) err('an old save\'s quest should keep the offer it first showed');
+    if (JSON.parse(JSON.stringify(old.quests[qx.id])).bt.ids.join() !== tals[0]) err('the kept build should survive a save');
+    // late rare finds: about half come for the weakest slot (the rest anywhere)
+    {
+      const w = hero('warrior', 22);
+      for (const s of C.EQUIP_SLOTS) w.equip[s] = C.genEquip({ ilvl: 23, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? 'sword' : s === 'offhand' ? 'shield' : undefined, rng: C.makeRng('aim' + s) });
+      w.equip.feet = C.genEquip({ ilvl: 12, q: 2, cls: 'warrior', slot: 'feet', rng: C.makeRng('aim-old') });
+      const lm = { tpl: mob.tpl, level: 22, rank: 'normal' };
+      let n = 0, feet = 0;
+      for (let i = 0; i < 12000 && n < 300; i++) {
+        w.ch.lootDry = 85; // a dry spell, short of the sure find
+        const d = C.rollLoot(lm, w).find((x) => x.item && x.item.kind === 'equip' && x.item.q >= 3 && x.item.q < 5);
+        if (d) { n++; if (d.item.slot === 'feet') feet++; }
+      }
+      if (C.weakestSlot(w) !== 'feet' || n < 60 || feet / n < 0.4 || feet / n > 0.75) err(`late rare finds: ${feet} of ${n} for the weakest slot (want about half)`);
+    }
+    // the beams: a column in the quality's colour around a pale core, never a black one, edged dark
+    const stops = [], g = { createLinearGradient: () => ({ addColorStop: (o, c) => stops.push(c) }), save() {}, restore() {}, translate() {}, fillRect() {} };
+    for (const q of [3, 4, 5]) C.Render.drawDropBeam(g, 100, 400, q, C.QUALITY[q].color);
+    const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number), part = (k) => stops.filter((c, i) => Math.floor(i / 3) % 3 === k).map(rgb);
+    if (stops.length !== 27 || part(1).some(([a, b, c]) => a + b + c < 450) || part(2).some(([a, b, c]) => a + b + c > 0)) err(`a loot beam's core should be pale and its edges dark: ${stops.join(' ')}`);
+  } finally { Math.random = rnd; C.Bank.load = bankLoad; }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
