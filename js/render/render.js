@@ -33,6 +33,7 @@ function chargeLane(ctx, x0, y, dir, len) {
 // Through a hit-stop the struck body shudders a few pixels, from side to side (up and down in the
 // air), less as the stop runs out.
 function shudder(ctx, u) {
+  if (typeof Settings !== 'undefined' && Settings.calm) return; // held still under Reduce Motion
   const j = (Math.floor(performance.now() / 16) % 2 ? 1 : -1) * 2.5 * Math.min(1, Game.freeze / 0.05);
   if (u.air || u.fly) ctx.translate(0, j); else ctx.translate(j, 0);
 }
@@ -69,6 +70,8 @@ function dropIcon(it) {
 
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
+  // the HUD's insets from the stage's edges, in stage pixels (see safeArea)
+  safe: { l: 0, r: 0, t: 0, b: 0 },
 
   init(canvas) {
     MobSprites.load();
@@ -104,12 +107,25 @@ const Render = {
     stage.classList.toggle('short', STAGE_H < VH);
     stage.style.transform = `translate(${(vw - VW * s) / 2}px, ${(vh - STAGE_H * s) / 2}px) scale(${s})`;
     this.scale = s;
+    this.safeArea(stage, vw, vh, s);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.k = clamp(s * dpr, 0.75, 2.5);
     this.canvas.width = Math.round(VW * this.k);
     this.canvas.height = Math.round(STAGE_H * this.k);
     this.canvas.style.height = STAGE_H + 'px';
     if (Game.screen) this.prepareScreen(Game.screen, true);
+  },
+
+  // A camera cutout or a rounded corner: the world still fills the screen, but the HUD keeps clear of
+  // it. The device's safe-area insets (env(safe-area-inset-*), read off a hidden probe) less the bars
+  // beside the stage, in stage pixels, go to style.css as --sa-l/r/t/b; 0 where there are none.
+  safeArea(stage, vw, vh, s) {
+    let pr = document.getElementById('safe-probe');
+    if (!pr) { pr = document.createElement('div'); pr.id = 'safe-probe'; document.body.appendChild(pr); }
+    const cs = getComputedStyle(pr), bx = (vw - VW * s) / 2, by = (vh - STAGE_H * s) / 2;
+    const ins = (v, bar) => Math.round(clamp(((parseFloat(v) || 0) - bar) / s, 0, 64));
+    const S = this.safe = { l: ins(cs.paddingLeft, bx), r: ins(cs.paddingRight, bx), t: ins(cs.paddingTop, by), b: ins(cs.paddingBottom, by) };
+    for (const k in S) stage.style.setProperty('--sa-' + k, S[k] + 'px');
   },
 
   prepareScreen(sc, force) {

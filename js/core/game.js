@@ -3,12 +3,22 @@
 // loop; screen transitions; interaction; saving.
 
 const SAVE_KEY = 'embervale.v1';
+// Every hero is kept under SAVE_KEY as { chars: [...] }. A copy of the last good store is kept
+// beside it (SAVE_BAK, at most a minute old) and read when the store itself no longer parses; a
+// store that parses in neither form is set aside (SAVE_BAD) before anything is written over it.
+const SAVE_BAK = SAVE_KEY + '.bak', SAVE_BAD = SAVE_KEY + '.broken';
+// This page's mark on the heroes it saves (with each hero's saveSeq count): a hero saved since by
+// another tab or window has been taken over there, and this page stops saving it.
+const SAVE_SESSION = uid();
 const RESPAWN = { normal: 32, elite: 90, boss: 150 };
 
 const Game = {
   mode: 'title', t: 0, player: null, screen: null,
   units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], waves: [], timers: [],
   screenState: {}, shake: 0, kick: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
+  // saving: the last write failed (saveBad), another tab took the hero over (stale), the save count
+  // this page last wrote or loaded (seqSeen), when the store last took this hero, when the copy was kept
+  saveBad: false, stale: false, seqSeen: 0, lastSaveAt: 0, bakAt: 0,
   // hit-stop (see hitStop in combat.js): seconds of real time the world stays frozen, the unit that
   // shudders through it, when the last one began (game time), and the slow motion after a boss falls
   freeze: 0, frozenUnit: null, stopT: -9, slowT: 0,
@@ -17,6 +27,8 @@ const Game = {
   start(ch) {
     this.mode = 'play';
     this.t = 0;
+    this.paused = false;
+    this.saveBad = false; this.stale = false; this.seqSeen = ch.saveSeq || 0; this.lastSaveAt = Date.now(); this.saveT = 0;
     this.freeze = 0; this.frozenUnit = null; this.stopT = -9; this.slowT = 0; this.shake = 0; this.kick = 0;
     this.stingT = -9; this.stingQ = 0; // the loot-sting de-dupe starts afresh with the new hero's clock
     this.screenState = {};
@@ -34,6 +46,7 @@ const Game = {
   quit() {
     this.save();
     this.mode = 'title';
+    this.paused = false;
     this.player = null;
     this.freeze = 0; this.frozenUnit = null; this.slowT = 0; this.stingT = -9; this.stingQ = 0;
     this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = []; this.waves = [];
@@ -309,11 +322,14 @@ const Game = {
   // ------------------------------------------------------------- saving
   save() {
     const p = this.player;
-    if (!p || this.mode !== 'play') return;
-    const ch = p.ch;
+    if (!p || this.mode !== 'play' || this.stale) return;
+    const ch = p.ch, r = readSaves(), i = r.all.chars.findIndex((c) => c && c.id === ch.id);
+    // saved since by another tab or window: that one has the hero now, and this one stops saving
+    if (i >= 0 && savedElsewhere(r.all.chars[i], this.seqSeen)) { this.goStale(); return; }
     if (typeof wardrobeScan === 'function') wardrobeScan(p); // looks of everything owned are kept
     Object.assign(ch, {
-      level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: Math.round(p.hp), res: Math.round(p.res),
+      // a fallen hero is kept at the half health it rises with (never at none)
+      level: p.level, xp: p.xp, money: p.money, x: Math.round(p.x), hp: p.hp > 0 ? Math.max(1, Math.round(p.hp)) : Math.round(p.st.maxHp * 0.5), res: Math.round(p.res),
       equip: p.equip, bags: p.bags, bagSlots: p.bagSlots, prof: p.prof, tools: p.tools, talents: p.talents, ranks: p.ranks, rankV: 2, slots: p.slots, quests: p.quests, done: [...p.done], hubs: [...p.hubs], lastHub: p.lastHub,
       tonic: p.tonic ? Object.assign({}, p.tonic, { left: Math.round(p.tonic.left) }) : null,
       petAlive: !!(p.pet && p.pet.alive), played: (ch.played || 0) + this.playT, kills: p.kills, deaths: p.deaths,
@@ -329,12 +345,48 @@ const Game = {
       const door = (SCREENS[ch.screen].objects || []).find((o) => o.t === 'door' && SCREENS[o.to] && SCREENS[o.to].cave);
       ch.x = door ? door.x : 120;
     }
-    const all = Store.get(SAVE_KEY, { chars: [] });
-    const i = all.chars.findIndex((c) => c.id === ch.id);
-    if (i >= 0) all.chars[i] = ch; else all.chars.push(ch);
-    Store.set(SAVE_KEY, all);
+    ch.saveSeq = this.seqSeen + 1; ch.saveBy = SAVE_SESSION;
+    if (i >= 0) r.all.chars[i] = ch; else r.all.chars.push(ch);
+    const now = Date.now();
+    if (r.cur && now - this.bakAt > 60000) { const raw = Store.raw(SAVE_KEY); if (raw != null) Store.setRaw(SAVE_BAK, raw); this.bakAt = now; } // the last good store, kept
+    const ok = writeSaves(r, r.all);
+    // a failed write says so on screen until one goes through again, and is tried every 10 s meanwhile
+    if (ok) { this.seqSeen = ch.saveSeq; this.lastSaveAt = now; if (this.saveBad) UI.saveOk(); }
+    else { UI.saveFail(); this.saveT = 10; }
+    this.saveBad = !ok;
   },
+  // Another tab or window wrote the store (main.js hears it): if it saved this hero since this page
+  // did, it has taken the hero over.
+  checkStale(raw) {
+    const p = this.player;
+    if (!p || this.mode !== 'play' || this.stale) return;
+    const all = parseSaves(raw), c = all && all.chars.find((x) => x && x.id === p.ch.id);
+    if (c && savedElsewhere(c, this.seqSeen)) this.goStale();
+  },
+  goStale() { this.stale = true; UI.saveStale(); },
 };
+
+// A store of heroes ({ chars: [...] }) as read or parsed, or null when it is not one.
+const asSaves = (v) => (v && Array.isArray(v.chars) ? v : null);
+function parseSaves(raw) {
+  if (raw == null) return null;
+  try { return asSaves(JSON.parse(raw)); } catch (e) { return null; }
+}
+// What is stored: the store (null when it does not read as one), whether something unreadable is
+// there instead (broken), and the heroes to go on from (the store, else the kept copy, else none).
+function readSaves() {
+  const cur = asSaves(Store.get(SAVE_KEY, null)), broken = !cur && Store.raw(SAVE_KEY) != null;
+  return { cur, broken, all: cur || asSaves(Store.get(SAVE_BAK, null)) || { chars: [] } };
+}
+// Writes the heroes over what readSaves read (r). A full store makes room by dropping the kept copy.
+function writeSaves(r, all) {
+  if (r.broken && Store.raw(SAVE_BAD) == null) Store.setRaw(SAVE_BAD, Store.raw(SAVE_KEY));
+  let ok = Store.set(SAVE_KEY, all);
+  if (!ok && Store.raw(SAVE_BAK) != null) { Store.del(SAVE_BAK); ok = Store.set(SAVE_KEY, all); }
+  return ok;
+}
+// A stored hero saved by another page since this one last wrote or loaded it (seq).
+function savedElsewhere(c, seq) { return (c.saveSeq || 0) > seq && c.saveBy !== SAVE_SESSION; }
 
 // Caves and dungeons save their entrance, so a reload starts outside.
 function caveExit(sc) {
@@ -345,16 +397,20 @@ function caveExit(sc) {
   return ZONES[sc.zone].hub;
 }
 
-function loadCharacters() { return Store.get(SAVE_KEY, { chars: [] }).chars; }
+function loadCharacters() { return readSaves().all.chars.filter(Boolean); }
+// Each returns whether the store took it.
 function deleteCharacter(id) {
-  const all = Store.get(SAVE_KEY, { chars: [] });
-  all.chars = all.chars.filter((c) => c.id !== id);
-  Store.set(SAVE_KEY, all);
+  const r = readSaves();
+  r.all.chars = r.all.chars.filter((c) => c && c.id !== id);
+  // the kept copy forgets the hero too, so falling back on it never brings a deleted hero back
+  const bak = asSaves(Store.get(SAVE_BAK, null));
+  if (bak) { bak.chars = bak.chars.filter((c) => c && c.id !== id); Store.set(SAVE_BAK, bak); }
+  return writeSaves(r, r.all);
 }
 function storeCharacter(ch) {
-  const all = Store.get(SAVE_KEY, { chars: [] });
-  all.chars.push(ch);
-  Store.set(SAVE_KEY, all);
+  const r = readSaves();
+  r.all.chars.push(ch);
+  return writeSaves(r, r.all);
 }
 
 // ----------------------------------------------------------------- loot

@@ -481,7 +481,8 @@ const SFX = {
     this.enabled = s.sfx !== false; this.musicOn = s.music !== false;
     this.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 1;
   },
-  saveSettings() { Store.set('embervale.settings', { sfx: this.enabled, music: this.musicOn, volume: this.volume }); },
+  // merged into what is kept there: the comfort switches (Settings in util.js) share the key
+  saveSettings() { Store.set('embervale.settings', Object.assign(storedSettings(), { sfx: this.enabled, music: this.musicOn, volume: this.volume })); },
 
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }

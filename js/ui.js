@@ -8,6 +8,12 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 // Loot flying into the bags: the kinds that fly (any quest reward but materials and junk does too),
 // how many at once, the icon's size, the height of its arc, the flight's and the button's bump's ms.
 const FLY = { kinds: ['equip', 'bag', 'gem', 'setting', 'recipe'], max: 4, size: 30, arc: 110, ms: 450, bump: 180 };
+// The comfort switches under the sound settings: the Settings key, the label, whether the row is
+// offered here (show) and what follows a change (then).
+const COMFORT_ROWS = [
+  { k: 'shake', label: 'Screen Shake' },
+  { k: 'calm', label: 'Reduce Motion', then: () => UI.applyComfort() },
+];
 const UI = {
   root: null, wins: {}, isDirty: true, preview: null, sel: null, npc: null, detail: null, choice: null,
   errT: 0, logLines: [], createState: null,
@@ -19,6 +25,7 @@ const UI = {
     document.getElementById('stage').appendChild(this.tip);
     this.root.addEventListener('mouseover', (e) => this.onHover(e));
     this.root.addEventListener('mouseout', (e) => { if (!Input.touch && e.target.closest('[data-tip]')) this.hideTip(); });
+    this.applyComfort();
     this.showTitle();
   },
 
@@ -92,8 +99,9 @@ const UI = {
     if (!loadCharacters().length) this.showCreate();
   },
 
-  play() {
-    const c = loadCharacters().find((x) => x.id === this.sel);
+  // into the world with the chosen hero (or ch, a hero the store would not take)
+  play(ch) {
+    const c = ch || loadCharacters().find((x) => x.id === this.sel);
     if (!c) return;
     SFX.unlock(); SFX.play('questaccept');
     this.clearScreens();
@@ -173,7 +181,12 @@ const UI = {
     n = n.charAt(0).toUpperCase() + n.slice(1);
     const R = RACES[st.race];
     const ch = newCharacter(n, st.race, st.cls, R.skins[st.skin], R.hairs[st.hair], stylesFor(st.race)[st.style][0], st.body);
-    storeCharacter(ch);
+    if (!storeCharacter(ch)) {
+      // this browser keeps nothing (storage full or blocked): say so before the hero is played
+      SFX.play('error');
+      this.confirm(`This browser is not keeping saved data (storage is full or blocked), so ${n} will be lost when the game closes. Play anyway?`, () => this.play(ch));
+      return;
+    }
     this.sel = ch.id;
     this.play();
   },
@@ -231,7 +244,7 @@ const UI = {
     if (Render.canvas) Render.resize(); // the play stage fills wide screens
     this.clearScreens();
     this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove());
-    this.wins = {};
+    this.wins = {}; this.storyOn = false;
     this.logLines = [];
     const cls = CLASSES[p.cls];
     const hud = h(`<div class="hud">
@@ -267,7 +280,7 @@ const UI = {
     // in the Spells window around it, and the potions. Buttons fire on press.
     const wheel = $('#wheel', hud);
     const press = (el, fn) => {
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); SFX.unlock(); el.classList.add('on'); fn(); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Game.paused) return; SFX.unlock(); el.classList.add('on'); fn(); });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => el.classList.remove('on'));
     };
     const atk = h(`<div class="wh-btn wh-atk" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb" data-kb="attack">R</span></div>`);
@@ -338,7 +351,7 @@ const UI = {
     t.querySelectorAll('.tb').forEach((b) => {
       const k = b.dataset.k;
       const down = (e) => {
-        e.preventDefault(); SFX.unlock(); b.classList.add('on');
+        e.preventDefault(); if (Game.paused) return; SFX.unlock(); b.classList.add('on');
         if (k === 'left' || k === 'right') set(k, true);
         else if (k === 'jump') { if (!this.blocking()) Input.jumpPressed = true; }
         else if (k === 'attack') startAttack(Game.player);
@@ -358,8 +371,10 @@ const UI = {
     const st = $('.stick', this.root);
     if (!st) return;
     st.classList.toggle('idle', !on);
-    // x, y are screen coordinates in game units; the stage shows the lower STAGE_H rows
-    st.style.left = on ? `${x}px` : ''; st.style.top = on ? `${y - (VH - STAGE_H)}px` : '';
+    // x, y are screen coordinates in game units; the stage shows the lower STAGE_H rows, and the
+    // touch layer starts inside the safe area (Render.safe)
+    const sa = Render.safe || { l: 0, t: 0 };
+    st.style.left = on ? `${x - sa.l}px` : ''; st.style.top = on ? `${y - (VH - STAGE_H) - sa.t}px` : '';
     st.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
   },
 
@@ -713,6 +728,38 @@ const UI = {
     this.toast(`Level ${lvl}!`, 'level');
     this.log(`You have reached level ${lvl}! ${gains}`, 'xp');
   },
+  // Reduce motion stills the interface's endless pulses (body.calm in style.css; the canvas reads Settings.calm).
+  applyComfort() { document.body.classList.toggle('calm', !!Settings.calm); },
+  // A save that did not reach the store, or a hero taken over by another tab: one red notice under
+  // the menu buttons, kept (and updated in place) until a save goes through again.
+  saveNotice(head, body) {
+    if (!this.hud) return null;
+    let el = $('#savefail', this.hud);
+    const fresh = !el;
+    if (fresh) { el = h('<div id="savefail"><b></b><span></span></div>'); this.hud.appendChild(el); }
+    el.firstChild.textContent = head; el.lastChild.textContent = body;
+    return fresh;
+  },
+  saveFail() {
+    let at = '';
+    try { at = new Date(Game.lastSaveAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { /* ignore */ }
+    if (this.saveNotice('Progress could not be saved', `Storage is full or blocked: free some space or allow site data. Nothing since ${at} is kept.`)) {
+      this.log('Progress could not be saved: storage is full or blocked.', 'bad');
+      SFX.play('error');
+    }
+  },
+  saveOk() {
+    const el = this.hud && $('#savefail', this.hud);
+    if (!el) return;
+    el.remove();
+    this.toast('Progress saved again', 'info');
+  },
+  saveStale() {
+    if (this.saveNotice('Playing in another window', `${Game.player ? Game.player.name : 'This hero'} was saved in another tab or window, so this one no longer saves.`)) {
+      this.log('Saving stopped: this hero is played in another window.', 'bad');
+      SFX.play('error');
+    }
+  },
 
   // ================================================================= windows
   toggle(name) { if (this.wins[name]) this.shut(name); else this.openWin(name); },
@@ -734,6 +781,7 @@ const UI = {
     SFX.play('open');
     const r = { char: () => this.renderChar(), bags: () => this.renderBags(), quests: () => this.renderQuests(), spells: () => this.renderSpells(), talents: () => this.renderTalents(), map: () => this.renderMap(), menu: () => this.renderMenu(), crafts: () => this.renderCrafts(), bank: () => this.renderBank(), chron: () => this.renderChron() }[name];
     if (r) r();
+    this.syncPause();
     return el;
   },
   closeWin(name) {
@@ -746,12 +794,23 @@ const UI = {
     if ((name === 'vendor' || name === 'bank' || name === 'qm') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
     if ((name === 'vendor' || name === 'stable' || name === 'train' || name === 'qm') && this.wins.npc) this.wins.npc.classList.remove('hidden');
+    this.syncPause();
+  },
+  // The game menu, the key bindings, the welcome window and the opening story hold the world still:
+  // creatures, cooldowns, auras, respawns and the Rift's clock all wait.
+  syncPause() { Game.paused = Game.mode === 'play' && !!(this.wins.menu || this.wins.keys || this.wins.intro || this.storyOn); },
+  // The game left the screen (another app, the notification shade, a tab switch): the menu opens, so
+  // the world waits. Never over death or victory, or a window that already holds the hero.
+  autoPause() {
+    if (Game.mode === 'play' && Game.player && Game.player.alive && !this.blocking() && !this.storyOn && !this.wins.keys) this.openWin('menu');
   },
   closeAll() { for (const k of Object.keys(this.wins)) if (k !== 'death' && k !== 'victory') this.closeWin(k); },
   escape() {
     if (this.ctxEl) return this.closeCtx();
     const open = Object.keys(this.wins).filter((k) => k !== 'death' && k !== 'victory');
     if (open.length) { this.closeAll(); return; }
+    // on a phone the menu button pauses a fight at once (Esc on a keyboard first lets go of the target)
+    if (Input.touch && Game.player && inCombat(Game.player)) return this.openWin('menu');
     if (Game.player && Game.player.target) { setTarget(Game.player, null); return; }
     this.openWin('menu');
   },
@@ -1138,14 +1197,14 @@ const UI = {
   renderMenu() {
     const w = this.wins.menu, p = Game.player;
     w.classList.add('gm');
-    $('.wt', w).textContent = 'Game Menu';
+    $('.wt', w).textContent = 'Paused'; // the menu holds the world still (syncPause)
     $('.wb', w).innerHTML = `<div class="gm-body">
       <div class="gm-card"><canvas class="gm-bust" width="320" height="400"></canvas>
         <div class="gm-name">${escapeHTML(p.name)}</div><div class="gm-lv">${p.level}</div></div>
       <div class="gm-btns">
         <button class="gbtn" id="m-resume">Resume</button>
         <button class="gbtn" id="m-help">Controls & Help</button>
-        <button class="gbtn" id="m-keys">Key Bindings</button>
+        ${Input.touch ? '' : '<button class="gbtn" id="m-keys">Key Bindings</button>'}
         <button class="gbtn" id="m-unstuck">Return to Town</button>
         ${IS_APP ? '' : '<button class="gbtn" id="m-fs">Fullscreen</button>'}
         <button class="gbtn gold" id="m-quit">Save & Exit</button></div>
@@ -1153,7 +1212,7 @@ const UI = {
     this.drawBust($('.gm-bust', w), p);
     this.bindSettings(w);
     $('#m-resume', w).onclick = () => this.closeWin('menu');
-    $('#m-keys', w).onclick = () => this.openKeys();
+    if ($('#m-keys', w)) $('#m-keys', w).onclick = () => this.openKeys();
     $('#m-help', w).onclick = () => { this.closeWin('menu'); this.intro(Game.player, true); };
     if ($('#m-fs', w)) $('#m-fs', w).onclick = () => {
       try {
@@ -1165,17 +1224,28 @@ const UI = {
     $('#m-quit', w).onclick = () => { Game.quit(); this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove()); this.wins = {}; this.hud = null; this.showTitle(); };
   },
 
-  // The sound settings, shared by the game menu and the character screen:
-  // painted switches for effects and music, and a volume slider.
+  // The settings, shared by the game menu and the character screen: painted switches for effects
+  // and music, a volume slider, then the comfort switches (COMFORT_ROWS, kept in Settings).
   settingsHTML() {
+    const comfort = COMFORT_ROWS.filter((r) => !r.show || r.show()).map((r) => `<div class="gm-row"><span>${r.label}</span><button class="gm-sw" data-c="${r.k}"></button></div>`).join('');
     return `<div class="gm-row"><span>Sound Effects</span><button class="gm-sw" data-k="sfx"></button></div>
       <div class="gm-row"><span>Music</span><button class="gm-sw" data-k="mus"></button></div>
-      <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div>`;
+      <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div>
+      <div class="gm-comfort">${comfort}</div>`;
   },
   bindSettings(el) {
-    const sws = el.querySelectorAll('.gm-sw');
-    const show = () => { for (const b of sws) b.classList.toggle('on', b.dataset.k === 'sfx' ? SFX.enabled : SFX.musicOn); };
+    const sws = el.querySelectorAll('.gm-sw[data-k]'), cws = el.querySelectorAll('.gm-sw[data-c]');
+    const show = () => {
+      for (const b of sws) b.classList.toggle('on', b.dataset.k === 'sfx' ? SFX.enabled : SFX.musicOn);
+      for (const b of cws) b.classList.toggle('on', !!Settings[b.dataset.c]);
+    };
     for (const b of sws) b.onclick = () => { if (b.dataset.k === 'sfx') SFX.setSfx(!SFX.enabled); else SFX.setMusic(!SFX.musicOn); SFX.play('click'); show(); };
+    for (const b of cws) b.onclick = () => {
+      const r = COMFORT_ROWS.find((x) => x.k === b.dataset.c);
+      Settings[r.k] = !Settings[r.k]; saveSettings();
+      if (r.then) r.then();
+      SFX.play('click'); show();
+    };
     show();
     const sl = $('.gm-slider', el);
     if (!sl) return;

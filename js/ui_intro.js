@@ -26,6 +26,7 @@ Object.assign(UI, {
       if (over) return; over = true;
       clearInterval(timer); clearTimeout(hold); Input.capture = null;
       el.classList.add('out'); setTimeout(() => el.remove(), 600);
+      this.storyOn = false; this.syncPause(); // the welcome window that follows holds the world again
       done();
     };
     const keys = () => { Input.capture = (k) => { if (over) return; if (k === 'Escape') end(); else { step(); keys(); } }; };
@@ -44,6 +45,7 @@ Object.assign(UI, {
     const step = () => { if (over) return; if (timer) typed(); else next(); };
     el.onclick = (e) => { if (e.target.closest('.st-skip')) end(); else step(); };
     this.root.appendChild(el);
+    this.storyOn = true; this.syncPause(); // the world waits while the story is told
     keys(); next();
   },
 });

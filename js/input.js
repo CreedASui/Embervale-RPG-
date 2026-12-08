@@ -73,6 +73,7 @@ const Input = {
     if (Game.mode !== 'play') { if (k === 'Enter') UI.onEnter && UI.onEnter(); return; }
     const p = Game.player;
     if (k === 'Escape') { UI.escape(); return; }
+    if (Game.paused) return; // the menu holds the world still: only Esc (to close it) does anything
     switch (act) {
       case 's1': case 's2': case 's3': case 's4': { // the skill wheel's buttons
         e.preventDefault();
@@ -151,7 +152,7 @@ const Input = {
   },
 
   onWorldClick(cx, cy, button) {
-    if (Game.mode !== 'play' || !Game.player) return;
+    if (Game.mode !== 'play' || !Game.player || Game.paused) return;
     UI.closeCtx();
     if (Game.player.fish && !UI.blocking()) { fishPress(Game.player); return; } // a line is out: any tap on the world works the reel
     const g = Render.toGame(cx, cy);

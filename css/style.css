@@ -570,7 +570,7 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-sk.empty .plus { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 26px; color: rgba(255, 233, 176, 0.55); }
 .wh-btn.on { transform: scale(0.92); }
 .wh-btn.nores img { filter: saturate(0.2) brightness(0.55); }
-.wh-btn.far::after { content: ""; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 50, 40, 0.85); pointer-events: none; }
+.wh-btn.far::after { content: ""; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; box-sizing: border-box; border-radius: 50%; border: 3px dashed rgba(255, 70, 50, 0.95); pointer-events: none; } /* out of range: a dashed ring, not colour alone */
 .wh-btn.active { filter: drop-shadow(0 0 7px rgba(255, 210, 90, 0.95)); }
 /* pressed a moment early: a steady pale-blue ring on the frame until it fires (the red out-of-range ring sits
    inside it); gold, pulsing, is the proc's alone */
@@ -1017,3 +1017,32 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .mc.fish, .mc.fish.town, .mc.fish.side { border-color: #4aa0e0; border-style: solid; color: #a8d8ff; }
 .mc em.fishd { color: #6cc0ff; }
 .mc.fish.here { border-color: var(--gold); color: var(--gold); }
+
+/* ---------------- comfort ----------------
+   Reduce Motion (Settings.calm, on by default where the device asks for less motion) stills the
+   interface's endless pulses and the story's slow pans; the canvas holds its own marks steady. */
+body.calm .mbtn.pts, body.calm #t-play, body.calm .cps.full i.on, body.calm .st-img.pan-r, body.calm .st-img.pan-l, body.calm #rotate div, body.calm .wh-btn.proc::before { animation: none; }
+body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255, 208, 64, 0.95); }
+/* the paused menu's banner hangs over the top centre: what sits there waits behind it, unseen */
+#ui:has(> #w-menu) #zone, #ui:has(> #w-menu) #tf, #ui:has(> #w-menu) #tbuffs, #ui:has(> #w-menu) #lstat { visibility: hidden; }
+/* the comfort switches sit under the sound settings, set off by a faint rule */
+.gm-comfort { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(212, 176, 106, 0.22); }
+
+/* ---------------- saving ----------------
+   A save that did not reach the store (or a hero taken over by another tab): one red notice under
+   the menu buttons, clear of the wheel, the stick and the fight, until a save goes through again. */
+#savefail { position: absolute; right: 8px; top: 104px; width: 300px; padding: 4px 10px 5px; border-radius: 8px; background: rgba(34, 8, 10, 0.9); border: 1px solid #c8402c; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); color: #ffc8b8; font-size: 11px; line-height: 13.5px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+#savefail b { display: block; color: #ff7058; font-size: 12px; line-height: 15px; }
+
+/* ---------------- safe areas ----------------
+   Under a camera cutout or a rounded corner the world still fills the screen, but the HUD keeps
+   clear: Render.safeArea reads env(safe-area-inset-*) off this probe and writes the insets, in stage
+   pixels, as --sa-l/r/t/b on the stage (0 where there are none). The pieces at the edges move in by
+   them (translate, so their own positions and transforms stand); the touch layer is inset whole. */
+#safe-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+#pf, #pbuffs, #tracker { translate: var(--sa-l, 0px) var(--sa-t, 0px); }
+#menubar, #savefail { translate: calc(0px - var(--sa-r, 0px)) var(--sa-t, 0px); }
+#wheel { translate: calc(0px - var(--sa-r, 0px)) calc(0px - var(--sa-b, 0px)); }
+#xpbar, #money, #log, #castbar { translate: 0 calc(0px - var(--sa-b, 0px)); }
+#w-bags { translate: calc(0px - var(--sa-r, 0px)) 0; }
+.touch { inset: var(--sa-t, 0px) var(--sa-r, 0px) var(--sa-b, 0px) var(--sa-l, 0px); }

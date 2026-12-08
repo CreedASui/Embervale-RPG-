@@ -234,6 +234,17 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 - *Key bindings.* Every keyboard action can be rebound from the game menu (two keys each);
   the hints on the skill wheel and menu buttons follow. An arrow folds the row of menu buttons
   away.
+- *A real pause, and comfort.* The game menu pauses the world (creatures, cooldowns, auras, the
+  Rift's clock), and the game opens it by itself when the phone or the tab goes to the background
+  or the notification shade comes down; on a phone the menu button opens it even mid-fight. Its
+  settings add Screen Shake and Reduce Motion (the interface's pulses and the story's pans hold
+  still and the shake drops to 40%; it starts on where the device asks for less motion). An ability
+  out of range wears a dashed red ring, not a colour alone. On a phone with a camera cutout or
+  rounded corners the HUD keeps clear of them while the world still fills the screen.
+- *Safe saves.* Progress saves on its own, and a copy of the last good save is kept beside it, read
+  back if the save itself is ever damaged. A save that fails (storage full or blocked) says so on
+  screen, with the time of the last one that held, and keeps trying until one goes through. A hero
+  opened in a second tab or window takes over there, and the first one stops saving and says so.
 - *Relics and mastery.* 27 legendary relics, one per talent tree, change how one ability
   works (it echoes, splashes, heals you, resets its cooldown or marks its target); they drop
   from Rift caches and the last bosses. Trees that used to fall behind have a mastery bonus
@@ -244,7 +255,7 @@ the interface were generated with [SpriteCook](https://spritecook.ai). Every cre
 painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky), and every townsperson has a slow 16-frame idle animation of their own (feet planted, only a small gesture: a glance aside, a scratch of the head, a hand to the chin), played frame by frame, once, with a rest of eight to sixteen seconds before the next. Spells
 cast painted, animated effects: fireballs and bone lances in flight, lightning and holy light
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
-The game menu and its settings (sound, music, volume) use a painted interface kit of their own.
+The game menu and its settings (sound, music, volume, comfort) use a painted interface kit of their own.
 
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
 and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of

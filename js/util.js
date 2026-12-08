@@ -121,7 +121,38 @@ const Store = {
   del(key) {
     try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ }
   },
+  // the stored text itself (null when missing or unreadable), and text written as it is
+  raw(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  },
+  setRaw(key, s) {
+    try { window.localStorage.setItem(key, s); return true; } catch (e) { return false; }
+  },
 };
+
+// ---------- comfort settings ----------
+// The comfort switches in the Settings section (game menu and hero screen): screen shake, reduce
+// motion (which also tones the shake down to 40%), vibration and large touch controls. They are
+// kept in 'embervale.settings' beside the sound settings (SFX keeps its own keys there). A device
+// set to reduce motion starts with Reduce motion on; the switch overrides it either way.
+const SETTINGS_KEY = 'embervale.settings';
+const COMFORT = { shake: true, calm: false, haptics: true, bigCtl: false };
+// what is kept under the key (an object, whatever was stored)
+function storedSettings() { const v = Store.get(SETTINGS_KEY, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function loadSettings() {
+  const s = Object.assign({}, COMFORT), kept = storedSettings();
+  try { if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.calm = true; } catch (e) { /* ignore */ }
+  for (const k in COMFORT) if (typeof kept[k] === 'boolean') s[k] = kept[k];
+  return s;
+}
+const Settings = loadSettings();
+function saveSettings() {
+  const all = storedSettings();
+  for (const k in COMFORT) all[k] = Settings[k];
+  return Store.set(SETTINGS_KEY, all);
+}
+// How much of the screen's shake and kick to show: none with Screen shake off, 40% under Reduce motion.
+function shakeK() { return !Settings.shake ? 0 : Settings.calm ? 0.4 : 1; }
 // [1, 2, ..., n]
 function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
 

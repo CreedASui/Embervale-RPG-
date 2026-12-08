@@ -159,6 +159,8 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();
+        // the notification shade, a call or the app switcher took over: the game opens its menu and waits
+        else if (web != null) web.evaluateJavascript("try{UI.autoPause()}catch(e){}", null);
     }
 
     /** Back closes windows / opens the game menu while playing, and leaves from the title screen. */

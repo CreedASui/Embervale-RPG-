@@ -533,8 +533,8 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   Game.kick = 0; Game.shake = 0;
   C.dealDamage(p, m, 30, 'physical', { melee: true, crit: true });
   if (!(Game.shake >= 2.5)) err('shake: the hero\'s crit jolts the view');
-  C.shakeK = () => 0.5; Game.shake = 0; C.dealDamage(p, m, 30, 'physical', { melee: true, crit: true }); delete C.shakeK;
-  if (Game.shake !== 0) err('shake: with the shake turned down, a crit does not jolt');
+  C.Settings.calm = true; Game.shake = 0; C.dealDamage(p, m, 30, 'physical', { melee: true, crit: true }); C.Settings.calm = false;
+  if (Game.shake !== 0) err('shake: with the shake turned down (Reduce Motion), a crit does not jolt');
   // the slash is as wide as the weapon, thicker on a crit
   Game.fx = []; fixed(0.99, () => { C.meleeStrike(p, m, { mult: 1 }); p.st.grip = 2; C.meleeStrike(p, m, { mult: 1 }); p.st.grip = 1; });
   { const [a, b] = Game.fx.filter((f) => f.type === 'slash'); if (!a || !b || a.r !== 22 || b.r !== 30 || a.dir !== -1) err(`slash: a one-hander's is 22 wide, a two-hander's 30, got ${a && a.r}, ${b && b.r}`); }
@@ -1908,6 +1908,125 @@ for (const [id, m] of Object.entries(MOBS)) {
     const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number), part = (k) => stops.filter((c, i) => Math.floor(i / 3) % 3 === k).map(rgb);
     if (stops.length !== 27 || part(1).some(([a, b, c]) => a + b + c < 450) || part(2).some(([a, b, c]) => a + b + c > 0)) err(`a loot beam's core should be pale and its edges dark: ${stops.join(' ')}`);
   } finally { Math.random = rnd; C.Bank.load = bankLoad; }
+}
+
+
+// comfort, pause and saves (batch 3). The comfort switches live in 'embervale.settings' beside the
+// sound keys and turn the shake down; a paused world stands still; a save says when it failed, keeps
+// a copy of the last good store and falls back on it, makes room by dropping that copy, never keeps a
+// hero at no health, and stops when another tab or window has saved the same hero since.
+{
+  const CORE = ['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js'];
+  const A = loadGame([...CORE, 'js/audio.js']);
+  A.Input = { left: false, right: false, jumpPressed: false };
+  const mem = {}; let quota = Infinity;
+  const used = (skip) => Object.keys(mem).reduce((n, k) => n + (k === skip ? 0 : k.length + mem[k].length), 0);
+  A.window.localStorage = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { v = String(v); if (used(k) + k.length + v.length > quota) throw new Error('QuotaExceededError'); mem[k] = v; },
+    removeItem: (k) => { delete mem[k]; },
+  };
+  const calls = [];
+  A.UI = new Proxy({}, { get: (t, k) => (...a) => { calls.push(k); } });
+  const { Settings, Game } = A;
+  // the switches: defaults, the shake they leave, and one key shared with the sound settings
+  if (Settings.shake !== true || Settings.calm !== false || Settings.haptics !== true || Settings.bigCtl !== false) err(`comfort: defaults should be shake on, calm off, haptics on, big controls off: ${JSON.stringify(Settings)}`);
+  const k3 = [A.shakeK()]; Settings.calm = true; k3.push(A.shakeK()); Settings.shake = false; k3.push(A.shakeK()); Settings.shake = true; Settings.calm = false;
+  if (k3.join() !== '1,0.4,0') err(`comfort: shake strength should be 1 / 0.4 under Reduce Motion / 0 with Screen Shake off, got ${k3}`);
+  mem['embervale.settings'] = JSON.stringify({ sfx: false, music: true, volume: 0.5 });
+  Settings.calm = true; A.saveSettings(); Settings.calm = false;
+  let kept = JSON.parse(mem['embervale.settings']);
+  if (kept.sfx !== false || kept.volume !== 0.5 || kept.calm !== true || kept.shake !== true) err(`comfort: saving the switches should keep the sound settings: ${mem['embervale.settings']}`);
+  A.SFX.enabled = true; A.SFX.saveSettings(); kept = JSON.parse(mem['embervale.settings']);
+  if (kept.sfx !== true || kept.calm !== true) err(`comfort: saving the sound should keep the switches: ${mem['embervale.settings']}`);
+  const back = A.loadSettings();
+  if (back.calm !== true || back.shake !== true || 'sfx' in back) err(`comfort: the switches should load back, and only they: ${JSON.stringify(back)}`);
+  mem['embervale.settings'] = '[1,2]';
+  if (A.saveSettings() !== true || JSON.parse(mem['embervale.settings']).shake !== true) err('comfort: a mangled settings key is written over cleanly');
+
+  // a hero in the world
+  const ch = A.newCharacter('Saver', 'human', 'warrior', '#fff', '#000'); ch.level = 8; ch.intro = true;
+  if (!A.storeCharacter(ch) || !A.loadCharacters().some((c) => c.id === ch.id)) err('save: a new hero should be stored');
+  const scr = Object.keys(SCREENS).find((id) => !SCREENS[id].cave && !SCREENS[id].safe);
+  Object.assign(Game, { mode: 'play', t: 10, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], waves: [], screen: SCREENS[scr], screenState: { [scr]: { dead: {}, gathered: {} } }, plats: [], ropes: [], playT: 0 });
+  Object.assign(Game, { saveBad: false, stale: false, seqSeen: ch.saveSeq || 0, lastSaveAt: 0, bakAt: 0, saveT: 0, paused: false });
+  const p = A.makePlayer(ch); Game.player = p;
+  const stored = () => JSON.parse(mem['embervale.v1']).chars.find((c) => c.id === ch.id);
+  Game.save();
+  if (stored().saveSeq !== 1 || stored().saveBy !== A.SAVE_SESSION || Game.saveBad || !mem['embervale.v1.bak']) err(`save: a save counts itself, marks this page and keeps a copy of the store: ${JSON.stringify({ seq: stored().saveSeq, bad: Game.saveBad, bak: !!mem['embervale.v1.bak'] })}`);
+  p.hp = 0; Game.save();
+  if (stored().hp !== Math.round(p.st.maxHp * 0.5)) err(`save: a fallen hero is kept at half health, not none: ${stored().hp}`);
+  p.hp = p.st.maxHp;
+  // a write that fails: said on screen, tried again in 10 s, and the next good one says so
+  calls.length = 0; quota = 0; Game.save(); quota = Infinity;
+  if (!Game.saveBad || Game.saveT !== 10 || !calls.includes('saveFail') || calls.includes('saveOk')) err(`save: a failed write should show and retry in 10 s: ${JSON.stringify({ bad: Game.saveBad, t: Game.saveT, calls })}`);
+  if ('embervale.v1.bak' in mem) err('save: a full store gives up the kept copy first');
+  calls.length = 0; Game.save();
+  if (Game.saveBad || !calls.includes('saveOk') || stored().saveSeq !== 3) err(`save: the next good write clears the notice: ${JSON.stringify({ bad: Game.saveBad, calls, seq: stored().saveSeq })}`);
+  // room for the store is made by dropping the copy
+  Game.bakAt = 0; Game.save(); // a fresh copy (the last minute's was dropped)
+  // the grown store fits beside everything but the copy
+  ch.pad = 'x'.repeat(4000); quota = used() + 4100 - Math.floor(mem['embervale.v1.bak'].length / 2); Game.bakAt = Date.now(); calls.length = 0; Game.save(); quota = Infinity; delete ch.pad;
+  if (Game.saveBad || 'embervale.v1.bak' in mem || !stored().pad) err(`save: a store with no room left drops its kept copy and saves: ${JSON.stringify({ bad: Game.saveBad, bak: 'embervale.v1.bak' in mem })}`);
+  Game.save();
+  // a store that no longer reads: the kept copy stands in, and the unreadable one is set aside
+  const other = A.newCharacter('Other', 'dwarf', 'priest', '#fff', '#000');
+  Game.bakAt = 0; A.storeCharacter(other); Game.save(); // the copy now holds both heroes
+  mem['embervale.v1'] = '{"chars":[{"id":"x"'; // cut off mid-write
+  const ids = A.loadCharacters().map((c) => c.id).sort().join();
+  if (ids !== [ch.id, other.id].sort().join()) err(`save: an unreadable store falls back on the kept copy: ${ids}`);
+  const third = A.newCharacter('Third', 'elf', 'mage', '#fff', '#000');
+  A.storeCharacter(third);
+  if (mem['embervale.v1.broken'] !== '{"chars":[{"id":"x"' || A.loadCharacters().length !== 3) err('save: the unreadable store is set aside, and the heroes written back whole');
+  A.deleteCharacter(third.id);
+  if (A.loadCharacters().some((c) => c.id === third.id) || JSON.parse(mem['embervale.v1.bak']).chars.some((c) => c.id === third.id)) err('save: a deleted hero leaves the kept copy too');
+  // another tab or window saves the same hero: this page stops saving it
+  const all = JSON.parse(mem['embervale.v1']), mine = all.chars.find((c) => c.id === ch.id);
+  if (A.savedElsewhere(mine, Game.seqSeen)) err('save: this page\'s own save is not another tab\'s');
+  mine.saveSeq = Game.seqSeen + 1; mine.saveBy = 'another-tab'; mine.level = 9;
+  const raw = JSON.stringify(all);
+  Game.checkStale(JSON.stringify(Object.assign({}, all, { chars: [Object.assign({}, mine, { saveSeq: Game.seqSeen })] })));
+  if (Game.stale) err('save: an older save of the hero elsewhere does not take it over');
+  mem['embervale.v1'] = raw; calls.length = 0; Game.save();
+  if (!Game.stale || !calls.includes('saveStale') || stored().level !== 9 || stored().saveBy !== 'another-tab') err(`save: a newer save from another tab stops this one: ${JSON.stringify({ stale: Game.stale, calls, lvl: stored().level })}`);
+  Game.stale = false; Game.seqSeen = mine.saveSeq; Game.save();
+  if (Game.stale || stored().saveBy !== A.SAVE_SESSION) err('save: once caught up, this page saves again');
+  mine.saveSeq = Game.seqSeen + 2; Game.checkStale(JSON.stringify(all));
+  if (!Game.stale) err('save: hearing of a newer save from another tab stops this one');
+  Game.stale = false;
+  // an old save with no count loads and saves
+  const old = A.newCharacter('Old', 'human', 'rogue', '#fff', '#000'); old.intro = true; A.storeCharacter(old);
+  Game.player = A.makePlayer(old); Game.seqSeen = old.saveSeq || 0; Game.save();
+  if (JSON.parse(mem['embervale.v1']).chars.find((c) => c.id === old.id).saveSeq !== 1 || Game.stale) err('save: a hero saved before the count starts it at 1');
+  // the paused world stands still
+  Game.player = p; const t0 = Game.t; Game.paused = true; Game.update(0.5);
+  if (Game.t !== t0) err('pause: a paused world does not move');
+  Game.paused = false; Game.update(0.5);
+  if (!(Game.t > t0)) err('pause: an unpaused world moves');
+
+  // the pause follows the windows; the game pauses itself when it leaves the screen; on a phone the
+  // menu button opens the menu in a fight
+  const B = loadGame([...CORE, 'js/ui.js']);
+  B.Input = { left: false, right: false, jumpPressed: false, touch: false };
+  B.Store.get = (k, f) => f; B.Store.set = () => true;
+  const U = B.UI, opened = [];
+  U.openWin = (n) => { opened.push(n); U.wins[n] = {}; U.syncPause(); };
+  B.Game.mode = 'play'; B.Game.t = 50;
+  U.wins = {}; U.syncPause(); const pz = [B.Game.paused];
+  for (const w of ['menu', 'keys', 'intro', 'bags', 'npc']) { U.wins = { [w]: {} }; U.syncPause(); pz.push(B.Game.paused); }
+  U.wins = {}; U.storyOn = true; U.syncPause(); pz.push(B.Game.paused); U.storyOn = false;
+  B.Game.mode = 'title'; U.wins = { menu: {} }; U.syncPause(); pz.push(B.Game.paused); B.Game.mode = 'play';
+  if (pz.join() !== 'false,true,true,true,false,false,true,false') err(`pause: the menu, key bindings, welcome and story pause, nothing else does: ${pz}`);
+  const hp = { alive: true, auras: [], target: null, combatT: -99 }; B.Game.player = hp;
+  const auto = (setup) => { U.wins = {}; opened.length = 0; setup(); U.autoPause(); return opened.join(); };
+  const ap = [auto(() => {}), auto(() => { U.wins.death = {}; }), auto(() => { U.wins.npc = {}; }), auto(() => { hp.alive = false; }), auto(() => { hp.alive = true; U.storyOn = true; }), auto(() => { U.storyOn = false; U.wins.keys = {}; })];
+  if (ap.join('|') !== 'menu|||||') err(`pause: leaving the screen opens the menu, but never over death, a dialog, a fallen hero, the story or key bindings: ${ap.join('|')}`);
+  B.Input.touch = true; hp.combatT = 49; U.wins = {}; opened.length = 0; U.escape();
+  if (opened.join() !== 'menu') err('pause: on a phone in a fight the menu button opens the menu');
+  B.Input.touch = false; hp.target = { id: 't' }; U.wins = {}; opened.length = 0; const st = B.setTarget; B.setTarget = (u, t) => { u.target = t; }; U.escape(); B.setTarget = st;
+  if (opened.length || hp.target) err('pause: on a keyboard Esc in a fight first lets go of the target');
+  const sh = U.settingsHTML();
+  if (!/data-c="shake"/.test(sh) || !/data-c="calm"/.test(sh)) err('comfort: the settings offer Screen Shake and Reduce Motion');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

@@ -26,7 +26,7 @@ function boot(resume) {
       if (Game.freeze > 0 && Game.mode === 'play' && !Game.paused) { Game.freeze -= dt; Render.frame(0); }
       else {
         let s = 1; // slow motion after a boss falls
-        if (Game.slowT > 0) { Game.slowT -= dt; s = 0.35; }
+        if (Game.slowT > 0 && !Game.paused) { Game.slowT -= dt; s = 0.35; }
         Game.update(dt * s);
         Render.frame(dt * s);
       }
@@ -40,10 +40,13 @@ function boot(resume) {
   const saveNow = () => { try { Game.save(); } catch (e) { /* ignore */ } };
   window.addEventListener('pagehide', saveNow);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) saveNow();
+    // gone to the background (an app switch, a tab change): saved, and the menu opens so the world waits
+    if (document.hidden) { saveNow(); try { UI.autoPause(); } catch (e) { /* ignore */ } }
     // pause sound while the game is in the background (phone app switch, tab change)
     try { if (SFX.ctx) { if (document.hidden) SFX.ctx.suspend(); else SFX.ctx.resume(); } } catch (e) { /* ignore */ }
   });
+  // the same hero saved from another tab or window: this one stops saving it (Game.checkStale)
+  window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY) { try { Game.checkStale(e.newValue); } catch (err) { /* ignore */ } } });
   window.__game = { Game, UI, Render };
 }
 
