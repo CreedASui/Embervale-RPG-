@@ -177,11 +177,12 @@ function mobHit(m, t, mult, tag) {
 }
 
 // A creature kind's warning is posted in the chat its first few times, enough to teach it, then the
-// red marks speak for themselves.
-const TAUGHT = {};
+// red marks speak for themselves. Each hero keeps its own count (saved with it; old saves start afresh).
 function tellWarning(m, a, line) {
-  const k = m.tpl.id + a.t;
-  if ((TAUGHT[k] = (TAUGHT[k] || 0) + 1) <= 3) UI.emote(line);
+  const ch = Game.player && Game.player.ch;
+  if (!ch) return;
+  const T = ch.taught || (ch.taught = {}), k = m.tpl.id + a.t;
+  if ((T[k] = (T[k] || 0) + 1) <= 3) UI.emote(line);
 }
 
 // Danger tokens: only so many creatures wind up a special at once (two in a deep Rift or the Heroic
@@ -233,14 +234,17 @@ function summonAdds(m, mobId, n, t) {
 // When a master falls (or gives up the fight), its summoned help crumbles to dust: no experience, no
 // loot, nothing left to finish the hero after the real fight is won.
 function dismissSummons(m, quiet) {
-  let n = 0;
+  const p = Game.player;
+  let n = 0, was = null;
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive || u.summoner !== m) continue;
+    if (p && p.target === u) was = u;
     u.alive = false; u.hp = 0; u.cast = null; u.tele = null; u.auras = []; u.deadT = 0; u.dissolve = true; u.threat.clear();
     for (let k = 0; k < 12; k++) Game.particles.push({ x: u.x + rand(-0.4, 0.4) * u.w, y: u.y - rand(0.1, 0.9) * u.h, vx: rand(-18, 18), vy: rand(-70, -25), life: rand(0.6, 1.0), t: 0, c: k % 2 ? '#d8d0e8' : '#9a8ab8', s: rand(2.2, 3.8) });
     n++;
   }
   if (n && !quiet) setTimeout0(0.5, () => UI.toast(`${m.name}'s servants crumble.`, 'info'));
+  if (was && p.alive) chainTarget(p, was); // a crumbling servant hands the target on, as a kill does
   return n;
 }
 
@@ -261,6 +265,7 @@ function updateMob(m, dt) {
   if (m.tpl.hoard && Math.random() < dt * 5) Game.particles.push({ x: m.x + rand(-16, 16), y: m.y - m.h * rand(0.3, 1.1), vx: rand(-10, 10), vy: rand(-45, -15), life: 0.7, t: 0, c: '#ffe070', s: rand(1.5, 2.6) }); // its sack glints
   updateAuras(m, dt);
   if (!m.alive) return;
+  if (m.guardUp && Game.t >= m.guardUp) { m.guardUp = 0; m.guardMax += 25; m.guard = m.guardMax; } // a broken guard comes back stronger
   if (m.castLock > 0) m.castLock -= dt;
   for (const k in m.abT) m.abT[k] -= dt;
   m.vx = 0;
@@ -354,7 +359,7 @@ function updateMob(m, dt) {
         spawnFx('ring', tl.x, m.y, { color: '#ff6040', r: ab.r });
         for (const e of enemiesNear(m, tl.x, ab.r)) { // a slam shakes its own level only
           if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
-          mobHit(m, e, ab.mult, { what: ab.name || 'Slam', kind: 'stomp' });
+          mobHit(m, e, ab.mult, { what: ab.name || 'Stamp', kind: 'stomp' });
         }
       }
       m.swing = Math.max(m.swing, 1.0); m.recoverT = Game.t + 0.6; // the opening after a big blow
@@ -393,8 +398,9 @@ function updateMob(m, dt) {
   if (m.tpl.flee && hpf < 0.15 && !m.used.flee && m.rank === 'normal') {
     m.used.flee = 1;
     // one of a band runs to the next of its camp that has not joined in, and brings it into the fight
-    const help = m.tpl.band && !m.riftMob ? bandHelp(m) : null;
-    UI.emote(help ? `${m.name} runs for help!` : `${m.name} attempts to run away in fear!`);
+    // (from HELP_LVL: the first camps a new hero meets only flee)
+    const help = m.tpl.band && !m.riftMob && m.level >= HELP_LVL ? bandHelp(m) : null;
+    UI.emote(help ? `${m.name} runs for help!` : `${m.name} turns and flees in terror!`);
     addAura(m, { id: 'fear', name: 'Fleeing', dur: help ? 5 : 3.5, flags: { fear: 1 }, fearFrom: t, fearTo: help }, m);
     return;
   }
@@ -416,14 +422,14 @@ function updateMob(m, dt) {
       // a red lane from the creature to a little past its foe, kept to its own ledge: jump it or leave it
       const dir = sign(t.x - m.x) || m.facing, y = m.fly ? footY(t) : footY(m), span = m.fly ? null : ledgeSpan(m.x, y);
       const x1 = span ? clamp(t.x + dir * 40, span[0] + 12, span[1] - 12) : clamp(t.x + dir * 40, 16, WORLD_W - 16);
-      m.abT[a.t] = a.cd * m.cdMul; m.cast = { kind: 'charge', ab: a, el: 0, total: m.rank === 'boss' ? 0.8 : 0.65, name: a.name || 'Charge', x0: m.x, x1, y };
+      m.abT[a.t] = a.cd * m.cdMul; m.cast = { kind: 'charge', ab: a, el: 0, total: m.rank === 'boss' ? 0.8 : 0.65, name: a.name || 'Rush', x0: m.x, x1, y };
       SFX.play('warn');
       return;
     }
     if (a.t === 'bash' && inMelee(m, t)) {
       if (lockedIn(m, t)) continue;
       if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
-      m.abT[a.t] = a.cd * m.cdMul; m.cast = { kind: 'bash', ab: a, el: 0, total: m.rank === 'boss' ? 0.6 : 0.45, name: a.name || 'Bash' };
+      m.abT[a.t] = a.cd * m.cdMul; m.cast = { kind: 'bash', ab: a, el: 0, total: m.rank === 'boss' ? 0.6 : 0.45, name: a.name || 'Knock' };
       SFX.play('warn');
       return;
     }
@@ -507,7 +513,7 @@ function finishMobCast(m, c, t) {
   } else if (c.kind === 'bash') {
     // a step back while its bar fills and the blow finds nothing
     if (!inMelee(m, t)) ftext(t, 'Miss', '#ffffff');
-    else if (mobHit(m, t, 0.6, { what: c.name, kind: 'bash' })) addAura(t, { id: 'stun', name: c.ab.name || 'Bash', dur: c.ab.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m);
+    else if (mobHit(m, t, 0.6, { what: c.name, kind: 'bash' })) addAura(t, { id: 'stun', name: c.ab.name || 'Knock', dur: c.ab.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m);
     m.recoverT = Game.t + 0.6;
   } else if (c.kind === 'eye') {
     // the eye of it: everything on its level beyond the pale circle at its feet is struck
@@ -537,6 +543,7 @@ function healTarget(m) {
   return best;
 }
 // The nearest of a creature's band that has not joined the fight, within 300 px on its footing.
+const HELP_LVL = 6;
 function bandHelp(m) {
   let best = null, bd = 300;
   for (const o of Game.units) {
@@ -553,7 +560,7 @@ function bandHelp(m) {
 function resetFight(m) {
   m.ab = (m.tpl.ab || []).slice(); m.cdMul = 1; m.phaseT = 0;
   removeAura(m, 'enrage'); removeAura(m, 'staggered');
-  if (m.guard0) { m.guardMax = m.guard0; m.guard = m.guard0; m.guardT = null; }
+  if (m.guard0) { m.guardMax = m.guard0; m.guard = m.guard0; m.guardT = null; m.guardUp = 0; }
 }
 // The shift: what it was doing is dropped, it stands untouchable for a moment while it calls out,
 // then fights on with its new move added (soon ready) and its other timers quickened.

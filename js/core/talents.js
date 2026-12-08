@@ -71,7 +71,7 @@ function talentBlock(p, id) {
   if (!t || t.cls !== p.cls) return 'Not your class';
   if (talentRank(p, id) >= t.max) return 'Fully learned';
   // before the points check, so a second capstone or the other half of a pair stays greyed out even with no points to spend
-  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to switch)`; }
+  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to choose another)`; }
   if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Switch trades it for this)`; }
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
   const need = TALENT_REQ[t.row];
@@ -435,7 +435,7 @@ function swarmLeap(c, dead) {
   withAbCtx('wl_swarm', () => {
     for (const e of enemiesNear(c, dead.x, 160, 0, dead)) {
       if (n >= 2) break;
-      if (e === dead || e.kind !== 'mob' || hasAuraId(e, 'swarm')) continue;
+      if (e === dead || e.kind !== 'mob' || e.summoner === dead || hasAuraId(e, 'swarm')) continue; // its servants crumble with it
       addAura(e, makeSwarmAura(c), c);
       spawnFx('drain', dead.x, dead.y - dead.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: '#a0d040' });
       if (typeof spellFxCast === 'function') spellFxCast(c, ABIL.wl_swarm, e);

@@ -131,7 +131,9 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
     'Fateweaver', 'Skyfire',
     // spell, tree and item names that are other games' word for word
     'Ironbark', 'Ironbark Form', 'Raise Skeleton', 'Call of Bones', 'Soul Siphon', 'Holy Bolt', 'Whirling Blades',
-    'Thunderstrike', 'Shadow Fang', 'Shadowfang', 'Stormbite', 'Flask of the Titan', 'Flask of the Titans',
+    'Thunderstrike', 'Shadow Fang', 'Shadowfang', 'Stormbite', 'Flask of the Titan', 'Flask of the Titans', 'Wildstalker',
+    // creature moves that are other games' word for word (and the old unnamed defaults)
+    'Charge', 'Bash', 'Slam', 'Shield Bash', 'Pummel', 'Cleave', 'Pounce', 'Stormstrike', 'Storm strike', 'Release Spirit',
   ];
   const RETIRED_TREES = { priest: ['Discipline', 'Holy', 'Shadow'], hunter: ['Survival'] };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -163,6 +165,30 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
   for (const tb of [G.ELIXIRS, G.POTIONS, G.FOODS]) for (const [k, x] of Object.entries(tb)) { check(`brew ${k}`, x.name); check(`brew ${k}`, x.name.replace(/^(Elixir|Flask|Potion) of (the )?/, '')); }
   for (const rc of G.RECIPES) check(`recipe ${rc.id}`, rc.name);
   for (const [id, m] of Object.entries(MOBS)) for (const a of m.ab || []) if (a.name) check(`${id} ability`, a.name);
+  // what the hero reads of a creature's moves (cast bar, plate, stun, hurt log, death recap): a boss's phase
+  // moves and the rain a wave brings, the affixes, the hurt-log names of hazards, and the word a move
+  // without a name of its own falls back on (`a.name || 'Rush'`)
+  for (const [id, m] of Object.entries(MOBS)) for (const ph of m.phases || []) for (const a of ph.add || []) { check(`${id} phase move`, a.name); if (a.rain) check(`${id} phase rain`, a.rain.name); }
+  for (const [k, x] of Object.entries(G.AFFIXES)) check(`affix ${k}`, x.name);
+  for (const dir of ['js/data', 'js/core']) for (const f of fs.readdirSync(new URL(`../${dir}`, import.meta.url))) {
+    const src = fs.readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/\bname \|\| (['"])(.+?)\1/g)) check(`fallback name in ${dir}/${f}`, m[2]);
+    for (const m of src.matchAll(/\bwhat: (['"])(.+?)\1/g)) check(`hurt-log name in ${dir}/${f}`, m[2]);
+  }
+  { const ui = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'); for (const m of ui.matchAll(/<button[^>]*>([^<$]+)<\/button>/g)) check('button in js/ui.js', m[1].trim()); }
+  // a creature's move, phase move or affix never shares its name with a hero's spell or talent:
+  // the hurt log and the death recap would name the hero's own spell as what struck it
+  {
+    const hero = new Map();
+    for (const id in G.ABIL) hero.set(G.ABIL[id].name, `ability ${id}`);
+    for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) { hero.set(tr.name, `${c} tree ${tr.id}`); for (const t of tr.talents) hero.set(t.name, `talent ${t.id}`); }
+    const clash = (what, name) => { if (name && hero.has(name)) err(`${what} "${name}" is also the hero's ${hero.get(name)}`); };
+    for (const [id, m] of Object.entries(MOBS)) {
+      for (const a of m.ab || []) clash(`${id} ability`, a.name);
+      for (const ph of m.phases || []) for (const a of ph.add || []) { clash(`${id} phase move`, a.name); if (a.rain) clash(`${id} phase rain`, a.rain.name); }
+    }
+    for (const [k, x] of Object.entries(G.AFFIXES)) clash(`affix ${k}`, x.name);
+  }
   for (const [id, q] of Object.entries(QUESTS)) { check(`quest ${id}`, q.name); for (const o of q.obj || []) if (o.item) check(`quest item of ${id}`, o.item); if (/\bLegion\b/.test([q.name, q.text, q.done].join(' '))) err(`quest ${id} names the Legion; the foe is the Obsidian Host`); }
 }
 // a hook that works from a later level waits for it: the tree button puts that level's point in its row partner
@@ -517,7 +543,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   // each new one starts at the bottom of the unit's ladder and pushes the older ones up out of its way, so
   // in a flurry no two ever sit on one another; ticks and experience keep to the middle; a status word is brief
   p = hero('warrior'); m = mob(p); Game.texts = []; Game.units = []; // left out of the world: it never stirs
-  const base = (u) => u.y - u.h - 12, dxs = () => Game.texts.filter((f) => f.u === m).map((f) => Math.round((f.x - m.x) / 16)).join();
+  const base = (u) => u.y - u.h + (u.kind === 'mob' ? 4 : -12), dxs = () => Game.texts.filter((f) => f.u === m).map((f) => Math.round((f.x - m.x) / 16)).join();
   for (let i = 0; i < 5; i++) { C.ftext(m, 'x' + i, '#fff', 1); Game.update(0.2); }
   if (dxs() !== '0,1,-1,0,1') err(`lanes: middle, right, left in turn, got ${dxs()}`);
   Game.update(1); Game.texts = []; C.ftext(m, 'a', '#fff', 1); Game.update(0.5); C.ftext(m, 'b', '#fff', 1);
@@ -536,6 +562,8 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   Game.update(1); Game.texts = [];
   C.ftext(m, 'a', '#fff', 1); C.ftext(m, '5', '#fff', 0.8, 'dot');
   { const [a, d] = Game.texts; if (!near(d.y, base(m) + 10) || d.lane !== -1 || !near(a.y, d.y - 1.8 * 7)) err('lanes: a tick starts low in the middle, and pushes the text before it up'); }
+  // over a creature a text starts on its head, under its plate's bars; over the hero, above its head
+  if (!near(Game.texts[0].y + Game.texts[0].push, m.y - m.h + 4) || m.kind !== 'mob') err('lanes: over a creature a text starts on its head, under the plate');
   C.ftext(m, 'Dodge', '#fff', 0.85, 'status');
   if (Game.texts[2].life !== 0.7) err('lanes: a status word lasts 0.7 s');
   // what dealDamage, healUnit and rollDodge say, and how
@@ -599,7 +627,11 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     f.t = 0.4; Game.updateFx(1 / 60);
     if (f.cut == null) err('pack text: a read text pushed far up fades out');
     for (let i = 0; i < 15; i++) Game.updateFx(1 / 60);
-    if (Game.texts.includes(f)) err('pack text: a cut text is gone after FT_CUT'); }
+    if (Game.texts.includes(f)) err('pack text: a cut text is gone after FT_CUT');
+    // one that has climbed into the top band (FT_TOP, 104: the frames and the menu) fades out once read
+    Game.texts = []; C.ftext({ x: 300, y: 134, h: 40 }, '2', '#fff', 1); const g = Game.texts[0];
+    Game.updateFx(0.2); if (g.cut != null) err('pack text: a young text near the top is not cut');
+    Game.updateFx(0.2); if (g.cut == null) err('pack text: a read text under the frames fades out'); }
 
   // the health chip: holds 0.4 s after a blow (a new blow restarts the wait), then drains to the bar,
   // never below it; a heal clears it; a hit-stop (dt 0) holds it
@@ -806,7 +838,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (stunOf(p) || p.hp !== p.st.maxHp) err('bash: stepping back should avoid it');
   p = fresh(); m = mob('blackscale', 235, 'bash');
   run(0.5, m);
-  if (!stunOf(p, 'Bash')) err('bash: a hero in reach should be stunned');
+  if (!stunOf(p, 'Buckler Smash')) err('bash: a hero in reach should be stunned by its named blow');
   // danger tokens: the second creature waits while the first winds up, unless the room allows two
   p = fresh();
   const g1 = mob('citadel_guard', 300, 'stomp'), g2 = mob('citadel_guard', 330, 'stomp');
@@ -898,11 +930,18 @@ for (const [id, m] of Object.entries(MOBS)) {
   b.guard = 100; b.cast = { kind: 'nova', ab: { r: 100, school: 'fire' }, el: 0.5, total: 2, name: 'Test' };
   E.interruptUnit(b);
   if (!b.cast || b.guard !== 60) err('guard: an interrupt should take 40 guard and not break a guarded cast');
-  // at nothing: Staggered (its cast broken, a full 3 s stun, a quarter more damage taken), the guard back stronger
+  // at nothing: Staggered (its cast broken, a full 3 s stun, a quarter more damage taken), its bar empty
+  // while it reels (nothing wears it then), and the guard back stronger once the daze is over
   b.guard = 5; b.cast = { kind: 'nova', ab: { r: 100, school: 'fire' }, el: 0.5, total: 2, name: 'Test' };
   E.addAura(b, { id: 'fear', name: 'Feared', dur: 3, flags: { fear: 1 }, debuff: 1 }, null);
   const stg = b.auras.find((a) => a.name === 'Staggered' && a.flags && a.flags.stun);
-  if (!stg || stg.max !== 3 || b.cast || E.aMod(b, 'taken') !== 1.25 || b.guardMax !== 125 || b.guard !== 125) err('guard: a broken guard should stagger for 3 s (not halved), with the guard back at 125');
+  if (!stg || stg.max !== 3 || b.cast || E.aMod(b, 'taken') !== 1.25 || b.guard !== 0 || b.guardMax !== 100) err('guard: a broken guard should stagger for 3 s (not halved), its bar empty, guard ' + b.guard + '/' + b.guardMax);
+  E.addAura(b, { id: 'stun', name: 'Stunned', dur: 2, flags: { stun: 1 }, debuff: 1 }, null);
+  if (b.guard !== 0 || b.guardMax !== 100) err('guard: crowd control should not wear a guard that is already broken');
+  run(2.9, b);
+  if (b.guard !== 0) err('guard: the bar should stay empty until the daze is over');
+  run(0.2, b);
+  if (b.guardMax !== 125 || b.guard !== 125) err('guard: after the daze the guard should be back at 125, got ' + b.guard + '/' + b.guardMax);
   const g0 = b.guard; E.dealDamage(p, b, 10, 'physical', { crit: true });
   if (b.guard !== g0 - 3) err('guard: a crit from the hero should take 3 guard');
   // an evaded boss is put back whole: guard, moves, timers and rage
@@ -1041,7 +1080,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   p = fresh(); m = fight('timber_wolf', 420, ['frostbound']); const other = fight('citadel_guard', 600, []); other.tele = { ab: { r: 90 }, t: 1, total: 1, x: 200 };
   m.affT.frostbound = 0; run(DT, m);
   if (Game.hazards.length || !(m.affT.frostbound >= 0.4)) err('frostbound: should wait for the danger token');
-  // Smoldering: a burning patch where it walks, at most every 2.5 s
+  // Cinderstep (smoldering): a burning patch where it walks, at most every 2.5 s
   p = fresh(); p.x = 100; m = fight('timber_wolf', 600, ['smoldering']); m.affT.smoldering = 0;
   run(2, m);
   const sm = Game.hazards.filter((h) => h.kind === 'smoldering');
@@ -1114,9 +1153,17 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!(ml2.hp > before)) err('healer: the heal should land on its ally');
   tc.abT.heal = 0; ml.hp = ml.st.maxHp; ml2.hp = ml2.st.maxHp * 0.9; run(DT, tc);
   if (tc.cast && tc.cast.kind === 'heal') err('healer: nobody below 55%, no heal');
-  // fleeing for help: a bandit low on health runs to the next of its camp and brings it in
+  // fleeing for help: a bandit low on health runs to the next of its camp and brings it in (from level 6:
+  // in the first camps a new hero meets, it only flees)
+  p = fresh(); p.x = 300;
+  const fl0 = put('redk_bandit', 360), help0 = put('redk_lookout', 560);
+  E.aggroMob(fl0, p); help0.state = 'idle';
+  for (const k in fl0.abT) fl0.abT[k] = 99; fl0.hp = fl0.st.maxHp * 0.1;
+  run(DT, fl0);
+  { const f0 = fl0.auras.find((a) => a.flags && a.flags.fear); if (!f0 || f0.fearTo || f0.max !== 3.5) err('flee: a level 5 bandit should only run away, not fetch help'); }
   p = fresh(); p.x = 300;
   const fl = put('redk_bandit', 360), help = put('redk_lookout', 560);
+  fl.level = help.level = 6;
   E.aggroMob(fl, p); help.state = 'idle';
   for (const k in fl.abT) fl.abT[k] = 99; fl.hp = fl.st.maxHp * 0.1;
   run(DT, fl);
@@ -1139,13 +1186,13 @@ for (const [id, m] of Object.entries(MOBS)) {
   const m = E.makeMob('malgrath', 20, 400, null);
   E.dealDamage(m, p, 50, 'physical', {});
   Game.t = 101; E.dealDamage(m, p, 300, 'shadow', { what: 'Soul Rend', kind: 'stomp' }); E.dealDamage(m, p, 200, 'shadow', { what: 'Soul Rend', kind: 'stomp' });
-  E.dealDamage(null, p, 100, 'fire', { who: 'The Rift', what: 'Rift fire', kind: 'hazard' });
+  E.dealDamage(null, p, 100, 'fire', { who: 'The Rift', what: 'Rift Fire', kind: 'hazard' });
   Game.t = 95; E.dealDamage(m, p, 9999, 'physical', {}); // too long ago
   Game.t = 102;
   const sum = (w) => p.hurtLog.filter((e) => e.what === w && e.t >= Game.t - 6).reduce((a, e) => a + e.amt, 0);
   const rec = E.deathRecap(p, Game.t);
   if (rec.length !== 3 || rec[0].what !== 'Soul Rend' || rec[0].who !== m.name || rec[0].sum !== sum('Soul Rend') || rec[0].hint !== 'Jump or step out of the red circle'
-    || rec[1].what !== 'Rift fire' || rec[1].hint !== 'Step off the glowing ring' || rec[2].what !== 'Attack' || rec[2].hint) err('recap: ' + JSON.stringify(rec));
+    || rec[1].what !== 'Rift Fire' || rec[1].hint !== 'Step off the glowing ring' || rec[2].what !== 'Attack' || rec[2].hint) err('recap: ' + JSON.stringify(rec));
   for (let i = 0; i < 20; i++) E.dealDamage(m, p, 1, 'physical', {});
   if (p.hurtLog.length !== 10) err('recap: the hurt log keeps the last ten');
   // two moves of one foe stay two rows, each with its own hint: Zephyra's shockwave and the rain after it
@@ -1338,7 +1385,7 @@ for (const [id, m] of Object.entries(MOBS)) {
     // Hunter's Instinct: a Bola Shot that lands throws a Blazing Snare under its target, once every 10 sec
     {
       const p = hero('hunter', {}, 30, 2), m = mob(400);
-      if (!p.T.snareBola) err("the Wildstalker plan should hold Hunter's Instinct");
+      if (!p.T.snareBola) err("the Snarewright plan should hold Hunter's Instinct");
       const snares = () => Game.ground.filter((g) => g.ab === 'h_trap').length;
       ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
       ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
@@ -1404,7 +1451,7 @@ for (const [id, m] of Object.entries(MOBS)) {
     // Wildfire Trap: the snare roots whoever walks into the fire later, once each
     {
       const p = hero('hunter', {}, 30, 2), m = mob(400);
-      if (!p.T.h_trapm) err('the Wildstalker plan should hold Wildfire Trap');
+      if (!p.T.h_trapm) err('the Snarewright plan should hold Wildfire Trap');
       ctx('h_trap', () => ABIL.h_trap.run(p, m));
       const g = Game.ground[0];
       if (!has(m, 'root') || !g || g.dur !== 8) err('Wildfire Trap: the snare should root its target and burn for 8 sec');

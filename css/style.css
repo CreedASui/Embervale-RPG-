@@ -116,6 +116,8 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 /* its gold guard bar, under its health: crowd control wears it down, and at nothing it staggers */
 .tguard { position: relative; height: 4px; margin: -2px 4px 0 5px; background: rgba(0, 0, 0, 0.75); border-radius: 2px; overflow: hidden; flex: none; }
 .tguard .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe890, #e0a820); transition: width 0.12s; }
+.tguard.broken { animation: guardbroken 0.5s steps(2, jump-none) infinite; }
+@keyframes guardbroken { from { box-shadow: inset 0 0 0 1px rgba(255, 208, 64, 0.95); } to { box-shadow: inset 0 0 0 1px rgba(255, 208, 64, 0.15); } }
 .buffs { position: absolute; display: flex; gap: 3px; flex-wrap: wrap; }
 #pbuffs { left: 74px; top: 82px; width: 180px; }
 #tbuffs { left: 258px; top: 82px; width: 200px; }
@@ -413,7 +415,9 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .is-touch .tn.cap { width: 56px; height: 56px; }
 /* the two saved builds, centred on the top line; the tree buttons under it */
 .tal-top { display: grid; grid-template-columns: 1fr auto 1fr; position: relative; }
-.tal-note { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); z-index: 3; white-space: nowrap; padding: 3px 12px; border-radius: 6px; font-size: 12.5px; font-weight: bold; color: #ff6a50; background: rgba(24, 12, 14, 0.96); border: 1px solid #a03a28; box-shadow: var(--shadow); pointer-events: none; transition: opacity 0.6s; }
+/* a short note in the window's title bar, clear of the trees and their buttons */
+#w-talents .wh { position: relative; }
+.tal-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; white-space: nowrap; padding: 3px 12px; border-radius: 6px; font-size: 12.5px; font-weight: bold; color: #ff6a50; background: rgba(24, 12, 14, 0.96); border: 1px solid #a03a28; box-shadow: var(--shadow); pointer-events: none; transition: opacity 0.6s; }
 .tal-note.info { color: #a8e0ff; border-color: #3a6a90; }
 .tal-note.fade { opacity: 0; }
 .tal-top .tal-act { justify-self: end; }
@@ -568,14 +572,14 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-btn.nores img { filter: saturate(0.2) brightness(0.55); }
 .wh-btn.far::after { content: ""; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 50, 40, 0.85); pointer-events: none; }
 .wh-btn.active { filter: drop-shadow(0 0 7px rgba(255, 210, 90, 0.95)); }
-/* pressed a moment early: a pulsing gold ring on the frame until it fires (the red out-of-range ring sits inside it) */
-.wh-btn.queued::before { content: ""; position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; z-index: 1; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.95), 0 0 6px 1px rgba(255, 196, 64, 0.55); animation: whq 0.25s ease-in-out infinite alternate; pointer-events: none; }
-@keyframes whq { from { opacity: 0.55; } to { opacity: 1; } }
+/* pressed a moment early: a steady pale-blue ring on the frame until it fires (the red out-of-range ring sits
+   inside it); gold, pulsing, is the proc's alone */
+.wh-btn.queued::before { content: ""; position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; z-index: 1; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(190, 235, 255, 0.95), 0 0 6px 1px rgba(140, 210, 255, 0.6); pointer-events: none; }
 /* the next cast of this ability is instant: a gold ring pulses round the button */
 .wh-btn.proc::before { content: ""; position: absolute; left: -5%; top: -5%; width: 110%; height: 110%; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 3px rgba(255, 226, 130, 0.95), 0 0 16px 6px rgba(255, 186, 60, 0.85), inset 0 0 12px 4px rgba(255, 210, 110, 0.7); pointer-events: none; animation: wh-proc 0.8s ease-in-out infinite alternate; }
 @keyframes wh-proc { from { opacity: 0.6; } to { opacity: 1; } }
-/* pressed early while its instant cast is ready: the proc halo, pulsing at the queued pace */
-.wh-btn.proc.queued::before { box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.95), 0 0 0 3px rgba(255, 226, 130, 0.95), 0 0 16px 6px rgba(255, 186, 60, 0.85); animation: whq 0.25s ease-in-out infinite alternate; }
+/* pressed early while its instant cast is ready: the pale-blue queued ring inside the pulsing gold proc halo */
+.wh-btn.proc.queued::before { box-shadow: inset 0 0 0 3px rgba(190, 235, 255, 0.95), 0 0 0 3px rgba(255, 226, 130, 0.95), 0 0 16px 6px rgba(255, 186, 60, 0.85); }
 .wh-atk { right: 18px; bottom: 18px; width: 92px; height: 92px; }
 .wh-sk { width: 62px; height: 62px; }
 .wh-sk.s0 { right: 146px; bottom: 17px; }
@@ -659,11 +663,11 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .hud:has(#tf:not(.hidden)):has(#tbuffs > *) #emotes { top: 146px; }
 .hud:has(#tf:not(.hidden)) #emotes .em:not(:last-child) { display: none; }
 .hud:has(#tf:not(.hidden)) #errors { top: 162px; }
+.hud:has(#tf:not(.hidden)) #toasts { top: 184px; }
 /* the open menu would cover the centred map name on a phone: there it folds out as two short rows in the corner */
 @media (max-width: 1180px) {
   #menubar:not(.shut), .is-touch #menubar:not(.shut) { display: grid; grid-template-columns: repeat(5, auto) auto; justify-content: end; }
   #menubar:not(.shut) .mb-fold { grid-column: 6; grid-row: 1; }
-}
 }
 .hud:has(#banner.show:not(.hidden)) #toasts { top: 262px; }
 
@@ -900,7 +904,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .tal-mast { color: #9fd0a0; }
 
 /* ---- HUD trims: smaller bar text, a plate under the hero's name, the folding menu row ---- */
-#pf .bar span, #tf .bar span { font-size: 8px; line-height: 10px; letter-spacing: 0.2px; }
+#pf .bar span, #tf .bar span { font-size: 8px; line-height: 10px; letter-spacing: 0.2px; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 1px 2px #000; }
 #pf .uf-name { overflow: visible; }
 #pf .uf-name .nm { font-size: 11px; line-height: 14px; padding: 0 7px; border-radius: 7px; background: rgba(10, 8, 14, 0.6); box-shadow: 0 0 0 1px rgba(212, 176, 106, 0.35); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 #pf .uf-body { gap: 2px; }
@@ -935,6 +939,9 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .mt-list.one { grid-template-columns: 1fr; min-width: 330px; margin: 6px 0 10px; }
 .mt-row { display: flex; align-items: center; gap: 9px; padding: 5px 9px 5px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); cursor: pointer; text-align: left; }
 .mt-row.on { box-shadow: inset 0 0 0 1px var(--gold); background: rgba(255, 210, 120, 0.1); }
+/* just bought: a gold flash on its row */
+.mt-row.got { animation: mtgot 1.2s ease-out; }
+@keyframes mtgot { 0%, 30% { background: rgba(255, 210, 120, 0.42); box-shadow: inset 0 0 0 2px #ffe080, 0 0 12px rgba(255, 200, 80, 0.7); } 100% { background: rgba(255, 210, 120, 0.1); box-shadow: inset 0 0 0 1px var(--gold); } }
 .mt-row.lock { cursor: default; opacity: 0.8; }
 .mt-shop .mt-row { cursor: default; }
 .mt-shop .modal { width: 400px; } /* room for a tag beside Swift Riding's line */
@@ -994,11 +1001,13 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #tf .bar.hp .fill { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
 /* the chip: health just lost lingers as a pale band behind the fill, then drains (UI.setChip sets --chip);
    it eases like the fill, so a big heal never shows a pale band ahead of the rising fill */
-.bar.hp::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--chip, 0%); border-radius: 1px; background: rgba(244, 230, 176, 0.85); pointer-events: none; transition: width 0.12s; }
+.bar.hp::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--chip, 0%); border-radius: 1px; background: rgba(214, 150, 70, 0.8); pointer-events: none; transition: width 0.12s; }
 #pf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.048); }
 #tf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
 /* the target's level sits in the same small ring as ours, at the head of its health bar */
 #tf .uf-name { overflow: visible; justify-content: center; }
+/* a champion's affixes: a gold line just over the frame, under the map's name */
+#tf .taffix { position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); text-align: center; font-size: 10.5px; font-weight: bold; line-height: 13px; color: #ffd040; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
 #tf .uf-name .lv { position: absolute; left: -16px; top: 18px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #1a1220; z-index: 2; }
 #tf .uf-name .lv::before { content: ''; position: absolute; left: -2px; top: -2px; width: 28px; height: 30px; background: url(../assets/ui/ring_round.webp) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
 #log .qty { color: #ffe9b0; font-size: 1.15em; }

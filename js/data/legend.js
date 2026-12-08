@@ -166,14 +166,14 @@ for (const o of SCREENS.fs5.objects) if (o.t === 'door' && o.to === 'oc1') o.her
 const RARE = { chance: 0.45, retry: 150, gap: 600 };
 const RARES = {
   brightvale: { id: 'rare_strawjack', base: 'scarecrow', screen: 'bv7', name: 'Old Strawjack', prefix: "Strawjack's", affix: 'swift', lvl: 7, ab: [{ t: 'stomp', name: 'Scythe Sweep', cd: 9, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.3 }] },
-  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", affix: 'bloodthirsty', lvl: 7, ab: [{ t: 'charge', cd: 9 }, { t: 'enrage', hp: 0.3 }] },
+  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", affix: 'bloodthirsty', lvl: 7, ab: [{ t: 'charge', cd: 9, name: 'Carrion Dive' }, { t: 'enrage', hp: 0.3 }] },
   greywood: { id: 'rare_thane', base: 'barrow_wight', screen: 'gw8', name: 'The Hollow Thane', prefix: "Thane's", affix: 'warded', lvl: 11, ab: [{ t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'stomp', name: 'Barrow Cleave', cd: 10, r: 110, mult: 1.6 }] },
-  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", affix: 'warded', lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2 }, { t: 'enrage', hp: 0.25 }] },
+  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", affix: 'warded', lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2, name: 'Shell Ram' }, { t: 'enrage', hp: 0.25 }] },
   duskfen: { id: 'rare_rot', base: 'rot_treant', screen: 'df7', name: 'Grandfather Rot', prefix: "Grandfather's", affix: 'packleader', lvl: 19, ab: [{ t: 'stomp', name: 'Root Slam', cd: 9, r: 120, mult: 1.6 }, { t: 'heal', cd: 14, mult: 0.12, cast: 2 }] },
   cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", affix: 'smoldering', lvl: 23, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
-  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9 }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
-  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8 }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
-  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, ab: [{ t: 'charge', cd: 8 }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
+  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9, name: 'Crashing Horns' }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
+  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8, name: 'Rime Leap' }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
+  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, ab: [{ t: 'charge', cd: 8, name: 'Glimmer Rush' }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
 };
 for (const z in RARES) {
   const r = RARES[z], b = MOBS[r.base];
@@ -186,9 +186,9 @@ for (const z in RARES) {
 // creature, and never a pair from AFFIX_BAN. every: seconds between its move. hint: how to meet its
 // harm, also given by the death recap.
 const AFFIXES = {
-  smoldering: { name: 'Smoldering', cat: 'off', every: 2.5, hint: 'Keep off its burning trail' },
+  smoldering: { name: 'Cinderstep', cat: 'off', every: 2.5, hint: 'Keep off its burning trail' },
   stormcalled: { name: 'Stormcalled', cat: 'off', every: 11, hint: 'Keep moving while the strikes fall' },
-  frostbound: { name: 'Hoarfrost', cat: 'ctl', every: 10, hint: 'Step between the frost rings' },
+  frostbound: { name: 'Rimebound', cat: 'ctl', every: 10, hint: 'Step between the frost rings' },
   warded: { name: 'Warded', cat: 'def', every: 15 },
   bloodthirsty: { name: 'Bloodthirsty', cat: 'def' },
   swift: { name: 'Swift', cat: 'off' },

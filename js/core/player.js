@@ -537,6 +537,12 @@ function useItem(p, i) {
     SFX.play('potion');
     it.count--;
     if (it.count <= 0) p.bags[i] = null;
+    // the first time a hero drinks its last one, it is told where more are (once: p.ch.potTip)
+    if (!p.ch.potTip && !p.bags.some((b) => b && b.kind === 'potion' && POTIONS[b.pid].type === pd.type)) {
+      p.ch.potTip = 1;
+      UI.toast(`That was your last ${pd.type === 'hp' ? 'healing' : 'mana'} potion: merchants in town sell more`, 'info');
+      UI.log(`Out of ${pd.type === 'hp' ? 'healing' : 'mana'} potions. Every town's merchant and alchemist sells them, and creatures drop a few.`, 'sys', true);
+    }
     UI.dirty();
   } else if (it.kind === 'equip') {
     equipItem(p, i);

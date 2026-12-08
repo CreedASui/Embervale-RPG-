@@ -39,6 +39,8 @@ function shudder(ctx, u) {
 
 // The pale chip of health just lost, on nameplates (the frames' chip is in style.css)
 const CHIP_COLOR = '#ffe6a0';
+// an aura the frames show (it has an icon)
+const hasIcon = (a) => !!a.icon;
 // The floating texts' font at each pixel size, made once
 const TEXT_FONTS = [];
 function textFont(px) { return TEXT_FONTS[px] || (TEXT_FONTS[px] = `bold ${px}px "Trebuchet MS", sans-serif`); }
@@ -189,10 +191,14 @@ const Render = {
     this.drawProjectiles(ctx);
     this.drawFx(ctx);
     this.drawParticles(ctx);
-    // nameplates, nudged upward when neighbours would overlap
+    // nameplates, nudged upward when neighbours would overlap (closer than their bars, or than half of
+    // each one's name)
     const plates = list.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => a.x - b.x);
     let prev = null;
-    for (const u of plates) { u.plateOff = prev && u.x - prev.x < 92 && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u; }
+    for (const u of plates) {
+      const near = prev && u.x - prev.x < Math.max(92, (this.plateW(ctx, u) + this.plateW(ctx, prev)) / 2 + 8);
+      u.plateOff = near && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u;
+    }
     // your pet's health, in green, over its head
     for (const u of list) if (u.kind === 'pet' && u.alive && u.st) {
       const top = u.y - unitHeight(u) - 10, w = 44, k = Math.max(0, u.hp / u.st.maxHp), lag = hpChip(u, u.hp, u.st.maxHp, this.dt);
@@ -519,14 +525,19 @@ const Render = {
         const fw = w * k; rr(ctx, tl.dir > 0 ? x0 : x0 - fw, u.y - 14, fw, 28, 12); ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.fill();
       } else if (u.tele && u.tele.shape === 'wave') { // a shockwave gathering: the floor both ways turns red, filling outward, and a ring tightens at its feet
         const tl = u.tele, k = 1 - tl.t / tl.total, reachW = tl.ab.range || 500;
-        ctx.fillStyle = 'rgba(220,30,20,0.14)'; ctx.fillRect(u.x - reachW, u.y - 6, reachW * 2, 12);
+        // a dark rim under the red, so it reads on a pale floor (sandstone) as well as a dark one
+        ctx.fillStyle = 'rgba(220,30,20,0.2)'; ctx.fillRect(u.x - reachW, u.y - 6, reachW * 2, 12);
+        ctx.strokeStyle = 'rgba(40,10,0,0.6)'; ctx.lineWidth = 2; ctx.strokeRect(u.x - reachW, u.y - 7, reachW * 2, 14);
         ctx.fillStyle = `rgba(255,40,20,${0.2 + 0.25 * k})`; ctx.fillRect(u.x - reachW * k, u.y - 6, reachW * 2 * k, 12);
         ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(u.x, u.y, 30 + 60 * (1 - k), 10 + 12 * (1 - k), 0, 0, TAU); ctx.stroke();
-        ctx.lineWidth = 4; ctx.lineJoin = 'round';
-        for (const dir of [-1, 1]) for (const n of [0, 1]) { // chevrons pointing the way the crests will run
-          const cx = u.x + dir * (56 + 30 * k + n * 16);
-          ctx.beginPath(); ctx.moveTo(cx - dir * 9, u.y - 15); ctx.lineTo(cx + dir * 5, u.y); ctx.lineTo(cx - dir * 9, u.y + 15); ctx.stroke();
+        ctx.lineJoin = 'round';
+        for (let pass = 0; pass < 2; pass++) { // chevrons pointing the way the crests will run, dark-rimmed
+          ctx.lineWidth = pass ? 4 : 7; ctx.strokeStyle = pass ? `rgba(255,50,30,${ta})` : 'rgba(40,10,0,0.55)';
+          for (let dir = -1; dir <= 1; dir += 2) for (let n = 0; n < 2; n++) {
+            const cx = u.x + dir * (56 + 30 * k + n * 16);
+            ctx.beginPath(); ctx.moveTo(cx - dir * 9, u.y - 15); ctx.lineTo(cx + dir * 5, u.y); ctx.lineTo(cx - dir * 9, u.y + 15); ctx.stroke();
+          }
         }
         ctx.lineJoin = 'miter';
       } else if (u.tele) { // the danger zone: a full red circle that fills in as the blow comes
@@ -690,9 +701,22 @@ const Render = {
     ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, rw * 0.65 + 6, 7 + rw * 0.06, 0, 0, TAU); ctx.stroke();
   },
 
+  // How wide a creature's plate is drawn: its name (or its affix line, if longer), measured once.
+  plateW(ctx, u) {
+    if (u.plateW) return u.plateW;
+    ctx.font = `bold ${u.rank !== 'normal' || u.gleam ? 13 : 11}px "Trebuchet MS", sans-serif`;
+    let w = ctx.measureText(u.gleam ? `✦ ${u.name} ✦` : u.name).width;
+    if (u.affixLine) { ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; w = Math.max(w, ctx.measureText(u.affixLine).width); }
+    return (u.plateW = Math.ceil(w));
+  },
+
   drawPlate(ctx, u) {
     const p = Game.player;
     const top = u.y - unitHeight(u) - (u.fly ? 36 : 8) - (u.tpl.arch === 'drake' && !u.dh ? 20 : 0) - (u.plateOff || 0);
+    // the target's plate gives way to its frame where it would reach up into the line of yells and
+    // warnings that hangs below the frame (css #emotes: 128 px down the stage, 146 when the target wears
+    // auras): a big boss's name, bars and cast are read there instead of written over
+    if (p.target === u && top - (u.affixLine || u.gleam ? (u.affixLine && u.gleam ? 46 : 34) : 24) < (u.auras.some(hasIcon) ? 162 : 144) + VH - STAGE_H - (this.camY || 0)) return;
     const col = conColor(u.level, p.level);
     const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || u.gleam || Math.abs(p.x - u.x) < 220;
     if (!show) return;

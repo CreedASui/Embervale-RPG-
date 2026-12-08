@@ -44,7 +44,7 @@ const MOBS = {
   sizzrak: {
     name: 'Warchief Sizzrak', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Sizzrak's",
     look: { headType: 'lizard', skin: '#b08a40', tail: 'lizard', helm: '#a02020', gear: { chest: '#8a2020', legs: '#5a3a20', hands: '#3a2a10', weapon: { sub: 'axe', color: '#d0d0d0' } } },
-    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Sand Slam', cd: 8, r: 105, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'sandscale_raider', n: 1 }, { t: 'enrage', hp: 0.15 }],
+    ab: [{ t: 'charge', cd: 10, name: 'Dune Rush' }, { t: 'stomp', name: 'Sand Slam', cd: 8, r: 105, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'sandscale_raider', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Warchief Sizzrak strikes the ground, and the sand begins to ripple!', cdMul: 0.9,
       add: [{ t: 'wave', sig: 1, name: 'Sand Ripple', cd: 12, tell: 1.2, mult: 1.4, color: '#e8c878' }] }],
   },
@@ -57,7 +57,7 @@ const MOBS = {
   withered_cultist: { name: 'Withered Cultist', band: 'grave', foe: 1, arch: 'humanoid', look: { skin: '#c0b0a0', hood: '#4a2a5a', robe: 1, gear: { chest: '#3a1a4a', legs: '#3a1a4a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#a060ff' } } }, ranged: { school: 'shadow', proj: 'shadow', range: 300 }, money: 1, social: 1 },
   restless_skeleton: { name: 'Restless Skeleton', band: 'grave', arch: 'humanoid', look: { headType: 'skull', skin: '#e0dcc8', bones: 1, w: 0.85, gear: { chest: '#5a5040', weapon: { sub: 'sword', color: '#8a8a80' } } }, money: 1, social: 1 },
   ghoul: { name: 'Hungering Ghoul', arch: 'humanoid', look: { headType: 'ghoul', skin: '#8a9a80', hunch: 1, gear: { legs: '#4a4038' } }, speed: 1.1, money: 1, ab: [{ t: 'poison', chance: 0.2, mult: 0.6, dur: 9, name: 'Festering Bite' }] },
-  hollow_brigand: { name: 'Hollow Brigand', foe: 1, arch: 'humanoid', look: { skin: '#a86f4c', hair: '#2a2320', mask: '#2a4a2a', gear: { chest: '#3a4a2a', legs: '#2a3020', hands: '#2a2020', feet: '#2a2020', weapon: { sub: 'axe', color: '#a0a0a0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'bash', cd: 14, dur: 1.5 }] },
+  hollow_brigand: { name: 'Hollow Brigand', foe: 1, arch: 'humanoid', look: { skin: '#a86f4c', hair: '#2a2320', mask: '#2a4a2a', gear: { chest: '#3a4a2a', legs: '#2a3020', hands: '#2a2020', feet: '#2a2020', weapon: { sub: 'axe', color: '#a0a0a0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'bash', cd: 14, dur: 1.5, name: 'Haft Knock' }] },
   morvane: {
     name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Morvane's",
     look: { headType: 'skull', skin: '#d8d4c0', bones: 1, hood: '#2a1a3a', robe: 1, glowEyes: '#a060ff', gear: { chest: '#2a1a3a', legs: '#2a1a3a', weapon: { sub: 'staff', color: '#3a3a3a', color2: '#a060ff' } } },
@@ -76,12 +76,12 @@ const MOBS = {
   brinescale: {
     name: 'Oracle Brinescale', foe: 1, arch: 'humanoid', rank: 'elite', size: 1.25, lootPrefix: "Brinescale's",
     look: { headType: 'fish', skin: '#2a7aaa', fins: '#e0c040', robe: 1, crown: '#e0c040', gear: { chest: '#1a3a6a', legs: '#1a3a6a', weapon: { sub: 'staff', color: '#6a5a3a', color2: '#60ffff' } } },
-    ranged: { school: 'frost', proj: 'frost', range: 320 }, ab: [{ t: 'heal', cd: 12, mult: 0.15, cast: 2 }, { t: 'nova', name: 'Tidal Surge', cd: 13, r: 150, mult: 1.6, cast: 2, school: 'frost' }],
+    ranged: { school: 'frost', proj: 'frost', range: 320 }, ab: [{ t: 'heal', cd: 12, mult: 0.15, cast: 2 }, { t: 'nova', name: 'Brine Swell', cd: 13, r: 150, mult: 1.6, cast: 2, school: 'frost' }],
   },
   bramm: {
     name: 'Captain Bramm the Drowned', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Bramm's",
     look: { headType: 'ghoul', skin: '#6a9a9a', hat: '#2a2a2a', beard: true, hair: '#2a3a3a', gear: { chest: '#5a1a1a', legs: '#2a2a3a', hands: '#2a2a2a', feet: '#1a1a1a', weapon: { sub: 'sword', color: '#d0c080' } } },
-    ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12 }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.15 }],
+    ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12, name: 'Boarding Rush' }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Captain Bramm bellows for the guns to be run out!', cdMul: 0.9,
       add: [{ t: 'sweep', sig: 1, name: 'Cannonade', cd: 12, tell: 1.3, len: 280, mult: 2, color: '#d8e8f0' }] }],
   },
@@ -92,10 +92,10 @@ const MOBS = {
   spore_shambler: { name: 'Spore Shambler', arch: 'treant', col: '#8a7a6a', col2: '#b04a6a', cap: 1, size: 0.95, junk: ['Glowing Spores', 'junk'] },
   bog_witch: { name: 'Bog Witch', foe: 1, arch: 'humanoid', look: { skin: '#8aa070', hair: '#3a3a2a', hood: '#2a3a1a', robe: 1, hunch: 1, gear: { chest: '#2a3a1a', legs: '#2a3a1a', weapon: { sub: 'staff', color: '#3a2a1a', color2: '#80ff40' } } }, ranged: { school: 'nature', proj: 'nature', range: 300 }, ab: [{ t: 'web', cd: 16, dur: 3, name: 'Bog Snare' }], money: 1 },
   gloom_bat: { name: 'Gloom Bat', arch: 'bat', col: '#4a3a4a', col2: '#2a1a2a', size: 0.9, fly: 1, social: 1, junk: ['Leathery Wing', 'hide'] },
-  blackscale: { name: 'Blackscale Warrior', foe: 1, arch: 'humanoid', look: { headType: 'lizard', skin: '#3a4a3a', tail: 'lizard', helm: '#5a5a5a', gear: { chest: '#4a4a4a', legs: '#2a2a2a', weapon: { sub: 'sword', color: '#c0c0c0' }, offhand: { sub: 'shield', color: '#4a3a2a' } } }, social: 1, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5 }] },
+  blackscale: { name: 'Blackscale Warrior', foe: 1, arch: 'humanoid', look: { headType: 'lizard', skin: '#3a4a3a', tail: 'lizard', helm: '#5a5a5a', gear: { chest: '#4a4a4a', legs: '#2a2a2a', weapon: { sub: 'sword', color: '#c0c0c0' }, offhand: { sub: 'shield', color: '#4a3a2a' } } }, social: 1, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Buckler Smash' }] },
   hydrax: {
     name: 'Hydrax the Fen Wyrm', arch: 'drake', rank: 'boss', col: '#4a7a3a', col2: '#2a4a1a', size: 1.55, lootPrefix: "Hydrax's",
-    ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14 }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.15 }],
+    ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14, name: 'Wyrm Rush' }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Hydrax rears up, venom streaming from its jaws!', cdMul: 0.9,
       add: [{ t: 'sweep', sig: 1, name: 'Venom Spray', cd: 12, tell: 1.3, len: 280, mult: 2, school: 'nature', color: '#a0e060' }] }],
   },
@@ -117,9 +117,9 @@ const MOBS = {
   },
 
   // ---------------- Thunderfern Basin (18-24) ----------------
-  fern_raptor: { name: 'Fernclaw Raptor', arch: 'wolf', col: '#3a8a4a', col2: '#e0a030', size: 1.5, speed: 1.15, social: 1, ab: [{ t: 'charge', cd: 11, name: 'Pounce' }], junk: ['Raptor Claw', 'fang'] },
+  fern_raptor: { name: 'Fernclaw Raptor', arch: 'wolf', col: '#3a8a4a', col2: '#e0a030', size: 1.5, speed: 1.15, social: 1, ab: [{ t: 'charge', cd: 11, name: 'Fernleap' }], junk: ['Raptor Claw', 'fang'] },
   snapvine: { name: 'Snapvine', arch: 'treant', col: '#2a6a3a', col2: '#d04a70', size: 1.05, speed: 0.8, ab: [{ t: 'poison', chance: 0.3, mult: 0.7, dur: 9, name: 'Digestive Sap' }, { t: 'web', cd: 16, dur: 2.5, name: 'Grasping Vines' }], junk: ['Sticky Tendril', 'junk'] },
-  hornback: { name: 'Hornback', neutral: 1, arch: 'boar', col: '#7a8a5a', col2: '#e8dcc0', size: 1.7, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 12 }], junk: ['Thick Frill Scale', 'hide'] },
+  hornback: { name: 'Hornback', neutral: 1, arch: 'boar', col: '#7a8a5a', col2: '#e8dcc0', size: 1.7, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 12, name: 'Horn Rush' }], junk: ['Thick Frill Scale', 'hide'] },
   skyscreamer: { name: 'Skyscreamer', arch: 'bat', col: '#b06a3a', col2: '#f0d080', size: 1.7, fly: 1, ab: [{ t: 'bash', cd: 14, dur: 1.2, name: 'Piercing Shriek' }], junk: ['Leathery Wing', 'hide'] },
   sailback: { name: 'Sailback', xp: 1.25, arch: 'croc', col: '#4a6a7a', col2: '#e07a40', size: 2, speed: 0.9, ab: [{ t: 'charge', cd: 13, name: 'Lunge' }], junk: ['Sail Spine', 'fang'] },
   vinemask_stalker: { name: 'Vinemask Stalker', band: 'vinemask', foe: 1, arch: 'humanoid', look: { skin: '#5a8a4a', h: 0.9, hood: '#8a5a2a', gear: { chest: '#4a6a2a', legs: '#5a4028', weapon: { sub: 'dagger', color: '#d8d0b0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'poison', chance: 0.3, mult: 0.7, dur: 8, name: 'Dart Venom' }] },
@@ -131,7 +131,7 @@ const MOBS = {
   },
   tyrannox: {
     name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
-    ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14 },
+    ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14, name: 'Kingstride' },
       { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Tyrannox stamps twice, and the whole basin shakes!', cdMul: 0.9,
       add: [{ t: 'wave', sig: 1, name: 'Twin Tremor', cd: 13, tell: 1.0, mult: 1.4, count: 2, gap: 0.6, color: '#a8d8ff' }] }],
@@ -139,19 +139,19 @@ const MOBS = {
 
   // ---------------- Frostspire Heights (18-20) ----------------
   frost_wolf: { name: 'Frostfang Wolf', arch: 'wolf', col: '#d8e0e8', col2: '#9aa8b8', size: 1.05, social: 1, junk: ['Frosted Pelt', 'hide'] },
-  yeti: { name: 'Shaggy Yeti', arch: 'humanoid', look: { headType: 'yeti', skin: '#e8eef0', fur: 1, h: 1.25, w: 1.4, gear: {} }, size: 1.1, junk: ['Yeti Fur', 'hide'], ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Pummel' }] },
+  yeti: { name: 'Shaggy Yeti', arch: 'humanoid', look: { headType: 'yeti', skin: '#e8eef0', fur: 1, h: 1.25, w: 1.4, gear: {} }, size: 1.1, junk: ['Yeti Fur', 'hide'], ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Snowfist' }] },
   ice_elemental: { name: 'Rime Elemental', arch: 'elemental', kind: 'ice', col: '#a0d0f0', col2: '#e0f8ff', size: 1.05, ab: [{ t: 'web', cd: 15, dur: 3, name: 'Frost Grip' }], junk: ['Everfrost Shard', 'junk'] },
   frost_skeleton: { name: 'Frostbound Skeleton', arch: 'humanoid', look: { headType: 'skull', skin: '#c8e0f0', bones: 1, glowEyes: '#60d0ff', w: 0.9, helm: '#6a7a8a', gear: { chest: '#4a5a6a', weapon: { sub: 'axe', color: '#a0c0e0' } } }, money: 1, social: 1 },
-  obsidian_knight: { name: 'Obsidian Knight', band: 'obsidian', foe: 1, arch: 'humanoid', look: { skin: '#c0a090', helm: '#1a1a22', visor: '#ff4040', gear: { chest: '#22222c', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#5a5a6a' }, offhand: { sub: 'shield', color: '#2a2a34' } } }, money: 1, social: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Shield Bash' }] },
+  obsidian_knight: { name: 'Obsidian Knight', band: 'obsidian', foe: 1, arch: 'humanoid', look: { skin: '#c0a090', helm: '#1a1a22', visor: '#ff4040', gear: { chest: '#22222c', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#5a5a6a' }, offhand: { sub: 'shield', color: '#2a2a34' } } }, money: 1, social: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Shield Shove' }] },
   obsidian_acolyte: { name: 'Obsidian Acolyte', band: 'obsidian', foe: 1, arch: 'humanoid', look: { skin: '#b0a0a0', hood: '#1a1a22', robe: 1, glowEyes: '#ff4040', gear: { chest: '#1a1a22', legs: '#1a1a22', weapon: { sub: 'staff', color: '#2a2a2a', color2: '#ff3030' } } }, ranged: { school: 'shadow', proj: 'shadow', range: 300 }, ab: [{ t: 'heal', cd: 15, mult: 0.2, cast: 2 }], money: 1 },
 
   // ---------------- Obsidian Citadel (20) ----------------
-  citadel_guard: { name: 'Citadel Dreadguard', foe: 1, arch: 'humanoid', rank: 'elite', size: 1.15, look: { skin: '#a08070', helm: '#101016', visor: '#ff3030', horns: false, gear: { chest: '#141418', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'axe', color: '#4a4a5a' }, offhand: { sub: 'shield', color: '#1a1a22' } } }, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Shield Bash' }, { t: 'stomp', name: 'Cleave', cd: 9, r: 90, mult: 1.2 }] },
+  citadel_guard: { name: 'Citadel Dreadguard', foe: 1, arch: 'humanoid', rank: 'elite', size: 1.15, look: { skin: '#a08070', helm: '#101016', visor: '#ff3030', horns: false, gear: { chest: '#141418', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'axe', color: '#4a4a5a' }, offhand: { sub: 'shield', color: '#1a1a22' } } }, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Tower Shove' }, { t: 'stomp', name: 'Dread Sweep', cd: 9, r: 90, mult: 1.2 }] },
   bone_colossus: { name: 'Bone Colossus', arch: 'humanoid', rank: 'elite', size: 1.5, look: { headType: 'skull', skin: '#d8d0b8', bones: 1, glowEyes: '#ff4040', w: 1.2, gear: { weapon: { sub: 'mace', color: '#d8d0b8' } } }, ab: [{ t: 'stomp', name: 'Bone Quake', cd: 9, r: 120, mult: 1.4 }] },
   vexa: {
     name: 'Commander Vexa', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Vexa's",
     look: { skin: '#d0a890', hair: '#e0e0e8', helm: '#202028', visor: '#ff3030', gear: { chest: '#2a1a2a', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#c03030' }, offhand: { sub: 'shield', color: '#2a1a2a' } } },
-    ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Ashen Sweep', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.15 }],
+    ab: [{ t: 'charge', cd: 9, name: 'Crimson Advance' }, { t: 'bash', cd: 11, dur: 2, name: 'Pommel Crack' }, { t: 'stomp', name: 'Ashen Sweep', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Commander Vexa raises her blade high: no more drills!', cdMul: 0.9,
       add: [{ t: 'sweep', sig: 1, name: 'Blade Arc', cd: 11, tell: 1.3, len: 280, mult: 2, color: '#ff9080' }] }],
   },
@@ -163,7 +163,7 @@ const MOBS = {
     phases: [{ at: 0.66, yell: 'Malgrath calls the winter of the grave about him!', cdMul: 0.9,
       add: [{ t: 'eye', sig: 1, name: 'Soul Gale', cd: 15, cast: 2.4, r: 100, mult: 2, school: 'frost' }] },
     { at: 0.33, yell: 'Malgrath shatters his dead, and their bones rain down!', cdMul: 0.9,
-      add: [{ t: 'rain', sig: 1, name: 'Bone Hail', cd: 13, n: 4, arm: 1.2, school: 'frost', color: '#d0e0f8' }] }],
+      add: [{ t: 'rain', sig: 1, name: 'Grave Shards', cd: 13, n: 4, arm: 1.2, school: 'frost', color: '#d0e0f8' }] }],
   },
 
   // ---------------- companions ----------------
@@ -174,7 +174,7 @@ const MOBS = {
   pet_imp: { name: 'Imp', arch: 'imp', col: '#e05020', col2: '#7a1a08', size: 0.75, pet: 1, ranged: { school: 'fire', proj: 'fire', range: 320 } },
   // ---- Starfall Reach
   cloud_ray: { name: 'Skyray', neutral: 1, arch: 'bat', col: '#2a4a9a', col2: '#60d0ff', size: 1.7, fly: 1, social: 1, junk: ['Ray Fin', 'hide'] },
-  star_stag: { name: 'Starhorn Stag', neutral: 1, arch: 'humanoid', size: 1.4, look: { skin: '#e8ecf4' }, ab: [{ t: 'charge', cd: 12 }], junk: ['Starlit Hide', 'hide'] },
+  star_stag: { name: 'Starhorn Stag', neutral: 1, arch: 'humanoid', size: 1.4, look: { skin: '#e8ecf4' }, ab: [{ t: 'charge', cd: 12, name: 'Starhorn Rush' }], junk: ['Starlit Hide', 'hide'] },
   aether_wisp: { name: 'Aether Wisp', arch: 'imp', col: '#a0d8ff', col2: '#ffffff', size: 1.5, fly: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Fading Spark', 'gem'] },
   rune_golem: { name: 'Runebound Golem', arch: 'elemental', kind: 'stone', col: '#7a7a70', col2: '#60e0e0', size: 0.86, hpMul: 1.3, speed: 0.82, atkSpeed: 2.5,
     ab: [{ t: 'stomp', name: 'Rune Slam', cd: 10, r: 100, mult: 1.3 }], junk: ['Cracked Runestone', 'junk'] },
@@ -184,7 +184,7 @@ const MOBS = {
     ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Crescent Bash' }], social: 1, money: 1 },
   zephyra: {
     name: 'Zephyra, Storm Matriarch', arch: 'drake', rank: 'boss', size: 1.7, hpMul: 1.3, col: '#8a96a8', col2: '#e0e8f0', lootPrefix: "Zephyra's",
-    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Skyquake', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.15 }],
+    ab: [{ t: 'charge', cd: 10, name: 'Gale Swoop' }, { t: 'stomp', name: 'Skyquake', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Zephyra beats her wings, and a storm front rolls across the sky!', cdMul: 0.9,
       add: [{ t: 'wave', sig: 1, name: 'Storm Front', cd: 14, tell: 1.0, mult: 1.4, color: '#c0d8ff',
         rain: { name: 'Lightning Rain', n: 3, arm: 1.2, school: 'nature', color: '#80c0ff' } }] }],
@@ -194,7 +194,7 @@ const MOBS = {
     look: { skin: '#b0a8a0', helm: '#101018', visor: '#ffc040', crown: '#ffc040', gear: { chest: '#14141c', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'sword', color: '#ffd060' } } },
     hpMul: 1.1,
     ab: [{ t: 'stomp', name: 'Dusk Hammer', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
-      { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15 }, { t: 'enrage', hp: 0.15 }],
+      { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15, name: 'Eclipse Stride' }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.66, yell: "Vhalor's blade drinks the light: the eclipse begins!", cdMul: 0.9,
       add: [{ t: 'sweep', sig: 1, name: 'Crescent Cleave', cd: 12, tell: 1.3, len: 280, mult: 2, school: 'shadow', color: '#ffd060' }] },
     { at: 0.33, yell: 'Vhalor tears the stars from the sky!', cdMul: 0.9,
@@ -204,21 +204,21 @@ const MOBS = {
   // ---- side roads: two more kinds in every zone (js/data/world.js, SIDE_ROADS)
   vale_hornet: { name: 'Vale Hornet', arch: 'bat', col: '#e0a020', col2: '#2a2018', size: 1.15, fly: 1, social: 1, ab: [{ t: 'poison', chance: 0.25, mult: 0.6, dur: 8, name: 'Sting' }], junk: ['Hornet Wing', 'junk'] },
   scarecrow: { name: 'Harvest Scarecrow', xp: 1.25, arch: 'humanoid', size: 1.05, look: { skin: '#b89a60', hood: '#8a6a3a', gear: { chest: '#7a5a30', legs: '#5a4428' } }, junk: ['Hexed Straw', 'junk'] },
-  mudjaw: { name: 'Mudjaw', arch: 'croc', col: '#6a5238', col2: '#3a2c1c', size: 1.35, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 13 }], junk: ['Muddy Scale', 'hide'] },
+  mudjaw: { name: 'Mudjaw', arch: 'croc', col: '#6a5238', col2: '#3a2c1c', size: 1.35, hpMul: 1.15, speed: 0.9, ab: [{ t: 'charge', cd: 13, name: 'Mud Lunge' }], junk: ['Muddy Scale', 'hide'] },
   carrion_vulture: { name: 'Carrion Vulture', xp: 1.25, neutral: 1, arch: 'bat', col: '#4a3a30', col2: '#c08080', size: 1.5, fly: 1, social: 1, junk: ['Ragged Feather', 'junk'] },
   strix: { name: 'Greywood Strix', arch: 'bear', col: '#7a6a58', col2: '#c0a070', size: 1.15, hpMul: 1.15, ab: [{ t: 'bash', cd: 13, dur: 1.3, name: 'Talon Slam' }], junk: ['Strix Feather', 'hide'] },
   barrow_wight: { name: 'Barrow Wight', xp: 1.25, arch: 'humanoid', size: 1.05, look: { headType: 'skull', skin: '#8aa0a0', bones: 1, gear: { chest: '#4a6a5a', legs: '#3a4a44', weapon: { sub: 'sword', color: '#8a7a50' } } },
-    ab: [{ t: 'poison', chance: 0.25, mult: 0.7, dur: 9, name: 'Grave Rot' }], social: 1, money: 1 },
+    ab: [{ t: 'poison', chance: 0.25, mult: 0.7, dur: 9, name: 'Barrow Rot' }], social: 1, money: 1 },
   tide_siren: { name: 'Tide Siren', xp: 1.25, arch: 'humanoid', size: 1.12, look: { headType: 'fish', skin: '#3a9a9a', fins: '#2a6a7a', robe: 1, gear: { chest: '#2a5a4a', legs: '#2a5a4a', weapon: { sub: 'staff', color: '#8a6a4a', color2: '#ffb0a0' } } },
     ranged: { school: 'frost', proj: 'frost', range: 300 }, ab: [{ t: 'web', cd: 16, dur: 3, name: 'Siren Song' }], money: 1 },
   snapper: { name: 'Barnacle Snapper', arch: 'croc', col: '#6a7a4a', col2: '#c06a6a', size: 1.45, hpMul: 1.3, speed: 0.8, atkSpeed: 2.4, junk: ['Barnacled Shell', 'junk'] },
-  fen_strider: { name: 'Fen Strider', xp: 1.25, arch: 'humanoid', size: 1.3, look: { skin: '#2a6a6a', birdLegs: 1 }, speed: 1.1, ab: [{ t: 'charge', cd: 12 }], junk: ['Strider Plume', 'junk'] },
+  fen_strider: { name: 'Fen Strider', xp: 1.25, arch: 'humanoid', size: 1.3, look: { skin: '#2a6a6a', birdLegs: 1 }, speed: 1.1, ab: [{ t: 'charge', cd: 12, name: 'Stilt Rush' }], junk: ['Strider Plume', 'junk'] },
   rot_treant: { name: 'Rotwood Treant', arch: 'treant', col: '#4a4a2a', col2: '#80e040', size: 1.2, hpMul: 1.2, speed: 0.85, ab: [{ t: 'stomp', name: 'Root Slam', cd: 11, r: 100, mult: 1.5 }], junk: ['Shelf Fungus', 'junk'] },
   glass_scorpion: { name: 'Glass Scorpion', arch: 'scorpion', col: '#1a1a20', col2: '#ff7a20', size: 1.35, ab: [{ t: 'poison', chance: 0.3, mult: 0.8, dur: 9, name: 'Molten Sting' }], junk: ['Glass Splinter', 'gem'] },
   ash_wraith: { name: 'Ash Wraith', xp: 1.25, arch: 'imp', col: '#5a5a5a', col2: '#ff8030', size: 1.6, fly: 1, ranged: { school: 'fire', proj: 'fire', range: 300 }, junk: ['Warm Ashes', 'junk'] },
-  tusker: { name: 'Woolly Tusker', neutral: 1, arch: 'boar', col: '#d8d0c0', col2: '#8a6a4a', size: 1.4, hpMul: 1.2, ab: [{ t: 'charge', cd: 12 }], junk: ['Matted Wool', 'hide'] },
+  tusker: { name: 'Woolly Tusker', neutral: 1, arch: 'boar', col: '#d8d0c0', col2: '#8a6a4a', size: 1.4, hpMul: 1.2, ab: [{ t: 'charge', cd: 12, name: 'Tusk Rush' }], junk: ['Matted Wool', 'hide'] },
   rime_cat: { name: 'Rime Sabercat', xp: 1.25, arch: 'wolf', col: '#e0ecf4', col2: '#80c0f0', size: 1.1, speed: 1.15, social: 1, junk: ['Saber Fang', 'fang'] },
-  prism_stalker: { name: 'Prism Stalker', xp: 1.25, arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11 }], junk: ['Crystal Whisker', 'gem'] },
+  prism_stalker: { name: 'Prism Stalker', xp: 1.25, arch: 'wolf', col: '#6a50d0', col2: '#a0e0ff', size: 1.15, speed: 1.15, ab: [{ t: 'charge', cd: 11, name: 'Shimmer Leap' }], junk: ['Crystal Whisker', 'gem'] },
   comet_drake: { name: 'Comet Drakeling', arch: 'bat', col: '#2a3a8a', col2: '#80d0ff', size: 1.6, fly: 1, social: 1, ranged: { school: 'arcane', proj: 'arcane', range: 300 }, junk: ['Stardust Scale', 'gem'] },
 
   // ---------------- wandering finds ----------------

@@ -18,6 +18,7 @@ const Game = {
     this.mode = 'play';
     this.t = 0;
     this.freeze = 0; this.frozenUnit = null; this.stopT = -9; this.slowT = 0; this.shake = 0; this.kick = 0;
+    this.stingT = -9; this.stingQ = 0; // the loot-sting de-dupe starts afresh with the new hero's clock
     this.screenState = {};
     this.swarmT = null; this.swarm = null; this.goblinAt = null;
     this.player = makePlayer(ch);
@@ -34,7 +35,7 @@ const Game = {
     this.save();
     this.mode = 'title';
     this.player = null;
-    this.freeze = 0; this.frozenUnit = null; this.slowT = 0;
+    this.freeze = 0; this.frozenUnit = null; this.slowT = 0; this.stingT = -9; this.stingQ = 0;
     this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = []; this.waves = [];
   },
 
@@ -161,9 +162,9 @@ const Game = {
       if (q.t >= q.life) this.particles.splice(i, 1);
     }
     if (this.particles.length > 500) this.particles.splice(0, this.particles.length - 500);
-    // floating text rises fast and eases to a stop, then hangs while it fades (a blow to the hero rises
-    // less); then, newest first, each text pushes out of its way the one above it on its unit (ftPush)
-    // and any over another unit it overlaps (ftClear)
+    // floating text rises fast and eases to a stop, then hangs while it fades (a blow to the hero, and
+    // what the hero earns, rise less); then, newest first, each text pushes out of its way the one
+    // above it on its unit (ftPush) and any over another unit it overlaps (ftClear)
     const T = this.texts;
     for (let i = T.length - 1; i >= 0; i--) {
       const f = T[i];
@@ -171,7 +172,7 @@ const Game = {
       if (f.t >= f.life || (f.cut != null && f.t - f.cut >= FT_CUT)) { f.gone = true; T.splice(i, 1); continue; }
       if (f.y0 == null) { f.push = f.push || 0; f.y0 = f.y + f.push; } // pushed in by hand, not by ftext
       const k = Math.min(1, f.t / 0.7);
-      f.y = f.y0 - f.push - (f.kind === 'in' ? 24 : 52) * (1 - (1 - k) * (1 - k) * (1 - k));
+      f.y = f.y0 - f.push - (f.kind === 'in' || f.kind === 'xp' || f.kind === 'rep' ? 24 : 52) * (1 - (1 - k) * (1 - k) * (1 - k));
       f.x += (f.vx || 0) * dt;
     }
     ftLayout(T);
@@ -413,7 +414,7 @@ function collectDrop(p, d, silent) {
 // Gear qualities a kill drops (0 poor .. 5 legendary). Bosses drop rare gear
 // early and epic, then legendary, later on; elites always drop something, and
 // ordinary creatures now and then drop a rare, epic or (late) legendary find.
-// The floor rises with level: white and grey pieces only in the first lands, greens
+// The floor rises with level: grey, white and green pieces in the first lands, only greens
 // up to the Cinderpeak, and from there on only the rare finds, twice as often.
 // With a hero given (`p`), a dry spell raises the chance of a rare find until one
 // is certain (p.ch.lootDry counts the kills since the last one; grey creatures do

@@ -343,7 +343,7 @@ function updateAffixes(m, t, dt) {
       if (!moved) continue;
       T[k] = AFFIXES[k].every;
       addHazard({ x: m.x, y: m.fly ? floorBelow(m.x, m.y) : footY(m), r: 38, arm: 0.6, dur: 4, tick: 0.6, dmg: Math.max(1, Math.round(p.st.maxHp * 0.03)), fire: true,
-        school: 'fire', src: m, who: m.name, what: 'Burning trail', kind: 'smoldering' });
+        school: 'fire', src: m, who: m.name, what: 'Burning Trail', kind: 'smoldering' });
     } else if (k === 'stormcalled' || k === 'frostbound') {
       if (lockedIn(m, t) || t !== p) continue;
       if (mustWait(m)) { T[k] = rand(0.5, 1.5); continue; }
@@ -355,14 +355,14 @@ function updateAffixes(m, t, dt) {
         for (let i = 0; i < 3; i++) setTimeout0(i * 0.7, () => {
           if (!m.alive || !p.alive) return;
           addHazard({ x: clamp(p.x, 24, WORLD_W - 24), y: footY(p), r: 45, arm: 1.0, burst: true, fall: true, dmg: Math.max(1, Math.round(p.st.maxHp * 0.08)),
-            school: 'nature', color: '#80c0ff', src: m, who: m.name, what: 'Storm strike', kind: 'stormcalled' });
+            school: 'nature', color: '#80c0ff', src: m, who: m.name, what: 'Falling Lightning', kind: 'stormcalled' });
         });
         m.recoverT = Game.t + 3.0; // its token is held until the last strike has fallen
       } else {
         // three frost rings in a row about the hero, with room to stand between them
         tellWarning(m, { t: k }, `${m.name} calls frost rings! Step between them!`);
         for (const off of [-130, 0, 130]) addHazard({ x: clamp(p.x + off, 24, WORLD_W - 24), y: footY(p), r: 44, arm: 1.6, burst: true, dmg: Math.max(1, Math.round(p.st.maxHp * 0.1)),
-          root: 1.5, school: 'frost', color: '#a0e0ff', src: m, who: m.name, what: 'Frost ring', kind: 'frostbound' });
+          root: 1.5, school: 'frost', color: '#a0e0ff', src: m, who: m.name, what: 'Frost Ring', kind: 'frostbound' });
         m.recoverT = Game.t + 2.2;
       }
       return;
@@ -460,7 +460,7 @@ function legendBannerSub() {
 function addHazard(h) { (Game.hazards = Game.hazards || []).push(Object.assign({ t: 0, tickT: 0 }, h)); }
 function hazardHits(h, p) { return p.alive && Math.abs(p.x - h.x) <= h.r && Math.abs(footY(p) - h.y) < 44 && !(p.air && p.y < h.y - 46); }
 function hazardHurt(h, p, dot) {
-  dealDamage(null, p, h.dmg, h.school || (h.burst ? 'shadow' : 'fire'), { dot, who: h.who || 'The Rift', what: h.what || (h.burst ? 'Volatile burst' : 'Rift fire'), kind: h.kind || 'hazard' });
+  dealDamage(null, p, h.dmg, h.school || (h.burst ? 'shadow' : 'fire'), { dot, who: h.who || 'The Rift', what: h.what || (h.burst ? 'Volatile Burst' : 'Rift Fire'), kind: h.kind || 'hazard' });
   // the root is its maker's (h.src), so that creature holds its other big moves while it lasts (lockedIn)
   if (h.root && p.alive) addAura(p, { id: 'root', name: 'Frozen', dur: h.root, flags: { root: 1 }, debuff: 1, icon: ['frost', '#a0e0ff', '#103050'] }, h.src || null);
 }

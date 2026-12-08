@@ -115,9 +115,9 @@ and fires as soon as it can, its button ringed in gold; a jump pressed just befo
 just after stepping off a ledge, still counts; and after a kill the hero turns to the nearest
 creature still in the fight (one on its own footing first) and keeps swinging if it is in reach.
 
-**Encounters.** Some creatures carry an affix, named in gold over their health bar: Smoldering
+**Encounters.** Some creatures carry an affix, named in gold over their health bar: Cinderstep
 leaves a burning trail behind it, Stormcalled calls three lightning strikes that chase you (keep
-moving), Hoarfrost drops three frost rings to step between, Warded gathers a golden shell (stun it
+moving), Rimebound drops three frost rings to step between, Warded gathers a golden shell (stun it
 while it gathers) and shrugs off harm for three seconds, Bloodthirsty heals from the blows it lands,
 Swift moves and strikes faster, and a Kincaller calls two copies of itself once. Every rare has its
 own, gleaming creatures from level 6 roll one, the Citadel's guards on Heroic carry one, and from
@@ -140,12 +140,12 @@ Spell Power), painted item art (sixteen more one-handed looks arrived with dual 
 that shows on your character piece by piece: better helms gain plumes, then horns, wings or
 feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
 glowing stones; and a rare or better chest piece comes with a cape for every class.
-What creatures drop rises with the land: plain pieces only in the first lands, uncommon ones up to
+What creatures drop rises with the land: grey, white and green pieces in the first lands, only green ones up to
 the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
 rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
 90 apart), cut for the slot where you are weakest, and so is every other late rare find; a weapon
 comes for the hand you fight with (a two-hander for a two-hander). Potions are a find rather than a
-wage: quests give a potion or two, and the town merchants and alchemists keep you supplied. The
+wage: quests give a potion or two of each kind, and the town merchants and alchemists keep you supplied. The
 talent effects on a hero's own finds name a talent they have learned four times in five; one for a
 talent not learned shows grey and counts for little toward the upgrade arrow. Held up against what
 you wear, a piece gives its verdict first (an upgrade for your build, or weaker), then the ring it

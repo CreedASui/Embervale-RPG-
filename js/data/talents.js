@@ -61,7 +61,7 @@ const TALENTS = {
       { id: 'w_const', name: 'Iron Constitution', row: 0, max: 3, icon: ['heart', '#c04040', '#300808'], fx: { hp: 0.04 }, desc: (r) => `+${4 * r}% maximum health.` },
       { id: 'w_parry', name: 'Turning Steel', row: 1, max: 3, icon: ['sword', '#c0c0d0', '#202030'], fx: { dodge: 0.02 }, desc: (r) => `+${2 * r}% chance to dodge attacks.` },
       { id: 'w_unyield', name: 'Unyielding', row: 1, max: 2, icon: ['shield', '#d0d0d0', '#303030'], fx: { taken: 0.03, hp: 0.02 }, desc: (r) => `+${2 * r}% maximum health and you take ${3 * r}% less damage.` },
-      { id: 'w_wall', name: 'Rampart', row: 2, max: 2, icon: ['shield', '#b0b0c0', '#202030'], fx: { armor: 0.05, taken: 0.02 }, desc: (r) => `+${5 * r}% armor and you take ${2 * r}% less damage.` },
+      { id: 'w_wall', name: 'Shieldline', row: 2, max: 2, icon: ['shield', '#b0b0c0', '#202030'], fx: { armor: 0.05, taken: 0.02 }, desc: (r) => `+${5 * r}% armor and you take ${2 * r}% less damage.` },
       { id: 'w_defiance', name: 'Stubborn Fury', row: 2, max: 2, icon: ['heart', '#d06040', '#301010'], fx: { hp: 0.03, rage: 0.06 }, desc: (r) => `+${3 * r}% maximum health and ${6 * r}% more Rage.` },
       { id: 'w_second', name: 'Grit', row: 3, max: 1, icon: ['heart', '#ff6060', '#401010'], fx: { secondWind: 1 }, cap: 1, desc: () => 'When you drop below 30% health, you recover 30% of your maximum health over 6 sec. Can happen once every 45 sec.' },
     ] },
@@ -116,7 +116,7 @@ const TALENTS = {
       { id: 'h_rapid', name: 'Quick Hands', row: 2, max: 2, icon: ['wind', '#e0d080', '#403000'], fx: { haste: 0.03, dodge: 0.02 }, desc: (r) => `+${3 * r}% attack speed and +${2 * r}% chance to dodge attacks.` },
       { id: 'h_deadeye', name: 'Double Nock', row: 3, max: 1, icon: ['eye', '#ffe060', '#403000'], fx: { doubleShot: 1 }, cap: 1, desc: () => 'Your auto shots have a 25% chance to loose a second arrow for 70% damage.' },
     ] },
-    { id: 'surv', name: 'Wildstalker', icon: ['boot', '#80a060', '#102010'], desc: 'Traps, venom and a hunter\'s instincts.', talents: [
+    { id: 'surv', name: 'Snarewright', icon: ['boot', '#80a060', '#102010'], desc: 'Traps, venom and a hunter\'s instincts.', talents: [
       { id: 'h_reflex', name: 'Wild Reflexes', row: 0, max: 3, icon: ['wind', '#a0c080', '#102010'], fx: { agi: 0.05, dmg: 0.02 }, desc: (r) => `+${5 * r}% Agility and +${2 * r}% damage.` },
       { id: 'h_survivalist', name: 'Hardened Ranger', row: 0, max: 3, icon: ['heart', '#80c060', '#103010'], fx: { hp: 0.04, taken: 0.04 }, desc: (r) => `+${4 * r}% maximum health and you take ${4 * r}% less damage.` },
       { id: 'h_toxic', name: 'Toxicology', row: 1, max: 3, icon: ['drop', '#40c030', '#103010'], fx: { dmg_h_venom: 0.2, dot: 0.05 }, desc: (r) => `Venom Arrow deals ${20 * r}% more damage, all your damage over time ${5 * r}% more.` },
@@ -229,7 +229,7 @@ const TALENTS = {
     ] },
     { id: 'frost', name: 'Cryomancy', icon: ['frost', '#80d0ff', '#102050'], desc: 'Slow, freeze, shatter.', talents: [
       { id: 'm_shards', name: 'Rime Shards', row: 0, max: 3, icon: ['frost', '#a0e0ff', '#102050'], fx: { dmg_m_frost: 0.1, crit_m_frost: 0.03 }, desc: (r) => `Frost Lance deals ${10 * r}% more damage and has +${3 * r}% critical chance.` },
-      { id: 'm_ward', name: 'Hoarfrost Ward', row: 0, max: 3, icon: ['shield', '#c0f0ff', '#2060a0'], fx: { absorb: 0.2, hp: 0.02 }, desc: (r) => `Rimeguard absorbs ${20 * r}% more and +${2 * r}% maximum health.` },
+      { id: 'm_ward', name: 'Hoarfrost Ward', row: 0, max: 3, icon: ['shield', '#c0f0ff', '#2060a0'], fx: { absorb: 0.2, hp: 0.02 }, abs: ['m_ring'], desc: (r) => `Ice Ring's Rimeguard absorbs ${20 * r}% more and +${2 * r}% maximum health.` },
       { id: 'm_perma', name: 'Deep Chill', row: 1, max: 3, icon: ['frost', '#e0ffff', '#2060a0'], fx: { dur_m_ring: 1, dur_m_frost: 1, dmg_frost: 0.04 }, desc: (r) => `Ice Ring freezes and Frost Lance slows for ${r} sec longer, and Frost damage +${4 * r}%.` },
       { id: 'm_ring', name: 'Improved Ice Ring', row: 1, max: 2, icon: ['swirl', '#c0f0ff', '#2060a0'], fx: { cd_m_ring: 3 }, desc: (r) => `Ice Ring cooldown reduced by ${3 * r} sec.` },
       { id: 'm_winter', name: 'Bitter Cold', row: 2, max: 2, icon: ['frost', '#c0f0ff', '#2060a0'], fx: { crit_m_frost: 0.04, dur_m_frost: 0.5 }, desc: (r) => `Frost Lance has +${4 * r}% critical chance and its slow lasts ${(0.5 * r).toFixed(1)} sec longer.` },

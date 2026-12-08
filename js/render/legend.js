@@ -85,7 +85,7 @@ function drawHazards(ctx) {
   }
 }
 
-// A Smoldering creature's burning trail: scorched ground with low orange flames and rising
+// A Cinderstep (smoldering) creature's burning trail: scorched ground with low orange flames and rising
 // sparks, code-drawn (the Rift's own fire is violet and means something else).
 function drawEmbers(ctx, h, a) {
   const t = Game.t, r = h.r;

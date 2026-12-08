@@ -337,10 +337,11 @@ function interruptUnit(u, silent) {
 // ----------------------------------------------------------------- guard
 // A boss (and a Rift champion) carries a gold guard bar under its health. Stuns, fears, roots, slows,
 // interrupts and telling blows wear it down; at nothing it is Staggered: its move is broken, it stands
-// dazed for 3 s and takes a quarter more damage for 4 s, and the guard comes back a little stronger.
+// dazed for 3 s and takes a quarter more damage for 4 s, and the guard comes back a little stronger
+// once the daze is over (updateMob): the bar stays empty while it reels, and nothing wears it then.
 function setGuard(m, n) { m.guard = m.guardMax = m.guard0 = n; }
 function guardHit(m, n) {
-  if (!m.guardMax || !m.alive || m.state === 'evade' || hasFlag(m, 'immune')) return;
+  if (!m.guardMax || !m.alive || m.state === 'evade' || hasFlag(m, 'immune') || Game.t < (m.guardUp || 0)) return;
   m.guard -= n;
   if (n >= 10) ftext(m, `Guard -${n}`, '#ffd040', 0.85);
   if (m.guard > 0) return;
@@ -349,7 +350,7 @@ function guardHit(m, n) {
   addAura(m, { id: 'staggered', name: 'Staggered', dur: 4, mods: { taken: 1.25 }, icon: ['burst', '#ffd040', '#3a2800'] }, null);
   ftext(m, 'Staggered!', '#ffd040', 1.4); shake(5); SFX.play('slam');
   spawnFx('ring', m.x, m.y - m.h * 0.5, { color: '#ffd040', r: 70 });
-  m.guardMax += 25; m.guard = m.guardMax;
+  m.guard = 0; m.guardUp = Game.t + 3;
 }
 // A root or a slow wears the guard once per kind (its name) in 8 s: a frost bolt's chill at every
 // cast, or a root a ground effect lays each tick, must not keep a boss staggered.
@@ -484,8 +485,9 @@ function burstParticles(x, y, c, n, dir) {
 
 // Floating text over a unit. kind: 'crit' (bursts, drawn on top), 'in' (a blow to the hero: rises
 // less), 'dot' (a tick: smaller and lower), 'status' (Dodge, Stunned...: brief, no pop), 'heal', 'xp'
-// (higher than the rest; giveXP merges a quick run of them), 'rep' (renown: beside the experience, and
-// lingers), or none. Every text rises and eases to a stop (Game.updateFx). The texts over one unit form
+// (rises less, like 'in', so it stays under the toasts; giveXP merges a quick run of them), 'rep' (renown:
+// beside the experience, and lingers), or none. Over a creature a text starts on its head, just under the
+// bars of its plate, not on them. Every text rises and eases to a stop (Game.updateFx). The texts over one unit form
 // a ladder: a new one starts at the bottom and pushes the older ones up out of its way (ftPush), so a
 // flurry never piles numbers on one another; and texts that follow each other within FT_LANE_GAP step
 // from the middle to the right and to the left, so the ladder zigzags. Ticks, experience and renown
@@ -500,12 +502,12 @@ function ftext(u, text, color, size, kind) {
   let prev = null, lp = null, n = 0, top = -1;
   for (let i = T.length - 1; i >= 0; i--) { const g = T[i]; if (g.u !== u) continue; if (!prev) prev = g; if (!lp && g.lane >= 0) lp = g; n++; top = i; }
   if (n >= FT_UNIT_MAX) { T[top].gone = true; T.splice(top, 1); }
-  const high = kind === 'xp' || kind === 'rep'; // what the hero earns: above where blows show
+  const high = kind === 'xp' || kind === 'rep'; // what the hero earns
   const lane = kind === 'dot' || high ? -1 : lp && lp.t < FT_LANE_GAP ? (lp.lane + 1) % FT_LANE_X.length : 0;
   // from the top of the body as it is drawn (a painted creature's own height; the headless tools have no sprites)
   const head = u.y - (typeof unitHeight === 'function' && u.tpl ? unitHeight(u) : u.h) - (u.fly && u.alive ? 26 : 0);
   const x = u.x + (lane > 0 ? FT_LANE_X[lane] : 0) + rand(-3, 3);
-  const y = head - 12 + (kind === 'dot' ? 10 : 0) - (high ? 22 : 0);
+  const y = head + (u.kind === 'mob' ? 4 : -12) + (kind === 'dot' ? 10 : 0);
   const f = { x, y, y0: y, push: 0, u, prev, lane, kind: kind || null, text: String(text), color: color || '#fff', size: size || 1, t: 0, life: kind === 'status' ? 0.7 : kind === 'rep' ? 1.4 : 1.1, vx: rand(-4, 4), n: 0, cut: null, gone: false };
   T.push(f);
   ftLayout(T); // make room at once (a hit-stop may hold the world now)
@@ -533,14 +535,16 @@ function ftPush(f) {
 // text only rises, above the ones already placed, so the sweep leaves no two touching. Widths are
 // reckoned from a text's length (FT_CHAR_W is half a character of the 15 px bold face; the outline
 // adds 2 px a side), so no canvas is needed. A text pushed more than FT_HIGH above where it started
-// (a tall stack over a pack under a hail of blows) fades out over FT_CUT (cut: when), once it has
-// been up FT_READ to be read, so the stack stays over the fight.
-const FT_CHAR_W = 4.5, FT_HIGH = 92, FT_CUT = 0.2, FT_READ = 0.35;
+// (a tall stack over a pack under a hail of blows), or above FT_TOP on the stage (where the frames and
+// the menu sit), fades out over FT_CUT (cut: when), once it has been up FT_READ to be read, so the stack
+// stays over the fight and never climbs behind the frames.
+const FT_CHAR_W = 4.5, FT_HIGH = 92, FT_CUT = 0.2, FT_READ = 0.35, FT_TOP = 104;
 const FT_ORD = []; // the texts from the bottom up (kept between frames, so a layout makes no garbage)
 // a is placed before b: lower on the screen; on a level row, further left (a row then holds every other one)
 function ftBefore(a, b) { return a.y > b.y + 0.5 || (a.y >= b.y - 0.5 && a.x < b.x); }
 function ftLayout(T) {
   for (let i = T.length - 1; i >= 0; i--) ftPush(T[i]);
+  const ceil = FT_TOP + VH - STAGE_H - ((typeof Render !== 'undefined' && Number(Render.camY)) || 0); // FT_TOP in world y
   const O = FT_ORD, n = T.length;
   for (let i = 0; i < n; i++) { // newest first (the lowest, mostly), so this sort has little to do
     const g = T[n - 1 - i]; let j = i;
@@ -559,6 +563,6 @@ function ftLayout(T) {
       while (k + 1 < n && ftBefore(O[k + 1], g)) { O[k] = O[k + 1]; k++; }
       if (k > j) { O[k] = g; j--; }
     }
-    if (f.cut == null && f.t >= FT_READ && f.y0 - f.y > FT_HIGH) f.cut = f.t;
+    if (f.cut == null && f.t >= FT_READ && (f.y0 - f.y > FT_HIGH || f.y < ceil)) f.cut = f.t;
   }
 }

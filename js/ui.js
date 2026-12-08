@@ -237,7 +237,7 @@ const UI = {
     const hud = h(`<div class="hud">
       <div class="uframe" id="pf"><canvas class="portrait" width="64" height="64"></canvas><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div>
         <div class="bar hp"><div class="fill"></div><span></span></div><div class="bar res ${p.resType}"><div class="fill"></div><span></span></div><div class="cps"></div></div></div>
-      <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tguard hidden"><div class="fill"></div></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
+      <div class="uframe target hidden" id="tf"><div class="taffix hidden"></div><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tguard hidden"><div class="fill"></div></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
       <div class="buffs" id="pbuffs"></div><div class="buffs" id="tbuffs"></div>
       <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div><div class="rep hidden"><div class="rt"></div><div class="pbar ch-bar"><div></div><span></span></div></div></div><div id="lstat" class="hidden"></div>
       <div id="menubar"></div>
@@ -414,6 +414,10 @@ const UI = {
       nm.style.color = t.kind !== 'mob' || t.tpl.pet ? '' : mobNameColor(t); // yellow: leaves you alone, red: attacks
       const lv = $('.lv', tf); lv.textContent = t.rank === 'boss' ? '☠' : t.level + (t.rank === 'elite' ? '+' : ''); lv.style.color = conColor(t.level, p.level);
       tf.classList.toggle('elite', t.rank !== 'normal');
+      // a champion's or a rare's affixes, in gold over the frame (the plate's line is small and often covered)
+      const ta = $('.taffix', tf), al = (t.alive && t.affixLine) || '';
+      if (ta.textContent !== al) ta.textContent = al;
+      ta.classList.toggle('hidden', !al);
       const thb = $('.hp', tf);
       setBar(thb, t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');
       if (this._chipT.of !== t) this._chipT = { of: t }; // a new target never shows the last one's chip
@@ -422,6 +426,7 @@ const UI = {
       const tg = $('.tguard', tf), guarded = !!(t.guardMax && t.alive);
       tg.classList.toggle('hidden', !guarded);
       if (guarded) tg.firstElementChild.style.width = clamp(t.guard / t.guardMax, 0, 1) * 100 + '%';
+      tg.classList.toggle('broken', guarded && Game.t < (t.guardUp || 0)); // broken: an empty bar that flashes while it reels
       const tc = $('.tcast', tf);
       tc.classList.toggle('guarded', guarded);
       if (t.cast && t.alive) { tc.classList.remove('hidden'); tc.firstElementChild.style.width = (t.cast.el / t.cast.total) * 100 + '%'; tc.lastElementChild.textContent = t.cast.name || 'Casting'; }
@@ -710,13 +715,20 @@ const UI = {
   },
 
   // ================================================================= windows
-  toggle(name) { if (this.wins[name]) this.closeWin(name); else this.openWin(name); },
+  toggle(name) { if (this.wins[name]) this.shut(name); else this.openWin(name); },
+  // Closed by the player (its ✕ or its menu button): Spells opened from the talent window's 'Put on
+  // wheel' goes back to the talents.
+  shut(name) {
+    const back = name === 'spells' && this.returnTo;
+    this.closeWin(name);
+    if (back && Game.player && Game.player.alive) this.openWin(back);
+  },
   openWin(name) {
     if (Game.mode !== 'play') return;
     if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu', 'crafts', 'chron'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map', 'crafts', 'chron']) if (k !== name) this.closeWin(k); }
     if (this.wins[name]) { this.wins[name].remove(); }
     const el = h(`<div class="win panel" id="w-${name}"><div class="wh"><span class="wt"></span><button class="x">✕</button></div><div class="wb"></div></div>`);
-    $('.x', el).onclick = () => { SFX.play('close'); this.closeWin(name); };
+    $('.x', el).onclick = () => { SFX.play('close'); this.shut(name); };
     this.root.appendChild(el);
     this.wins[name] = el;
     SFX.play('open');
@@ -729,7 +741,7 @@ const UI = {
     if (!w) return;
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
-    if (name === 'spells') this.spellFocus = null;
+    if (name === 'spells') { this.spellFocus = null; this.returnTo = null; }
     if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); if (this.wins.qm) this.closeWin('qm'); }
     if ((name === 'vendor' || name === 'bank' || name === 'qm') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
@@ -1017,7 +1029,7 @@ const UI = {
     const trName = trees.find((x) => x.id === t.tree).name;
     migrateTalentSets(p.ch);
     const act = p.ch.activeSet;
-    const offWheel = talentOffWheel(p, t);
+    const offWheel = r ? talentOffWheel(p, t) : []; // only for a talent learned: one not learned asks nothing yet
     const swap = !r && pickHeld(p, t); // the other half of a pair is learned: trade it in place
     $('.wb', w).innerHTML = `<div class="tal">
       <div class="tal-top"><span class="tal-pts">Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent</span></span>
@@ -1076,12 +1088,12 @@ const UI = {
       const id = b.dataset.wheel, i = p.slots.indexOf(null);
       SFX.play('click');
       if (i >= 0) { slotAbility(p, i, id); this.renderTalents(); if (this.wins.spells) this.renderSpells(); return this.talNote(`${ABIL[id].name} is on your skill wheel`, 'info'); }
-      this.spellFocus = id; this.spellFocusScroll = true; this.openWin('spells');
+      this.spellFocus = id; this.spellFocusScroll = true; this.openWin('spells'); this.returnTo = 'talents';
     }));
   },
-  // A short note under the build buttons: the HUD's messages sit behind an open window.
+  // A short note in the window's title bar: the HUD's messages sit behind an open window.
   talNote(msg, kind) {
-    const top = this.wins.talents && $('.tal-top', this.wins.talents);
+    const top = this.wins.talents && $('.wh', this.wins.talents);
     if (!top) return;
     let n = $('.tal-note', top);
     if (!n) { n = h('<div class="tal-note"></div>'); top.appendChild(n); }
@@ -1435,8 +1447,8 @@ const UI = {
       return `<div class="rc"><div class="rc-n"><span class="rc-a">${Math.round(r.sum)}</span> <b>${escapeHTML(r.what)}</b> · ${escapeHTML(who)}</div>${h ? `<div class="rc-h">${escapeHTML(h)}</div>` : ''}</div>`;
     }).join('');
     const hub = escapeHTML(SCREENS[p.lastHub].name), rise = lairEntrance(Game.screen);
-    $('.wb', el).innerHTML = `${rows ? `<div class="recap">${rows}</div>` : ''}<div class="pad center small">${rise ? `Rise at this lair's door or return to <b>${hub}</b>, with half health.` : `Your spirit lingers... You will return to <b>${hub}</b> with half health.`} Nothing is lost.</div>
-      <div class="row">${rise ? '<button class="btn" id="rise">Rise at the entrance</button>' : ''}<button class="btn gold" id="rel">Release Spirit</button></div>`;
+    $('.wb', el).innerHTML = `${rows ? `<div class="recap">${rows}</div>` : ''}<div class="pad center small">${rise ? `Rise at this lair's entrance or return to <b>${hub}</b>, with half health.` : `Your spirit lingers... You will return to <b>${hub}</b> with half health.`} Nothing is lost.</div>
+      <div class="row">${rise ? '<button class="btn" id="rise">Rise at the entrance</button>' : ''}<button class="btn gold" id="rel">Return to Town</button></div>`;
     $('#rel', el).onclick = () => { this.closeWin('death'); releaseSpirit(p); };
     if (rise) $('#rise', el).onclick = () => { this.closeWin('death'); releaseSpirit(p, rise); };
   },
@@ -1570,13 +1582,13 @@ function rewardRowsHTML(p, items, choice) {
 function randomName(race) {
   const parts = {
     human: [['Al', 'Bren', 'Cor', 'Ed', 'Mar', 'Ros', 'Wil', 'Tess'], ['ric', 'wyn', 'den', 'ira', 'ton', 'elle', 'mund']],
-    dwarf: [['Bor', 'Dur', 'Grim', 'Thra', 'Hel', 'Bru'], ['rek', 'gar', 'dun', 'ga', 'nna', 'mek']],
+    dwarf: [['Bor', 'Dur', 'Ost', 'Thra', 'Hel', 'Bru'], ['rek', 'gar', 'dun', 'ga', 'nna', 'mek']],
     elf: [['Ael', 'Ely', 'Syl', 'Tha', 'Lor', 'Ny'], ['wen', 'thir', 'ara', 'dris', 'iel', 'anna']],
     gnome: [['Fizz', 'Tink', 'Bim', 'Wiz', 'Nib', 'Sprock'], ['wick', 'bolt', 'le', 'gear', 'sy', 'ket']],
-    orc: [['Bru', 'Thrag', 'Kar', 'Mog', 'Ur', 'Dak'], ['tusk', 'gul', 'nak', 'dar', 'ka', 'rok']],
+    orc: [['Bru', 'Grak', 'Kar', 'Mog', 'Ur', 'Ruk'], ['tusk', 'gul', 'nok', 'dar', 'ka', 'rok']],
     undead: [['Mor', 'Vex', 'Sil', 'Cra', 'Ash', 'Nyx'], ['ten', 'ith', 'ul', 'vane', 'ira', 'grave']],
     minotaur: [['Bram', 'Tor', 'Hoof', 'Gar', 'Mak', 'Hrun'], ['hide', 'horn', 'dur', 'ok', 'ra', 'stomp']],
-    troll: [['Zek', 'Ja', 'Mok', 'Ra', 'Tik', 'Uzo'], ['wa', 'ko', 'zi', 'tal', 'mun', 'ji']],
+    troll: [['Zek', 'Ja', 'Mok', 'Ra', 'Tik', 'Uzo'], ['wu', 'ko', 'zi', 'tal', 'mun', 'ji']],
   }[race];
   return pick(parts[0]) + pick(parts[1]);
 }

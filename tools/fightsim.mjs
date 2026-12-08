@@ -92,7 +92,7 @@ function botTurn(p, m) {
   // druids tank bosses in bear shape once they have it
   if (p.cls === 'druid' && p.level >= 8 && ['none', 'main', '1'].includes(TAL) && (m.rank !== 'normal' || G.TALENT_MAIN.druid === 1 && TAL !== 'none') && !p.form && inMelee(p, m) && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) { useAbility(p, G.ABIL.d_bear); return; }
   if (p.form === 'bear') { if (p.hp / p.st.maxHp < 0.3 && p.potionCd <= 0) G.usePotion(p, 'hp'); return; }
-  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level).slice().reverse();
+  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).slice().reverse(); // (a talent's ability only once learned)
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
     const inst = a.cast ? G.instantAura(p, a) : null; // an instant cast does not stop the bot's step
@@ -155,7 +155,7 @@ if (process.env.TRACE) { const [c, b, l] = process.env.TRACE.split(','); console
 const rows = [];
 const fails = [];
 const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
-const bosses = [['gnawbone', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
+const bosses = [['gnawbone', 6], ['sizzrak', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['tyrannox', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
 // MANA=class,level: how long a full mana bar lasts in an endless fight, and the damage dealt before it runs dry
 if (process.env.MANA) {
   const [c, l] = process.env.MANA.split(',');

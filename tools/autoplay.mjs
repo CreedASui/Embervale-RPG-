@@ -254,7 +254,7 @@ function sigDodge() {
     const d = p.x < h.x ? -1 : 1;
     return go(p.x + d * 80 < 30 || p.x + d * 80 > W - 30 ? -d : d);
   }
-  // and off a burning trail (a Smoldering creature's) once it has caught
+  // and off a burning trail (a Cinderstep creature's) once it has caught
   for (const h of Game.hazards || []) if (!h.burst && h.t > h.arm - 0.2 && Math.abs(p.x - h.x) < h.r + 6 && Math.abs(G.footY(p) - h.y) < 44) {
     const d = p.x < h.x ? -1 : 1;
     return go(p.x + d * 60 < 30 || p.x + d * 60 > W - 30 ? -d : d);
