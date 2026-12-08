@@ -11,7 +11,7 @@ function baseUnit(kind, o) {
   return Object.assign({
     id: uid(), kind, x: 0, y: GROUND, vx: 0, vy: 0, facing: 1, w: 30, h: 62, level: 1,
     hp: 1, res: 0, auras: [], cds: {}, gcd: 0, swing: rand(0.2, 0.8), cast: null, target: null,
-    alive: true, combatT: -99, anim: { walk: 0, atk: -1, hurt: 0, t: Math.random() * 10 },
+    alive: true, combatT: -99, anim: { walk: 0, atk: -1, hurt: 0, hurtK: 0, kbDir: 0, t: Math.random() * 10 },
   }, o);
 }
 
@@ -153,7 +153,14 @@ function updateMob(m, dt) {
   if (m.anim.wind != null) { m.anim.wind += dt / 0.7; if (m.anim.wind >= 1) m.anim.wind = null; }
   if (m.anim.hurt > 0) m.anim.hurt -= dt;
   stepFall(m, dt);
-  if (!m.alive) { m.deadT += dt; return; }
+  if (!m.alive) {
+    m.deadT += dt;
+    if (m.vx) { // knocked away by the killing blow: slides about 28 px and stops (off a ledge, it falls)
+      m.x = clamp(m.x + m.vx * dt, 16, WORLD_W - 16); m.vx *= Math.exp(-5 * dt);
+      if (Math.abs(m.vx) < 4) m.vx = 0;
+    }
+    return;
+  }
   if (m.tpl.hoard && Math.random() < dt * 5) Game.particles.push({ x: m.x + rand(-16, 16), y: m.y - m.h * rand(0.3, 1.1), vx: rand(-10, 10), vy: rand(-45, -15), life: 0.7, t: 0, c: '#ffe070', s: rand(1.5, 2.6) }); // its sack glints
   updateAuras(m, dt);
   if (!m.alive) return;

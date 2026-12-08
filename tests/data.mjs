@@ -183,5 +183,118 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (Object.values(SCREENS).some((s) => !s.side && (s.spawns || []).some(([k]) => k === id))) err(`${id}: rich creature off the side maps`);
 }
 
+// combat feel: hit-stop, the swing on the blow's frame, and how a struck creature reacts. All of it is
+// presentation: the simulation (Game.update) never reads Game.freeze, so no number changes.
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  C.Input = { left: false, right: false, jumpPressed: false };
+  C.Store.get = (k, f) => f; C.Store.set = () => true;
+  const { Game } = C;
+  const hero = (cls, L = 20) => {
+    const ch = C.newCharacter('T', 'human', cls, '#fff', '#000'); ch.level = L;
+    Game.mode = 'play'; Game.t = 100; Game.units = []; Game.projectiles = []; Game.ground = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = [];
+    Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } }; Game.plats = [];
+    Game.freeze = 0; Game.frozenUnit = null; Game.stopT = -9; Game.slowT = 0; Game.shake = 0;
+    const p = C.makePlayer(ch); p.x = 400; Game.player = p; return p;
+  };
+  const mob = (p, o = {}) => {
+    const id = Object.keys(MOBS).find((k) => !MOBS[k].rank && !MOBS[k].fly && MOBS[k].arch === 'wolf');
+    const m = C.makeMob(id, p.level, p.x + 40, null); m.st.dodge = 0; m.hp = m.st.maxHp = o.hp || 1e7; Object.assign(m, o.set || {}); Game.units.push(m); return m;
+  };
+  const reset = () => { Game.freeze = 0; Game.frozenUnit = null; Game.stopT = -9; };
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  let p = hero('warrior'), m = mob(p);
+  // a hero's melee blow freezes on its target; a crit longer; a second blow within a quarter second does not
+  C.dealDamage(p, m, 50, 'physical', { melee: true });
+  if (!near(Game.freeze, 0.045) || Game.frozenUnit !== m) err(`hit-stop: a melee blow freezes 0.045 s on its target, got ${Game.freeze}`);
+  Game.freeze = 0; Game.t += 0.1; C.dealDamage(p, m, 50, 'physical', { melee: true });
+  if (Game.freeze !== 0) err('hit-stop: a blow 0.1 s after the last one does not freeze again');
+  C.dealDamage(p, m, 50, 'physical', { melee: true, crit: true });
+  if (Game.freeze !== 0) err('hit-stop: a crit 0.1 s after the last stop does not freeze again');
+  Game.t += 0.05; C.dealDamage(p, m, 50, 'physical', { melee: true, crit: true });
+  if (!near(Game.freeze, 0.075)) err(`hit-stop: a crit 0.15 s after the last stop freezes, 0.075 s, got ${Game.freeze}`);
+  Game.t += 0.3; C.dealDamage(p, m, 50, 'physical', { melee: true });
+  if (!near(Game.freeze, 0.075)) err('hit-stop: overlapping stops take the longest, never the sum');
+  // the off hand's light stab freezes only on a crit
+  reset(); Game.t += 1; C.dealDamage(p, m, 50, 'physical', { melee: true, auto: true, off: true });
+  if (Game.freeze !== 0) err('hit-stop: an off-hand stab does not freeze');
+  C.dealDamage(p, m, 50, 'physical', { melee: true, auto: true, off: true, crit: true });
+  if (!near(Game.freeze, 0.075)) err('hit-stop: an off-hand crit freezes');
+  reset(); Game.t += 1; C.dealDamage(p, m, 50, 'fire', {});
+  if (!near(Game.freeze, 0.03)) err(`hit-stop: a spell's hit freezes 0.03 s, got ${Game.freeze}`);
+  // damage over time, pets, ground effects and thorns never freeze
+  reset(); Game.t += 1; C.dealDamage(p, m, 50, 'shadow', { dot: true });
+  if (Game.freeze !== 0) err('hit-stop: a damage-over-time tick never freezes');
+  Game.t += 1; C.dealDamage({ kind: 'pet', st: {}, auras: [], anim: {}, tpl: { id: 'pet_wolf' }, owner: p, level: p.level, x: p.x }, m, 50, 'physical', { melee: true });
+  if (Game.freeze !== 0) err('hit-stop: a pet\'s blow never freezes');
+  Game.t += 1; C.addGroundEffect(p, m.x, { r: 80, dur: 2, tick: 0.5, color: '#fff', fn: (e) => C.dealDamage(p, e, 20, 'frost', {}) }); C.updateGround(0.6); Game.ground = [];
+  if (Game.freeze !== 0) err('hit-stop: a ground effect\'s tick never freezes');
+  Game.t += 1; p.hp = p.st.maxHp; p.auras.push({ id: 'thorns_test', thorns: 20, charges: 2, dur: 10, max: 10, el: 0 });
+  { const hp0 = m.hp; C.dealDamage(m, p, 1, 'physical', { melee: true }); p.auras.pop();
+    if (Game.freeze !== 0 || !(m.hp < hp0)) err('hit-stop: a blow returned as the hero is struck (thorns) never freezes'); }
+  // a heavy blow to the hero freezes and shakes; a light one does not
+  reset(); Game.t += 1; p.hp = p.st.maxHp; C.dealDamage(m, p, p.st.maxHp * 0.05, 'fire', {});
+  if (Game.freeze !== 0) err('hit-stop: a light blow to the hero does not freeze');
+  p.st.armor = 0; C.dealDamage(m, p, p.st.maxHp * 0.3, 'fire', {});
+  if (!near(Game.freeze, 0.06) || Game.frozenUnit !== p || !(Game.shake >= 4)) err('hit-stop: a blow of 12% of the hero\'s health or more freezes 0.06 s and shakes');
+  // kills: an ordinary creature 0.09 s, an elite 0.12, a boss 0.2 and then slow motion
+  for (const [rank, d] of [['normal', 0.09], ['elite', 0.12], ['boss', 0.2]]) {
+    p = hero('warrior'); const k = mob(p, { hp: 5, set: { rank } }); Game.t += 1;
+    C.dealDamage(p, k, 100, 'shadow', { dot: true });
+    if (k.alive || !near(Game.freeze, d) || Game.frozenUnit !== k) err(`hit-stop: killing a ${rank} creature freezes ${d} s, got ${Game.freeze}`);
+    if ((rank === 'boss') !== (Game.slowT > 0)) err(`hit-stop: only a boss's fall plays in slow motion (${rank})`);
+  }
+  // the hit-stop leaves the simulation alone: two runs of the same fight, one with stops cleared every frame
+  const fight = (clear) => {
+    const rnd = C.makeRng('stop'), was = Math.random; Math.random = () => rnd.r(0, 1);
+    try {
+      const h = hero('rogue'), t = mob(h, { hp: 4000 }); h.target = t; h.autoAttack = true; h.facing = 1;
+      let frozen = 0;
+      for (let i = 0; i < 600; i++) { if (Game.freeze > 0) frozen++; if (clear) Game.freeze = 0; Game.update(1 / 60); }
+      return t.hp.toFixed(3) + ':' + h.hp.toFixed(3) + ':' + (clear ? '' : frozen > 0);
+    } finally { Math.random = was; }
+  };
+  { const a = fight(false), b = fight(true); if (a.replace(/true$/, '') !== b || !a.endsWith('true')) err(`hit-stop: a fight comes out the same whether or not the world froze (${a} / ${b})`); }
+  // an ability's blow shows on the frame its damage lands: the swing starts at the blow and the freeze holds contact
+  p = hero('warrior'); m = mob(p); p.anim.atk = -1;
+  C.meleeStrike(p, m, { mult: 1 });
+  if (!near(p.anim.atk, C.SWING_CONTACT) || !near(C.SWING_HIT, 0.16 / 0.42)) err(`swing: an ability's blow is at contact as its damage lands, got ${p.anim.atk}`);
+  p.anim.atk = 0.48; C.startSwing(p, null, C.SWING_HIT);
+  if (!near(p.anim.atk, 0.48)) err('swing: a swing already past the blow is never wound back');
+  p.anim.atk = 0.8; C.startSwing(p, null, C.SWING_HIT);
+  if (!near(p.anim.atk, C.SWING_HIT)) err('swing: a swing in its follow-through starts a new blow');
+  // an auto-attack's blow keeps its wind-up (it started SWING_LEAD early) and lands at contact; the off hand's
+  // thrust at its full reach
+  p.anim.atk = 0.37; C.meleeStrike(p, m, { auto: true });
+  if (!near(p.anim.atk, C.SWING_CONTACT)) err(`swing: an auto-attack's blow lands at contact, got ${p.anim.atk}`);
+  Game.t += 1; p.anim.atk = -1; C.startSwing(p, 'off'); p.anim.atk = 0.37; C.meleeStrike(p, m, { auto: true, off: true });
+  if (!p.anim.off || !near(p.anim.atk, C.SWING_CONTACT)) err(`swing: the off hand's thrust lands at full reach, got ${p.anim.atk}`);
+  // a melee ability's blow dealt straight through dealDamage swings the arm from rest
+  Game.t += 1; p.anim.atk = -1; C.withAbCtx(Object.keys(C.ABIL).find((k) => C.ABIL[k].range === 'melee'), () => C.dealDamage(p, m, 30, 'physical', { melee: true }));
+  if (!near(p.anim.atk, C.SWING_CONTACT) || p.anim.off) err(`swing: a melee ability's blow from rest shows at contact, got ${p.anim.atk}`);
+  // a bow shot is never turned into a swing
+  p.anim.atk = 0.2; p.anim.shot = true; C.dealDamage(p, m, 30, 'physical', { melee: true });
+  if (!near(p.anim.atk, 0.2)) err('swing: a bow shot in flight is left alone');
+  p.anim.shot = false;
+  // a struck creature recoils away from the striker, harder on a crit; a tick only flashes
+  p = hero('warrior'); m = mob(p); m.x = p.x - 40;
+  C.dealDamage(p, m, 10, 'physical', { melee: true, crit: true });
+  if (m.anim.hurtK !== 2 || m.anim.kbDir !== -1) err('reaction: a crit jolts twice as hard, away from the striker');
+  m.anim.hurt = 0.1; C.dealDamage(p, m, 10, 'shadow', { dot: true });
+  if (m.anim.hurtK !== 2 || !near(m.anim.hurt, 0.1)) err('reaction: a tick of damage over time never cuts a recoil short');
+  m.anim.hurt = 0; C.dealDamage(p, m, 10, 'shadow', { dot: true });
+  if (m.anim.hurtK !== 0 || !near(m.anim.hurt, 0.18)) err('reaction: a damage-over-time tick only flashes a creature');
+  m.x = p.x; p.facing = 1; C.dealDamage(p, m, 10, 'physical', { melee: true });
+  if (m.anim.hurtK !== 1 || m.anim.kbDir !== 1) err('reaction: a creature level with the striker recoils the way the blow goes');
+  // the killing blow knocks the body about 28 px away, and a boss or a flier falls where it is
+  for (const [set, moves] of [[{}, true], [{ rank: 'elite' }, true], [{ rank: 'boss' }, false], [{ fly: true }, false]]) {
+    p = hero('warrior'); const k = mob(p, { hp: 5, set }); const x0 = k.x;
+    C.dealDamage(p, k, 100, 'physical', { melee: true });
+    for (let i = 0; i < 90; i++) C.updateMob(k, 1 / 60);
+    const d = k.x - x0;
+    if (moves ? !(d > 10 && d < 40 && k.vx === 0 && !k.air) : d !== 0) err(`reaction: a ${set.rank || (set.fly ? 'flying' : 'normal')} creature's body ${moves ? 'is knocked away' : 'stays'} (moved ${d.toFixed(1)})`);
+  }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

@@ -371,7 +371,7 @@ const UI = {
     ctx.restore();
   },
 
-  updateHUD() {
+  updateHUD(dt = 1 / 60) {
     if (Game.mode !== 'play' || !this.hud) return;
     const p = Game.player, hud = this.hud;
     const setBar = (el, cur, max, text) => { el.firstElementChild.style.width = (max > 0 ? clamp(cur / max, 0, 1) * 100 : 0) + '%'; el.lastElementChild.textContent = text; };
@@ -440,7 +440,7 @@ const UI = {
     // touch interact button
     if (Input.touch) { const it = Game.nearestInteractable(); const ib = $('.tint', this.root); if (ib) { ib.classList.toggle('hidden', !it); if (it) ib.textContent = it.kind === 'npc' ? '💬' : it.kind === 'door' ? '⇥' : '✋'; } }
     // errors fade
-    if (this.errT > 0) { this.errT -= 1 / 60; if (this.errT <= 0) $('#errors', hud).textContent = ''; }
+    if (this.errT > 0) { this.errT -= dt; if (this.errT <= 0) $('#errors', hud).textContent = ''; } // in real time, so a message stays as long on any screen
     if (this.isDirty) { this.isDirty = false; this.refreshDirty(); }
     this.legendHUD();
     this.anglerHUD();

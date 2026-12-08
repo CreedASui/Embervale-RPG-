@@ -41,6 +41,18 @@ function enemiesNear(c, x, r, max, at) {
 
 function setTimeout0(delay, fn) { Game.timers.push({ at: Game.t + delay, fn, ab: AB_CTX }); }
 function shake(amt) { Game.shake = Math.max(Game.shake, amt); }
+// Hit-stop: the world holds still for a moment on a blow (main.js skips Game.update while
+// Game.freeze runs down in real time, so no timer, cooldown or damage over time moves). A blow
+// freezes only if `gap` seconds of play have passed since the last stop, so a flurry freezes on its
+// first blow; overlapping stops take the longest, never the sum. force: always (kills, heavy blows).
+let TICK_HIT = false; // a ground effect's tick, or a blow returned as the hero is struck (thorns): no freeze
+function quietHit(fn) { const was = TICK_HIT; TICK_HIT = true; try { return fn(); } finally { TICK_HIT = was; } }
+function hitStop(d, u, cap = 0.12, force, gap = 0.25) {
+  if (!force && Game.t - (Game.stopT ?? -9) < gap) return;
+  d = Math.min(d, cap);
+  if (d > (Game.freeze || 0)) { Game.freeze = d; Game.frozenUnit = u; }
+  Game.stopT = Game.t;
+}
 
 // ----------------------------------------------------------------- damage
 function levelScale(src, tgt) {
@@ -79,7 +91,11 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (tgt.kind === 'player' && tgt.T) amt = talentOnHurt(tgt, src, amt, o);
 
   tgt.hp -= amt;
-  tgt.anim.hurt = 0.18;
+  // how the body reacts (drawn only): a blow makes it recoil away from the striker, a crit twice as
+  // hard; a tick of damage over time only flashes it, and never cuts a recoil short
+  const an = tgt.anim;
+  if (!o.dot) { an.hurt = 0.18; an.hurtK = o.crit ? 2 : 1; an.kbDir = src ? (Math.sign(tgt.x - src.x) || src.facing || 1) : 0; }
+  else if (!(an.hurt > 0 && an.hurtK)) { an.hurt = 0.18; an.hurtK = 0; }
   enterCombat(tgt); if (src) enterCombat(src);
 
   // threat & aggro
@@ -97,7 +113,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   // thorns (Thundermantle)
   if (o.melee && src && src.alive) {
     const sh = tgt.auras.find((a) => a.thorns && a.charges > 0);
-    if (sh) { sh.charges--; if (sh.charges <= 0) sh.dur = 0; spawnFx('lightning', tgt.x, tgt.y - 40, { tx: src.x, ty: src.y - src.h * 0.5 }); dealDamage(tgt, src, sh.thorns, 'nature', {}); }
+    if (sh) { sh.charges--; if (sh.charges <= 0) sh.dur = 0; spawnFx('lightning', tgt.x, tgt.y - 40, { tx: src.x, ty: src.y - src.h * 0.5 }); quietHit(() => dealDamage(tgt, src, sh.thorns, 'nature', {})); }
   }
 
   // floating text
@@ -107,6 +123,20 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   else if (school !== 'physical') col = SCHOOL_COLOR[school] || '#ffffff';
   else if (src && src.kind === 'pet') col = '#d0d0d0';
   ftext(tgt, (o.crit ? '' : '') + amt + (o.crit ? '!' : ''), o.crit ? '#ffe040' : col, o.crit ? 1.45 : o.dot ? 0.85 : 1);
+  // the hero's own blows hold the world still for a moment
+  if (src && src.kind === 'player' && tgt !== src && !o.dot && !TICK_HIT) {
+    const a = src.anim; // the freeze shows the weapon where it meets the body
+    if (o.melee && !a.shot) {
+      // a melee ability's blow that lands with the arm at rest or in its follow-through swings anew
+      if ((a.atk < 0 || a.atk > 0.5) && !o.auto && AB_CTX && ABIL[AB_CTX] && ABIL[AB_CTX].range === 'melee') startSwing(src, null, SWING_HIT);
+      if (a.atk >= 0 && a.atk < SWING_CONTACT) a.atk = SWING_CONTACT;
+    }
+    // a crit freezes longest, and unless the world froze a moment ago; the off hand's light stab only on a crit
+    hitStop(o.crit ? 0.075 : o.melee ? 0.045 : 0.03, tgt, 0.12, false, o.crit ? 0.12 : o.off ? Infinity : 0.25);
+  } else if (tgt.kind === 'player' && src && !o.dot && amt >= tgt.st.maxHp * 0.12) { // a heavy blow to the hero
+    hitStop(0.06, tgt, 0.12, true); shake(4);
+    if (typeof haptic === 'function') haptic('heavy');
+  }
   if (o.crit && src && src.kind === 'player') shake(2.5);
   if (src && src.kind === 'player' && !o.dot) {
     if (school === 'physical') SFX.play(o.crit ? 'crit' : 'hit');
@@ -116,7 +146,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   if (school === 'physical' && !o.dot) burstParticles(tgt.x, tgt.y - tgt.h * 0.5, tgt.kind === 'mob' ? bloodColor(tgt) : '#c03030', 5);
 
   if (tgt.hp <= 0) killUnit(tgt, src);
-  else if (tgt.kind === 'player' && tgt.T) talentAfterHurt(tgt, src, o);
+  else if (tgt.kind === 'player' && tgt.T) quietHit(() => talentAfterHurt(tgt, src, o)); // its returned blows do not freeze
   if (src) talentAfterHit(src, tgt, amt, raw, school, o);
   if (src && typeof relicAfterHit === 'function') relicAfterHit(src, tgt, amt, raw, school, o);
   return amt;
@@ -137,16 +167,16 @@ function rollDodge(src, tgt) {
 
 // A two-hander's swing builds Rage as a one-hander of this speed would, blow for blow.
 const TWO_HAND_RAGE_SPEED = 2.2;
-// Player/pet weapon strike. o: {mult, bonus, auto, noRage, ignoreRange}
+// Player/pet weapon strike. o: {mult, bonus, auto, off, noRage, ignoreRange}
 function meleeStrike(c, t, o = {}) {
   if (!t || !t.alive) return 0;
-  if (c.kind === 'player') startSwing(c, o.off ? 'off' : null); else c.anim.atk = 0;
+  if (c.kind === 'player') startSwing(c, o.off ? 'off' : null, o.auto ? null : SWING_HIT); else c.anim.atk = 0;
   const st = c.st;
   if (rollDodge(c, t)) return 0;
   let dmg = o.off ? (rand(st.owmin, st.owmax) + (st.ap / 14) * st.owspd) * DUAL_OFF_MULT * (1 + tal(c, 'offDmg')) : rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd * (st.grip || 1);
   dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
-  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto });
+  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto, off: o.off });
   if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')));
   spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing });
   return done;
@@ -333,10 +363,10 @@ function updateGround(dt) {
     g.el += dt; g.tickT += dt;
     if (g.tickT >= g.tick) {
       g.tickT -= g.tick;
-      withAbCtx(g.ab || null, () => {
+      quietHit(() => withAbCtx(g.ab || null, () => {
         for (const e of enemiesNear(g.src, g.x, g.r, 0, g.y)) g.fn(e);
         if (g.onSelf && g.src && g.src.alive && Math.abs(g.src.x - g.x) <= g.r) g.onSelf(g.src);
-      });
+      }));
       if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: GROUND - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });
     }
     if (g.el >= g.dur) Game.ground.splice(i, 1);

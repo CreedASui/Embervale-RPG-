@@ -21,6 +21,13 @@ function backdropTopColor(bg) {
   } catch (e) { return null; }
 }
 
+// Through a hit-stop the struck body shudders a few pixels, from side to side (up and down in the
+// air), less as the stop runs out.
+function shudder(ctx, u) {
+  const j = (Math.floor(performance.now() / 16) % 2 ? 1 : -1) * 2.5 * Math.min(1, Game.freeze / 0.05);
+  if (u.air || u.fly) ctx.translate(0, j); else ctx.translate(j, 0);
+}
+
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
@@ -397,7 +404,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
+    return { t: u.anim.t, walk: u.anim.walk, moving: u.alive && Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
   },
 
   drawUnit(ctx, u) {
@@ -408,15 +415,25 @@ const Render = {
     ctx.globalAlpha = alpha;
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
     shadowAt(ctx, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * (u.fly ? 0.6 : 1));
+    if (Game.freeze > 0 && u === Game.frozenUnit) shudder(ctx, u);
     if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
+    // struck: it recoils away from the blow and leans back from it, then rights itself (drawn only:
+    // its reach, threat and footing stay where they are). A painting is never squashed, only moved.
+    const hh = u.anim.hurt;
+    if (hh > 0 && u.alive && u.anim.hurtK) {
+      const r = hh / 0.18, e = r * r * u.anim.hurtK * (u.rank === 'boss' ? 0.4 : u.rank === 'elite' ? 0.7 : 1);
+      ctx.translate(u.anim.kbDir * 6 * e, 0); ctx.rotate(u.anim.kbDir * 0.05 * e);
+    }
     const sprite = u.tpl && MobSprites.has(u.tpl.id);
     ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
     // creatures with a death animation fall down in it; the rest tip over
     const deathAnim = sprite && (MobSprites.anim[u.tpl.id] || {}).death;
     if (!u.alive && !deathAnim) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
-    if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
     if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * 0.55, 8, 'rgba(160,220,255,0.6)'); }
+    // the flash of a blow: a bright frame (a crit's first frames turn a creature white), fading back;
+    // a tick of damage over time only brightens it a little
+    if (hh > 0) ctx.filter = hh > 0.12 && u.anim.hurtK ? (u.anim.hurtK === 2 && u.rank !== 'boss' ? 'brightness(0) invert(1)' : 'brightness(2.4) saturate(0.3)') : 'brightness(1.5)';
     if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
     ctx.filter = 'none';
     ctx.restore();
@@ -439,6 +456,8 @@ const Render = {
     if (!p.climb) shadowAt(ctx, p.w * 1.2);
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     if (p.mounted) ctx.translate(0, -rideLift(p));
+    if (Game.freeze > 0 && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
+    if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; ctx.translate((p.anim.kbDir || 0) * 3.5 * r * r, 0); } // a small flinch from the blow
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
@@ -451,7 +470,9 @@ const Render = {
       fake.anim.t = p.anim.t;
       // each swing plays the treant's slam over 0.6 s (the player's own swing pose is much shorter)
       const now = Game.t;
-      if (P.atk >= 0 && (fake.ws == null || now - fake.ws > 0.6)) fake.ws = now;
+      // its slam lands (0.46 of the way in, like a creature's attack) on the frame the hero's blow does:
+      // SWING_LEAD after an auto-attack's swing starts, at once for an ability's
+      if (P.atk >= 0 && (fake.ws == null || now - fake.ws > 0.6)) fake.ws = now - 0.46 * 0.6 + Math.max(0, SWING_HIT - P.atk) * SWING_T;
       const wind = fake.ws != null && now - fake.ws < 0.6 ? (now - fake.ws) / 0.6 : null;
       const BP = Object.assign({}, P, { wind });
       if (MobSprites.has('ironbark')) { ctx.scale(1 / US, 1 / US); drawMobSprite(ctx, fake, BP); } else drawCreature(ctx, fake, BP);
@@ -459,7 +480,7 @@ const Render = {
       const L = lookForPlayer(p);
       // the casting hand is raised and lowered over a few frames instead of snapping to its pose
       const ca = this.castAim || (this.castAim = { k: 0, color: null });
-      ca.k = clamp(ca.k + (P.cast && p.alive ? 11 : -6.5) * Math.min(0.05, this.dt || 0.016), 0, 1);
+      ca.k = clamp(ca.k + (P.cast && p.alive ? 11 : -6.5) * Math.min(0.05, this.dt ?? 0.016), 0, 1);
       if (P.cast) ca.color = P.castColor;
       else if (ca.k > 0.02 && p.alive && P.atk < 0 && !P.work && P.climb == null) P = Object.assign({}, P, { cast: true, fade: true, castColor: ca.color });
       else ca.k = P.cast ? ca.k : 0;
@@ -494,7 +515,7 @@ const Render = {
   },
 
   drawNpc(ctx, n) {
-    n.anim.t += 1 / 60;
+    n.anim.t += this.dt || 0; // real time, so idles play at one speed on every screen (and hold through a hit-stop)
     ctx.save(); ctx.translate(n.x, n.y);
     shadowAt(ctx, 34 * US);
     ctx.scale(n.facing * US, US);

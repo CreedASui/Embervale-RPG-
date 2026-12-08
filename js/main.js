@@ -1,6 +1,9 @@
 'use strict';
 // Boot and main loop.
 
+// The shortest time between two frames (ms): refreshes that come sooner are skipped.
+const FRAME_MIN_MS = 10;
+
 function boot(resume) {
   SFX.init();
   Render.init(document.getElementById('game'));
@@ -10,19 +13,28 @@ function boot(resume) {
   if (resume && resume.charId && loadCharacters().some((c) => c.id === resume.charId)) { UI.sel = resume.charId; UI.play(); }
   let last = performance.now();
   function loop(now) {
+    requestAnimationFrame(loop);
+    // On a 120 Hz (or faster) screen every other refresh is skipped: the game runs at 60 frames a
+    // second there, sparing the battery. (A 90 Hz screen keeps every refresh: one in two would be 45.)
+    if (now - last < FRAME_MIN_MS && now >= last) return;
     let dt = (now - last) / 1000;
     last = now;
     if (!(dt > 0)) dt = 0;
     dt = Math.min(dt, 0.05);
     try {
-      Game.update(dt);
-      Render.frame(dt);
-      UI.updateHUD();
+      // a hit-stop holds the world (and its camera) still for a few frames of real time
+      if (Game.freeze > 0 && Game.mode === 'play' && !Game.paused) { Game.freeze -= dt; Render.frame(0); }
+      else {
+        let s = 1; // slow motion after a boss falls
+        if (Game.slowT > 0) { Game.slowT -= dt; s = 0.35; }
+        Game.update(dt * s);
+        Render.frame(dt * s);
+      }
+      UI.updateHUD(dt);
       SFX.updateMusic(dt);
     } catch (e) {
       console.error(e);
     }
-    requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
   const saveNow = () => { try { Game.save(); } catch (e) { /* ignore */ } };

@@ -199,7 +199,7 @@ function executeAbility(p, ab, t) {
   if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
   if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
   if (ab.cast) p.anim.castDone = 0.25;
-  else if (ab.range === 'melee') startSwing(p);
+  else if (ab.range === 'melee') startSwing(p, null, SWING_HIT);
   if (ab.range !== 'melee' && !ab.cast) { if (usesBow(p) && t && t !== p && t.kind === 'mob') startShot(p, false); else p.anim.castDone = 0.3; }
 }
 
@@ -267,9 +267,23 @@ function cancelCast(p, msg) {
 //  - a bow shot lasts SHOT_T: bow up, draw, loose at the half, bow down; an auto-shot starts
 //    SHOT_LEAD early with an arrow on the string, a shot from an ability just brings the bow up
 const SWING_T = 0.42, SWING_LEAD = 0.16, SHOT_T = 0.62, SHOT_LEAD = 0.31;
+// SWING_HIT: the phase an auto-attack's swing is in when its damage lands (about 0.38). An ability's
+// blow lands at once, so its swing starts there instead of at a wind-up that would end after the
+// number had shown.
+const SWING_HIT = SWING_LEAD / SWING_T;
+// SWING_CONTACT: the end of the blow, the blade level with the target's body (and the off hand's
+// thrust at full reach). A landed blow jumps its swing there, so the hit-stop (see hitStop) holds the
+// weapon where it meets the body.
+const SWING_CONTACT = 0.5;
 // hand 'off': the off-hand weapon's blow, a straight stab with the far arm.
-function startSwing(p, hand) {
+// at: start the swing at this phase (never rewinding a swing already past it, short of its follow-through).
+function startSwing(p, hand, at) {
   const a = p.anim;
+  if (at != null) {
+    const cur = a.atk >= 0 && !a.shot && a.atk <= 0.5 ? a.atk : 0;
+    a.atk = Math.max(cur, at); a.off = hand === 'off'; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
+    return;
+  }
   if (a.atk >= 0 && a.atk < 0.45 && !a.shot) return; // already winding up for this blow
   a.off = hand === 'off';
   a.atk = 0; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;

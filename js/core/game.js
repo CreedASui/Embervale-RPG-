@@ -9,11 +9,15 @@ const Game = {
   mode: 'title', t: 0, player: null, screen: null,
   units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], timers: [],
   screenState: {}, shake: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
+  // hit-stop (see hitStop in combat.js): seconds of real time the world stays frozen, the unit that
+  // shudders through it, when the last one began (game time), and the slow motion after a boss falls
+  freeze: 0, frozenUnit: null, stopT: -9, slowT: 0,
 
   // ------------------------------------------------------------- lifecycle
   start(ch) {
     this.mode = 'play';
     this.t = 0;
+    this.freeze = 0; this.frozenUnit = null; this.stopT = -9; this.slowT = 0;
     this.screenState = {};
     this.swarmT = null; this.swarm = null; this.goblinAt = null;
     this.player = makePlayer(ch);
@@ -30,6 +34,7 @@ const Game = {
     this.save();
     this.mode = 'title';
     this.player = null;
+    this.freeze = 0; this.frozenUnit = null; this.slowT = 0;
     this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = [];
   },
 
@@ -53,6 +58,7 @@ const Game = {
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
     this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
+    this.freeze = 0; this.frozenUnit = null; this.slowT = 0;
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
@@ -422,8 +428,18 @@ function rollLoot(m, p) {
 
 function onMobDeath(m, killer) {
   const p = Game.player;
-  m.deadT = 0;
+  m.deadT = 0; m.vx = 0;
+  // the killing blow knocks the body away from the one who struck it (a boss falls where it stands)
+  if (killer && isPlayerSide(killer) && m.rank !== 'boss' && !m.fly) {
+    const d = Math.sign(m.x - killer.x) || killer.facing || 1;
+    m.vx = d * (m.rank === 'elite' ? 80 : 140); m.vy = -170; m.air = true;
+  }
   SFX.play(m.rank === 'boss' ? 'bossdie' : 'die');
+  // the hero's own kills hold the world still a little longer; a boss's fall then plays slowly
+  if (killer && killer.kind === 'player') {
+    if (m.rank === 'boss') { hitStop(0.2, m, 0.2, true); Game.slowT = 0.6; if (typeof haptic === 'function') haptic('confirm'); }
+    else hitStop(m.summoned || m.swarm ? 0.05 : m.rank === 'elite' ? 0.12 : 0.09, m, 0.12, true);
+  }
   const credit = (killer && isPlayerSide(killer)) || m.threat.has(p) || (p.pet && m.threat.has(p.pet));
   const kp = talentOwner(killer);
   if (kp && kp.alive) talentOnKill(kp);
