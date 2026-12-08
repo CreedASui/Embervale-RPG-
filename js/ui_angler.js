@@ -56,7 +56,7 @@ Object.assign(UI, {
       const own = !!C.mounts[m.id], on = own && mnt === m.id;
       return `<div class="mt-row ${own ? '' : 'lock'} ${on ? 'on' : ''}" data-mnt="${own ? m.id : ''}">${mountFace(m, 46)}<div class="mt-txt"><b>${escapeHTML(m.name)}</b><div class="small dim">${escapeHTML(own ? (ch.swift ? 'Three-quarters again as fast' : 'Half again as fast') : m.how)}</div></div><span class="mt-tag">${on ? 'Your mount' : own ? 'Choose' : 'Not found'}</span></div>`;
     }).join('');
-    return `<div class="ch-rw ch-scroll"><h4>Mounts <span class="small dim">${ownedMounts().length}/4 · ride ${ch.swift ? 'three-quarters again as fast with Swift Riding' : 'half again as fast'}, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="mt-list">${mounts}</div>
+    return `<div class="ch-rw ch-scroll"><h4>Mounts <span class="small dim">${ownedMounts().length}/${Object.keys(MOUNTS).length} · ride ${ch.swift ? 'three-quarters again as fast with Swift Riding' : 'half again as fast'}, out of combat and out of doors (${Input.touch ? 'the saddle button' : 'X'})</span></h4><div class="mt-list">${mounts}</div>
       <h4>Companions <span class="small dim">${Object.keys(PETS).filter((k) => C.pets[k]).length}/12 · a small friend that follows you</span></h4><div class="ch-cols">${pets}</div></div>
       <div class="small dim ch-foot">Companions and mounts are found once and kept by all your heroes.</div>`;
   },
