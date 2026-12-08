@@ -246,5 +246,86 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   } finally { Math.random = rnd; }
 }
 
+// smart loot: a hero's own finds lean to the talents they have learned and the score counts the rest
+// for little; a comparison gives a verdict and names the effects gained and lost; quest gear can come
+// out finer; and a legendary or set piece the hero already has is passed over while others remain
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  const ch = C.newCharacter('S', 'human', 'mage', '#fff', '#000'); ch.level = 20;
+  const p = C.makePlayer(ch); C.Game.player = p;
+  const tr = (i) => C.gearTalents('mage', i), [t1, t2] = tr(0), t3 = tr(1)[0], spell = C.TALENTS.mage[0].talents.find((t) => t.spell);
+  p.talents = {};
+  const b0 = C.heroBuild(p);
+  if (b0.length || b0.tree.join() !== tr(C.TALENT_MAIN.mage).join()) err(`with no talents a find should lean to the class's own tree: ${b0.tree}`);
+  p.talents = { [t3]: 1 };
+  if (C.heroBuild(p).join() !== t3) err('a learned talent is the build');
+  p.talents = { [t1]: 2, [t2]: 1, [spell.id]: 1 };
+  const b = C.heroBuild(p);
+  if (b.join() !== [t1, t2].join()) err(`the build is the learned talents gear can lift: ${b}`);
+  const share = (build) => { let n = 0, inB = 0; for (let i = 0; i < 400; i++) { const it = C.genEquip({ ilvl: 20, q: 3, cls: 'mage', rng: C.makeRng('sb' + i), build }); for (const k in it.fx) if (k.startsWith('tl_')) { n++; if (b.includes(k.slice(3))) inB++; } } return inB / n; };
+  const sb = share(b), sn = share(undefined);
+  if (sb < 0.75 || sb > 0.92) err(`four talent effects in five should name a learned talent: ${sb.toFixed(2)}`);
+  if (sn > 0.25) err(`without a build talent effects stay spread over the class: ${sn.toFixed(2)}`);
+  for (let i = 0; i < 100; i++) { const it = C.genEquip({ ilvl: 20, q: 3, cls: 'mage', rng: C.makeRng('st' + i), build: b0 }); for (const k in it.fx) if (k.startsWith('tl_') && !b0.tree.includes(k.slice(3))) err(`a talent effect outside the leaning tree: ${k}`); }
+  const u1 = C.genEquip({ ilvl: 30, q: 5, cls: 'mage', uq: 'unspoken', rng: C.makeRng('u1') }), u2 = C.genEquip({ ilvl: 30, q: 5, cls: 'mage', uq: 'unspoken', rng: C.makeRng('u2'), build: b });
+  if (JSON.stringify(u1.fx) !== JSON.stringify(u2.fx)) err('a legendary is the same piece whoever finds it');
+  // the score: a rank to an unlearned talent counts a quarter for the hero; by class it counts in full
+  const ring = { kind: 'equip', slot: 'ring', ilvl: 20, stats: {}, fx: { ['tl_' + t1]: 1 } };
+  if (C.itemScore(p, ring) !== 6 || C.itemScore('mage', ring) !== 6) err(`a learned talent's rank scores 6: ${C.itemScore(p, ring)}`);
+  ring.fx = { ['tl_' + t3]: 1 };
+  if (C.itemScore(p, ring) !== 1.5 || C.itemScore('mage', ring) !== 6) err(`an unlearned talent's rank scores a quarter for the hero: ${C.itemScore(p, ring)}`);
+  const fl = C.gearFxLines({ ['tl_' + t1]: 1, ['tl_' + t3]: 1, scrit: 0.01 }, p), fl0 = C.gearFxLines({ ['tl_' + t1]: 1, ['tl_' + t3]: 1, scrit: 0.01 });
+  if (fl.length !== 3 || fl0.length !== 3 || !/not learned/.test(fl[1]) || /not learned/.test(fl[0]) || fl.dead.size !== 1 || !fl.dead.has(1) || fl0.dead.size) err(`effect lines for a hero: ${fl.join(' | ')}`);
+  // the verdict, the ring it replaces, effects gained and lost, sockets and sets
+  const mk = (slot, ilvl, q, seed, extra) => Object.assign(C.genEquip({ ilvl, q, cls: 'mage', slot, rng: C.makeRng(seed) }), extra);
+  p.equip.chest = mk('chest', 12, 2, 'c0', { fx: { scrit: 0.01 } });
+  const better = mk('chest', 20, 3, 'c1', { fx: { ['tl_' + t1]: 1 }, sockets: [null, null] }), worse = mk('chest', 6, 2, 'c2');
+  const tip = (it, cmp) => C.itemTooltipHTML(it, p, cmp);
+  const tb = tip(better, C.wornItem(p, better));
+  if (!/▲ Upgrade for your build/.test(tb) || !/Gains: \+1 to/.test(tb) || !/Loses: \+1% spell critical/.test(tb) || !/2 sockets \(yours: none\)/.test(tb)) err('the verdict on a better chest piece: ' + tb);
+  if (tb.indexOf('▲') > tb.indexOf('Unique') && tb.includes('Unique')) err('the verdict comes first');
+  if (!/▼ Weaker than what you wear/.test(tip(worse, C.wornItem(p, worse)))) err('a weaker piece says so');
+  if (/[▲▼]/.test(tip(p.equip.chest, null)) || /[▲▼]/.test(tip(better)) || /[▲▼]/.test(tip(better, null))) err('no verdict on what is worn, or when not held up against it');
+  p.equip.head = null;
+  if (!/▲ Upgrade: the slot is empty/.test(tip(mk('head', 10, 2, 'h1'), null))) err('a piece for an empty slot is an upgrade');
+  p.equip.ring = mk('ring', 20, 3, 'r1'); p.equip.ring2 = mk('ring', 8, 2, 'r2');
+  const nr = mk('ring', 22, 3, 'r3');
+  if (!tip(nr, C.wornItem(p, nr)).includes('Replaces: ' + p.equip.ring2.name)) err('a ring says which ring it replaces');
+  const set = C.makeSetPiece('mage', 'chest');
+  if (!/a set piece \(yours is not\)/i.test(tip(set, C.wornItem(p, set)))) err('a set piece says so beside a piece that is not');
+  if (/undefined|NaN/.test(tb + tip(set, C.wornItem(p, set)))) err('a tooltip shows undefined');
+  // finer quest rewards: per hero and quest, often enough by the quest's level, never above epic
+  const QS = Object.values(C.QUESTS).filter((q) => q.reward && q.reward.choice);
+  const seen = { a: [0, 0], b: [0, 0], c: [0, 0], e: [0, 0] };
+  for (let h = 0; h < 30; h++) {
+    const hp = C.makePlayer(Object.assign(C.newCharacter('Q' + h, 'human', 'warrior', '#fff', '#000'), { id: 'qh' + h, level: 30 }));
+    for (const q of QS) {
+      const base = q.reward.q || 2, r = C.questRewards(hp, q), band = base === 3 ? 'e' : base === 2 ? (q.lvl < 10 ? 'a' : q.lvl < 18 ? 'b' : 'c') : null;
+      if (r.items.some((it) => it.q !== (r.finer ? base + 1 : base))) err(`${q.id}: offer quality ${r.items.map((it) => it.q)} for base ${base}, finer ${r.finer}`);
+      if (base >= 4 && r.finer) err(`${q.id}: an epic or legendary reward came out finer`);
+      if (band) { seen[band][0]++; if (r.finer) seen[band][1]++; }
+    }
+  }
+  const rate = (k) => seen[k][1] / seen[k][0];
+  if (rate('a') < 0.05 || rate('a') > 0.17 || rate('b') < 0.15 || rate('b') > 0.36 || rate('c') < 0.4 || rate('c') > 0.6 || rate('e') > 0.25) err(`finer quest rewards: ${JSON.stringify(seen)}`);
+  const qx = QS.find((q) => (q.reward.q || 2) === 2 && q.lvl >= 18), hq = C.makePlayer(Object.assign(C.newCharacter('Z', 'human', 'mage', '#fff', '#000'), { id: 'stable', level: 20 }));
+  const o1 = C.questRewards(hq, qx).items.map((it) => it.name + it.q).join();
+  for (const k in C._rewardCache) delete C._rewardCache[k];
+  if (C.questRewards(hq, qx).items.map((it) => it.name + it.q).join() !== o1) err('a quest offer is the same each time it is made');
+  // no duplicates: the legendaries a hero has at this level or above, and the set pieces they lack
+  const mine = C.UNIQUE_LIST.map((u) => C.UNIQUES[u[0]]).filter((u) => u.cls.includes('mage'));
+  p.bags = mine.slice(1).map((u, i) => C.genEquip({ ilvl: 32, q: 5, cls: 'mage', uq: u.id, rng: C.makeRng('own' + i) }));
+  p.bags[0].ilvl = 20;
+  const own = C.ownedUniques(p, 32);
+  if (own.length !== mine.length - 2 || own.includes(mine[1].id) || own.includes(mine[0].id)) err(`owned legendaries at item level 32: ${own.length} of ${mine.length - 2}`);
+  p.bags[0].ilvl = 32; // the final boss's legendaries are item level 32
+  const boss = { tpl: C.MOBS.vhalor, level: 30, rank: 'boss' };
+  for (let i = 0; i < 5; i++) { const leg = C.rollLoot(boss, p).find((d) => d.item && d.item.q === 5); if (!leg || leg.item.uq !== mine[0].id) err(`the one legendary the hero lacks should drop: ${leg && leg.item.uq}`); }
+  p.bags = ['head', 'chest', 'legs', 'hands'].map((s) => C.makeSetPiece('mage', s));
+  for (let i = 0; i < 10; i++) if (C.setPieceSlot(p) !== 'feet') err('a set piece comes for the slot the hero lacks');
+  p.bags.push(C.makeSetPiece('mage', 'feet'));
+  if (!C.SET_SLOTS.includes(C.setPieceSlot(p))) err('with the whole set any piece may come');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

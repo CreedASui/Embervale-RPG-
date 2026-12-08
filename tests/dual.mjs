@@ -148,11 +148,12 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   const big = genEquip({ ilvl: 26, q: 3, cls: 'mage', slot: 'weapon', sub: 'sword', rng: G.makeRng('pwbig') });
   const d = hero('mage', 26); for (let i = 0; i < d.bags.length; i++) d.bags[i] = null;
   d.equip.weapon = staff; d.equip.offhand = null;
-  ok(G.wornScore(d, sword) === G.itemScore('mage', staff), 'a lone one-hander has to beat the whole staff');
+  // (judged by the hero, whose score counts a rank to a talent they have not learned for less)
+  ok(G.wornScore(d, sword) === G.itemScore(d, staff), 'a lone one-hander has to beat the whole staff');
   d.bags[1] = orb;
-  ok(G.wornScore(d, sword) === G.itemScore('mage', staff) - G.itemScore('mage', orb), 'with an orb waiting in the bags it has to beat the rest');
+  ok(G.wornScore(d, sword) === G.itemScore(d, staff) - G.itemScore(d, orb), 'with an orb waiting in the bags it has to beat the rest');
   d.equip.weapon = big; d.equip.offhand = orb; d.bags[1] = null;
-  ok(G.wornScore(d, staff) === G.itemScore('mage', big) + G.itemScore('mage', orb), 'a staff has to beat both hands together');
+  ok(G.wornScore(d, staff) === G.itemScore(d, big) + G.itemScore(d, orb), 'a staff has to beat both hands together');
   // heroes from before: gear gains its power, a staff lets go of the orb
   const old = () => {
     const ch = newCharacter('O', 'human', 'priest', '#fff', '#000'); ch.level = 20;

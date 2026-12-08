@@ -126,9 +126,10 @@ function hoardLoot(m, p) {
   const L = m.level, r = Math.random, mt = tierForLevel(L), req = Math.min(LEVEL_CAP, L);
   const out = [{ money: Math.round(randi(L * 3 + 2, L * 7 + 6) * 8) }];
   const x = r(), q = L >= 20 && x < 0.03 ? 5 : L >= 10 && x < 0.22 ? 4 : 3;
-  out.push({ item: genEquip({ ilvl: L + 1 + (q >= 4 ? 1 : 0), req, q, cls: p.cls }) });
+  const ilvl = L + 1 + (q >= 4 ? 1 : 0), build = heroBuild(p);
+  out.push({ item: genEquip({ ilvl, req, q, cls: p.cls, build, notUq: q >= 5 ? ownedUniques(p, ilvl) : undefined }) });
   p.ch.lootDry = 0; // a rare find: the dry spell is over
-  if (r() < 0.6) out.push({ item: genEquip({ ilvl: L + 1, req, q: r() < 0.35 ? 3 : 2, cls: p.cls }) });
+  if (r() < 0.6) out.push({ item: genEquip({ ilvl: L + 1, req, q: r() < 0.35 ? 3 : 2, cls: p.cls, build }) });
   out.push({ item: makeMat(pick(['hide', 'cloth', 'ore', 'herb']) + mt, randi(3, 5)) });
   if (r() < 0.2) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (r() < 0.3 ? 1 : 0))) });
   const tier = L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;

@@ -109,7 +109,7 @@ function landCatch(p, f) {
     const [lo, hi] = ZONES[s.zone].lvl, L = clamp(p.level, lo, hi), money = Math.round(MAT_PRICE[s.tier - 1] * rand(50, 110));
     p.money += money; SFX.play('coin');
     UI.log(`You haul up a sunken chest: ${fmtMoney(money)}.`, 'loot', true);
-    give(genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.3 ? 3 : 2, cls: p.cls }));
+    give(genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.3 ? 3 : 2, cls: p.cls, build: heroBuild(p) }));
     if (Math.random() < 0.5) give(makeBait('lure', 2));
     show = { art: 'sunken_chest', name: 'Sunken Chest', q: 3, sub: fmtMoney(money) };
     Chron.bump('fishChest');

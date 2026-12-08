@@ -279,6 +279,13 @@ function pickUnique(clsKey, slot, rng, not) {
   }
   return rng.pick(pool.filter((u) => u.slot === slot));
 }
+// The legendaries a hero already has, worn, in the bags or in the shared bank, at this item level or
+// above: a find passes over them while the class has others left (an older, weaker copy may come again).
+function ownedUniques(p, ilvl) {
+  const out = [], bank = typeof Bank !== 'undefined' ? Bank.load() : [];
+  for (const it of [...Object.values(p.equip || {}), ...(p.bags || []), ...bank]) if (it && it.uq && (it.ilvl || 0) >= ilvl && !out.includes(it.uq)) out.push(it.uq);
+  return out;
+}
 // A legendary from before they were all named takes the name, the stats and the strike of the
 // unique nearest to it in kind and in spread; its level, sockets and other effects stay.
 function migrateLegendary(it, clsKey) {
@@ -379,14 +386,27 @@ const GEAR_CRIT = [0.01, 0.02, 0.03]; // rare, epic, legendary
 const GEAR_CRIT_KEY = { warrior: ['crit'], rogue: ['crit'], hunter: ['crit'], paladin: ['crit'], priest: ['scrit'], mage: ['scrit'], warlock: ['scrit'], shaman: ['crit', 'scrit'], druid: ['crit', 'scrit'] };
 // Gear can lift a learned talent this many ranks past its maximum, all pieces together.
 const TALENT_OVER = 5;
-// Talents gear may add a rank to: the ones with ranks to scale (not one-point spells or masteries).
-function gearTalents(cls) {
+// Talents gear may add a rank to: the ones with ranks to scale (not one-point spells or masteries);
+// with a tree index, only that tree's.
+function gearTalents(cls, tree) {
   const out = [];
-  for (const tr of (typeof TALENTS !== 'undefined' && TALENTS[cls]) || []) for (const t of tr.talents) if (t.max >= 2 && !t.spell && !t.mastery && !t.cap) out.push(t.id);
+  ((typeof TALENTS !== 'undefined' && TALENTS[cls]) || []).forEach((tr, i) => { if (tree == null || tree === i) for (const t of tr.talents) if (t.max >= 2 && !t.spell && !t.mastery && !t.cap) out.push(t.id); });
   return out;
 }
+// What a hero's own finds favour: the talents gear can lift that the hero has learned. With none
+// learned yet, `tree` holds those of the tree they lean to (most points, else the class's own).
+function heroBuild(p) {
+  const b = typeof talentRank === 'function' ? gearTalents(p.cls).filter((id) => talentRank(p, id) > 0) : [];
+  if (!b.length) {
+    const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], top = Math.max(n[0], n[1], n[2]);
+    b.tree = gearTalents(p.cls, top > 0 ? n.indexOf(top) : (typeof TALENT_MAIN !== 'undefined' && TALENT_MAIN[p.cls]) || 0);
+  }
+  return b;
+}
 
-function rollGearFx(it, cls, rng) {
+// `build` (heroBuild of the finder, for a find of their own class): a talent effect names one of
+// its talents four times in five, or one of the tree they lean to while none is learned.
+function rollGearFx(it, cls, rng, build) {
   if (it.q < 3 || !cls || !GEAR_FX[cls]) return;
   const tier = Math.min(2, it.q - 3);
   const lvl = it.req || 1;
@@ -397,10 +417,11 @@ function rollGearFx(it, cls, rng) {
   const fx = {};
   const n = it.q >= 4 ? 2 : 1;
   const used = new Set();
+  const pool = () => (!build ? tals : build.length ? (rng.f() < 0.8 ? build : tals) : build.tree && build.tree.length ? build.tree : tals);
   for (let i = 0; i < n; i++) {
     const r = rng.f();
     // each slot is a different effect; ranks to one talent stack across pieces, not within one
-    const talent = () => { let k, tries = 0; do { k = 'tl_' + rng.pick(tals); tries++; } while (fx[k] && tries < 12); if (fx[k]) return false; fx[k] = 1; return true; };
+    const talent = () => { let k, tries = 0; do { k = 'tl_' + rng.pick(pool()); tries++; } while (fx[k] && tries < 12); if (fx[k]) return false; fx[k] = 1; return true; };
     const ck = rng.pick(GEAR_CRIT_KEY[cls]), critFree = !fx.crit && !fx.scrit;
     if (r < 0.5 && tals.length && talent()) continue;
     if (r < 0.82 || !list.length) { if (critFree) { fx[ck] = GEAR_CRIT[tier]; continue; } if (tals.length && talent()) continue; }
@@ -414,9 +435,11 @@ function rollGearFx(it, cls, rng) {
   it.fx = fx;
 }
 
-// Readable lines for an item's effects.
-function gearFxLines(fx) {
+// Readable lines for an item's effects. With a hero given, a talent effect says whether that hero
+// has learned the talent; `dead` holds the indices of the lines that do nothing for them yet.
+function gearFxLines(fx, p) {
   const out = [];
+  out.dead = new Set();
   const pct = (v) => `${Math.round(v * 100)}%`;
   const name = (id) => (ABIL[id] ? ABIL[id].name : cap(id));
   for (const k in fx || {}) {
@@ -430,7 +453,14 @@ function gearFxLines(fx) {
     if (k === 'regen') { out.push(`+${pct(v)} mana regeneration.`); continue; }
     if (k === 'haste') { out.push(`+${pct(v)} attack speed.`); continue; }
     if (k === 'heal') { out.push(`+${pct(v)} healing done.`); continue; }
-    if (k.startsWith('tl_')) { const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)]; if (t) out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`); continue; }
+    if (k.startsWith('tl_')) {
+      const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)];
+      if (!t) continue;
+      if (!p || typeof talentRank !== 'function') out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`);
+      else if (talentRank(p, t.id) > 0) out.push(`+${v} to ${t.name} (talent${talentRank(p, t.id) >= t.max ? ', past its maximum' : ''}).`);
+      else { out.dead.add(out.length); out.push(`+${v} to ${t.name} (talent, not learned).`); }
+      continue;
+    }
     const rl = typeof relicFxLine === 'function' ? relicFxLine(k, v) : null;
     if (rl) { out.push(rl); continue; }
     const m = k.match(/^([a-z]+)_(.+)$/);
@@ -541,7 +571,7 @@ function genEquip(opts) {
   }
   if (slot === 'offhand' && it.sub === 'shield' && q >= 2) it.stats.sta = (it.stats.sta || 0) + Math.max(1, Math.round(budget * 0.3));
 
-  rollGearFx(it, opts.fxCls || opts.cls, rng);
+  rollGearFx(it, opts.fxCls || opts.cls, rng, uq ? null : opts.build); // a unique is the same piece for everyone
   if (side) it.fx = Object.assign({}, side.fx, it.fx); // the suffix's own effect, beside whatever a rare piece rolled
   if (uq && !it.proc) { it.fx = Object.assign({}, it.fx, { ['gx_' + uq.proc]: gearProcValue(ilvl) }); it.proc = uq.proc; } // found by no class in particular
 
@@ -702,6 +732,13 @@ function itemTooltipHTML(it, p, compare) {
   const qc = QUALITY[it.q || 0].color;
   let h = `<div class="tt-name" style="color:${qc}">${escapeHTML(it.name)}${it.count > 1 ? ' x' + it.count : ''}</div>`;
   if (it.kind === 'equip') {
+    // held up against what is worn (or an empty slot), a piece the hero can use gets a verdict
+    // first, by the bag arrow's test
+    const verdict = p && compare !== undefined && compare === wornItem(p, it) && !canEquip(p, it) && !EQUIP_SLOTS.some((s) => p.equip[s] === it);
+    if (verdict) {
+      const up = itemScore(p, it) > wornScore(p, it) + 0.01, empty = !compare;
+      h += `<div class="${up ? 'up' : 'down'}">${up ? (empty ? '▲ Upgrade: the slot is empty' : '▲ Upgrade for your build') : empty ? '▼ Adds nothing to your build' : '▼ Weaker than what you wear'}</div>`;
+    }
     if (it.uq || it.relic) h += '<div class="tt-dim">Unique</div>';
     h += `<div class="tt-row"><span>${isTwoHand(it) ? 'Two-Hand' : SLOT_NAME[it.slot]}</span><span>${it.sub ? cap(it.sub) : ''}</span></div>`;
     if (it.dmin) {
@@ -712,7 +749,8 @@ function itemTooltipHTML(it, p, compare) {
     }
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
     for (const s of STAT_KEYS) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
-    for (const l of gearFxLines(it.fx)) h += `<div class="tt-fx">Equip: ${escapeHTML(l)}</div>`;
+    const fl = gearFxLines(it.fx, p);
+    fl.forEach((l, i) => { h += `<div class="tt-fx${fl.dead.has(i) ? ' tt-dim' : ''}">Equip: ${escapeHTML(l)}</div>`; });
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem"><i class="sock s-${g.stat}"></i>${gemLine(g)} <span class="tt-dim">${escapeHTML(g.name)}</span></div>` : `<div class="tt-sock"><i class="sock"></i>Empty socket</div>`;
     if (it.set) h += setTooltipHTML(it, p);
     const err = p ? canEquip(p, it) : null;
@@ -720,9 +758,18 @@ function itemTooltipHTML(it, p, compare) {
     if (err && !(p && it.req > p.level)) h += `<div class="tt-bad">${escapeHTML(err)}</div>`;
     h += `<div class="tt-dim">Item Level ${it.ilvl}</div>`;
     if (compare) {
-      const d = itemScoreDiff(p, it, compare);
+      // which ring goes, the numbers, then the effects only one of the two has (a dead one in grey)
+      const d = it.slot === 'ring' ? [`Replaces: ${escapeHTML(compare.name)}`] : [];
+      d.push(...itemScoreDiff(p, it, compare));
+      const cl = gearFxLines(compare.fx, p);
+      fl.forEach((l, i) => { if (!cl.includes(l)) d.push(`<span class="${fl.dead.has(i) ? 'tt-dim' : 'up'}">Gains: ${escapeHTML(l)}</span>`); });
+      cl.forEach((l, i) => { if (!fl.includes(l)) d.push(`<span class="${cl.dead.has(i) ? 'tt-dim' : 'down'}">Loses: ${escapeHTML(l)}</span>`); });
+      const ns = (it.sockets || []).length, nw = (compare.sockets || []).length, also = [];
+      if (ns !== nw) also.push(`${ns || 'No'} socket${ns === 1 ? '' : 's'} (yours: ${nw || 'none'})`);
+      if (!it.set !== !compare.set) also.push(it.set ? 'a set piece (yours is not)' : 'yours is a set piece');
+      if (also.length) d.push(`<span class="tt-dim">${cap(also.join(' · '))}</span>`);
       if (d.length) h += `<div class="tt-cmp">Compared to equipped:<br>${d.join('<br>')}</div>`;
-    } else if (p && !wornItem(p, it)) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
+    } else if (p && !verdict && !wornItem(p, it)) h += `<div class="tt-cmp"><span class="up">Empty slot - an upgrade!</span></div>`;
   } else if (it.kind === 'potion') {
     const pd = POTIONS[it.pid];
     h += `<div class="tt-stat">Use: Restores ${pd.amount} ${pd.type === 'hp' ? 'health' : 'mana'}.</div><div class="tt-dim">${POTION_CD} sec cooldown</div>`;
@@ -851,7 +898,9 @@ function itemScore(who, it) {
   for (const g of it.sockets || []) s += g ? (w[g.stat] || 0.2) * g.amt : 1.5; // an empty socket is worth a little too
   if (it.set) s += 6;
   s += (it.armor || 0) * 0.02;
-  for (const k in it.fx || {}) s += k.startsWith('gx_') ? 2 + it.ilvl * 0.6 : 1 + it.ilvl * 0.25;
+  // a hero's own score counts a rank to a talent they have not learned at a quarter: it does nothing yet
+  const own = typeof who !== 'string' && typeof talentRank === 'function';
+  for (const k in it.fx || {}) s += k.startsWith('gx_') ? 2 + it.ilvl * 0.6 : (own && k.startsWith('tl_') && !(talentRank(who, k.slice(3)) > 0) ? 0.25 : 1) * (1 + it.ilvl * 0.25);
   if (it.dmin) s += ((it.dmin + it.dmax) / 2 / it.speed) * (cls.auto.ranged && clsKey !== 'hunter' ? 0.6 : 2.2);
   return s;
 }

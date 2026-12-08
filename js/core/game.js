@@ -424,8 +424,13 @@ function rollLoot(m, p) {
   for (const q of qs) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
-    // a find that ends a long dry spell comes for the slot where the hero is weakest
-    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), slot: qs.forced && q >= 3 ? weakestSlot(p) : undefined, notUq: out.map((d) => d.item && d.item.uq).filter(Boolean), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    const cls = own ? p.cls : clsFor(), ilvl = L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0);
+    // a legendary passes over the ones the hero already has, and over the others in this haul
+    const notUq = out.map((d) => d.item && d.item.uq).filter(Boolean);
+    if (q >= 5) notUq.push(...ownedUniques(p, ilvl));
+    // a find that ends a long dry spell comes for the slot where the hero is weakest; the talent
+    // effects of a find for the hero's own class favour the talents they have learned
+    out.push({ item: genEquip({ ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, slot: qs.forced && q >= 3 ? weakestSlot(p) : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
   if (real && p.ch && out.some((d) => d.item && d.item.q >= 3)) p.ch.lootDry = 0;
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore

@@ -115,6 +115,8 @@ function npcMarker(p, npcId) {
 
 // Rewards are generated deterministically per character so the offer is stable.
 const _rewardCache = {};
+// The chance a quest's gear comes out a quality finer for a hero (uncommon by the quest's level).
+const QUEST_FINER = { rare: (lvl) => (lvl < 10 ? 0.1 : lvl < 18 ? 0.25 : 0.5), epic: 0.1 };
 // The zone a quest belongs to: where its giver stands.
 function questZone(q) { const n = NPCS[q.giver]; return (n && SCREENS[n.screen] && SCREENS[n.screen].zone) || 'world'; }
 function questRewards(p, q) {
@@ -130,9 +132,14 @@ function questRewards(p, q) {
     const zone = questZone(q), deck = makeRng('deck:' + p.ch.id + ':' + zone).shuffle(slots.slice());
     let at = 0;
     for (const o of Object.values(QUESTS)) { if (o === q) break; if (o.reward && o.reward.choice && questZone(o) === zone) at += o.reward.choice; }
+    // now and then a hero's offer comes out finer: uncommon gear rare (more often the further the
+    // road), rare gear epic; epic and legendary rewards stay as they are. Fixed per hero and quest.
+    const base = q.reward.q || 2, x = makeRng('qup:' + p.ch.id + ':' + q.id).f();
+    const qual = base === 2 && x < QUEST_FINER.rare(q.lvl) ? 3 : base === 3 && x < QUEST_FINER.epic ? 4 : base;
+    r.finer = qual > base;
     for (let i = 0; i < q.reward.choice; i++) {
       const slot = deck[(at + i) % deck.length];
-      r.items.push(genEquip({ ilvl: q.lvl + 1, q: q.reward.q || 2, cls: p.cls, slot, rng, req: q.lvl, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
+      r.items.push(genEquip({ ilvl: q.lvl + 1, q: qual, cls: p.cls, slot, rng, req: q.lvl, notUq: r.items.map((it) => it.uq).filter(Boolean) }));
     }
   }
   _rewardCache[key] = r;

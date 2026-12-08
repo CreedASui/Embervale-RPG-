@@ -666,7 +666,7 @@ const UI = {
     const gfx = {};
     for (const s of EQUIP_SLOTS) { const it = p.equip[s]; if (it && it.fx) for (const k in it.fx) gfx[k] = (gfx[k] || 0) + it.fx[k]; }
     for (const k in gfx) if (k.startsWith('cd_') || k.startsWith('cast_')) { const ab = ABIL[k.slice(k.indexOf('_') + 1)]; if (ab) gfx[k] = Math.min(gfx[k], (k.startsWith('cd_') ? ab.cd : ab.cast) * 0.5); }
-    const fxl = gearFxLines(gfx).map((l) => `<div class="tt-stat">• ${escapeHTML(l)}</div>`);
+    const gl = gearFxLines(gfx, p), fxl = gl.map((l, i) => `<div class="tt-stat${gl.dead.has(i) ? ' tt-dim' : ''}">• ${escapeHTML(l)}</div>`);
     // two tabs: the hero in its gear, and the numbers
     const tab = ['stats', 'looks'].includes(this.charTab) ? this.charTab : 'gear';
     const tabs = `<div class="tabs">${[['gear', 'Gear'], ['looks', 'Wardrobe'], ['stats', 'Stats']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-ctab="${k}">${n}</button>`).join('')}</div>`;
@@ -770,15 +770,16 @@ const UI = {
     }
     if (gems) actions.splice(1, 0, ['Remove gems', () => unsocket(p, { where, key })]);
     actions.push(['Cancel', () => {}]);
-    const compare = where === 'bag' ? wornItem(p, it) : null;
+    const compare = where === 'bag' || where === 'bank' ? wornItem(p, it) : null;
     const el = h(`<div class="ctx panel"><div class="ctx-tip">${itemTooltipHTML(it, p, compare)}</div><div class="ctx-acts"></div></div>`);
     const acts = $('.ctx-acts', el);
     for (const [label, fn] of actions) { const b = h(`<button class="btn sm">${escapeHTML(label)}</button>`); b.onclick = () => { this.closeCtx(); fn(); }; acts.appendChild(b); }
     this.root.appendChild(el);
+    if (el.offsetHeight > STAGE_H - 8) el.classList.add('cols'); // too tall for the screen: two columns
     this.ctxEl = el;
     this.hideTip();
     const r = this.toLocal(e.clientX, e.clientY);
-    el.style.left = clamp(r.x + 10, 4, VW - 250) + 'px';
+    el.style.left = clamp(r.x + 10, 4, VW - el.offsetWidth - 4) + 'px';
     el.style.top = clamp(r.y - 40, 4, STAGE_H - el.offsetHeight - 4) + 'px';
   },
   closeCtx() { if (this.ctxEl) { this.ctxEl.remove(); this.ctxEl = null; } },
@@ -810,7 +811,8 @@ const UI = {
   },
   showTip(html, cx, cy) {
     const t = this.tip;
-    t.innerHTML = html; t.classList.remove('hidden');
+    t.innerHTML = html; t.classList.remove('hidden', 'cols'); t.style.left = t.style.top = '0px'; // measured at full width
+    if (t.offsetHeight > STAGE_H - 8) t.classList.add('cols'); // too tall for the screen: two columns
     const r = this.toLocal(cx, cy);
     const w = t.offsetWidth, hh = t.offsetHeight;
     t.style.left = clamp(r.x + 16, 4, VW - w - 4) + 'px';
@@ -1301,7 +1303,7 @@ function zoneChain(zid) {
 
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
-  return itemScore(p, it) > wornScore(p, it);
+  return itemScore(p, it) > wornScore(p, it) + 0.01; // the tooltip's verdict uses the same test
 }
 
 function abilityMeta(p, ab) {
@@ -1343,7 +1345,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const text = mode === 'turnin' ? q.done : q.text;
   const where = !q.obj ? '' : `<div class="small dim">Quest giver: ${escapeHTML(NPCS[q.giver].name)}, ${escapeHTML(SCREENS[NPCS[q.giver].screen].name)}</div>`;
   const rewards = `<div class="ph sm">Rewards</div>
-    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
+    ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}${r.finer ? ' <span class="tt-dim">· Finer reward</span>' : ''}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     ${q.reward && q.reward.mount && MOUNTS[q.reward.mount] ? `<div class="small" style="color:${QUALITY[4].color}">Mount: ${escapeHTML(MOUNTS[q.reward.mount].name)}${ownMount(q.reward.mount) ? ' <span class="dim">(already in your stable)</span>' : ''}</div>` : ''}
     <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
@@ -1363,7 +1365,7 @@ function bestRewardIndex(p, items) {
 
 function rewardRowsHTML(p, items, choice) {
   return items.map((it, i) => {
-    const err = canEquip(p, it);
+    const err = canEquip(p, it), fl = gearFxLines(it.fx, p);
     const st = [];
     if (it.dmin) st.push(`${it.dmin}-${it.dmax} Dmg`, `${it.speed.toFixed(1)} spd`, `<b>${((it.dmin + it.dmax) / 2 / it.speed).toFixed(1)} DPS</b>`);
     if (it.armor) st.push(`${it.armor} Armor`);
@@ -1374,7 +1376,7 @@ function rewardRowsHTML(p, items, choice) {
         <div class="rw-n"><span style="color:${QUALITY[it.q].color}">${escapeHTML(it.name)}</span></div>
         <div class="small dim">${SLOT_NAME[it.slot]}${it.sub && cap(it.sub) !== SLOT_NAME[it.slot] ? ' · ' + cap(it.sub) : ''} · level ${it.req}${err ? ` · <span class="down">${escapeHTML(err)}</span>` : ''}</div>
         <div class="rw-st">${st.join(' · ')}</div>
-        ${gearFxLines(it.fx).map((l) => `<div class="rw-fx">Equip: ${escapeHTML(l)}</div>`).join('')}
+        ${fl.map((l, j) => `<div class="rw-fx${fl.dead.has(j) ? ' tt-dim' : ''}">Equip: ${escapeHTML(l)}</div>`).join('')}
       </div></div>`;
   }).join('');
 }

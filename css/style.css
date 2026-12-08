@@ -316,6 +316,12 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .ctx { position: absolute; z-index: 70; width: 250px; padding: 8px; }
 .ctx-tip { font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
 .ctx-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+/* an item card too tall for the screen flows into two columns, the comparison on the right */
+.ctx.cols { width: 500px; }
+.tooltip.cols { width: 520px; max-width: 520px; }
+.ctx.cols .ctx-tip, .tooltip.cols { column-count: 2; column-gap: 16px; }
+.ctx.cols .ctx-tip > div, .tooltip.cols > div { break-inside: avoid; }
+.ctx.cols .tt-cmp, .tooltip.cols .tt-cmp { break-before: column; margin-top: 0; padding-top: 0; border-top: 0; }
 
 /* ---------------- touch ---------------- */
 .touch { position: absolute; inset: 0; pointer-events: none; z-index: 10; }

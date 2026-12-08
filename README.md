@@ -103,7 +103,13 @@ What creatures drop rises with the land: plain pieces only in the first lands, u
 the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
 rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
 90 apart), cut for the slot where you are weakest. Potions are a find rather than a wage: the town
-merchants and alchemists keep you supplied.
+merchants and alchemists keep you supplied. The talent effects on a hero's own finds name a talent
+they have learned four times in five; one for a talent not learned shows grey and counts for little
+toward the upgrade arrow. Held up against what you wear, a piece gives its verdict first (an upgrade
+for your build, or weaker), then the ring it would replace and the effects gained and lost. Quest
+gear can come out finer for a hero: uncommon turns rare one time in ten in the first lands, one in
+four in the middle ones and one in two late, and rare turns epic one time in ten. A legendary or a
+set piece you already have, worn, in your bags or in the bank, is passed over while others remain.
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank (one tab of 30 slots,
