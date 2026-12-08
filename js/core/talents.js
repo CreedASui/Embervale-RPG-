@@ -423,7 +423,7 @@ function splinterBehind(op, tgt, amt) {
   for (const e of Game.units) {
     if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e)) continue;
     const d = (e.x - tgt.x) * dir;
-    if (d > 0 && d <= 300) hit.push(e);
+    if (d >= 0 && d <= 300) hit.push(e); // one standing at its very spot (a pack bunches up) is struck too
   }
   for (const e of hit) {
     spawnFx('drain', tgt.x, tgt.y - tgt.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: SCHOOL_COLOR.shadow });
@@ -447,15 +447,16 @@ function swarmLeap(c, dead) {
   });
 }
 
-// Seething: a Warrior's attacks quicken while its Rage is at SEETHE_RAGE or more (updatePlayer).
-const SEETHE_RAGE = 60;
-function updateSeething(p) {
-  const v = tal(p, 'seethe'), want = v > 0 && p.resType === 'rage' && p.res >= SEETHE_RAGE;
-  const a = p.seetheAura && p.auras.includes(p.seetheAura) ? p.seetheAura : null;
-  // it lasts as long as the Rage does: a duration past 1e4 shows no countdown
-  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 1e5, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
-  else if (a && !want) { removeAura(p, 'seethe'); p.seetheAura = null; }
-  else if (a) { a.mods.haste = 1 + v; a.dur = 1e5; }
+// Seething: every ability that spends Rage stokes a Warrior's fury, and its attacks quicken for
+// SEETHE_DUR seconds (executeAbility). Spending is what feeds it, so a Warrior fights as it always
+// would: the old rule (faster while Rage was held at 60) made holding Rage cost more than it gave.
+const SEETHE_DUR = 6;
+function stokeSeething(p) {
+  const v = tal(p, 'seethe');
+  if (!(v > 0) || p.resType !== 'rage') return;
+  const a = p.auras.find((x) => x.id === 'seethe');
+  if (a) { a.dur = a.max = SEETHE_DUR; a.mods.haste = 1 + v; return; }
+  addAura(p, { id: 'seethe', name: 'Seething', dur: SEETHE_DUR, mods: { haste: 1 + v }, tal: 'w_fury', desc: 'Spent Rage quickens your attacks.', icon: ['fist', '#e05030', '#300800'] }, p);
 }
 
 // After a hit landed: leech, procs and capstones.

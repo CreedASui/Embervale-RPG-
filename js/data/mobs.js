@@ -7,11 +7,15 @@
 // one that flees runs to the next of its band for help (js/core/entities.js).
 
 // Health and damage by rank. Fights are meant to last: creatures soak more and hit a little
-// softer, and a boss has about three times a common creature's health.
+// softer, and a boss has about four times a common creature's health: a story boss is a fight of
+// some 35-60 seconds for most talent trees, long enough to meet each of its phases and signature
+// moves more than once (tools/fightsim.mjs). A boss's own hpMul evens them out: the two level-6
+// bosses, met with few talents and spells, are smaller and hit softer; the late ones, met with a
+// full kit, are larger.
 const RANK = {
   normal: { hp: 1.2, dmg: 0.9, xp: 1, label: '' },
   elite: { hp: 2.04, dmg: 0.9, xp: 2.5, label: 'Elite' },
-  boss: { hp: 3.5, dmg: 0.78, xp: 6, label: 'Boss' },
+  boss: { hp: 5, dmg: 0.78, xp: 6, label: 'Boss' },
 };
 
 function mobBaseHp(L) { return 70 + 33 * L; }
@@ -27,7 +31,7 @@ const MOBS = {
   ridge_wolf: { name: 'Ridge Wolf', arch: 'wolf', col: '#6a6a72', col2: '#44444c', size: 0.95, social: 1, junk: ['Wolf Fang', 'fang'] },
   ratkin_digger: { name: 'Ratkin Digger', foe: 1, arch: 'humanoid', look: { headType: 'rat', h: 0.8, w: 0.95, skin: '#6a5a4a', tail: 'rat', helm: '#c0a040', gear: { chest: '#5a4030', legs: '#3a2a20', weapon: { sub: 'mace', color: '#8a8a8a' } } }, flee: 1, money: 1, social: 1 },
   gnawbone: {
-    name: 'Gnawbone the Rat King', arch: 'humanoid', rank: 'boss', size: 1.45, lootPrefix: "Gnawbone's",
+    name: 'Gnawbone the Rat King', arch: 'humanoid', rank: 'boss', hpMul: 0.9, dmgMul: 0.85, size: 1.45, lootPrefix: "Gnawbone's",
     look: { headType: 'rat', h: 0.9, w: 1.2, skin: '#7a6a5a', tail: 'rat', crown: '#e0c040', gear: { chest: '#6a2a2a', legs: '#3a2a20', weapon: { sub: 'mace', color: '#c0a060' } } },
     ab: [{ t: 'stomp', name: 'Tail Sweep', cd: 9, r: 110, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'ratkin_digger', n: 1 }],
     phases: [{ at: 0.5, yell: 'Gnawbone shrieks, and the tunnel roof starts to give way!', cdMul: 0.9,
@@ -42,7 +46,7 @@ const MOBS = {
   sandscale_seer: { name: 'Sandscale Seer', band: 'sandscale', foe: 1, arch: 'humanoid', look: { headType: 'lizard', skin: '#d0b060', tail: 'lizard', robe: 1, gear: { chest: '#3a5a8a', legs: '#3a5a8a', weapon: { sub: 'staff', color: '#8a6a40', color2: '#ff8040' } } }, ranged: { school: 'fire', proj: 'fire', range: 300 }, money: 1 },
   dust_devil: { name: 'Dust Devil', arch: 'elemental', kind: 'air', col: '#d8c090', col2: '#a08050', size: 0.85, junk: ['Sandy Grit', 'junk'] },
   sizzrak: {
-    name: 'Warchief Sizzrak', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Sizzrak's",
+    name: 'Warchief Sizzrak', arch: 'humanoid', rank: 'boss', hpMul: 0.9, dmgMul: 0.85, size: 1.4, lootPrefix: "Sizzrak's",
     look: { headType: 'lizard', skin: '#b08a40', tail: 'lizard', helm: '#a02020', gear: { chest: '#8a2020', legs: '#5a3a20', hands: '#3a2a10', weapon: { sub: 'axe', color: '#d0d0d0' } } },
     ab: [{ t: 'charge', cd: 10, name: 'Dune Rush' }, { t: 'stomp', name: 'Sand Slam', cd: 8, r: 105, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'sandscale_raider', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Warchief Sizzrak strikes the ground, and the sand begins to ripple!', cdMul: 0.9,
@@ -59,7 +63,7 @@ const MOBS = {
   ghoul: { name: 'Hungering Ghoul', arch: 'humanoid', look: { headType: 'ghoul', skin: '#8a9a80', hunch: 1, gear: { legs: '#4a4038' } }, speed: 1.1, money: 1, ab: [{ t: 'poison', chance: 0.2, mult: 0.6, dur: 9, name: 'Festering Bite' }] },
   hollow_brigand: { name: 'Hollow Brigand', foe: 1, arch: 'humanoid', look: { skin: '#a86f4c', hair: '#2a2320', mask: '#2a4a2a', gear: { chest: '#3a4a2a', legs: '#2a3020', hands: '#2a2020', feet: '#2a2020', weapon: { sub: 'axe', color: '#a0a0a0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'bash', cd: 14, dur: 1.5, name: 'Haft Knock' }] },
   morvane: {
-    name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Morvane's",
+    name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', hpMul: 0.9, size: 1.3, lootPrefix: "Morvane's",
     look: { headType: 'skull', skin: '#d8d4c0', bones: 1, hood: '#2a1a3a', robe: 1, glowEyes: '#a060ff', gear: { chest: '#2a1a3a', legs: '#2a1a3a', weapon: { sub: 'staff', color: '#3a3a3a', color2: '#a060ff' } } },
     ranged: { school: 'shadow', proj: 'shadow', range: 320 },
     ab: [{ t: 'stomp', name: 'Grave Burst', cd: 10, r: 105, mult: 1.6 }, { t: 'nova', name: 'Grave Pulse', cd: 12, r: 170, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'summon', at: [0.7, 0.4], mob: 'restless_skeleton', n: 1 }],
@@ -94,7 +98,7 @@ const MOBS = {
   gloom_bat: { name: 'Gloom Bat', arch: 'bat', col: '#4a3a4a', col2: '#2a1a2a', size: 0.9, fly: 1, social: 1, junk: ['Leathery Wing', 'hide'] },
   blackscale: { name: 'Blackscale Warrior', foe: 1, arch: 'humanoid', look: { headType: 'lizard', skin: '#3a4a3a', tail: 'lizard', helm: '#5a5a5a', gear: { chest: '#4a4a4a', legs: '#2a2a2a', weapon: { sub: 'sword', color: '#c0c0c0' }, offhand: { sub: 'shield', color: '#4a3a2a' } } }, social: 1, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Buckler Smash' }] },
   hydrax: {
-    name: 'Hydrax the Fen Wyrm', arch: 'drake', rank: 'boss', col: '#4a7a3a', col2: '#2a4a1a', size: 1.55, lootPrefix: "Hydrax's",
+    name: 'Hydrax the Fen Wyrm', arch: 'drake', rank: 'boss', hpMul: 1.1, col: '#4a7a3a', col2: '#2a4a1a', size: 1.55, lootPrefix: "Hydrax's",
     ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14, name: 'Wyrm Rush' }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Hydrax rears up, venom streaming from its jaws!', cdMul: 0.9,
       add: [{ t: 'sweep', sig: 1, name: 'Venom Spray', cd: 12, tell: 1.3, len: 280, mult: 2, school: 'nature', color: '#a0e060' }] }],
@@ -109,7 +113,7 @@ const MOBS = {
   ogre_mystic: { name: 'Ogre Firemystic', band: 'ogre', foe: 1, arch: 'humanoid', look: { headType: 'ogre', skin: '#b09a7a', h: 1.25, w: 1.35, robe: 1, gear: { chest: '#8a2a1a', legs: '#8a2a1a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#ff6020' } } }, size: 1.05, ranged: { school: 'fire', proj: 'fire', range: 300 }, money: 1 },
   flamescale_drake: { name: 'Flamescale Drake', arch: 'drake', col: '#a03a20', col2: '#5a1a10', size: 1, ab: [{ t: 'nova', name: 'Flame Breath', cd: 14, r: 120, mult: 1.3, cast: 1.5, school: 'fire' }] },
   ignaroth: {
-    name: 'Ignaroth the Molten', arch: 'elemental', kind: 'magma', rank: 'boss', col: '#4a2a20', col2: '#ff7020', size: 1.7, lootPrefix: "Ignaroth's",
+    name: 'Ignaroth the Molten', arch: 'elemental', kind: 'magma', rank: 'boss', hpMul: 1.2, col: '#4a2a20', col2: '#ff7020', size: 1.7, lootPrefix: "Ignaroth's",
     ranged: { school: 'fire', proj: 'fire', range: 320 },
     ab: [{ t: 'nova', name: 'Eruption', cd: 12, r: 175, mult: 2.0, cast: 2.2, school: 'fire' }, { t: 'stomp', name: 'Magma Slam', cd: 9, r: 110, mult: 1.5 }, { t: 'summon', at: [0.65, 0.35], mob: 'cinder_imp', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Ignaroth splits open, and the sky above the peak glows red!', cdMul: 0.9,
@@ -130,7 +134,7 @@ const MOBS = {
     ab: [{ t: 'nova', name: 'Storm Shriek', cd: 13, r: 150, mult: 1.5, cast: 1.8, school: 'nature' }, { t: 'charge', cd: 11, name: 'Dive' }, { t: 'summon', at: [0.5], mob: 'skyscreamer', n: 2 }],
   },
   tyrannox: {
-    name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
+    name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', hpMul: 1.15, col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
     ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14, name: 'Kingstride' },
       { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Tyrannox stamps twice, and the whole basin shakes!', cdMul: 0.9,
@@ -149,7 +153,7 @@ const MOBS = {
   citadel_guard: { name: 'Citadel Dreadguard', foe: 1, arch: 'humanoid', rank: 'elite', size: 1.15, look: { skin: '#a08070', helm: '#101016', visor: '#ff3030', horns: false, gear: { chest: '#141418', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'axe', color: '#4a4a5a' }, offhand: { sub: 'shield', color: '#1a1a22' } } }, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5, name: 'Tower Shove' }, { t: 'stomp', name: 'Dread Sweep', cd: 9, r: 90, mult: 1.2 }] },
   bone_colossus: { name: 'Bone Colossus', arch: 'humanoid', rank: 'elite', size: 1.5, look: { headType: 'skull', skin: '#d8d0b8', bones: 1, glowEyes: '#ff4040', w: 1.2, gear: { weapon: { sub: 'mace', color: '#d8d0b8' } } }, ab: [{ t: 'stomp', name: 'Bone Quake', cd: 9, r: 120, mult: 1.4 }] },
   vexa: {
-    name: 'Commander Vexa', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Vexa's",
+    name: 'Commander Vexa', arch: 'humanoid', rank: 'boss', hpMul: 1.2, size: 1.3, lootPrefix: "Vexa's",
     look: { skin: '#d0a890', hair: '#e0e0e8', helm: '#202028', visor: '#ff3030', gear: { chest: '#2a1a2a', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#c03030' }, offhand: { sub: 'shield', color: '#2a1a2a' } } },
     ab: [{ t: 'charge', cd: 9, name: 'Crimson Advance' }, { t: 'bash', cd: 11, dur: 2, name: 'Pommel Crack' }, { t: 'stomp', name: 'Ashen Sweep', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Commander Vexa raises her blade high: no more drills!', cdMul: 0.9,
@@ -192,7 +196,7 @@ const MOBS = {
   vhalor: {
     name: 'Vhalor, the Eclipse King', arch: 'humanoid', rank: 'boss', size: 1.8, lootPrefix: "Vhalor's", final: 1,
     look: { skin: '#b0a8a0', helm: '#101018', visor: '#ffc040', crown: '#ffc040', gear: { chest: '#14141c', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'sword', color: '#ffd060' } } },
-    hpMul: 1.1,
+    hpMul: 1.2,
     ab: [{ t: 'stomp', name: 'Dusk Hammer', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
       { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15, name: 'Eclipse Stride' }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.66, yell: "Vhalor's blade drinks the light: the eclipse begins!", cdMul: 0.9,

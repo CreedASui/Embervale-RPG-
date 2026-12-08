@@ -52,7 +52,7 @@ const TALENTS = {
       { id: 'w_exec', name: 'Executioner', row: 3, max: 1, icon: ['skull', '#ff4020', '#200000'], fx: { exec: 1 }, abs: ['w_finish'], cap: 1, desc: () => 'Finishing Blow can be used on enemies below 35% health, and refunds 20 Rage when it kills.' },
     ] },
     { id: 'fury', name: 'Berserker', icon: ['burst', '#e04020', '#300800'], desc: 'Rage, speed and relentless offence.', talents: [
-      { id: 'w_fury', name: 'Seething', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { seethe: 0.04 }, noGear: 1, desc: (r) => `While your Rage is at 60 or more, you attack ${4 * r}% faster.` },
+      { id: 'w_fury', name: 'Seething', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { seethe: 0.04 }, noGear: 1, desc: (r) => `Every ability that spends Rage stokes your fury: you attack ${4 * r}% faster for 6 sec.` },
       { id: 'w_wrath', name: 'Quick Temper', row: 0, max: 3, icon: ['blood', '#ff6040', '#401000'], fx: { rage: 0.12 }, desc: (r) => `You generate ${12 * r}% more Rage.` },
       { id: 'w_clap', name: 'Quakefist', row: 1, max: 3, icon: ['hammer', '#6080d0', '#101830'], fx: { dmg_w_slam: 0.15, cd_w_slam: 1 }, desc: (r) => `Thunder Slam deals ${15 * r}% more damage and its cooldown is ${r} sec shorter.` },
       { id: 'w_intercept', name: 'Long Leap', row: 1, max: 2, icon: ['boot', '#d09030', '#402010'], fx: { cd_w_charge: 4 }, desc: (r) => `Skyward Leap cooldown reduced by ${4 * r} sec.` },
@@ -173,7 +173,7 @@ const TALENTS = {
     ] },
     { id: 'holyp', name: 'Lightbearer', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
       { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant and gives back ${ECHO_REFUND * 100}% of its mana cost.` },
-      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.04 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${4 * r}% less mana.` },
+      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.05 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${5 * r}% less mana.` },
       { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08, mana: 0.05 }, desc: (r) => `Holy damage +${8 * r}% and +${5 * r}% maximum mana.` },
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
       { id: 'pr_blessed', name: 'Mended Spirit', row: 2, max: 2, icon: ['heart', '#fff0c0', '#806020'], fx: { heal: 0.06, hp: 0.02 }, desc: (r) => `Heals ${6 * r}% stronger and +${2 * r}% maximum health.` },
@@ -283,7 +283,7 @@ const TALENTS = {
 
   druid: [
     { id: 'balance', name: 'Starweaver', icon: ['moon', '#c0a0ff', '#201040'], desc: 'Moon and thorn from afar.', talents: [
-      { id: 'd_impthorn', name: 'Improved Thornshot', row: 0, max: 3, icon: ['leaf', '#80d060', '#103000'], fx: { cast_d_thorn: 0.2, taken: 0.03, cost: 0.04 }, desc: (r) => `Thornshot casts ${(0.2 * r).toFixed(1)} sec faster, your spells cost ${4 * r}% less mana and you take ${3 * r}% less damage.` },
+      { id: 'd_impthorn', name: 'Improved Thornshot', row: 0, max: 3, icon: ['leaf', '#80d060', '#103000'], fx: { cast_d_thorn: 0.2, taken: 0.03, cost: 0.05 }, desc: (r) => `Thornshot casts ${(0.2 * r).toFixed(1)} sec faster, your spells cost ${5 * r}% less mana and you take ${3 * r}% less damage.` },
       { id: 'd_moonfury', name: 'Sky and Root', row: 0, max: 3, icon: ['moon', '#d0b0ff', '#201040'], fx: { dmg_arcane: 0.05, dmg_nature: 0.05, mana: 0.05 }, desc: (r) => `Arcane and Nature damage +${5 * r}% and +${5 * r}% maximum mana.` },
       { id: 'd_veng', name: 'Wild Vengeance', row: 1, max: 3, icon: ['star', '#e0c0ff', '#302050'], fx: { scrit: 0.02, dmg: 0.03 }, desc: (r) => `+${2 * r}% spell critical chance and +${3 * r}% damage.` },
       { id: 'd_starlight', name: "Starlight", row: 1, max: 2, icon: ['moon', '#e0d0ff', '#201040'], fx: { dmg_d_moon: 0.1, dot: 0.04, dmg: 0.02 }, desc: (r) => `Starseed deals ${10 * r}% more damage, damage over time +${4 * r}% and all damage +${2 * r}%.` },

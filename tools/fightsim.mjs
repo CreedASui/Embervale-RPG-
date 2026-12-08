@@ -1,14 +1,17 @@
 // Headless fight simulation using the real engine: a simple bot plays each class
-// against same-level creatures, packs of three and bosses. Reports time-to-kill and health lost.
+// against same-level creatures, packs of three, every story boss and every named rare. Reports
+// time-to-kill and health lost.
 // Run: node tools/fightsim.mjs  (add --check to fail on unwinnable fights, and on a held caster tree
 // whose full mana bar at level 30 runs dry in under 20 s)
 // Each talent tree is armed and played as tools/spec.mjs says (the bot of tools/autoplay.mjs does the same).
 // TALENTS=none|0|1|2 picks the tree (default: each class's main one). SEED=n makes every table
 // repeatable: each fight draws its own stream from the seed (tools/load.mjs). PACK=n fights n
-// same-level creatures at once in TRACE, DPS, MANA and PETS. RIFT=tier,profile[,class] runs the Rift
-// for every tree, RIFT=scan,profile[,class] finds the highest tier each tree clears (see the end).
+// same-level creatures at once in TRACE, DPS, MANA and PETS. POTIONS=n sets the potions carried
+// (3; the rares are met with none). ONLY=normal,pack,boss,rare,mana runs just those tables.
+// RIFT=tier,profile[,class] runs the Rift for every tree, RIFT=scan,profile[,class] finds the highest
+// tier each tree clears (see the end). TUNE='RANK.boss.hp = 4' tries a number (tools/load.mjs).
 import { loadGame, seededMath, lexical } from './load.mjs';
-import { treeOf, specOf } from './spec.mjs';
+import { treeOf, specOf, NEAR, holdFirst } from './spec.mjs';
 
 // the Rift benchmark is always seeded, so its tiers compare from one run to the next
 const SEED = process.env.SEED || (process.env.RIFT ? 'rift' : '');
@@ -21,6 +24,8 @@ const dt = 1 / 30;
 // TALENTS=none for no talents, 0/1/2 for a tree, default: each class's main tree
 const TAL = process.env.TALENTS || 'main';
 const PACK = Math.max(1, +(process.env.PACK || 1));
+// POTIONS=n: the healing potions a hero carries into a fight (default 3; the rares table carries none)
+const POTIONS = process.env.POTIONS != null ? +process.env.POTIONS : 3;
 // how the tree in the current fight is played (tools/spec.mjs): set by every setup
 let spec = {};
 // With a seed, the n-th fight of a kind draws from its own stream, so one table never depends on another.
@@ -146,7 +151,8 @@ function botTurn(p, m) {
   // (the Elderbark tree always, a druid without talents against the strong, the caster trees never)
   if (p.cls === 'druid' && p.level >= 8 && (spec.style === 'bear' || (!spec.style && m.rank !== 'normal')) && !p.form && inMelee(p, m) && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) { useAbility(p, G.ABIL.d_bear); return; }
   if (p.form === 'bear') { if (p.hp / p.st.maxHp < 0.3 && p.potionCd <= 0) G.usePotion(p, 'hp'); return; }
-  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).slice().reverse(); // (a talent's ability only once learned)
+  // (a talent's ability only once learned; a pack at hand is frozen or stunned first: spec.mjs holdFirst)
+  const abil = holdFirst(G, p, CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).slice().reverse());
   for (const a of abil) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
     const inst = a.cast ? G.instantAura(p, a) : null; // an instant cast does not stop the bot's step
@@ -157,6 +163,7 @@ function botTurn(p, m) {
     if (['h_wolf', 'wl_imp'].includes(a.id) && p.pet && p.pet.alive) continue;
     if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
     if (a.id === 'm_blink' || a.id === 'd_bear') continue;
+    if (NEAR.includes(a.id) && !inMelee(p, m)) continue; // around the hero: only with a foe at hand
     if (['p_heal', 'pr_mend', 's_heal'].includes(a.id) && p.hp / p.st.maxHp > 0.45) continue;
     if (a.id === 'd_bloom' && (p.hp / p.st.maxHp > 0.7 || p.auras.some((x) => x.id === 'bloom'))) continue;
     if (a.id === 'pr_ward' && p.auras.some((x) => x.id === 'pw_ward')) continue;
@@ -166,8 +173,6 @@ function botTurn(p, m) {
     if (a.id === 'r_gut' && p.cp < 3) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && p.hp / p.st.maxHp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
-    // Seething: a Warrior keeps its Rage above the line and spends only what is over it
-    if (G.tal(p, 'seethe') && !['w_finish', 'w_iron', 'w_charge'].includes(a.id) && p.res - G.playerCost(p, a) < G.SEETHE_RAGE && p.hp / p.st.maxHp > 0.35) continue;
     const before = p.res, gcd = p.gcd;
     useAbility(p, a);
     if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
@@ -189,10 +194,14 @@ function targetOf(p, m) {
   }
   return best;
 }
-function fight(cls, L, mobId, mobL, maxT = 180, pack = PACK) {
+// o.pots: healing potions in the bags (3 unless POTIONS=n says otherwise). A rare comes with its own
+// affix, as maybeRare (js/core/legend.js) sends it out.
+function fight(cls, L, mobId, mobL, maxT = 180, pack = PACK, o = {}) {
   const { p, m } = setup(cls, L, mobId, mobL, pack);
-  // give potions for boss fights
-  p.bags[0] = G.makePotion(L >= 25 ? 'hp5' : L >= 19 ? 'hp4' : L >= 13 ? 'hp3' : L >= 7 ? 'hp2' : 'hp1', 3);
+  const pots = o.pots != null ? o.pots : POTIONS;
+  if (pots) p.bags[0] = G.makePotion(L >= 25 ? 'hp5' : L >= 19 ? 'hp4' : L >= 13 ? 'hp3' : L >= 7 ? 'hp2' : 'hp1', pots);
+  const rare = G.MOBS[mobId].rare && G.RARES[G.MOBS[mobId].rare];
+  if (rare && rare.affix) for (const u of Game.units) if (u.kind === 'mob') G.giveAffixes(u, [rare.affix]);
   for (const u of Game.units) if (u.kind === 'mob') G.aggroMob(u, p);
   let t = 0, lastLog = -9;
   const trace = process.env.TRACE;
@@ -201,7 +210,7 @@ function fight(cls, L, mobId, mobL, maxT = 180, pack = PACK) {
     botTurn(p, targetOf(p, m));
     Game.update(dt);
     t += dt;
-    if (trace && t - lastLog > 2) { lastLog = t; console.log(`${t.toFixed(1)}s p ${Math.round(p.hp)} res ${Math.round(p.res)} x ${Math.round(p.x)} | ` + Game.units.filter((u) => u.alive && u.kind === 'mob').map((u) => `${u.name} ${Math.round(u.hp)} x${Math.round(u.x)}`).join(', ')); }
+    if (trace && t - lastLog > 2) { lastLog = t; console.log(`${t.toFixed(1)}s p ${Math.round(p.hp)} res ${Math.round(p.res)} x ${Math.round(p.x)}${p.pet ? ' pet ' + (p.pet.alive ? Math.round(p.pet.hp) : 'dead') : ''} | ` + Game.units.filter((u) => u.alive && u.kind === 'mob').map((u) => `${u.name} ${Math.round(u.hp)} x${Math.round(u.x)}`).join(', ')); }
   }
   return { win: p.alive && !mobsLeft(), t, hpLeft: p.alive ? p.hp / p.st.maxHp : 0 };
 }
@@ -226,7 +235,8 @@ if (process.env.DPS) {
   console.log(c, l, process.env.WEAPON || 'default', process.env.OFF || 'default', 'dps', (sum / 6).toFixed(1));
   process.exit(0);
 }
-if (process.env.TRACE) { const [c, b, l] = process.env.TRACE.split(','); console.log(fight(c, +l, b, +l, 300)); process.exit(0); }
+// TRACE=class,creature,level[,creature level] follows one fight
+if (process.env.TRACE) { const [c, b, l, ml] = process.env.TRACE.split(','); console.log(fight(c, +l, b, +(ml || l), 300)); process.exit(0); }
 const rows = [];
 const fails = [];
 const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
@@ -396,71 +406,117 @@ function riftMode(arg) {
   process.exit(0);
 }
 if (process.env.RIFT) riftMode(process.env.RIFT);
-for (const cls of CLASS_ORDER) {
-  const r = { class: cls };
-  for (const L of [1, 5, 10, 15, 20, 25, 30]) {
-    let wins = 0, tt = 0, hp = 0; const N = 6;
-    for (let i = 0; i < N; i++) { const f = fight(cls, L, normalMob[L], L, 180, 1); wins += f.win; tt += f.t; hp += f.hpLeft; }
-    r['L' + L] = `${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%` + (wins < N ? ` (${wins}/${N})` : '');
-    if (wins < N - 1) fails.push(`${cls} L${L} normal ${wins}/${N}`);
+// ONLY=normal,pack,boss,rare,mana runs just those tables (default: all of them)
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const runs = (k) => !ONLY || ONLY.includes(k);
+const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
+if (runs('normal')) {
+  for (const cls of CLASS_ORDER) {
+    const r = { class: cls };
+    for (const L of [1, 5, 10, 15, 20, 25, 30]) {
+      let wins = 0, tt = 0, hp = 0; const N = 6;
+      for (let i = 0; i < N; i++) { const f = fight(cls, L, normalMob[L], L, 180, 1); wins += f.win; tt += f.t; hp += f.hpLeft; }
+      r['L' + L] = `${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%` + (wins < N ? ` (${wins}/${N})` : '');
+      if (wins < N - 1) fails.push(`${cls} L${L} normal ${wins}/${N}`);
+    }
+    rows.push(r);
   }
-  rows.push(r);
+  console.log('Same-level normal creature: average fight time, health left (wins if not all)');
+  console.table(rows);
 }
-console.log('Same-level normal creature: average fight time, health left (wins if not all)');
-console.table(rows);
 
 // Packs are where deaths gather on the road: three of the same creature at once, without potions'
 // help being enough to carry a tree that cannot handle them. A tree that wins fewer than 5 of 6 is
 // listed; PACK_GATE makes the list fail --check once every such result has been traced (TRACE with
-// PACK=3) and fixed, as the 1v1 and boss tables already do.
+// PACK=3) and fixed, as the 1v1 and boss tables already do. Traced so far: Marrow Splinters missed a
+// creature on its target's very spot, the bots never froze a pack with Ice Ring, and a pet never
+// pulled a second foe off its owner (all fixed). Still listed at SEED=1: the Shadow rogue at L5 (no
+// blow that reaches more than one foe before Blade Gyre at 12, and its first points buy Slip Away)
+// and the Deathcaller at L5 (its splinters hold every wolf on itself, away from the skeleton).
 const PACK_GATE = false;
 const packFails = [], prow = [];
-for (const cls of CLASS_ORDER) {
-  const r = { class: cls };
-  for (const L of [5, 10, 15, 20, 25, 30]) {
-    let wins = 0, tt = 0, hp = 0; const N = 6;
-    for (let i = 0; i < N; i++) { const f = fight(cls, L, normalMob[L], L, 180, 3); wins += f.win; tt += f.t; hp += f.hpLeft; }
-    r['L' + L] = `${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%` + (wins < N ? ` (${wins}/${N})` : '');
-    if (wins < N - 1) packFails.push(`${cls} L${L} pack of 3 ${normalMob[L]}: ${wins}/${N}`);
+if (runs('pack')) {
+  for (const cls of CLASS_ORDER) {
+    const r = { class: cls };
+    for (const L of [5, 10, 15, 20, 25, 30]) {
+      let wins = 0, tt = 0, hp = 0; const N = 6;
+      for (let i = 0; i < N; i++) { const f = fight(cls, L, normalMob[L], L, 180, 3); wins += f.win; tt += f.t; hp += f.hpLeft; }
+      r['L' + L] = `${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%` + (wins < N ? ` (${wins}/${N})` : '');
+      if (wins < N - 1) packFails.push(`${cls} L${L} pack of 3 ${normalMob[L]}: ${wins}/${N}`);
+    }
+    prow.push(r);
   }
-  prow.push(r);
+  console.log('\nPack of 3 same-level creatures: average fight time, health left (wins if not all)');
+  console.table(prow);
 }
-console.log('\nPack of 3 same-level creatures: average fight time, health left (wins if not all)');
-console.table(prow);
 
-const brow = [];
-for (const cls of CLASS_ORDER) {
-  const r = { class: cls };
-  for (const [b, bl] of bosses) {
-    const pl = Math.min(G.LEVEL_CAP, bl + (b === 'malgrath' ? -1 : 0));
-    let wins = 0, tt = 0; const N = 5;
-    for (let i = 0; i < N; i++) { const f = fight(cls, pl, b, bl, 300, 1); wins += f.win; tt += f.t; }
-    r[b] = `${wins}/${N} ${(tt / N).toFixed(0)}s`;
-    if (wins === 0) fails.push(`${cls} vs ${b}: never wins`);
+// A story boss is meant to be a fight of BOSS_TIME seconds for the median tree: long enough for its
+// phases and signature moves to be met more than once. Times are reported against it, not failed.
+const BOSS_TIME = [35, 60];
+const bossMed = [];
+if (runs('boss')) {
+  const brow = [];
+  for (const cls of CLASS_ORDER) {
+    const r = { class: cls }, times = [];
+    for (const [b, bl] of bosses) {
+      const pl = Math.min(G.LEVEL_CAP, bl + (b === 'malgrath' ? -1 : 0));
+      let wins = 0, tt = 0, hp = 0; const N = 5;
+      for (let i = 0; i < N; i++) { const f = fight(cls, pl, b, bl, 300, 1); wins += f.win; tt += f.t; hp += f.hpLeft; }
+      r[b] = `${wins}/${N} ${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%`;
+      times.push(tt / N);
+      if (wins === 0) fails.push(`${cls} vs ${b}: never wins`);
+    }
+    bossMed.push([cls, median(times)]);
+    brow.push(r);
   }
-  brow.push(r);
+  console.log(`\nBoss fights at quest level with ${POTIONS} potions: wins, average time, health left (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):`);
+  console.table(brow);
+  const all = median(bossMed.map(([, t]) => t)), [lo, hi] = BOSS_TIME;
+  console.log(`median boss fight ${all.toFixed(0)}s (target ${lo}-${hi}s); each class's median: ` + bossMed.map(([c, t]) => `${c} ${t.toFixed(0)}s`).join(', '));
 }
-console.log('\nBoss fights at quest level with 3 potions (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):');
-console.table(brow);
+
+// The named rares, each met by a hero one level under it with no potions (as one turns up on the
+// road), with its affix. A tree that wins fewer than 3 of 5 against one is listed, not failed.
+const rareLow = [];
+if (runs('rare')) {
+  const rrow = [];
+  for (const cls of CLASS_ORDER) {
+    const r = { class: cls };
+    for (const z in G.RARES) {
+      const rr = G.RARES[z];
+      let wins = 0, tt = 0, hp = 0; const N = 5;
+      for (let i = 0; i < N; i++) { const f = fight(cls, rr.lvl - 1, rr.id, rr.lvl, 240, 1, { pots: 0 }); wins += f.win; tt += f.t; hp += f.hpLeft; }
+      r[rr.name.replace(/^The /, '').split(' ')[0]] = `${wins}/${N} ${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%`;
+      if (wins < 3) rareLow.push(`${cls} vs ${rr.name}${rr.affix ? ` (${G.AFFIXES[rr.affix].name})` : ''} at level ${rr.lvl - 1}: ${wins}/${N}`);
+    }
+    rrow.push(r);
+  }
+  console.log('\nRares at one level under, no potions: wins, average time, health left');
+  console.table(rrow);
+}
 
 // A full mana bar at level 30 against a dummy, for every tree that spends mana. The caster trees that
 // once ran dry in 13-14 s (Thunderhead, Starweaver, Lightbearer) are held to MANA_FLOOR seconds and fail
 // --check below it; any other tree under it is listed for the retune pass.
 const MANA_FLOOR = 20, MANA_HELD = { shaman: 0, druid: 0, priest: 1 };
-const mrow = {}, manaFails = [], manaLow = [];
-for (const cls of CLASS_ORDER) {
-  if (CLASSES[cls].res !== 'mana') continue;
-  const tree = treeOf(G, cls, TAL);
-  if (tree < 0) continue;
-  const r = manaBar(cls, 30, tree, 60), name = G.TALENTS[cls][tree].name;
-  mrow[cls] = { tree: name, 'mana lasts': `${r.dry.toFixed(0)}s`, 'damage on one bar': Math.round(r.dealt) };
-  if (r.dry >= MANA_FLOOR) continue;
-  (MANA_HELD[cls] === tree ? manaFails : manaLow).push(`${cls} ${name}: a full bar lasts ${r.dry.toFixed(0)}s at level 30 (want ${MANA_FLOOR}s or more)`);
+const manaFails = [], manaLow = [];
+if (runs('mana')) {
+  const mrow = {};
+  for (const cls of CLASS_ORDER) {
+    if (CLASSES[cls].res !== 'mana') continue;
+    const tree = treeOf(G, cls, TAL);
+    if (tree < 0) continue;
+    const r = manaBar(cls, 30, tree, 60), name = G.TALENTS[cls][tree].name;
+    mrow[cls] = { tree: name, 'mana lasts': `${r.dry.toFixed(0)}s`, 'damage on one bar': Math.round(r.dealt) };
+    if (r.dry >= MANA_FLOOR) continue;
+    (MANA_HELD[cls] === tree ? manaFails : manaLow).push(`${cls} ${name}: a full bar lasts ${r.dry.toFixed(0)}s at level 30 (want ${MANA_FLOOR}s or more)`);
+  }
+  console.log('\nA full mana bar at level 30 (an endless fight with a dummy):');
+  console.table(mrow);
 }
-console.log('\nA full mana bar at level 30 (an endless fight with a dummy):');
-console.table(mrow);
 fails.push(...manaFails);
 if (manaLow.length) console.log('\nShort mana bars (reported, not failing --check):\n  ' + manaLow.join('\n  '));
+if (rareLow.length) console.log('\nRares won fewer than 3 of 5 times (reported, not failing --check):\n  ' + rareLow.join('\n  '));
 if (fails.length) console.log('\nProblems:\n  ' + fails.join('\n  '));
 if (packFails.length) console.log(`\nPack problems${PACK_GATE ? '' : ' (reported, not yet failing --check)'}:\n  ` + packFails.join('\n  '));
 if (process.argv.includes('--check') && (fails.length || (PACK_GATE && packFails.length))) process.exit(1);

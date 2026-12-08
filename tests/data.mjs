@@ -1031,6 +1031,29 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const [k, a] of Object.entries(AFFIXES)) if (!a.name || !['off', 'ctl', 'def'].includes(a.cat)) err(`affix ${k}: needs a name and a category`);
   if (!AFFIX_BAN.some((b) => b.includes('frostbound') && b.includes('stormcalled'))) err('affixes: frost rings must never roll with the storm');
   for (const z in RARES) if (!AFFIXES[RARES[z].affix]) err(`rare ${RARES[z].id}: no affix of its own`);
+  // a rare is a fair fight for a hero a level under it with no potions (tools/fightsim.mjs, the rares
+  // table): an elite whose health grows with its land, its blows a little under an elite's, enraging
+  // (if it does) only at a fifth of its health
+  for (const z in RARES) {
+    const r = RARES[z], m = G.MOBS[r.id];
+    if (Math.abs(m.hpMul - G.rareHpMul(r)) > 1e-9 || m.dmgMul !== 0.95) err(`rare ${r.id}: health should follow rareHpMul and blows 0.95`);
+    const en = (r.ab || []).find((a) => a.t === 'enrage');
+    if (en && en.hp !== 0.2) err(`rare ${r.id}: should enrage at a fifth of its health`);
+  }
+  if (Math.abs(G.rareHpMul({ lvl: 7 }) - 1.125) > 1e-9 || !(G.rareHpMul({ lvl: 30 }) > G.rareHpMul({ lvl: 7 })) || G.rareHpMul({ lvl: 7, hp: 1.3 }) <= G.rareHpMul({ lvl: 7 })) err('rareHpMul: 1.125 in the first lands, more in later ones, a rare\'s own hp on top');
+}
+// a story boss has about four times a common creature's health at its level (35-60 s fights,
+// tools/fightsim.mjs); the two level-6 bosses are the smallest. Voidmaw, the world boss, has some six.
+{
+  const vm = G.mobStats(MOBS.voidmaw, 30).maxHp / G.mobStats({}, 30).maxHp;
+  if (!(vm > 5.6 && vm < 6.1)) err(`Voidmaw: some six times a common creature's health, has ${vm.toFixed(2)}`);
+  const bosses = Object.entries(MOBS).filter(([, m]) => m.rank === 'boss' && !m.world);
+  if (bosses.length < 10) err('story bosses: expected the eleven of them');
+  for (const [id, m] of bosses) {
+    const ratio = G.mobStats(m, 20).maxHp / G.mobStats({}, 20).maxHp;
+    if (!(ratio >= 3.5 && ratio <= 5.5)) err(`${id}: a boss should have 3.5-5.5 times a common creature's health, has ${ratio.toFixed(2)}`);
+  }
+  if (!(MOBS.gnawbone.hpMul < 1 && MOBS.sizzrak.hpMul < 1 && MOBS.vhalor.hpMul > 1)) err('story bosses: the level-6 ones smaller, the last one larger');
 }
 {
   const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
@@ -1376,6 +1399,25 @@ for (const [id, m] of Object.entries(MOBS)) {
       const lost = (u) => 1e9 - u.hp;
       if (!(lost(b1) > 0 && lost(b2) > 0) || lost(front) || lost(far)) err(`Marrow Splinters: hit ${[front, b1, b2, far].map(lost)}`);
       if (lost(b1) >= lost(tgt)) err('Marrow Splinters: a splinter should deal a share of the bolt, not more');
+      // a pack bunches up: one standing on its target's very spot is struck too
+      const twin = mob(400), aim = mob(400);
+      ctx('wl_bolt', () => H.dealDamage(p, aim, 100, 'shadow', {}));
+      if (!(lost(twin) > 0)) err('Marrow Splinters: a creature at its target\'s very spot should be struck');
+    }
+    // A pet guards its owner from a pack: a second foe at the owner's throat is pulled off first, then
+    // the pet goes back to the owner's own foe; a foe the owner's own blows hold stays with the owner
+    {
+      const p = hero('hunter', {}, 30);
+      H.summonPet(p, 'wolf');
+      const pet = p.pet, a = mob(260), b = mob(262);
+      for (const u of [a, b]) H.aggroMob(u, p);
+      p.target = a; p.autoAttack = true; pet.x = 250; pet.facing = 1;
+      const bit = () => { const ha = a.hp, hb = b.hp; pet.swing = 0; H.updatePet(pet, 1 / 30); return ha > a.hp ? 'a' : hb > b.hp ? 'b' : '-'; };
+      const first = bit();
+      if (first !== 'b' || H.mobTarget(b) !== pet) err(`pet guard: it should bite the foe its owner is not fighting and turn it, got ${first}`);
+      if (bit() !== 'a') err('pet guard: with the second foe on itself, the pet should go back to its owner\'s foe');
+      const c = mob(264); H.aggroMob(c, p); c.threat.set(p, 1e6);
+      if (bit() !== 'a') err('pet guard: a foe its owner\'s own blows hold should stay with the owner');
     }
     // Pinned Prey: Pinning Shuriken marks its target; the next Gouging Strike on it is a critical hit, and spends the mark
     {
@@ -1404,14 +1446,23 @@ for (const [id, m] of Object.entries(MOBS)) {
       ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
       if (snares() !== 2) err("Hunter's Instinct: a second snare after 10 sec");
     }
-    // Seething: 12% faster attacks (3 ranks) while Rage is at 60 or more
+    // Seething: an ability that spends Rage quickens attacks by 12% (3 ranks) for SEETHE_DUR sec; holding
+    // Rage gives nothing, a free ability (the leap) does not stoke it, and a reset takes it away
     {
-      const p = hero('warrior', { w_fury: 3 }, 10);
-      p.res = 70; H.updatePlayer(p, 0.02);
-      if (!has(p, 'seethe') || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9) err('Seething: at 70 Rage attacks should be 12% faster');
-      p.res = 40; H.updatePlayer(p, 0.02);
-      if (has(p, 'seethe')) err('Seething: below 60 Rage it should fade');
-      p.res = 80; H.updatePlayer(p, 0.02); H.resetTalents(p); H.updatePlayer(p, 0.02);
+      const p = hero('warrior', { w_fury: 3 }, 10), m = mob(230);
+      p.target = m; p.res = 90; H.updatePlayer(p, 0.02);
+      if (has(p, 'seethe')) err('Seething: held Rage alone should not quicken attacks');
+      p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      const a = has(p, 'seethe');
+      if (!a || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9 || a.dur !== H.SEETHE_DUR) err('Seething: spending Rage should give 12% faster attacks for ' + H.SEETHE_DUR + ' sec');
+      if (!/6 sec/.test(G.TALENT_BY_ID.w_fury.desc(3)) || H.SEETHE_DUR !== 6) err('Seething: its text should name its time');
+      a.dur = 1; p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      if (has(p, 'seethe').dur !== H.SEETHE_DUR || p.auras.filter((x) => x.id === 'seethe').length !== 1) err('Seething: a second spend should refresh the one aura');
+      for (let i = 0; i < 7 / 0.1; i++) H.updateAuras(p, 0.1);
+      if (has(p, 'seethe')) err('Seething: it should fade 6 sec after the last spend');
+      const q = hero('warrior', {}, 10), m2 = mob(230); q.target = m2; q.res = 90; q.gcd = 0; H.useAbility(q, ABIL.w_blow);
+      if (has(q, 'seethe')) err('Seething: a warrior without the talent should not seethe');
+      p.gcd = 0; H.useAbility(p, ABIL.w_blow); H.resetTalents(p); H.updatePlayer(p, 0.02);
       if (has(p, 'seethe')) err('Seething: a reset should take it away');
     }
     // a reworked talent counts steps, so gear no longer raises it: an old roll goes inert

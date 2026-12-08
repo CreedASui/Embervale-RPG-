@@ -666,6 +666,11 @@ function updatePet(pet, dt) {
   // pick a target: owner's target, or whatever is attacking the owner or the pet
   let t = null;
   if (o.target && o.target.alive && isHostile(pet, o.target) && (o.autoAttack || inCombat(o.target))) t = o.target;
+  // a wolf or a skeleton guards its owner from a pack: a second foe at the owner's throat that two of
+  // its blows would turn on itself (one the owner has hardly struck) is pulled off first, then the pet
+  // goes back to the owner's own foe. One the owner's own blows hold (a splash, a cleave) stays with
+  // the owner, and an imp, which shoots from afar, keeps to the owner's foe.
+  if (t && !pet.tpl.ranged) for (const u of Game.units) if (u !== t && u.kind === 'mob' && u.alive && u.state === 'chase' && mobTarget(u) === o && (u.threat.get(o) || 0) - (u.threat.get(pet) || 0) < 2 * pet.st.hitMax * petThreat(pet)) { t = u; break; }
   if (!t) for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase' && (u.threat.has(o) || u.threat.has(pet))) { t = u; break; }
   if (!o.alive) t = null;
   if (!t) {

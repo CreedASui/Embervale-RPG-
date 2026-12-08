@@ -49,6 +49,9 @@ export function loadGame(extra = [], opts = {}) {
   const names = new Set();
   for (const m of src.matchAll(/^(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
   src += `\n;Object.assign(globalThis, {${[...names].join(',')}});`;
+  // TUNE='RANK.boss.hp = 4' runs in the scripts' own scope once they are loaded: a way to try a
+  // number in fightsim or autoplay without editing the data (only when it is set)
+  if (process.env.TUNE) src += `\n;${process.env.TUNE};`;
   vm.runInContext(src, ctx, { filename: 'game-bundle.js' });
   return ctx;
 }

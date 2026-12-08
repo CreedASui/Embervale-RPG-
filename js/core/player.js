@@ -221,6 +221,7 @@ function executeAbility(p, ab, t, free) {
   if (typeof spellFxCast === 'function') spellFxCast(p, ab, t);
   p.lastSchool = ab.school;
   p.res = Math.max(0, p.res - cost);
+  if (cost > 0 && p.resType === 'rage' && tal(p, 'seethe')) stokeSeething(p); // Seething
   if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);
   if (ab.id === 'r_shroud' && tal(p, 'ambush') && inCombat(p)) { talentVanish(p); p.vanishReady = Game.t + 30; }
   if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
@@ -456,7 +457,6 @@ function updatePlayer(p, dt) {
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
   if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
-  if (p.seetheAura || tal(p, 'seethe')) updateSeething(p);
   runQueue(p);
 
   const I = Input;

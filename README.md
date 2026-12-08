@@ -430,13 +430,17 @@ node tests/data.mjs          world data integrity: every quest, NPC, door and li
 node tests/smoke.mjs         browser test (Playwright): plays, opens every window, visits every screen
 node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
-node tools/fightsim.mjs      every class against same-level creatures, packs of three and every boss
-                             (TALENTS=0|1|2 picks a tree, armed and played as tools/spec.mjs says; SEED=n makes
-                             the tables repeatable; DPS=class,level, PETS=class,level and MANA=class,level measure
-                             one class, PACK=n fights n creatures at once there and in TRACE=class,creature,level;
+node tools/fightsim.mjs      every class against same-level creatures, packs of three, every boss (with the
+                             median boss fight against its 35-60 s target) and every land's rare a level under it
+                             with no potions (TALENTS=0|1|2 picks a tree, armed and played as tools/spec.mjs says;
+                             SEED=n makes the tables repeatable; DPS=class,level, PETS=class,level and
+                             MANA=class,level measure one class, PACK=n fights n creatures at once there and in
+                             TRACE=class,creature,level[,creature level]; POTIONS=n sets the potions carried, 3 by
+                             default; ONLY=normal,pack,boss,rare,mana runs just those tables; TUNE='RANK.boss.hp = 4'
+                             tries a number in the game's own scope without editing the data, here and in autoplay;
                              it ends with a full mana bar at level 30 for every mana tree; --check fails a lost
                              fight, or a Thunderhead, Starweaver or Lightbearer bar that runs dry in under 20 s,
-                             and CI runs it for all three trees)
+                             and CI runs it for all three trees; packs and rares below their marks are listed)
 node tools/fightsim.mjs with RIFT=tier,epic|set|max[,class]   every tree through the Rift at a tier; RIFT=scan,...
                              finds the highest tier each tree clears inside par, against the targets
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone

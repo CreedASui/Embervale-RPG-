@@ -10,7 +10,7 @@
 // --seed N (or SEED=N) makes the run repeatable: the same seed plays the same game (tools/load.mjs).
 // Unseeded is the default, as CI runs it. The last line is the run as JSON, for tools/scorecard.mjs.
 import { loadGame } from './load.mjs';
-import { treeOf, specOf } from './spec.mjs';
+import { treeOf, specOf, NEAR, holdFirst } from './spec.mjs';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
@@ -162,7 +162,6 @@ const spec = specOf(CLS, TREE);
 const HEALS = ['p_heal', 'pr_mend', 's_heal'];
 const BIG_HEALS = ['p_sunburst', 's_tide', 'd_grove']; // the healing trees' own spells
 const DOTS = { w_rend: 'rend', h_venom: 'venom', pr_blight: 'blight', wl_curse: 'wither', d_moon: 'moonbeam' };
-const NEAR = ['p_consec', 'w_slam', 'm_burst', 'r_whirl', 'd_tempest', 'pr_terrify', 'm_ring', 'w_cyclone', 'pr_nova', 'p_dawnwall']; // around the hero: only with a foe at hand
 // The abilities a hero's talents improve are used first, the tree's own spell before all.
 let favKey = '', fav = new Set();
 function favored() {
@@ -180,12 +179,12 @@ function favored() {
 // Faith...), and what the cast costs with it.
 const instant = (a) => (a.cast ? G.instantAura(p, a) : null);
 const costOf = (a) => { const i = instant(a); return i && i.free ? 0 : G.playerCost(p, a); };
-const seething = (a) => G.tal(p, 'seethe') > 0 && p.resType === 'rage' && !['w_finish', 'w_iron', 'w_charge'].includes(a.id) && p.res - costOf(a) < G.SEETHE_RAGE;
 function useAbilities(m) {
   const f = favored(), hp = p.hp / p.st.maxHp, near = G.inMelee(p, m), foes = attackers().length;
   // a cast an aura has just made instant goes first, then the tree's spell, then what the talents improve
   const rank = (a) => { const i = instant(a); return i && i.instant !== '*' ? 3 : a.talent ? 2 : f.has(a.id) ? 1 : 0; };
-  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl);
+  // (a pack at hand is frozen or stunned first: spec.mjs holdFirst)
+  const abil = holdFirst(G, p, CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl));
   // the Wildwarden's Elderbark tree fights in its form; the other trees take it only against the strong
   if (p.cls === 'druid' && G.knowsAbility(p, G.ABIL.d_bear)) {
     const want = spec.style === 'bear' || (spec.style !== 'caster' && m.rank !== 'normal');
@@ -214,8 +213,6 @@ function useAbilities(m) {
     if (a.id === 'd_vines' && near) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && hp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
-    // Seething: a Warrior keeps its Rage above the line and spends only what is over it
-    if (seething(a) && hp > 0.35) continue;
     if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
     if (NEAR.includes(a.id) && !near) continue;
     // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon; one an
