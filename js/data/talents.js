@@ -2,15 +2,16 @@
 // Talent trees. Every class has three trees; row n opens once TALENT_REQ[n]
 // points are spent in that tree:
 //   row 0: two talents, open from the start
-//   row 1: two talents
-//   row 2: two talents
-//   row 3: one capstone
-//   row 4: a talent that teaches a new spell and a 2-rank talent (js/data/deep.js)
-//   row 5: a mastery that changes how that spell plays (js/data/deep.js)
+//   row 1: two talents (5 points)
+//   row 2: two talents, and a hero takes one of them (t.pick; 10 points): each pair
+//          offers a damage side and a staying-power side
+//   row 3: one capstone (13 points: rows 0-1 and the row 2 choice)
+//   row 4: a talent that teaches a new spell and a 2-rank talent (14 points, js/data/deep.js)
+//   row 5: a mastery that changes how that spell plays (16 points, js/data/deep.js)
 // A character earns one point per level from 2 to 30 (29 points): a full tree
-// is 20, and the rest goes into a second one. A hero holds one capstone
-// (talentBlock, talentsValid in js/core/talents.js), so that second tree stops
-// short of its capstone even when two half trees would have the points for both.
+// is 18, and the other 11 fill a second tree's first two rows. A hero holds one
+// capstone (talentBlock, talentsValid in js/core/talents.js), so that second tree
+// stops short of its capstone even when two half trees would have the points for both.
 //
 // `fx` maps an effect key to its value per rank; js/core/talents.js sums them
 // into p.T and the stat/combat code reads p.T. Keys:
@@ -24,8 +25,11 @@
 //   petDmg petHp ............................... companion damage/health
 //   bear thorns charges ........................ class specials
 // Capstones set a flag key (value 1, or a fraction) that combat code checks.
+// `abs` lists the abilities a talent works through when no fx key names them
+// (a capstone's flag, an absorb that only one spell makes), so the talent window
+// can say when one of them is not on the skill wheel (talentTargets).
 
-const TALENT_REQ = [0, 5, 10, 13, 16, 19];
+const TALENT_REQ = [0, 5, 10, 13, 14, 16];
 
 const TALENTS = {
   warrior: [
@@ -36,7 +40,7 @@ const TALENTS = {
       { id: 'w_lust', name: 'Battle Tempo', row: 1, max: 2, icon: ['burst', '#e06030', '#401008'], fx: { haste: 0.06 }, desc: (r) => `+${6 * r}% attack speed.` },
       { id: 'w_sweep', name: 'Wide Swing', row: 2, max: 2, icon: ['hammer', '#c08040', '#301808'], fx: { dmg_w_slam: 0.1, crit_w_blow: 0.04 }, desc: (r) => `Thunder Slam deals ${10 * r}% more damage and Mighty Blow has +${4 * r}% critical chance.` },
       { id: 'w_impale', name: 'Killing Thrust', row: 2, max: 2, icon: ['sword', '#e0b070', '#402010'], fx: { crit: 0.02, dmg_w_finish: 0.1 }, desc: (r) => `+${2 * r}% critical strike chance and Finishing Blow deals ${10 * r}% more damage.` },
-      { id: 'w_exec', name: 'Executioner', row: 3, max: 1, icon: ['skull', '#ff4020', '#200000'], fx: { exec: 1 }, cap: 1, desc: () => 'Finishing Blow can be used on enemies below 35% health, and refunds 20 Rage when it kills.' },
+      { id: 'w_exec', name: 'Executioner', row: 3, max: 1, icon: ['skull', '#ff4020', '#200000'], fx: { exec: 1 }, abs: ['w_finish'], cap: 1, desc: () => 'Finishing Blow can be used on enemies below 35% health, and refunds 20 Rage when it kills.' },
     ] },
     { id: 'fury', name: 'Berserker', icon: ['burst', '#e04020', '#300800'], desc: 'Rage, speed and relentless offence.', talents: [
       { id: 'w_fury', name: 'Seething', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { str: 0.04 }, desc: (r) => `+${4 * r}% Strength.` },
@@ -64,7 +68,7 @@ const TALENTS = {
       { id: 'p_gentle', name: 'Warm Light', row: 0, max: 3, icon: ['cross', '#ffe060', '#604010'], fx: { heal: 0.1, cast_p_heal: 0.2 }, desc: (r) => `Your heals are ${10 * r}% stronger and Mending Dawn casts ${(0.2 * r).toFixed(1)} sec faster.` },
       { id: 'p_illum', name: 'First Light', row: 1, max: 3, icon: ['sun', '#ffe0a0', '#605030'], fx: { cost: 0.08 }, desc: (r) => `Your abilities cost ${8 * r}% less mana.` },
       { id: 'p_power', name: "Sun's Edge", row: 1, max: 2, icon: ['holy', '#fff0c0', '#806020'], fx: { scrit: 0.03, crit: 0.02 }, desc: (r) => `+${3 * r}% spell critical chance and +${2 * r}% critical strike chance.` },
-      { id: 'p_devotion', name: 'Morning Vow', row: 2, max: 2, icon: ['sun', '#fff0b0', '#605020'], fx: { heal: 0.06, regen: 0.08 }, desc: (r) => `Heals ${6 * r}% stronger and mana regenerates ${8 * r}% faster.` },
+      { id: 'p_devotion', name: 'Morning Vow', row: 2, max: 2, icon: ['sun', '#fff0b0', '#605020'], fx: { dmg_holy: 0.06, regen: 0.04 }, desc: (r) => `Holy damage +${6 * r}% and mana regenerates ${4 * r}% faster.` },
       { id: 'p_grace', name: "Dawn's Grace", row: 2, max: 2, icon: ['cross', '#fff0a0', '#605010'], fx: { cast_p_heal: 0.25, cost_p_heal: 0.1 }, desc: (r) => `Mending Dawn casts ${(0.25 * r).toFixed(2)} sec faster and costs ${10 * r}% less.` },
       { id: 'p_beacon', name: 'Radiant Hunger', row: 3, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
     ] },
@@ -94,8 +98,8 @@ const TALENTS = {
       { id: 'h_endur', name: 'Hardy Companion', row: 0, max: 3, icon: ['heart', '#a08060', '#302010'], fx: { petHp: 0.12, hp: 0.02 }, desc: (r) => `Your wolf has ${12 * r}% more health and you have ${2 * r}% more.` },
       { id: 'h_pack', name: "Alpha's Call", row: 1, max: 3, icon: ['wolf', '#d0a060', '#402010'], fx: { dmg: 0.03, crit: 0.01 }, desc: (r) => `You and your wolf deal ${3 * r}% more damage, and you have +${r}% critical strike chance.` },
       { id: 'h_recall', name: 'Swift Recall', row: 1, max: 2, icon: ['wind', '#c0a080', '#302010'], fx: { cast_h_wolf: 1, cost_h_wolf: 0.4, petMana: 0.01 }, desc: (r) => `Call Wolf casts ${r} sec faster and costs ${40 * r}% less mana, and each of your wolf's bites restores ${r}% of your mana.` },
-      { id: 'h_ferocity', name: 'Savage Bite', row: 2, max: 2, icon: ['paw', '#e08040', '#401010'], fx: { petDmg: 0.3, crit: 0.01 }, desc: (r) => `Your wolf deals ${30 * r}% more damage and you have +${r}% critical strike chance.` },
       { id: 'h_hide', name: 'Scarred Pelt', row: 2, max: 2, icon: ['shield', '#a08060', '#302010'], fx: { petHp: 0.1, armor: 0.05, petThreat: 0.75 }, desc: (r) => `Your wolf has ${10 * r}% more health and holds enemies ${75 * r}% harder, and you have +${5 * r}% armor.` },
+      { id: 'h_ferocity', name: 'Savage Bite', row: 2, max: 2, icon: ['paw', '#e08040', '#401010'], fx: { petDmg: 0.3, crit: 0.01 }, desc: (r) => `Your wolf deals ${30 * r}% more damage and you have +${r}% critical strike chance.` },
       { id: 'h_bond', name: 'Kindred Blood', row: 3, max: 1, icon: ['heart', '#80ff80', '#104010'], fx: { spiritBond: 1 }, cap: 1, desc: () => 'You and your wolf regenerate 1.5% of maximum health every second, even in combat. Your wolf\'s bites heal you for 15% of their damage.' },
     ] },
     { id: 'mark', name: 'Marksman', icon: ['arrow', '#c0a040', '#302000'], desc: 'Every arrow finds its mark.', talents: [
@@ -125,8 +129,8 @@ const TALENTS = {
       { id: 'r_lethal', name: 'Fatal Edge', row: 1, max: 3, icon: ['dagger', '#ff6040', '#300800'], fx: { crit_r_gouge: 0.05, dmg_r_gouge: 0.05, dmg: 0.04 }, desc: (r) => `Gouging Strike has +${5 * r}% critical chance and deals ${5 * r}% more damage, and all your damage +${4 * r}%.` },
       { id: 'r_relent', name: 'Quickening Finish', row: 1, max: 2, icon: ['wind', '#ffe060', '#403000'], fx: { relentless: 4 }, desc: (r) => `Finishers restore ${4 * r} Energy per combo point spent.` },
       { id: 'r_vile', name: 'Blackroot Venom', row: 2, max: 2, icon: ['drop', '#80e040', '#103000'], fx: { dot: 0.06, dmg_r_gut: 0.06 }, desc: (r) => `Damage over time +${6 * r}% and Gut deals ${6 * r}% more damage.` },
-      { id: 'r_cold', name: 'Steady Hand', row: 2, max: 2, icon: ['dagger', '#c0e0ff', '#102040'], fx: { crit_r_gut: 0.06, crit: 0.01, dmg: 0.04 }, desc: (r) => `Gut has +${6 * r}% critical chance, +${r}% critical strike chance and +${4 * r}% damage.` },
-      { id: 'r_seal', name: 'Blood Ledger', row: 3, max: 1, icon: ['skull', '#c0ff40', '#204000'], fx: { sealFate: 1 }, cap: 1, desc: () => 'Critical hits with Gouging Strike award an extra combo point, and finishers at 5 combo points deal 20% more damage.' },
+      { id: 'r_cold', name: 'Steady Hand', row: 2, max: 2, icon: ['dagger', '#c0e0ff', '#102040'], fx: { energy: 0.06, dodge: 0.015 }, desc: (r) => `Energy regenerates ${6 * r}% faster and +${(1.5 * r).toFixed(1)}% chance to dodge attacks.` },
+      { id: 'r_seal', name: 'Blood Ledger', row: 3, max: 1, icon: ['skull', '#c0ff40', '#204000'], fx: { sealFate: 1 }, abs: ['r_gouge'], cap: 1, desc: () => 'Critical hits with Gouging Strike award an extra combo point, and finishers at 5 combo points deal 20% more damage.' },
     ] },
     { id: 'combat', name: 'Duelist', icon: ['sword', '#d0d0d0', '#202020'], desc: 'A storm of blades.', talents: [
       { id: 'r_dual', name: 'Blade Specialization', row: 0, max: 3, icon: ['sword', '#e0e0e0', '#202020'], fx: { auto: 0.08, offDmg: 0.1 }, desc: (r) => `Your weapon swings deal ${8 * r}% more damage, and your off-hand weapon ${10 * r}% more on top.` },
@@ -144,7 +148,7 @@ const TALENTS = {
       { id: 'r_nerves', name: 'Numb to Pain', row: 1, max: 2, icon: ['shield', '#8080a0', '#101020'], fx: { taken: 0.08 }, desc: (r) => `You take ${8 * r}% less damage.` },
       { id: 'r_prep', name: 'Spare Stars', row: 2, max: 2, icon: ['wind', '#9080e0', '#100820'], fx: { cd_r_knee: 1.5, crit: 0.01 }, desc: (r) => `Pinning Shuriken cooldown reduced by ${(1.5 * r).toFixed(1)} sec and +${r}% critical strike chance.` },
       { id: 'r_deceive', name: 'Smoke and Mirrors', row: 2, max: 2, icon: ['moon', '#b0a0ff', '#201040'], fx: { crit: 0.015, speed: 0.03, dmg: 0.035 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% critical strike chance, +${(3.5 * r).toFixed(1)}% damage and you move ${3 * r}% faster.` },
-      { id: 'r_ambush', name: 'Vanishing Act', row: 3, max: 1, icon: ['moon', '#c080ff', '#200040'], fx: { ambush: 1 }, cap: 1, desc: () => 'Once every 30 sec, Smoke Veil can be used in combat and makes enemies lose track of you. Your first strike from Smoke Veil is always a critical hit.' },
+      { id: 'r_ambush', name: 'Vanishing Act', row: 3, max: 1, icon: ['moon', '#c080ff', '#200040'], fx: { ambush: 1 }, abs: ['r_shroud'], cap: 1, desc: () => 'Once every 30 sec, Smoke Veil can be used in combat and makes enemies lose track of you. Your first strike from Smoke Veil is always a critical hit.' },
     ] },
   ],
 
@@ -165,14 +169,14 @@ const TALENTS = {
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
       { id: 'pr_blessed', name: 'Mended Spirit', row: 2, max: 2, icon: ['heart', '#fff0c0', '#806020'], fx: { heal: 0.06, hp: 0.02 }, desc: (r) => `Heals ${6 * r}% stronger and +${2 * r}% maximum health.` },
       { id: 'pr_surge', name: 'Bright Surge', row: 2, max: 2, icon: ['holy', '#fff8c0', '#806020'], fx: { crit_pr_bolt: 0.05, dmg_pr_bolt: 0.06 }, desc: (r) => `Holy Bolt has +${5 * r}% critical chance and deals ${6 * r}% more damage.` },
-      { id: 'pr_radiant', name: 'Radiant Soul', row: 3, max: 1, icon: ['sun', '#ffffc0', '#806000'], fx: { leech_holy: 0.3, holyNova: 1 }, cap: 1, desc: () => 'Holy damage you deal heals you for 30% of the damage, and each Holy Bolt sends out a nova that burns nearby enemies.' },
+      { id: 'pr_radiant', name: 'Radiant Soul', row: 3, max: 1, icon: ['sun', '#ffffc0', '#806000'], fx: { leech_holy: 0.3, holyNova: 1 }, abs: ['pr_bolt'], cap: 1, desc: () => 'Holy damage you deal heals you for 30% of the damage, and each Holy Bolt sends out a nova that burns nearby enemies.' },
     ] },
     { id: 'shadow', name: 'Umbral', icon: ['skull', '#8040c0', '#200830'], desc: 'Curses that feed on the living.', talents: [
       { id: 'pr_dark', name: 'Gloom', row: 0, max: 3, icon: ['skull', '#9050d0', '#200830'], fx: { dmg_shadow: 0.07 }, desc: (r) => `Shadow damage +${7 * r}%.` },
       { id: 'pr_blight', name: 'Improved Blight', row: 0, max: 3, icon: ['eye', '#a060e0', '#200030'], fx: { dmg_pr_blight: 0.15, leech_shadow: 0.03 }, desc: (r) => `Shadow Blight deals ${15 * r}% more damage and your Shadow damage heals you for ${3 * r}% of it.` },
       { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.03 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${3 * r}% less.` },
       { id: 'pr_weave', name: 'Dusk Weaving', row: 1, max: 2, icon: ['skull', '#a060e0', '#200830'], fx: { dot: 0.06, dur_pr_blight: 1.5 }, desc: (r) => `Damage over time +${6 * r}% and Shadow Blight lasts ${(1.5 * r).toFixed(1)} sec longer.` },
-      { id: 'pr_terror', name: 'Dark Veil', row: 2, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Sanctuary Bell recharges ${5 * r} sec faster.` },
+      { id: 'pr_terror', name: 'Dark Veil', row: 2, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, abs: ['pr_ward'], desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Sanctuary Bell recharges ${5 * r} sec faster.` },
       { id: 'pr_twisted', name: 'Bent Prayer', row: 2, max: 2, icon: ['bolt', '#d080ff', '#300040'], fx: { dmg_pr_blight: 0.08, scrit: 0.01 }, desc: (r) => `Shadow Blight deals ${8 * r}% more damage and +${r}% spell critical chance.` },
       { id: 'pr_vamp', name: 'Hungering Dark', row: 3, max: 1, icon: ['blood', '#c040ff', '#300040'], fx: { leech_shadow: 0.25, dmg_shadow: 0.05 }, cap: 1, desc: () => 'Shadow damage you deal heals you for 25% of the damage, and Shadow damage +5%.' },
     ] },
@@ -186,13 +190,13 @@ const TALENTS = {
       { id: 's_reach', name: 'Pylon Reach', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { dmg_s_totem: 0.15, scrit: 0.01 }, desc: (r) => `Storm Pylon deals ${15 * r}% more damage and +${r}% spell critical chance.` },
       { id: 's_eye', name: 'Calm Center', row: 2, max: 2, icon: ['eye', '#a0d0ff', '#102040'], fx: { scrit: 0.015, cost: 0.04 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% spell critical chance and abilities cost ${4 * r}% less mana.` },
       { id: 's_reverb', name: 'Snapback', row: 2, max: 2, icon: ['fist', '#c0a060', '#302010'], fx: { cd_s_jolt: 1, dmg_s_jolt: 0.1 }, desc: (r) => `Gale Snap cooldown reduced by ${r} sec and it deals ${10 * r}% more damage.` },
-      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, cap: 1, desc: () => 'Your Lightning Bolts, and every strike of Skyfall Chain, have a 35% chance to strike a second time for 70% damage.' },
+      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, abs: ['s_bolt', 's_fork'], cap: 1, desc: () => 'Your Lightning Bolts, and every strike of Skyfall Chain, have a 35% chance to strike a second time for 70% damage.' },
     ] },
     { id: 'enh', name: 'Stormblade', icon: ['fist', '#a08040', '#302010'], desc: 'Storm-charged melee.', talents: [
       { id: 's_ancestral', name: 'Storm Sinew', row: 0, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { str: 0.06 }, desc: (r) => `+${6 * r}% Strength.` },
       { id: 's_shield', name: 'Mail Mastery', row: 0, max: 3, icon: ['shield', '#80a0c0', '#102030'], fx: { armor: 0.07, hp: 0.02, taken: 0.035 }, desc: (r) => `+${7 * r}% armor, +${2 * r}% maximum health and you take ${(3.5 * r).toFixed(1)}% less damage.` },
       { id: 's_flurry', name: 'Gale Flurry', row: 1, max: 3, icon: ['wind', '#a0c0ff', '#102040'], fx: { haste: 0.05, auto: 0.04 }, desc: (r) => `+${5 * r}% attack speed and weapon swings deal ${4 * r}% more damage.` },
-      { id: 's_static', name: 'Improved Thundermantle', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { thorns: 0.25, charges: 1 }, desc: (r) => `Thundermantle deals ${25 * r}% more damage and has ${r} more charge${r > 1 ? 's' : ''}.` },
+      { id: 's_static', name: 'Improved Thundermantle', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { thorns: 0.25, charges: 1 }, abs: ['s_static'], desc: (r) => `Thundermantle deals ${25 * r}% more damage and has ${r} more charge${r > 1 ? 's' : ''}.` },
       { id: 's_weapons', name: 'Charged Weapons', row: 2, max: 2, icon: ['fist', '#80d0ff', '#203060'], fx: { auto: 0.05, crit: 0.01, dmg: 0.04 }, desc: (r) => `Weapon swings deal ${5 * r}% more damage, +${r}% critical strike chance and +${4 * r}% damage.` },
       { id: 's_wolves', name: 'Tailwind', row: 2, max: 2, icon: ['wind', '#a0c0ff', '#102040'], fx: { haste: 0.04, speed: 0.03, taken: 0.03 }, desc: (r) => `+${4 * r}% attack speed, you move ${3 * r}% faster and take ${3 * r}% less damage.` },
       { id: 's_storm', name: 'Thunderstrike', row: 3, max: 1, icon: ['fist', '#80e0ff', '#203060'], fx: { stormstrike: 1 }, cap: 1, desc: () => 'Your weapon swings have a 35% chance to discharge lightning into the target for extra Nature damage.' },
@@ -204,7 +208,7 @@ const TALENTS = {
       { id: 's_guard', name: 'Rooted Spirit', row: 1, max: 2, icon: ['leaf', '#60c060', '#103010'], fx: { hp: 0.05 }, desc: (r) => `+${5 * r}% maximum health.` },
       { id: 's_purify', name: 'Clear Waters', row: 2, max: 2, icon: ['drop', '#80e0ff', '#082040'], fx: { heal: 0.06, regen: 0.05 }, desc: (r) => `Heals ${6 * r}% stronger and mana regenerates ${5 * r}% faster.` },
       { id: 's_fortitude', name: 'Stormward', row: 2, max: 2, icon: ['shield', '#a0c080', '#203010'], fx: { armor: 0.06, absorb: 0.15 }, desc: (r) => `+${6 * r}% armor and your shields absorb ${15 * r}% more.` },
-      { id: 's_earth', name: 'Riverstone Mantle', row: 3, max: 1, icon: ['shield', '#a08040', '#302010'], fx: { earthShield: 1 }, cap: 1, desc: () => 'Rainmend also wraps you in stone that absorbs damage equal to 50% of the amount healed.' },
+      { id: 's_earth', name: 'Riverstone Mantle', row: 3, max: 1, icon: ['shield', '#a08040', '#302010'], fx: { earthShield: 1 }, abs: ['s_heal'], cap: 1, desc: () => 'Rainmend also wraps you in stone that absorbs damage equal to 50% of the amount healed.' },
     ] },
   ],
 
@@ -215,7 +219,7 @@ const TALENTS = {
       { id: 'm_mass', name: 'Flashpoint', row: 1, max: 3, icon: ['burst', '#ff8040', '#401000'], fx: { scrit: 0.025 }, desc: (r) => `+${(2.5 * r).toFixed(1)}% spell critical chance.` },
       { id: 'm_impact', name: 'Blast Front', row: 1, max: 2, icon: ['meteor', '#ff6020', '#300000'], fx: { crit_m_fire: 0.05 }, desc: (r) => `Fireball has +${5 * r}% critical strike chance.` },
       { id: 'm_burnsoul', name: 'Ember Soul', row: 2, max: 2, icon: ['flame', '#ff9040', '#501000'], fx: { dmg_m_fire: 0.08, cost_m_fire: 0.05 }, desc: (r) => `Fireball deals ${8 * r}% more damage and costs ${5 * r}% less.` },
-      { id: 'm_kindle', name: 'Hearth Flame', row: 2, max: 2, icon: ['flame', '#ff9040', '#401000'], fx: { dmg_fire: 0.06, scrit: 0.02 }, desc: (r) => `Fire damage +${6 * r}% and +${2 * r}% spell critical chance.` },
+      { id: 'm_kindle', name: 'Hearth Flame', row: 2, max: 2, icon: ['flame', '#ff9040', '#401000'], fx: { absorb: 0.1, hp: 0.03 }, abs: ['m_ring'], desc: (r) => `+${3 * r}% maximum health and the ice of Ice Ring absorbs ${10 * r}% more damage.` },
       { id: 'm_ignite', name: 'Smolder', row: 3, max: 1, icon: ['flame', '#ffe040', '#602000'], fx: { ignite: 1 }, cap: 1, desc: () => 'Fire critical strikes set the target ablaze, burning it for 50% of the damage over 4 sec.' },
     ] },
     { id: 'frost', name: 'Cryomancy', icon: ['frost', '#80d0ff', '#102050'], desc: 'Slow, freeze, shatter.', talents: [
@@ -246,7 +250,7 @@ const TALENTS = {
       { id: 'wl_embrace2', name: 'Lingering Rot', row: 1, max: 2, icon: ['eye', '#a0e060', '#203000'], fx: { dot: 0.05, dur_wl_curse: 1.5 }, desc: (r) => `Damage over time +${5 * r}% and Grave Rot lasts ${(1.5 * r).toFixed(1)} sec longer.` },
       { id: 'wl_dread', name: 'Chorus of the Dead', row: 2, max: 2, icon: ['eye', '#e060e0', '#300030'], fx: { cd_wl_dread: 5, dot: 0.05 }, desc: (r) => `Wail of the Dead cooldown reduced by ${5 * r} sec and your damage over time is ${5 * r}% stronger.` },
       { id: 'wl_grim', name: 'Grim Harvest', row: 2, max: 2, icon: ['blood', '#e06080', '#300010'], fx: { dmg_wl_siphon: 0.1, leech_shadow: 0.02 }, desc: (r) => `Soul Siphon drains ${10 * r}% more and your Shadow damage heals you for ${2 * r}% of it.` },
-      { id: 'wl_night', name: "Night's Harvest", row: 3, max: 1, icon: ['moon', '#a060ff', '#200040'], fx: { nightfall: 1 }, cap: 1, desc: () => 'Each tick of your Shadow damage over time has a 15% chance to make your next Bone Lance instant.' },
+      { id: 'wl_night', name: "Night's Harvest", row: 3, max: 1, icon: ['moon', '#a060ff', '#200040'], fx: { nightfall: 1 }, abs: ['wl_bolt'], cap: 1, desc: () => 'Each tick of your Shadow damage over time has a 15% chance to make your next Bone Lance instant.' },
     ] },
     { id: 'demo', name: 'Bonecraft', icon: ['imp', '#ff6020', '#400800'], desc: 'Raise and harden your skeleton.', talents: [
       { id: 'wl_impdmg', name: 'Sharpened Bones', row: 0, max: 3, icon: ['imp', '#ff8040', '#400800'], fx: { petDmg: 0.2, petSp: 0.1, petSpeed: 0.2, lead: 0.25, cost: 0.15 }, desc: (r) => `You fight through your skeleton. It deals ${20 * r}% more damage, closes on its foe ${20 * r}% faster and strikes with ${10 * r}% of your Spell Power. While it stands, your own spells deal ${25 * r}% less and cost ${15 * r}% less mana.` },
@@ -263,7 +267,7 @@ const TALENTS = {
       { id: 'wl_ember', name: 'Bone Dust', row: 1, max: 3, icon: ['flame', '#ff6020', '#400800'], fx: { dmg_wl_bolt: 0.06, crit_wl_bolt: 0.02 }, desc: (r) => `Bone Lance deals ${6 * r}% more damage and has +${2 * r}% critical chance.` },
       { id: 'wl_mastery', name: 'Grave Mastery', row: 1, max: 2, icon: ['skull', '#8040c0', '#200830'], fx: { dmg_shadow: 0.06 }, desc: (r) => `Shadow damage +${6 * r}%.` },
       { id: 'wl_cinders', name: 'Soul Cinders', row: 2, max: 2, icon: ['skull', '#80ffa0', '#002010'], fx: { scrit: 0.03, dmg_shadow: 0.04 }, desc: (r) => `+${3 * r}% spell critical chance and Shadow damage +${4 * r}%.` },
-      { id: 'wl_backlash', name: 'Spite', row: 2, max: 2, icon: ['burst', '#ff8040', '#300800'], fx: { scrit: 0.015, crit: 0.01 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% spell critical chance and +${r}% critical strike chance.` },
+      { id: 'wl_backlash', name: 'Spite', row: 2, max: 2, icon: ['burst', '#ff8040', '#300800'], fx: { leech_shadow: 0.03, taken: 0.02 }, desc: (r) => `Your Shadow damage heals you for ${3 * r}% of it and you take ${2 * r}% less damage.` },
       { id: 'wl_ruin', name: 'Death Knell', row: 3, max: 1, icon: ['meteor', '#ffa040', '#400000'], fx: { ruin: 1 }, cap: 1, desc: () => 'Your spell critical strikes deal double damage instead of 50% extra.' },
     ] },
   ],
@@ -276,7 +280,7 @@ const TALENTS = {
       { id: 'd_starlight', name: "Starlight", row: 1, max: 2, icon: ['moon', '#e0d0ff', '#201040'], fx: { dmg_d_moon: 0.1, dot: 0.04, dmg: 0.02 }, desc: (r) => `Starseed deals ${10 * r}% more damage, damage over time +${4 * r}% and all damage +${2 * r}%.` },
       { id: 'd_vines', name: 'Tightened Briars', row: 2, max: 2, icon: ['vine', '#60c030', '#102000'], fx: { cd_d_vines: 3, dur_d_vines: 1 }, desc: (r) => `Bramble Snare cooldown reduced by ${3 * r} sec and it holds ${r} sec longer.` },
       { id: 'd_starfire', name: 'Starburn', row: 2, max: 2, icon: ['star', '#d0d0ff', '#202050'], fx: { scrit: 0.03, dmg_arcane: 0.05 }, desc: (r) => `+${3 * r}% spell critical chance and Arcane damage +${5 * r}%.` },
-      { id: 'd_eclipse', name: 'Seedfall', row: 3, max: 1, icon: ['sun', '#ffe0a0', '#403060'], fx: { eclipse: 1 }, cap: 1, desc: () => 'Thornshot has a 35% chance to also plant a free Starseed in the target.' },
+      { id: 'd_eclipse', name: 'Seedfall', row: 3, max: 1, icon: ['sun', '#ffe0a0', '#403060'], fx: { eclipse: 1 }, abs: ['d_thorn'], cap: 1, desc: () => 'Thornshot has a 35% chance to also plant a free Starseed in the target.' },
     ] },
     { id: 'feral', name: 'Ironbark', icon: ['paw', '#8a5a30', '#201008'], desc: 'The strength of the old trees.', talents: [
       { id: 'd_hide', name: 'Thick Bark', row: 0, max: 3, icon: ['shield', '#a07040', '#201008'], fx: { armor: 0.1, hp: 0.01 }, desc: (r) => `+${10 * r}% armor and +${r}% maximum health.` },
@@ -285,7 +289,7 @@ const TALENTS = {
       { id: 'd_furor', name: 'Deep Roots', row: 1, max: 2, icon: ['paw', '#ffa040', '#402008'], fx: { cost_d_bear: 0.5, speed: 0.03 }, desc: (r) => `Ironbark Form costs ${50 * r}% less mana and you move ${3 * r}% faster.` },
       { id: 'd_predator', name: 'Splintering Blows', row: 2, max: 2, icon: ['paw', '#e08040', '#301008'], fx: { bear: 0.05, crit: 0.01, dmg: 0.035 }, desc: (r) => `Your treant deals ${5 * r}% more damage, +${r}% critical strike chance and +${(3.5 * r).toFixed(1)}% damage.` },
       { id: 'd_instinct', name: 'Bark Instinct', row: 2, max: 2, icon: ['heart', '#c08040', '#301008'], fx: { hp: 0.03, taken: 0.02 }, desc: (r) => `+${3 * r}% maximum health and you take ${2 * r}% less damage.` },
-      { id: 'd_primal', name: 'Ancient Bark', row: 3, max: 1, icon: ['paw', '#ff6020', '#401000'], fx: { primal: 1 }, cap: 1, desc: () => 'In Ironbark Form you gain +6% critical strike chance and every critical blow heals you for 5% of your maximum health.' },
+      { id: 'd_primal', name: 'Ancient Bark', row: 3, max: 1, icon: ['paw', '#ff6020', '#401000'], fx: { primal: 1 }, abs: ['d_bear'], cap: 1, desc: () => 'In Ironbark Form you gain +6% critical strike chance and every critical blow heals you for 5% of your maximum health.' },
     ] },
     { id: 'restod', name: 'Grovewarden', icon: ['leaf', '#a0ff80', '#205010'], desc: 'The patience of the forest.', talents: [
       { id: 'd_intensity', name: 'Green Vigor', row: 0, max: 3, icon: ['drop', '#80c0ff', '#102040'], fx: { regen: 0.15 }, desc: (r) => `Mana regenerates ${15 * r}% faster.` },
@@ -294,16 +298,18 @@ const TALENTS = {
       { id: 'd_tranq', name: 'Calm Grove', row: 1, max: 2, icon: ['leaf', '#c0ffa0', '#305020'], fx: { cost: 0.07, dur_d_bloom: 2 }, desc: (r) => `Abilities cost ${7 * r}% less mana and Verdant Bloom lasts ${2 * r} sec longer.` },
       { id: 'd_seed', name: 'Seed of Renewal', row: 2, max: 2, icon: ['leaf', '#c0ff80', '#305010'], fx: { heal: 0.06, dur_d_bloom: 1 }, desc: (r) => `Heals ${6 * r}% stronger and Verdant Bloom lasts ${r} sec longer.` },
       { id: 'd_focus', name: 'Patient Roots', row: 2, max: 2, icon: ['leaf', '#a0e0a0', '#204020'], fx: { cost: 0.04, regen: 0.06 }, desc: (r) => `Abilities cost ${4 * r}% less mana and mana regenerates ${6 * r}% faster.` },
-      { id: 'd_swift', name: 'Quickening Sap', row: 3, max: 1, icon: ['heart', '#c0ff80', '#306010'], fx: { swiftmend: 1 }, cap: 1, desc: () => 'Verdant Bloom also heals 50% of its total instantly, and Spirit Stampede heals you for 20% of the damage it deals.' },
+      { id: 'd_swift', name: 'Quickening Sap', row: 3, max: 1, icon: ['heart', '#c0ff80', '#306010'], fx: { swiftmend: 1 }, abs: ['d_bloom', 'd_tempest'], cap: 1, desc: () => 'Verdant Bloom also heals 50% of its total instantly, and Spirit Stampede heals you for 20% of the damage it deals.' },
     ] },
   ],
 };
 
 // Lookups
 const TALENT_BY_ID = {};
-for (const cls in TALENTS) for (const tree of TALENTS[cls]) for (const t of tree.talents) { t.tree = tree.id; t.cls = cls; TALENT_BY_ID[t.id] = t; }
+for (const cls in TALENTS) for (const tree of TALENTS[cls]) for (const t of tree.talents) {
+  t.tree = tree.id; t.cls = cls; TALENT_BY_ID[t.id] = t;
+  if (t.row === 2) t.pick = tree.id + ':2'; // the row 2 pair: a hero learns one of the two
+}
 
-// The tree the "Suggest" button and the bots fill first.
 // Mastery: a small bonus for every point spent in a tree (up to MASTERY_CAP points), so that
 // each of the 27 trees can carry a hero through the last bosses and up the Rift. Trees whose
 // talents already do that have none. Keys are p.T keys: dmg (damage done), taken (damage taken).
@@ -317,19 +323,29 @@ function masteryText(treeId) {
   const pc = (v) => +(v * 100).toFixed(1);
   return 'Mastery: ' + [m.dmg && `+${pc(m.dmg)}% damage`, m.taken && `${pc(m.taken)}% less damage taken`].filter(Boolean).join(' and ') + ' per point spent here';
 }
+// The tree each class's bots fill first; a hero with no talents keeps its pace (heroPace).
 const TALENT_MAIN = { warrior: 0, paladin: 2, hunter: 1, rogue: 1, priest: 0, shaman: 0, mage: 2, warlock: 0, druid: 1 };
 
-// Default builds for the bots and for "Suggest": talent ids in order, each
-// entry spends one point (repeat an id for more ranks).
-function talentPlan(cls, treeIdx) {
+// Default builds for the bots and the tree buttons of the talent window: talent ids
+// in order, each entry spends one point (repeat an id for more ranks). The main tree
+// is filled to its mastery (18 points), then the first rows of a second tree (11).
+// Of a row 2 pair the plan takes the first. The second tree is otherIdx, or else the
+// next tree whose first talent does not hand the fight to a pet: a spare build skips
+// that talent, and the rest of that tree's first two rows cannot hold the 11 points.
+function talentPlan(cls, treeIdx, otherIdx) {
   const trees = TALENTS[cls];
   const main = trees[treeIdx];
-  const other = trees[(treeIdx + 1) % 3];
-  const order = [];
-  const fill = (tree, rows, cap) => {
-    for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row && !(tree !== main && x.fx && x.fx.lead))) for (let i = 0; i < t.max; i++) if (order.length < cap) order.push(t.id);
+  const leads = (tr) => tr.talents.some((x) => x.fx && x.fx.lead);
+  if (otherIdx == null || otherIdx === treeIdx) otherIdx = leads(trees[(treeIdx + 1) % 3]) ? (treeIdx + 2) % 3 : (treeIdx + 1) % 3;
+  const other = trees[otherIdx];
+  const order = [], picked = new Set();
+  const fill = (tree, rows) => {
+    for (const row of rows) for (const t of tree.talents.filter((x) => x.row === row && !(tree !== main && x.fx && x.fx.lead))) {
+      if (t.pick) { if (picked.has(t.pick)) continue; picked.add(t.pick); }
+      for (let i = 0; i < t.max; i++) if (order.length < LEVEL_CAP - 1) order.push(t.id);
+    }
   };
-  fill(main, [0, 1, 2, 3, 4, 5], 20);
-  fill(other, [0, 1, 2], 29);
+  fill(main, [0, 1, 2, 3, 4, 5]);
+  fill(other, [0, 1, 2]);
   return order;
 }

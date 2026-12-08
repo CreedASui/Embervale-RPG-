@@ -49,7 +49,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
   </tr>
   <tr>
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs</sub></td>
-    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level, one capstone per hero</sub></td>
+    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a choice in each, one capstone per hero, two saved builds</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/character.jpg" alt="Character sheet"><br><sub><b>Character sheet</b> — your hero in the gear they wear</sub></td>
@@ -82,8 +82,12 @@ that live up there: every ledge has at least one. A yellow name marks a passive 
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
 a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
 reshape how it plays, and some single-point talents teach a whole new spell. Each tree also has a
-capstone, and a hero holds only one: a second tree is support, not a second peak. A row never asks for
-points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
+capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
+each tree asks for a choice between two talents, one that hits harder and one that keeps you standing.
+A row never asks for points in an ability the hero cannot have learned yet: what improves a late ability
+sits in a late row, and a talent whose ability is not on the skill wheel says so, with one tap to put it
+there. A tree's button spends the free points along a ready-made build, and every hero keeps two builds,
+each with its own wheel, to swap between outside a fight.
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,

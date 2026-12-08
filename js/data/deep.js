@@ -1,11 +1,11 @@
 'use strict';
 // The deep talent rows. Every tree grows two more rows:
-//   row 4 (16 points in the tree): a 1-point talent that teaches a new spell,
+//   row 4 (14 points in the tree): a 1-point talent that teaches a new spell,
 //          and a 2-rank talent that deepens what the tree is about;
-//   row 5 (19 points): a mastery that changes how that new spell plays.
-// A full tree is now 20 points; at level 30 (29 points) that leaves 9 for a
-// second tree. Two half trees (13 + 1 points each) could reach two capstones,
-// so a hero holds only one (talentBlock in js/core/talents.js).
+//   row 5 (16 points): a mastery that changes how that new spell plays.
+// A full tree is 18 points (one talent of the row 2 pair); at level 30 (29 points)
+// that leaves 11 for a second tree. Two half trees (13 + 1 points each) could reach
+// two capstones, so a hero holds only one (talentBlock in js/core/talents.js).
 //
 // Talent spells (ab.talent) have a single rank, are not sold by trainers, and
 // scale with the caster's level. Masteries are checked inside the spell with
@@ -357,13 +357,14 @@ for (const cls in DEEP) {
   for (const d of DEEP[cls]) {
     const tree = TALENTS[cls].find((t) => t.id === d.tree);
     const s = d.spell, tid = s.id + '_t';
-    s.lvl = 17; s.talent = tid; s.cls = cls;
+    s.lvl = TALENT_REQ[4] + 2; s.talent = tid; s.cls = cls; // the first level a hero can learn it
     CLASSES[cls].abilities.push(s);
     ABIL[s.id] = s;
     TALENT_SPELL[tid] = s.id;
     const add = (t) => { t.tree = tree.id; t.cls = cls; tree.talents.push(t); TALENT_BY_ID[t.id] = t; };
     add({ id: tid, name: s.name, row: 4, max: 1, icon: s.icon, fx: {}, spell: s.id, desc: () => `Teaches a new ability: ${s.name}.` });
-    add(Object.assign({ row: 4 }, d.passive));
-    add(Object.assign({ row: 5, max: 1, mastery: 1 }, d.mastery));
+    // the mastery works through the spell, and so does a passive that names it (talentTargets)
+    add(Object.assign({ row: 4 }, d.passive, d.passive.desc(1).includes(s.name) ? { abs: [s.id] } : {}));
+    add(Object.assign({ row: 5, max: 1, mastery: 1, abs: [s.id] }, d.mastery));
   }
 }

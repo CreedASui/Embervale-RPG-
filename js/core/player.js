@@ -30,6 +30,7 @@ function makePlayer(ch) {
   migrateEra(ch);
   migrateBags(ch);
   migrateTraining(ch);
+  migrateTalentSets(ch);
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
   // legendaries from before they were all named become the unique nearest to them
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) migrateLegendary(it, ch.cls);

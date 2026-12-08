@@ -56,18 +56,33 @@ function heldCapstone(p, except) {
   return null;
 }
 
+// A hero learns one talent of each row 2 pair: the one it holds instead of t, or null.
+function pickHeld(p, t) {
+  if (!t || !t.pick) return null;
+  const tr = (TALENTS[t.cls] || []).find((x) => x.id === t.tree);
+  return (tr ? tr.talents : []).find((x) => x.pick === t.pick && x.id !== t.id && talentRank(p, x.id) > 0) || null;
+}
+
 // Why a point cannot go into this talent right now, or null.
 function talentBlock(p, id) {
   const t = TALENT_BY_ID[id];
   if (!t || t.cls !== p.cls) return 'Not your class';
   if (talentRank(p, id) >= t.max) return 'Fully learned';
-  // before the points check, so a second capstone stays greyed out even with no points to spend
+  // before the points check, so a second capstone or the other half of a pair stays greyed out even with no points to spend
   if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to switch)`; }
+  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Reset to switch)`; }
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
   const need = TALENT_REQ[t.row];
   const have = treeSpent(p, t.tree);
   if (have < need) return `Requires ${need} points in ${TALENTS[p.cls].find((x) => x.id === t.tree).name} (${have}/${need})`;
   return null;
+}
+
+// A spell a talent has just taught goes on the wheel if there is room; otherwise a toast says where to find it.
+function grantTalentSpell(p, sid) {
+  const i = p.slots ? p.slots.indexOf(null) : -1;
+  if (i >= 0) p.slots[i] = sid;
+  if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
 }
 
 function learnTalent(p, id) {
@@ -76,24 +91,58 @@ function learnTalent(p, id) {
   p.talents[id] = talentRank(p, id) + 1;
   applyTalents(p);
   const sid = TALENT_BY_ID[id].spell;
-  if (sid) { // a talent that teaches a spell puts it on the wheel if there is room
-    const i = p.slots ? p.slots.indexOf(null) : -1;
-    if (i >= 0) p.slots[i] = sid;
-    if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
-  }
+  if (sid) grantTalentSpell(p, sid);
   return null;
 }
+
+// The auras a talent build leaves on its hero: a reset or a change of build takes them away.
+const TALENT_AURAS = ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield', 'seethe', 'static_up', 'kindle_up', 'dawnans', 'stormeye'];
+function clearTalentAuras(p) { for (const id of TALENT_AURAS) removeAura(p, id); }
 
 function resetTalents(p) {
   p.talents = {};
   applyTalents(p);
   if (p.slots) p.slots = p.slots.map((id) => (id && ABIL[id] && ABIL[id].talent ? null : id));
-  for (const id of ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield']) removeAura(p, id);
+  clearTalentAuras(p);
 }
 
-// Spend the character's points along a talent plan (bots, "Suggest" button).
+// The abilities a talent works through: those its fx keys name, the spell it teaches
+// and its abs list. The talent window says when one the hero knows is not on the wheel.
+const TALENT_TARGET_KEY = /^(?:dmg|cd|cast|cost|dur|crit)_(.+)$/;
+function talentTargets(t) {
+  const out = [];
+  const add = (id) => { if (id && ABIL[id] && !out.includes(id)) out.push(id); };
+  for (const k in t.fx || {}) { const m = TALENT_TARGET_KEY.exec(k); if (m) add(m[1]); }
+  add(t.spell);
+  for (const id of t.abs || []) add(id);
+  return out;
+}
+// Of those, the ones the hero knows but has not put on its skill wheel.
+function talentOffWheel(p, t) { return talentTargets(t).filter((id) => knowsAbility(p, ABIL[id]) && !(p.slots || []).includes(id)); }
+// A learned talent that works only through abilities the hero has left off the wheel.
+function talentIdle(p, t) {
+  if (!talentRank(p, t.id)) return false;
+  const known = talentTargets(t).filter((id) => knowsAbility(p, ABIL[id]));
+  return known.length > 0 && known.every((id) => !(p.slots || []).includes(id));
+}
+
+// A tree button of the talent window: spend the free points along tree i's plan and put
+// the spells it teaches on the wheel. Returns how many points went in.
+function fillTalentTree(p, i) {
+  const before = talentSpent(p), had = new Set(Object.keys(p.talents).filter((id) => p.talents[id] > 0));
+  autoTalents(p, i);
+  for (const id in p.talents) { const t = TALENT_BY_ID[id]; if (t && t.spell && p.talents[id] > 0 && !had.has(id)) grantTalentSpell(p, t.spell); }
+  return talentSpent(p) - before;
+}
+
+// Spend the character's points along a talent plan (bots, the tree buttons of the talent
+// window). The second tree is the one the hero has already put points in, and a row 2
+// choice the hero has made stands.
 function autoTalents(p, treeIdx) {
-  const plan = talentPlan(p.cls, treeIdx);
+  const n = treePoints(p);
+  let other = null;
+  for (let i = 0; i < n.length; i++) if (i !== treeIdx && n[i] > 0 && (other == null || n[i] > n[other])) other = i;
+  const plan = talentPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
   for (const id of plan) {
     if (talentsUnspent(p) <= 0) break;
     const want = plan.filter((x) => x === id).length;
@@ -124,14 +173,15 @@ function talentFx(p) {
 }
 
 // Why the current trees no longer allow this talent build, or null: every learned
-// talent needs its row's points in the rows below it, and a hero holds one capstone.
+// talent needs its row's points in the rows below it, a hero learns one talent of
+// each row 2 pair, and it holds one capstone.
 function talentsInvalidWhy(p) {
   let caps = 0;
   for (const id in p.talents) {
     const t = TALENT_BY_ID[id];
     if (!t || !p.talents[id]) continue;
     if (t.cap) caps++;
-    if (p.talents[id] > t.max) return 'the trees changed';
+    if (p.talents[id] > t.max || pickHeld(p, t)) return 'the trees changed';
     let below = 0;
     for (const k in p.talents) { const u = TALENT_BY_ID[k]; if (u && u.tree === t.tree && u.row < t.row) below += p.talents[k]; }
     if (below < TALENT_REQ[t.row]) return 'the trees changed';
@@ -152,6 +202,47 @@ function applyTalents(p) {
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
+}
+
+// ---------------------------------------------------------------- two saved builds
+// A hero keeps two talent builds, each with its own skill wheel, on its saved character:
+// ch.talentSets [{ talents, slots }, { talents, slots }] and ch.activeSet. The active
+// build is what p.talents and p.slots hold; its entry is brought up to date on a change.
+// A build never taken up has slots: null and starts from the wheel the hero has then.
+const TALENT_SETS = 2;
+function migrateTalentSets(ch) {
+  const ok = (x) => x && typeof x.talents === 'object' && x.talents && (Array.isArray(x.slots) || x.slots === null);
+  if (!Array.isArray(ch.talentSets) || ch.talentSets.length !== TALENT_SETS || !ch.talentSets.every(ok)) {
+    // the build the hero has becomes the first; the second starts with every point unspent
+    ch.talentSets = [{ talents: Object.assign({}, ch.talents || {}), slots: (ch.slots || []).slice() }, { talents: {}, slots: null }];
+    ch.activeSet = 0;
+  }
+  if (ch.activeSet !== 1) ch.activeSet = 0;
+}
+// Why the hero cannot change builds right now, or null.
+function talentSetBlock(p) {
+  if (inCombat(p)) return 'Cannot change builds in combat';
+  if (p.cast) return 'Cannot change builds while casting';
+  return null;
+}
+// Put the active build away and take up build i: its talents and its wheel, less what it no longer knows.
+function swapTalentSet(p, i) {
+  const err = talentSetBlock(p);
+  if (err) return err;
+  const ch = p.ch;
+  migrateTalentSets(ch);
+  if (i === ch.activeSet || !ch.talentSets[i]) return null;
+  const wheel = p.slots.slice();
+  ch.talentSets[ch.activeSet] = { talents: Object.assign({}, p.talents), slots: wheel };
+  clearTalentAuras(p);
+  const next = ch.talentSets[i];
+  ch.activeSet = i;
+  p.talents = Object.assign({}, next.talents);
+  applyTalents(p); // a stored build the trees no longer allow is given back here (p.talentResetWhy)
+  const slots = (next.slots || wheel).slice(0, WHEEL_SLOTS);
+  while (slots.length < WHEEL_SLOTS) slots.push(null);
+  p.slots = slots.map((id) => (id && ABIL[id] && knowsAbility(p, ABIL[id]) ? id : null));
+  return null;
 }
 
 // ---------------------------------------------------------------- racial traits that react to a fight
