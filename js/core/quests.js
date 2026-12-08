@@ -102,6 +102,11 @@ function questNeedsMob(p, mobId) {
   for (const qid in p.quests) if (questWantsMob(p, QUESTS[qid], mobId)) return true;
   return false;
 }
+// A creature a quest needs whose plate shows, so its ◆ can be seen (the coach's 'mark' tip waits for one).
+function questMarkShown(p) {
+  for (const u of Game.units) if (u.kind === 'mob' && u.alive && plateShown(p, u) && questNeedsMob(p, u.tpl.id)) return true;
+  return false;
+}
 // Does this one quest still need this creature (to slay it, or for what it drops)?
 function questWantsMob(p, q, mobId) {
   const st = p.quests[q.id];
@@ -159,10 +164,13 @@ function questReach(p, from) {
 // The next step on the way to a quest's nearest target from the screen the hero stands on:
 // { target, how: 'here' | 'left' | 'right' | 'door', door, hops, fly } or null (no road, or inside the
 // Rift or the Heroic halls). Of targets equally near, one in the land of the quest's giver comes
-// first. `fly`: a town the hero has found that lies 3 or more screens nearer a far target (5+).
+// first. `fly`: for a far target (5+ screens), a town the hero has found to fly to when the walk to the
+// nearest stable and on from that town is still 3 or more screens shorter than the road.
 // Kept per screen, quest, objective and quests done (cleared as the hero moves and takes or hands in quests).
 const STEP = { fly: 5, flyGain: 3 };
-let _steps = {};
+let _steps = {}, _stables = null;
+// The screens where a flight starts (a stable master stands there), found once.
+function stableScreens() { return _stables || (_stables = Object.keys(NPCS).filter((k) => NPCS[k].stable && SCREENS[NPCS[k].screen]).map((k) => NPCS[k].screen)); }
 function questStepReset() { _steps = {}; }
 function questStep(p, q) {
   const sc = typeof Game !== 'undefined' && Game.screen;
@@ -180,7 +188,9 @@ function questStep(p, q) {
   if (best) {
     out = { target: best.target, how: best.link ? best.link.how : 'here', door: best.link ? best.link.door || null : null, hops: best.hops, fly: null };
     if (best.hops >= STEP.fly) {
-      let near = best.hops - STEP.flyGain + 1;
+      let toStable = Infinity; // first the walk to a stable
+      for (const st of stableScreens()) if (reach[st] && reach[st][0] < toStable) toStable = reach[st][0];
+      let near = best.hops - STEP.flyGain - toStable + 1;
       for (const h of p.hubs || []) {
         if (h === sc.id || !SCREENS[h]) continue;
         const r = questReach(p, h)[best.target];

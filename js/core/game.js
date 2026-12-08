@@ -95,11 +95,8 @@ const Game = {
     else if (p.pet && !p.pet.alive) p.pet = null;
     resetEvents(); maybeGoblin(sc); legendEnter(sc);
     if (this.units.some((u) => u.guardMax && u.alive)) teachGuard(2.4); // a guarded foe here: its rule, once, before the fight (after the banner)
-    // the first creatures a quest needs, and the first ropes: the coach says how to tell them, and how to climb
-    if (UI.coach) {
-      if (coachDue(p.ch, 'mark') && this.units.some((u) => u.kind === 'mob' && u.alive && questNeedsMob(p, u.tpl.id))) UI.coach('mark');
-      if (this.ropes.length && coachDue(p.ch, 'rope')) UI.coach('rope');
-    }
+    // the first ropes: the coach says how to climb (the quest mark's tip waits for a ◆ to show: updatePlayer)
+    if (UI.coach && this.ropes.length && coachDue(p.ch, 'rope')) UI.coach('rope');
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {

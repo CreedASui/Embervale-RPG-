@@ -138,6 +138,16 @@ await wait(1500);
 await shot('z-final-boss');
 const state = await page.evaluate(() => ({ lvl: window.__game.Game.player.level, hp: window.__game.Game.player.hp, units: window.__game.Game.units.length }));
 console.log('state', state);
+// the map opened on a far place (the cap pill's way) scrolls its own body to it, never the clipped stage
+const mapAt = await page.evaluate(() => {
+  const ids = Object.keys(SCREENS).filter((id) => !SCREENS[id].cave && !SCREENS[id].fish && !SCREENS[id].side);
+  UI.closeAll(); UI.mapGoal = ids[ids.length - 1]; UI.openWin('map');
+  const wb = document.querySelector('#w-map .wb'), a = wb.getBoundingClientRect(), b = document.querySelector('#w-map .mc.goal')?.getBoundingClientRect();
+  const r = { stage: document.getElementById('stage').scrollTop, inView: !!b && b.top >= a.top - 1 && b.bottom <= a.bottom + 1 };
+  UI.closeAll(); return r;
+});
+console.log('map goal', mapAt);
+if (mapAt.stage !== 0 || !mapAt.inView) throw new Error('the map did not bring its goal into view on its own: ' + JSON.stringify(mapAt));
 // phone in landscape: touch controls and scaled HUD
 const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const pp = await phone.newPage();

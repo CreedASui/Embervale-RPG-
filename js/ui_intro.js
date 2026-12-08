@@ -17,7 +17,8 @@ function storyScenes(p) {
 
 // The coach's tips (UI.coach): one line each, shown the first time its moment comes, one at a time, for
 // COACH_LIFE ms of play, at most COACH_MAX kinds in all. `at` names the HUD piece that glows while it shows
-// (UI.anchorEl); `now` marks one that cannot wait its turn. Keys follow the key bindings.
+// (UI.anchorEl); `now` marks one that cannot wait its turn; `win` the window that, once open, ends it.
+// Keys follow the key bindings.
 const COACH_LIFE = 5000, COACH_MAX = 8;
 const keyOr = (a, d) => (typeof Keys !== 'undefined' && Keys.first(a)) || d;
 // every key bound to an action: "W or ↑"
@@ -25,7 +26,7 @@ const keysOr = (a, d) => (typeof Keys !== 'undefined' && (Keys.binds[a] || []).f
 const COACH = {
   quest: { text: 'Your quest is tracked at the left: its line points the way', at: 'tracker' },
   mark: { text: 'Creatures marked ◆ are the ones your quests need' },
-  gear: { touch: 'Better gear: open Bags and tap it to wear it', desk: () => `Better gear: open Bags (${keyOr('bags', 'B')}) and right-click it to wear it`, at: 'bags' },
+  gear: { touch: 'Better gear: open Bags, tap it, then Equip', desk: () => `Better gear: open Bags (${keyOr('bags', 'B')}) and right-click it to wear it`, at: 'bags', win: 'bags' },
   potion: { touch: 'Low health: tap the potion button', desk: () => `Low health: press ${keyOr('hp', '7')} for a potion`, at: 'pot:hp', now: true },
   rope: { touch: 'Hold the stick up at a rope to climb', desk: () => `Hold ${keysOr('up', 'W')} at a rope to climb`, at: 'stick' },
 };
@@ -50,28 +51,45 @@ Object.assign(UI, {
     this.coachNext();
     return true;
   },
-  // The next tip waiting for this hero, once the world runs (counted down in updateHUD: coachTick).
+  // A tip waits, and one showing steps aside with its time held, while something else has the eye: the
+  // pause, the story, the level-up moment, a map's ribbon, or any window (they stand over the pill).
+  coachHeld() {
+    if (Game.paused || this.storyOn) return true;
+    const until = Math.max(this.bannerLockT || 0, this.bannerUntil || 0);
+    if (until && performance.now() < until) return true;
+    for (const k in this.wins) if (this.wins[k]) return true;
+    return false;
+  },
+  // The next tip waiting for this hero, once nothing holds it (counted down in updateHUD: coachTick).
   coachNext() {
     const p = Game.player, q = this._coachQ, el = this.hud && $('#coach', this.hud);
-    if (this._coach || !q || !q.length || !p || !el || Game.paused || this.storyOn) return;
+    if (this._coach || !q || !q.length || !p || !el || this.coachHeld()) return;
     let n;
     while ((n = q.shift()) && n.ch !== p.ch); // tips left over from another hero are dropped
     if (!n) return;
     coachMark(p.ch, n.id);
     el.textContent = coachText(n.id, Input.touch);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    this._coach = { id: n.id, ch: n.ch, left: COACH_LIFE, at: COACH[n.id].at, el: null };
+    this._coach = { id: n.id, ch: n.ch, left: COACH_LIFE, at: COACH[n.id].at, el: null, held: false };
     this.coachGlow();
+    this.fitToasts(); // the notices end above the pill
   },
   coachTick(dt) {
     const c = this._coach;
     if (!c) { if (this._coachQ && this._coachQ.length) this.coachNext(); return; }
-    if (!Game.paused && (c.left -= dt * 1000) <= 0) this.coachEnd();
+    const held = this.coachHeld();
+    if (held !== c.held) { // it steps aside (and its glow goes) while held, and comes back after
+      c.held = held;
+      const el = this.hud && $('#coach', this.hud);
+      if (el) el.classList.toggle('held', held);
+      if (held) { if (c.el) c.el.classList.remove('coached'); c.el = null; } else { this.coachGlow(); this.fitToasts(); }
+    }
+    if (!held && (c.left -= dt * 1000) <= 0) this.coachEnd();
   },
   // the HUD piece the tip is about glows while it shows (found again if it was drawn anew)
   coachGlow() {
     const c = this._coach;
-    if (!c || !c.at) return;
+    if (!c || !c.at || c.held) return;
     const a = this.anchorEl(c.at);
     if (a === c.el) return;
     if (c.el) c.el.classList.remove('coached');
@@ -82,7 +100,7 @@ Object.assign(UI, {
     const c = this._coach, el = this.hud && $('#coach', this.hud);
     this._coach = null;
     if (c && c.el) c.el.classList.remove('coached');
-    if (el) el.classList.remove('show');
+    if (el) el.classList.remove('show', 'held');
   },
 
   story(p, done) {

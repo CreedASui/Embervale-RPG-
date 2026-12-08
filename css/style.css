@@ -24,7 +24,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* gameplay surfaces take raw touches; windows keep touch scrolling */
 #game, #bar, .tb { touch-action: none; }
-#stage { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; background: #000; }
+#stage { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; overflow: hidden; overflow: clip; background: #000; } /* clip: never scrolled, even by script */
 #game { position: absolute; left: 0; top: 0; width: 960px; height: 540px; display: block; }
 /* The UI layer covers the whole stage but lets taps through to the game, except on the
    pieces that opt in below. pointer-events is inherited, so containers stay "none". */
@@ -1023,8 +1023,13 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
    interface's endless pulses and the story's slow pans; the canvas holds its own marks steady. */
 body.calm .mbtn.pts, body.calm #t-play, body.calm .cps.full i.on, body.calm .st-img.pan-r, body.calm .st-img.pan-l, body.calm #rotate div, body.calm .wh-btn.proc::before { animation: none; }
 body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255, 208, 64, 0.95); }
-/* the paused menu's banner hangs over the top centre: what sits there waits behind it, unseen */
-#ui:has(> #w-menu) #zone, #ui:has(> #w-menu) #tf, #ui:has(> #w-menu) #tbuffs, #ui:has(> #w-menu) #lstat { visibility: hidden; }
+/* the paused menu's banner hangs over the top centre: what sits there waits behind it, unseen, and so
+   do the menu buttons (nothing opens over the pause) and a dialog left open beneath it (UI.openWin) */
+#ui:has(> #w-menu) #zone, #ui:has(> #w-menu) #tf, #ui:has(> #w-menu) #tbuffs, #ui:has(> #w-menu) #lstat, #ui:has(> #w-menu) #menubar { visibility: hidden; }
+#ui:has(> #w-menu) > .win:not(#w-menu):not(#w-keys):not(#w-death):not(#w-victory) { visibility: hidden; }
+/* the way home waits out a fight: the button says why it is grey */
+.gbtn small { display: block; margin-top: 1px; font-size: 10.5px; line-height: 11px; letter-spacing: 0.3px; color: #d8c8a0; }
+.gbtn:has(small) { line-height: 15px; }
 /* the comfort switches sit under the sound settings, set off by a faint rule */
 .gm-comfort { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(212, 176, 106, 0.22); }
 /* in the game menu the settings stand in two columns, sound beside comfort, so four switches keep the
@@ -1044,7 +1049,7 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 /* ---------------- the way, notices and the level-up moment ----------------
    Under each tracked quest a dim line points the way (UI.questWay); an objective's line pulses gold as
    it ticks. In a fight the tracker steps back. */
-.tq-w { font-size: 11px; color: #c8bfa8; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tq-w { font-size: 11.5px; color: #e8d9b0; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tq-o.bump { animation: tqBump 0.35s ease-out; transform-origin: 0 50%; }
 @keyframes tqBump { 0% { color: #ffd860; transform: scale(1.1); } 100% { transform: none; } }
 #tracker { transition: opacity 0.3s; }
@@ -1062,6 +1067,8 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 #moment { position: absolute; left: 0; right: 0; top: 112px; z-index: 25; text-align: center; pointer-events: none; opacity: 0; }
 .hud:has(#tf:not(.hidden)) #moment { top: 146px; }
 #moment.show { animation: momentIn 3.8s ease forwards; }
+/* over a dialog it sits below it (UI.showDing sets its top), beneath the windows, never over their buttons */
+#moment.under { z-index: 19; }
 @keyframes momentIn { 0% { opacity: 0; transform: scale(0.6); } 9% { opacity: 1; transform: scale(1.1); } 14% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
 #moment .b-zone { font-size: 34px; padding: 22px 62px 25px; }
 #moment .b-sub { margin-top: -1px; font-size: 14px; font-weight: bold; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
@@ -1076,7 +1083,7 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 #xpbar .fill { transition: width 0.25s ease-out; }
 /* at the level cap the bar's place goes to the next thing to do (UI.capGoal), which opens the map on it */
 #xpgoal { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 21px; padding: 0 14px; border-radius: 999px; background: rgba(20, 14, 30, 0.92); border: 1px solid var(--gold); color: #ffe9b0; font-family: inherit; font-size: 11.5px; font-weight: bold; line-height: 19px; white-space: nowrap; pointer-events: auto; cursor: pointer; box-shadow: 0 0 8px rgba(255, 200, 80, 0.35), 0 2px 4px rgba(0, 0, 0, 0.6); }
-#xpgoal::before { content: ''; position: absolute; inset: -8px -4px; }
+#xpgoal::before { content: ''; position: absolute; inset: -8px -4px 0; } /* a larger hit area, up and to the sides: never past the stage's foot */
 #xpgoal b { color: var(--gold); font-size: 10px; }
 #xpgoal small { color: #c8bfa8; font-weight: normal; font-size: 11px; }
 #xpgoal:active { background: rgba(60, 44, 20, 0.95); }
@@ -1108,6 +1115,9 @@ body.calm #moment.show { animation-name: momentFade; }
 .sw-btns { grid-template-columns: repeat(2, 34px); gap: 6px; }
 .sw-b { width: 34px; height: 34px; font-size: 13px; }
 .is-touch .btn.sm { min-height: 34px; }
+/* with Large Controls the wheel's bottom row reaches the log: the log keeps its left edge and ends short
+   of the row (Render.resize sets --logw) */
+#stage.bigctl #log { left: calc(50% - 220px); transform: none; width: var(--logw, 440px); }
 
 /* ---------------- refusals at the thumb, cooldowns ready ----------------
    A refused press shakes what it was about once (UI.nope: the translate property, so the button keeps its
@@ -1137,6 +1147,9 @@ body.calm .wh-btn.ready .cdm { animation-name: readyFade; }
 @keyframes coachGlow { from { filter: drop-shadow(0 0 2px rgba(255, 216, 96, 0.5)); } to { filter: drop-shadow(0 0 8px rgba(255, 216, 96, 1)) drop-shadow(0 0 2px rgba(255, 240, 180, 0.9)); } }
 .tq-w.coached { color: #ffe08a; }
 .stick.coached { opacity: 0.85; }
+/* while something else has the eye (UI.coachHeld: the level-up moment, a map's ribbon, a window, the
+   pause) the tip steps aside, its time held */
+#coach.show.held { opacity: 0; }
 body.calm .coached, body.calm #coach.show { animation: none; }
 body.calm .coached { filter: drop-shadow(0 0 6px rgba(255, 216, 96, 1)); }
 

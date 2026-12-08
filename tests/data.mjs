@@ -2019,8 +2019,27 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (pz.join() !== 'false,true,true,true,false,false,true,false') err(`pause: the menu, key bindings, welcome and story pause, nothing else does: ${pz}`);
   const hp = { alive: true, auras: [], target: null, combatT: -99 }; B.Game.player = hp;
   const auto = (setup) => { U.wins = {}; opened.length = 0; setup(); U.autoPause(); return opened.join(); };
-  const ap = [auto(() => {}), auto(() => { U.wins.death = {}; }), auto(() => { U.wins.npc = {}; }), auto(() => { hp.alive = false; }), auto(() => { hp.alive = true; U.storyOn = true; }), auto(() => { U.storyOn = false; U.wins.keys = {}; })];
-  if (ap.join('|') !== 'menu|||||') err(`pause: leaving the screen opens the menu, but never over death, a dialog, a fallen hero, the story or key bindings: ${ap.join('|')}`);
+  const ap = [auto(() => {}), auto(() => { U.wins.death = {}; }), auto(() => { U.wins.npc = {}; }), auto(() => { hp.alive = false; }), auto(() => { hp.alive = true; U.storyOn = true; }), auto(() => { U.storyOn = false; U.wins.keys = {}; }), auto(() => { U.wins.intro = {}; }), auto(() => { U.wins.menu = {}; })];
+  if (ap.join('|') !== 'menu||menu|||||') err(`pause: leaving the screen opens the menu (over a dialog too), but never over death, a fallen hero, the story, key bindings, help or the menu itself: ${ap.join('|')}`);
+  U.wins = { npc: {} }; opened.length = 0; U.autoPause();
+  if (!B.Game.paused || opened.join() !== 'menu') err('pause: the shade pulled down while talking to someone out in the wild pauses the world');
+  // help opened from the menu goes back to the menu, by Esc too
+  const ca = U.closeAll; U.closeAll = () => { U.wins = {}; };
+  U.wins = { intro: { _back: 'menu' } }; opened.length = 0; U.escape();
+  const back1 = opened.join(); U.wins = { intro: { _back: null } }; opened.length = 0; U.escape();
+  if (back1 !== 'menu' || opened.length) err(`pause: Esc in help opened from the menu goes back to the menu, help from the welcome does not: ${back1} / ${opened}`);
+  U.closeAll = ca;
+  // the way home waits out a fight, and the menu says so instead of a refusal hidden behind it
+  {
+    const q = {}, mw = { classList: { add() {} }, querySelector: (k) => (q[k] = q[k] || { onclick: null }) };
+    const rm = [B.UI.drawBust, B.UI.bindSettings];
+    B.UI.drawBust = () => {}; B.UI.bindSettings = () => {};
+    B.Game.player = { name: 'P', level: 9, alive: true, auras: [], target: null, combatT: 49 }; B.UI.wins = { menu: mw }; B.Game.t = 50;
+    B.UI.renderMenu(); const inFight = q['.wb'].innerHTML;
+    B.Game.player.combatT = -99; B.UI.renderMenu(); const calm = q['.wb'].innerHTML;
+    if (!/id="m-unstuck" disabled>Return to Town<small>after the fight<\/small>/.test(inFight) || /m-unstuck" disabled/.test(calm) || /after the fight/.test(calm)) err('pause: Return to Town is grey in a fight and says why');
+    [B.UI.drawBust, B.UI.bindSettings] = rm; B.UI.wins = {}; B.Game.player = hp;
+  }
   B.Input.touch = true; hp.combatT = 49; U.wins = {}; opened.length = 0; U.escape();
   if (opened.join() !== 'menu') err('pause: on a phone in a fight the menu button opens the menu');
   B.Input.touch = false; hp.target = { id: 't' }; U.wins = {}; opened.length = 0; const st = B.setTarget; B.setTarget = (u, t) => { u.target = t; }; U.escape(); B.setTarget = st;
@@ -2095,8 +2114,23 @@ for (const [id, m] of Object.entries(MOBS)) {
   p.hubs = new Set(Q.HUBS); at(home);
   const fly = Q.questStep(p, fq);
   if (!fly || !fly.fly || !Q.HUBS.includes(fly.fly)) err(`way: with the towns known a far target names one to travel to: ${JSON.stringify(fly && { hops: fly.hops, fly: fly.fly })}`);
-  else { const r = Q.questReach(p, fly.fly)[fly.target]; if (!r || r[0] > fly.hops - 3) err(`way: the town named should be 3+ screens nearer (${r && r[0]} vs ${fly.hops})`); }
+  else {
+    const reach = Q.questReach(p, home), toStable = Math.min(...Q.stableScreens().map((id) => (reach[id] ? reach[id][0] : 99))), r = Q.questReach(p, fly.fly)[fly.target];
+    if (!r || toStable + r[0] > fly.hops - 3) err(`way: the walk to a stable and on from the town named should be 3+ screens shorter (${toStable} + ${r && r[0]} vs ${fly.hops})`);
+  }
   delete p.quests[fq.id];
+  // no flight that is no faster than the road: 5 screens east from the Eastern Road to the Old Graveyard,
+  // the Abbey's stable 4 west, Hollowmere 2 from the graveyard
+  const gq = Object.values(QS).find((q) => q.obj && Q.objTargets(q, 0)[0] === 'gw5');
+  p.quests[gq.id] = { prog: gq.obj.map(() => 0) }; p.hubs = new Set(['bv1', 'gw3']); at('bv5');
+  const gs = Q.questStep(p, gq);
+  if (!gs || gs.how !== 'right' || gs.hops !== 5 || gs.fly) err(`way: from the Eastern Road the graveyard is walked, not flown to: ${JSON.stringify(gs && { how: gs.how, hops: gs.hops, fly: gs.fly })}`);
+  // the way line: the arrow, where it leads and how far; a flight, when there is one, under it
+  const wl = U.questWay(p, gq);
+  at(home); p.hubs = new Set(Q.HUBS); p.quests[fq.id] = { prog: fq.obj.map(() => 0) };
+  const wf = U.questWay(p, fq), fs = Q.questStep(p, fq);
+  if (wl !== '<div class="tq-w">→ Old Graveyard · 5 away</div>' || !wf.includes(`· ${fs.hops} away</div><div class="tq-w">✈ Faster: fly to ${S[fs.fly].name}</div>`)) err(`way: the way line reads ${wl} / ${wf}`);
+  delete p.quests[fq.id]; delete p.quests[gq.id];
   // the tracker's order: ready to hand in, then work on this screen, then the nearest
   const zq = Object.values(QS).filter((q) => !q.daily && q.obj && q.obj.length === 1 && q.obj[0].t === 'kill' && S[N[q.giver].screen].zone === 'greywood').slice(0, 3);
   if (zq.length === 3) {
@@ -2113,6 +2147,11 @@ for (const [id, m] of Object.entries(MOBS)) {
   const room = [Q.toastRoom([1, 2], 1), Q.toastRoom([1, 2, 3], 1), Q.toastRoom([2, 3, 3], 1), Q.toastRoom([3, 2, 2], 2), Q.toastRoom([3, 3, 3], 3), Q.toastRoom([2, 1, 1], 3)];
   if (room.join() !== ',0,-1,1,0,1') err(`toasts: room should be none needed, oldest of the lowest, dropped, oldest of the lowest... got ${room.join()}`);
   if (Q.TOAST.tier.level !== 3 || Q.TOAST.tier.gold !== 2 || (Q.TOAST.tier.quest || 1) !== 1 || !(Q.TOAST.life[3] > Q.TOAST.life[2] && Q.TOAST.life[2] > Q.TOAST.life[1])) err('toasts: the weightier the tier, the longer it stays');
+  // pushed down (a ribbon, the moment, a target), the notices end above the log and the coach: what does
+  // not fit gives way, a fading one first, then the oldest of the lowest tier
+  const row = (tier, fade) => ({ tier, h: 21, fade: !!fade });
+  const fits = [Q.toastsFit([row(1), row(2), row(2)], 176, 300, 3), Q.toastsFit([row(2), row(1), row(3)], 262, 310, 3), Q.toastsFit([row(3), row(2, true), row(1)], 262, 310, 3), Q.toastsFit([row(2), row(2), row(1)], 286, 300, 3), Q.toastsFit([row(1)], 290, 300, 3)];
+  if (fits.map((f) => f.join('.')).join('|') !== '|1|1|2.0.1|0') err(`toasts: what gives way when they are pushed down: ${fits.map((f) => f.join('.')).join('|')}`);
   // the level-up moment: levels from one grant of experience are told as one
   let d = Q.mergeDing(null, 11, { str: 2, sta: 1 }, { hp: 20, training: ['Fireball'], quests: 2, swift: false });
   d = Q.mergeDing(d, 12, { str: 1, int: 3 }, { hp: 22, training: ['Fireball', 'Frost Ring'], quests: 1, swift: true });
@@ -2224,7 +2263,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (Q.coachText('potion', true) === Q.coachText('potion', false) || Q.coachText('rope', true) === Q.coachText('rope', false)) err('coach: the potion and rope tips name the key on a keyboard');
   // one at a time, in turn; a tip that cannot wait cuts in; each shows once a hero, for COACH_LIFE ms of play
   const pool = {};
-  const fake = () => { const cls = new Set(); return { textContent: '', offsetWidth: 0, dataset: {}, cls, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, querySelector: (s) => pool[s] || (pool[s] = fake()), querySelectorAll: () => [] }; };
+  const fake = () => { const cls = new Set(); return { textContent: '', offsetWidth: 0, dataset: {}, children: [], cls, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, querySelector: (s) => pool[s] || (pool[s] = fake()), querySelectorAll: () => [] }; };
   U.hud = fake(); U.root = fake(); U.storyOn = false; U._coach = null; U._coachQ = [];
   const pill = U.hud.querySelector('#coach'), tq = U.hud.querySelector('#tracker .tq-w');
   const p = Q.makePlayer(ch); Game.player = p; Game.paused = false;
@@ -2253,6 +2292,34 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (seen.length) err(`coach: a tip waiting for another hero is dropped: ${seen}`);
   Game.player = Q.makePlayer(vet);
   if (U.coach('quest')) err('coach: a veteran gets none');
+  // a tip waits, and one showing steps aside with its time held, while something else has the eye: the
+  // level-up moment, a map's ribbon, any window
+  {
+    let T = 1000; Q.performance = { now: () => T };
+    Game.player = Q.makePlayer(Q.newCharacter('Held', 'human', 'mage', '#fff', '#000')); seen.length = 0;
+    U.bannerLockT = T + 3800; U.coach('quest'); tick(1);
+    const waited = !U._coach; T += 4000; tick(0.016);
+    const shownAfter = (U._coach || {}).id === 'quest' && pill.cls.has('show') && !pill.cls.has('held');
+    tick(1); const left0 = U._coach.left;
+    U.wins = { npc: {} }; tick(3); const held = pill.cls.has('held') && U._coach.left === left0 && !tq.cls.has('coached');
+    U.wins = {}; tick(0.016); const back = !pill.cls.has('held') && tq.cls.has('coached');
+    U.bannerUntil = T + 3200; tick(2); const banner = pill.cls.has('held') && Math.abs(U._coach.left - (left0 - 16)) < 1;
+    T += 3300; for (let i = 0; i < 12; i++) tick(0.5);
+    if (!waited || !shownAfter || !held || !back || !banner || U._coach) err(`coach: a tip waits out the level-up moment, a window and a ribbon, its time held: ${JSON.stringify({ waited, shownAfter, held, back, banner, left: U._coach && U._coach.left })}`);
+    U.bannerLockT = 0; U.bannerUntil = 0; delete Q.performance;
+  }
+  if (Q.COACH.gear.win !== 'bags' || !/Equip/.test(Q.coachText('gear', true))) err('coach: the gear tip says a tap opens its options (Equip), and ends once the bags are open');
+  // the ◆ tip waits until a creature a quest needs shows its plate (and so its mark)
+  {
+    const mp = Q.makePlayer(Q.newCharacter('Mark', 'human', 'warrior', '#fff', '#000')); mp.x = 100;
+    const mq = Object.values(Q.QUESTS).find((q) => !q.daily && q.obj && q.obj[0].t === 'kill' && !Array.isArray(q.obj[0].m));
+    mp.quests[mq.id] = { prog: [0] };
+    const mob = Q.makeMob(mq.obj[0].m, 1, 700, null); Game.units = [mob]; Game.player = mp;
+    const far = Q.questMarkShown(mp); mob.x = 260; const near = Q.questMarkShown(mp); mob.x = 700; mob.hp = mob.st.maxHp - 1; const hurt = Q.questMarkShown(mp);
+    mob.hp = mob.st.maxHp; mob.x = 260; delete mp.quests[mq.id]; const none = Q.questMarkShown(mp);
+    if (far || !near || !hurt || none) err(`coach: the ◆ tip waits for a needed creature's plate: ${[far, near, hurt, none]}`);
+    Game.units = [];
+  }
   // the low-health tip needs a healing potion the hero can drink
   const pp = Q.makePlayer(Q.newCharacter('Pots', 'human', 'warrior', '#fff', '#000'));
   const hpId = Object.keys(Q.POTIONS).find((k) => Q.POTIONS[k].type === 'hp' && Q.POTIONS[k].req <= 1), mpId = Object.keys(Q.POTIONS).find((k) => Q.POTIONS[k].type === 'mp');

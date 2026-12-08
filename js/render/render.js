@@ -112,6 +112,11 @@ const Render = {
     const touch = (typeof Input !== 'undefined' && Input.touch) || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     const tk = ctlScale(s, touch && typeof Settings !== 'undefined' && Settings.bigCtl);
     stage.style.setProperty('--tk', tk.toFixed(3)); stage.style.setProperty('--wk', (0.84 * tk).toFixed(3));
+    // grown that far, the wheel's bottom row (potions, the way home, the mount: as far as 440 px from its
+    // corner for a mana user, 384 otherwise, before the scale) reaches the log: the log then ends short of it
+    const far = typeof Game !== 'undefined' && Game.player && Game.player.resType !== 'mana' ? 384 : 440;
+    stage.classList.toggle('bigctl', tk > 1);
+    stage.style.setProperty('--logw', Math.round(Math.min(440, VW - this.safe.r - far * 0.84 * tk - 8 - (VW / 2 - 220))) + 'px');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.k = clamp(s * dpr, 0.75, 2.5);
     this.canvas.width = Math.round(VW * this.k);
@@ -487,7 +492,7 @@ const Render = {
     ctx.globalAlpha = alpha;
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
     shadowAt(ctx, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * (u.fly ? 0.6 : 1));
-    if (Game.freeze > 0 && u === Game.frozenUnit) shudder(ctx, u);
+    if (Game.freeze > 0 && !Game.paused && u === Game.frozenUnit) shudder(ctx, u); // a paused hit-stop holds still
     if (u.fly && u.alive) ctx.translate(0, -26 + Math.sin(u.anim.t * 2.4) * 6);
     // struck: it recoils away from the blow and leans back from it, then rights itself (drawn only:
     // its reach, threat and footing stay where they are). A painting is never squashed, only moved.
@@ -610,7 +615,7 @@ const Render = {
     if (!p.climb) shadowAt(ctx, p.w * 1.2);
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     if (p.mounted) ctx.translate(0, -rideLift(p));
-    if (Game.freeze > 0 && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
+    if (Game.freeze > 0 && !Game.paused && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; ctx.translate((p.anim.kbDir || 0) * 3.5 * r * r, 0); } // a small flinch from the blow
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
@@ -739,11 +744,11 @@ const Render = {
     // auras): a big boss's name, bars and cast are read there instead of written over
     if (p.target === u && top - (u.affixLine || u.gleam ? (u.affixLine && u.gleam ? 46 : 34) : 24) < (u.auras.some(hasIcon) ? 162 : 144) + VH - STAGE_H - (this.camY || 0)) return;
     const col = conColor(u.level, p.level);
-    const show = p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || u.gleam || Math.abs(p.x - u.x) < 220;
-    if (!show) return;
+    if (!plateShown(p, u)) return;
     ctx.textAlign = 'center';
     ctx.font = `bold ${u.rank !== 'normal' || u.gleam ? 13 : 11}px "Trebuchet MS", sans-serif`;
     const label = u.gleam ? `✦ ${u.name} ✦` : `${u.name}`;
+    if (u.nameW == null) u.nameW = ctx.measureText(label).width; // once: the quest ◆ sits just after the name
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     ctx.strokeText(label, u.x, top - 12);
     ctx.fillStyle = u.gleam ? '#bff4ff' : mobNameColor(u);
@@ -779,7 +784,10 @@ const Render = {
       rr(ctx, u.x - 29, top + 5 + gd, 58 * k, 5, 2); ctx.fillStyle = gd ? '#9aa0a8' : '#ffb020'; ctx.fill();
       if (u.cast.name && u.cast.kind !== 'bolt') { ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = gd ? '#e8eaee' : '#ffe0a0'; ctx.fillText(u.cast.name, u.x, top + 22 + gd); }
     }
-    if (questNeedsMob(p, u.tpl.id)) { ctx.fillStyle = '#ffd21a'; ctx.font = 'bold 14px Georgia, serif'; ctx.strokeStyle = '#3a2400'; ctx.strokeText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); ctx.fillText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); }
+    if (questNeedsMob(p, u.tpl.id)) { // after the name, clear of its last letters (and of a BOSS or ELITE tag)
+      const mx = u.x + Math.max(u.nameW / 2 + 10, u.rank !== 'normal' ? w / 2 + 34 : 0);
+      ctx.fillStyle = '#ffd21a'; ctx.font = 'bold 14px Georgia, serif'; ctx.strokeStyle = '#3a2400'; ctx.strokeText('◆', mx, top - 10); ctx.fillText('◆', mx, top - 10);
+    }
   },
 
   // A boss's shockwave: a crest of earth (or storm) running along the floor, its wake behind it.

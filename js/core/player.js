@@ -518,7 +518,11 @@ function updatePlayer(p, dt) {
   if (p.target && !p.target.alive && p.target.deadT > 0.6) { p.target = null; p.autoAttack = false; }
   // low in a fight with a potion to hand, the first time: the coach points at the potion button
   if (p.hp < p.st.maxHp * 0.35 && coachDue(p.ch, 'potion') && p.potionCd <= 0 && inCombat(p) && hasHpPotion(p) && UI.coach) UI.coach('potion');
+  // the first creature a quest needs whose ◆ can be seen (its plate shows): the coach says what the mark is
+  // (looked for four times a second, while the tip is still to come)
+  if ((coachMarkT -= dt) <= 0) { coachMarkT = 0.25; if (coachDue(p.ch, 'mark') && UI.coach && questMarkShown(p)) UI.coach('mark'); }
 }
+let coachMarkT = 0;
 // A healing potion in the bags this hero can drink (a plain loop: it is asked every frame while low).
 function hasHpPotion(p) {
   for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && it.kind === 'potion' && POTIONS[it.pid].type === 'hp' && POTIONS[it.pid].req <= p.level) return true; }

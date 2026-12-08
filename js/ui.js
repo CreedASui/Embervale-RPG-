@@ -61,6 +61,25 @@ function toastRoom(tiers, tier) {
   const low = Math.min(...tiers);
   return tier < low ? -1 : tiers.indexOf(low);
 }
+// Which notices give way so that the list ({ tier, h, fade }, oldest first, drawn from `top`, `gap`
+// apart) ends above `floor`: any already fading first, then the oldest of the lowest tier, as for
+// toastRoom. Indices into the list as given, in the order they go.
+function toastsFit(list, top, floor, gap) {
+  const keep = list.map((t, i) => i), out = [];
+  const bottom = () => keep.reduce((y, i, n) => y + (n ? gap : 0) + list[i].h, top);
+  while (keep.length && bottom() > floor) {
+    let at = keep.findIndex((i) => list[i].fade);
+    if (at < 0) { at = 0; for (let n = 1; n < keep.length; n++) if (list[keep[n]].tier < list[keep[at]].tier) at = n; }
+    out.push(keep.splice(at, 1)[0]);
+  }
+  return out;
+}
+// The windows a person talks through (a giver, a merchant, a trainer, a stable): the level-up moment
+// keeps clear of their buttons (UI.showDing), and the pause menu leaves them open beneath it.
+const DIALOGS = ['npc', 'vendor', 'stable', 'train', 'qm'];
+// What the pause menu leaves open beneath it: the dialogs, what goes with them (the bank chest, a
+// gem's setting, the Rift's gate), and death and victory.
+const MENU_KEEPS = [...DIALOGS, 'bank', 'socket', 'rift', 'death', 'victory'];
 // The comfort switches under the sound settings: the Settings key, the label, whether the row is
 // offered here (show) and what follows a change (then). Vibration shows where something can vibrate (the
 // app, or a touch browser that can), Large Controls on a touch screen.
@@ -163,6 +182,7 @@ const UI = {
     this.clearScreens();
     this.preview = null;
     Game.start(c);
+    if (ch) Game.lastSaveAt = 0; // a hero handed in here never reached the store (createChar's 'Play anyway')
   },
 
   clearScreens() { this.root.querySelectorAll('.screen').forEach((e) => e.remove()); this.onEnter = null; },
@@ -321,7 +341,8 @@ const UI = {
     this.root.appendChild(hud);
     this.hud = hud;
     // a new hero starts with no level-up waiting, the XP bar at its own level and the fades worked out afresh
-    clearTimeout(this._dingT); this._ding = null; this._dingT = 0; this.bannerLockT = 0; this._xpLv = p.level; this._xpRoll = 0; this._bump = null; this.occ = null;
+    clearTimeout(this._dingT); this._ding = null; this._dingT = 0; this._dingWait = false; this.bannerLockT = 0; this.bannerUntil = 0; this._tfOn = false;
+    this._xpLv = p.level; this._xpRoll = 0; this._bump = null; this.occ = null;
     this._coach = null; // a tip showing went with the old HUD; those waiting wait for their own hero (coachNext)
     // menu buttons
     const mb = $('#menubar', hud);
@@ -485,8 +506,9 @@ const UI = {
     if (p.cls === 'rogue' && cps.dataset.n !== String(p.cp)) { cps.dataset.n = p.cp; cps.classList.toggle('full', p.cp >= 5); cps.innerHTML = '<i class="on"></i>'.repeat(p.cp) + '<i></i>'.repeat(5 - p.cp); }
     if (p.form === 'bear' && !hud.classList.contains('bear')) hud.classList.add('bear'); else if (p.form !== 'bear') hud.classList.remove('bear');
     // target frame
-    const tf = $('#tf', hud), t = p.target;
-    if (t && Game.units.includes(t)) {
+    const tf = $('#tf', hud), t = p.target, tfOn = !!(t && Game.units.includes(t));
+    if (tfOn !== this._tfOn) { this._tfOn = tfOn; tf.classList.toggle('hidden', !tfOn); this.fitToasts(); } // it moves the notices down
+    if (tfOn) {
       tf.classList.remove('hidden');
       const nm = $('.nm', tf); nm.textContent = t.name;
       nm.style.color = t.kind !== 'mob' || t.tpl.pet ? '' : mobNameColor(t); // yellow: leaves you alone, red: attacks
@@ -565,8 +587,14 @@ const UI = {
       if (p.level > (this._xpLv || 0) && this._xpLv) { this._xpRoll = performance.now() + 260; xf.style.width = '100%'; }
       this._xpLv = p.level;
     }
-    if (this._xpRoll && performance.now() >= this._xpRoll) { this._xpRoll = 0; xf.style.transition = 'none'; xf.style.width = '0%'; void xf.offsetWidth; xf.style.transition = ''; }
-    if (p.level >= LEVEL_CAP) { setBar(xb, 1, 1, ''); this.capGoal(p); }
+    if (this._xpRoll && performance.now() >= this._xpRoll) { // at the cap the bar stays full
+      this._xpRoll = 0;
+      if (p.level < LEVEL_CAP) { xf.style.transition = 'none'; xf.style.width = '0%'; void xf.offsetWidth; xf.style.transition = ''; }
+    }
+    if (p.level >= LEVEL_CAP) { // the pill's step is looked up once a second, not every frame
+      setBar(xb, 1, 1, '');
+      if (!(this.capT > 0) || !this.capEl || !this.capEl.isConnected) { this.capT = 1; this.capGoal(p); } else this.capT -= dt;
+    }
     else if (this._xpRoll) xb.lastElementChild.textContent = `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`;
     else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`);
     // in a fight the tracker steps back; the buttons over the hero or the target fade (every third frame)
@@ -754,10 +782,9 @@ const UI = {
     const s = questStep(p, q);
     if (!s) return '';
     if (s.how === 'here') return '<div class="tq-w">◆ Here</div>';
-    const to = escapeHTML(SCREENS[s.target].name);
-    if (s.fly) return `<div class="tq-w">✈ ${escapeHTML(SCREENS[s.fly].name)} · ${to}</div>`;
     const go = s.how === 'left' ? '←' : s.how === 'right' ? '→' : SCREENS[s.door.to].cave ? '⤓' : '⇥';
-    return `<div class="tq-w">${go} ${to}${s.hops > 1 ? ` (${s.hops})` : ''}</div>`;
+    const way = `<div class="tq-w">${go} ${escapeHTML(SCREENS[s.target].name)}${s.hops > 1 ? ` · ${s.hops} away` : ''}</div>`;
+    return s.fly ? `${way}<div class="tq-w">✈ Faster: fly to ${escapeHTML(SCREENS[s.fly].name)}</div>` : way;
   },
   // An objective just ticked: its tracker line pulses gold as it is drawn again.
   trackerBump(qid, i) { this._bump = { key: qid + ':' + i, until: performance.now() + 350 }; this.dirty(); },
@@ -831,7 +858,27 @@ const UI = {
     el._tier = tier;
     box.appendChild(el);
     this.toastLife(el);
-    return el;
+    this.fitToasts();
+    return el.isConnected ? el : null;
+  },
+  // The notices keep clear of the log and of the coach's pill: when the map's ribbon, the level-up moment
+  // or a target frame pushes them down, those that no longer fit give way (toastsFit; the log keeps
+  // them all). Measured only when something moves them, never every frame.
+  fitToasts() {
+    const box = this.hud && $('#toasts', this.hud);
+    if (!box || !box.children.length) return;
+    const kids = [...box.children], gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+    const drop = toastsFit(kids.map((c) => ({ tier: c._tier || 1, h: c.offsetHeight, fade: c.classList.contains('fade') })), box.offsetTop + kids[0].offsetTop, this.toastFloor() - 4, gap);
+    for (const i of drop) { const c = kids[i]; clearTimeout(c._fadeT); clearTimeout(c._goneT); c.remove(); }
+  },
+  // Where the notices must end (stage px): the top of the log at its tallest (its last lines, as many as
+  // it keeps), or of the coach's pill while one shows.
+  toastFloor() {
+    const log = $('#log', this.hud), pill = $('#coach', this.hud), sb = (Render.safe && Render.safe.b) || 0;
+    const line = (log.lastElementChild && log.lastElementChild.offsetHeight) || 14, foot = log.offsetTop + log.offsetHeight;
+    let floor = Math.min(log.offsetTop, foot - line * (Input.touch ? 3 : 5)) - sb;
+    if (pill && pill.classList.contains('show') && !pill.classList.contains('held')) floor = Math.min(floor, pill.offsetTop - sb);
+    return floor;
   },
   // How long a notice stays (by its tier), then its fade; started again when it is written over.
   toastLife(el) {
@@ -917,6 +964,13 @@ const UI = {
   },
   // the map ribbons wait while a level-up moment shows (bannerLockT); the music still follows the map
   bannerLocked() { return performance.now() < (this.bannerLockT || 0); },
+  // The open dialog a person is talking through (DIALOGS), if any.
+  dialogWin() { for (const k of DIALOGS) { const w = this.wins[k]; if (w && !w.classList.contains('hidden')) return w; } return null; },
+  // An element's box in stage pixels (the stage is scaled to the window).
+  stageRect(el) {
+    const s = Render.scale || 1, r = el.getBoundingClientRect(), o = this.root.getBoundingClientRect();
+    return { left: (r.left - o.left) / s, top: (r.top - o.top) / s, right: (r.right - o.left) / s, bottom: (r.bottom - o.top) / s };
+  },
   zoneBanner(z, screenName, changed) {
     const el = this.hud && $('#banner', this.hud);
     if (!el) return;
@@ -924,6 +978,7 @@ const UI = {
     el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
+    this.bannerUntil = performance.now() + 3200; this.fitToasts(); // the notices wait under it, and a coach tip waits it out
     SFX.setMood(sceneMood(Game.screen));
     if (changed) this.log(`Entering ${z.name}.`, 'sys');
   },
@@ -934,6 +989,7 @@ const UI = {
     el.innerHTML = `<div class="b-sub big">${escapeHTML(name)}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 1600);
+    this.bannerUntil = performance.now() + 1600; this.fitToasts();
   },
   // A level gained: its log line now, and the level-up moment once every level from one grant of
   // experience is in (a turn-in that gives two levels shows one moment, for the last of them).
@@ -947,21 +1003,33 @@ const UI = {
   // pills what it brought (a talent point, training, a ride, new quests). The map's ribbon waits it out.
   showDing() {
     const d = this._ding, p = Game.player, el = this.hud && $('#moment', this.hud);
-    this._ding = null;
-    if (!d || !el || !p) return;
+    if (!d || !el || !p) { this._ding = null; return; }
     const sub = [statGainText(d.gains), d.hp > 0 ? `+${d.hp} Health` : ''].filter(Boolean).join(' · ');
     const pills = [], tp = talentsUnspent(p);
     if (tp > 0) pills.push(`${tp > 1 ? tp + ' talent points' : 'Talent point'}${Input.touch ? '' : ' (T)'}`);
-    if (d.training.length) pills.push(`Train: ${d.training[0]}${d.training.length > 1 ? ` +${d.training.length - 1}` : ''}`);
+    if (d.training.length) pills.push(`Train: ${d.training[0]}${d.training.length > 1 ? ` and ${d.training.length - 1} more` : ''}`);
     if (d.swift) pills.push('Swift Riding');
     if (d.quests) pills.push(`${d.quests} new quest${d.quests > 1 ? 's' : ''}`);
     el.innerHTML = `<div class="b-zone">Level ${d.to}</div>${sub ? `<div class="b-sub">${escapeHTML(sub)}</div>` : ''}${pills.length ? `<div class="b-pills">${pills.slice(0, 3).map((x) => `<span>${escapeHTML(x)}</span>`).join('')}</div>` : ''}`;
-    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
-    clearTimeout(this.momentT); this.momentT = setTimeout(() => el.classList.add('hidden'), LEVEL_MOMENT);
+    // over a dialog (a quest just handed in) the moment shows below it, beneath the windows, so its
+    // ribbon never hides the dialog's buttons, and the notices wait below it; with no room there it
+    // waits for the dialog to close (closeWin)
+    const dlg = this.dialogWin(), box = $('#toasts', this.hud);
+    el.style.top = ''; box.style.top = '';
+    el.classList.remove('hidden', 'show'); el.classList.toggle('under', !!dlg);
+    if (dlg) {
+      const top = Math.ceil(this.stageRect(dlg).bottom) + 6, tall = el.offsetHeight;
+      if (top + tall > this.toastFloor()) { el.classList.add('hidden'); this._dingWait = true; return; }
+      el.style.top = top + 'px'; box.style.top = top + tall + 4 + 'px';
+    }
+    this._ding = null; this._dingWait = false;
+    void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this.momentT); this.momentT = setTimeout(() => { el.classList.add('hidden'); box.style.top = ''; }, LEVEL_MOMENT);
     // the map's ribbon gives way, and waits until the moment is over
     const bn = $('#banner', this.hud);
     clearTimeout(this.bannerT); bn.classList.add('hidden');
     this.bannerLockT = performance.now() + LEVEL_MOMENT;
+    this.fitToasts();
     // the level ring on the portrait pulses with it
     const lv = $('#pf .uf-name .lv', this.hud);
     if (lv) { lv.classList.remove('ding'); void lv.offsetWidth; lv.classList.add('ding'); clearTimeout(this.lvT); this.lvT = setTimeout(() => lv.classList.remove('ding'), 700); }
@@ -982,7 +1050,8 @@ const UI = {
   saveFail() {
     let at = '';
     try { at = new Date(Game.lastSaveAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { /* ignore */ }
-    if (this.saveNotice('Progress could not be saved', `Storage is full or blocked: free some space or allow site data. Nothing since ${at} is kept.`)) {
+    const kept = Game.lastSaveAt ? `Nothing since ${at} is kept.` : 'This hero has not been saved on this device yet.';
+    if (this.saveNotice('Progress could not be saved', `Storage is full or blocked: free some space or allow site data. ${kept}`)) {
       this.log('Progress could not be saved: storage is full or blocked.', 'bad');
       SFX.play('error');
     }
@@ -1012,6 +1081,12 @@ const UI = {
   openWin(name) {
     if (Game.mode !== 'play') return;
     if (['npc', 'vendor', 'stable'].includes(name) === false && ['quests', 'spells', 'talents', 'map', 'menu', 'crafts', 'chron'].includes(name)) { for (const k of ['quests', 'spells', 'talents', 'map', 'crafts', 'chron']) if (k !== name) this.closeWin(k); }
+    // the pause menu stands alone: the other windows close (bags beside a merchant or the bank stay), and
+    // the dialogs (DIALOGS) wait beneath it
+    if (name === 'menu') for (const k of Object.keys(this.wins)) if (k !== name && !MENU_KEEPS.includes(k) && !(k === 'bags' && this.bagsByVendor)) this.closeWin(k);
+    // a coach tip about a window says no more once that window is open (the gear tip and the bags)
+    const ct = this._coach && typeof COACH !== 'undefined' && COACH[this._coach.id];
+    if (ct && ct.win === name) this.coachEnd();
     if (this.wins[name]) { this.wins[name].remove(); }
     const el = h(`<div class="win panel" id="w-${name}"><div class="wh"><span class="wt"></span><button class="x">✕</button></div><div class="wb"></div></div>`);
     $('.x', el).onclick = () => { SFX.play('close'); this.shut(name); };
@@ -1035,20 +1110,24 @@ const UI = {
     if (name === 'bank' || name === 'vendor') this.dirty();
     if ((name === 'vendor' || name === 'stable' || name === 'train' || name === 'qm') && this.wins.npc) this.wins.npc.classList.remove('hidden');
     this.syncPause();
+    if (this._dingWait && !this.dialogWin()) this.showDing(); // a level-up moment that waited for the dialog
   },
   // The game menu, the key bindings, the welcome window and the opening story hold the world still:
   // creatures, cooldowns, auras, respawns and the Rift's clock all wait.
   syncPause() { Game.paused = Game.mode === 'play' && !!(this.wins.menu || this.wins.keys || this.wins.intro || this.storyOn); },
   // The game left the screen (another app, the notification shade, a tab switch): the menu opens, so
-  // the world waits. Never over death or victory, or a window that already holds the hero.
+  // the world waits, over a dialog too (it waits beneath). Never over death or victory, or what already
+  // holds the world still (the menu, the welcome or help, the key bindings, the story).
   autoPause() {
-    if (Game.mode === 'play' && Game.player && Game.player.alive && !this.blocking() && !this.storyOn && !this.wins.keys) this.openWin('menu');
+    const w = this.wins;
+    if (Game.mode === 'play' && Game.player && Game.player.alive && !w.death && !w.victory && !w.menu && !w.intro && !w.keys && !this.storyOn) this.openWin('menu');
   },
   closeAll() { for (const k of Object.keys(this.wins)) if (k !== 'death' && k !== 'victory') this.closeWin(k); },
   escape() {
     if (this.ctxEl) return this.closeCtx();
     const open = Object.keys(this.wins).filter((k) => k !== 'death' && k !== 'victory');
-    if (open.length) { this.closeAll(); return; }
+    const back = this.wins.intro && this.wins.intro._back; // help opened from the menu goes back to it
+    if (open.length) { this.closeAll(); if (back && Game.player && Game.player.alive) this.openWin(back); return; }
     // on a phone the menu button pauses a fight at once (Esc on a keyboard first lets go of the target)
     if (Input.touch && Game.player && inCombat(Game.player)) return this.openWin('menu');
     if (Game.player && Game.player.target) { setTarget(Game.player, null); return; }
@@ -1296,7 +1375,7 @@ const UI = {
     wb.querySelectorAll('.sw-b').forEach((b) => (b.onclick = () => { SFX.play('click'); const i = +b.dataset.i; slotAbility(p, i, p.slots[i] === b.dataset.ab ? null : b.dataset.ab); }));
     wb.scrollTop = st;
     // come from a talent's "Put on wheel": that ability's row is lit and brought into view once
-    if (this.spellFocusScroll) { this.spellFocusScroll = false; const row = wb.querySelector('.sp-row.focus'); if (row) row.scrollIntoView({ block: 'center' }); }
+    if (this.spellFocusScroll) { this.spellFocusScroll = false; const row = wb.querySelector('.sp-row.focus'); if (row) scrollToMiddle(wb, row); }
   },
 
   // ---------------------------------------------------------------- talents
@@ -1437,12 +1516,12 @@ const UI = {
     $('.wb', w).innerHTML = `<div class="map-key"><span><u class="mk-o">◆</u> your quests' work</span><span><u class="mk-q">!</u> a new quest</span><span><u class="mk-q">?</u> ready to hand in</span></div><div class="map">${rows}</div><div class="small dim pad-t">Brightvale and Scorchfield both lead to Greywood Forest. The road from Scorchfield's Canyon Road joins at the Forest Edge.</div>`;
     // opened on a place (the endgame pill): it is brought into view, else the hero's own map
     const at = $(goal ? '.mc.goal' : '.mc.here', w);
-    if (at) at.scrollIntoView({ block: 'center' });
+    if (at) scrollToMiddle($('.wb', w), at);
   },
 
   // ---------------------------------------------------------------- menu
   renderMenu() {
-    const w = this.wins.menu, p = Game.player;
+    const w = this.wins.menu, p = Game.player, fight = inCombat(p); // the paused world keeps its fight: the way home waits it out
     w.classList.add('gm');
     $('.wt', w).textContent = 'Paused'; // the menu holds the world still (syncPause)
     $('.wb', w).innerHTML = `<div class="gm-body">
@@ -1452,7 +1531,7 @@ const UI = {
         <button class="gbtn" id="m-resume">Resume</button>
         <button class="gbtn" id="m-help">Controls & Help</button>
         ${Input.touch ? '' : '<button class="gbtn" id="m-keys">Key Bindings</button>'}
-        <button class="gbtn" id="m-unstuck">Return to Town</button>
+        <button class="gbtn" id="m-unstuck"${fight ? ' disabled' : ''}>Return to Town${fight ? '<small>after the fight</small>' : ''}</button>
         ${IS_APP ? '' : '<button class="gbtn" id="m-fs">Fullscreen</button>'}
         <button class="gbtn gold" id="m-quit">Save & Exit</button></div>
       <div class="gm-set"><div class="gm-sh">Settings</div>${this.settingsHTML()}</div></div>`;
@@ -1460,14 +1539,14 @@ const UI = {
     this.bindSettings(w);
     $('#m-resume', w).onclick = () => this.closeWin('menu');
     if ($('#m-keys', w)) $('#m-keys', w).onclick = () => this.openKeys();
-    $('#m-help', w).onclick = () => { this.closeWin('menu'); this.intro(Game.player, true); };
+    $('#m-help', w).onclick = () => { this.closeWin('menu'); this.intro(Game.player, true, 'menu'); };
     if ($('#m-fs', w)) $('#m-fs', w).onclick = () => {
       try {
         const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
         if (r && r.catch) r.catch(() => this.error('Fullscreen is not available here'));
       } catch (e) { this.error('Fullscreen is not available here'); }
     };
-    $('#m-unstuck', w).onclick = () => { const p = Game.player; if (inCombat(p)) return this.error('Cannot do that while in combat'); this.closeWin('menu'); Game.goScreen(p.lastHub, 120); };
+    $('#m-unstuck', w).onclick = () => { const p = Game.player; if (inCombat(p)) return; this.closeAll(); Game.goScreen(p.lastHub, 120); }; // a dialog left beneath the menu closes too
     $('#m-quit', w).onclick = () => { Game.quit(); this.root.querySelectorAll('.hud, .win, .touch').forEach((e) => e.remove()); this.wins = {}; this.hud = null; this.showTitle(); };
   },
 
@@ -1783,8 +1862,11 @@ const UI = {
     SFX.play('levelup');
   },
 
-  intro(p, helpOnly) {
+  // The welcome, or (helpOnly) Controls & Help; opened from a window (back: the pause menu), closing it
+  // goes back there.
+  intro(p, helpOnly, back) {
     const el = this.openWin('intro');
+    el._back = back || null;
     const F = FACTIONS[RACES[p.race].faction];
     $('.wt', el).textContent = helpOnly ? 'Controls & Help' : `Welcome, ${p.name}`;
     const keys = Input.touch
@@ -1799,11 +1881,19 @@ const UI = {
       ${keys}
       ${helpOnly ? '<p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: jump up from underneath, and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p>' : ''}</div>
       <div class="row"><button class="btn gold" id="i-ok">${helpOnly ? 'Close' : 'Begin'}</button></div>`;
-    $('#i-ok', el).onclick = () => this.closeWin('intro');
+    const done = () => { this.closeWin('intro'); if (back && Game.player && Game.player.alive) this.openWin(back); };
+    $('#i-ok', el).onclick = done;
+    if (back) $('.x', el).onclick = () => { SFX.play('close'); done(); };
   },
 };
 
 // ------------------------------------------------------------------ helpers
+// Brings `el` to the middle of the window body `sc` that scrolls it. Only that box scrolls:
+// scrollIntoView would scroll every box above it too, the clipped stage among them.
+function scrollToMiddle(sc, el) {
+  const s = Render.scale || 1, a = sc.getBoundingClientRect(), b = el.getBoundingClientRect();
+  sc.scrollTop += (b.top - a.top) / s - (sc.clientHeight - b.height / s) / 2;
+}
 function zoneChain(zid) {
   const ids = Object.keys(SCREENS).filter((id) => SCREENS[id].zone === zid && !SCREENS[id].cave);
   // order by walking right from the leftmost screen

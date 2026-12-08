@@ -96,6 +96,9 @@ function setForm(p, form) {
 // Name colours: yellow for a creature that leaves you alone until you strike it, red for one that
 // attacks on sight (or a passive one you have provoked).
 function mobNameColor(m) { return m.tpl.neutral && m.state !== 'chase' ? '#ffe04a' : '#ff5a4a'; }
+// Whether a creature's plate (its name, bars and a quest's ◆) is drawn: the target, a hurt or chasing
+// one, a champion or a gleam, and any within 220 px of the hero (Render.drawPlate).
+function plateShown(p, u) { return p.target === u || u.hp < u.st.maxHp || u.state === 'chase' || u.rank !== 'normal' || !!u.gleam || Math.abs(p.x - u.x) < 220; }
 function aggroMob(m, who) {
   if (!m.alive || m.tpl.pet) return;
   if (m.state === 'evade') return;
