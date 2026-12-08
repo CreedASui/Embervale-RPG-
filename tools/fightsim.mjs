@@ -1,6 +1,7 @@
 // Headless fight simulation using the real engine: a simple bot plays each class
 // against same-level creatures, packs of three and bosses. Reports time-to-kill and health lost.
-// Run: node tools/fightsim.mjs  (add --check to fail on unwinnable fights)
+// Run: node tools/fightsim.mjs  (add --check to fail on unwinnable fights, and on a held caster tree
+// whose full mana bar at level 30 runs dry in under 20 s)
 // Each talent tree is armed and played as tools/spec.mjs says (the bot of tools/autoplay.mjs does the same).
 // TALENTS=none|0|1|2 picks the tree (default: each class's main one). SEED=n makes every table
 // repeatable: each fight draws its own stream from the seed (tools/load.mjs). PACK=n fights n
@@ -230,19 +231,25 @@ const rows = [];
 const fails = [];
 const normalMob = { 1: 'young_wolf', 5: 'timber_wolf', 10: 'mireling', 15: 'blackscale', 20: 'obsidian_knight', 25: 'star_stag', 30: 'eclipse_knight' };
 const bosses = [['gnawbone', 6], ['sizzrak', 6], ['morvane', 10], ['bramm', 14], ['hydrax', 18], ['ignaroth', 22], ['vexa', 24], ['tyrannox', 24], ['malgrath', 25], ['zephyra', 28], ['vhalor', 30]];
+// How long a full mana bar lasts in an endless fight (until it is under 15%), the damage dealt before
+// it runs dry and over `span` seconds, the average of six fights. A short span stops at the last dry.
+function manaBar(c, L, tree = treeOf(G, c, TAL), span = 240) {
+  let dry = 0, dealt = 0, dps = 0; const N = 6;
+  for (let i = 0; i < N; i++) {
+    const { p, m } = setup(c, L, 'meadow_boar', L, PACK, tree);
+    const foes = dummies(p);
+    let t = 0, at = 0;
+    for (; t < span && !(at && span < 240); t += dt) { botTurn(p, m); Game.update(dt); if (!at && p.res / p.st.maxRes < 0.15) { at = t; dealt += taken(foes); } }
+    if (!at) { at = t; dealt += taken(foes); }
+    dry += at; dps += taken(foes) / t;
+  }
+  return { dry: dry / N, dealt: dealt / N, dps: dps / N };
+}
 // MANA=class,level: how long a full mana bar lasts in an endless fight, and the damage dealt before it runs dry
 if (process.env.MANA) {
   const [c, l] = process.env.MANA.split(',');
-  let dry = 0, dealt = 0, dps = 0; const N = 6;
-  for (let i = 0; i < N; i++) {
-    const { p, m } = setup(c, +l, 'meadow_boar', +l);
-    const foes = dummies(p);
-    let t = 0, at = 0;
-    for (; t < 240; t += dt) { botTurn(p, m); Game.update(dt); if (!at && p.res / p.st.maxRes < 0.15) { at = t; dealt += taken(foes); } }
-    if (!at) { at = 240; dealt += taken(foes); }
-    dry += at; dps += taken(foes) / 240;
-  }
-  console.log(`${c} ${l} tree ${TAL}: mana lasts ${(dry / N).toFixed(0)}s, ${Math.round(dealt / N)} damage on one bar, ${(dps / N).toFixed(1)} dps over four minutes`);
+  const r = manaBar(c, +l);
+  console.log(`${c} ${l} tree ${TAL}: mana lasts ${r.dry.toFixed(0)}s, ${Math.round(r.dealt)} damage on one bar, ${r.dps.toFixed(1)} dps over four minutes`);
   process.exit(0);
 }
 // PETS=class,level: who deals and who takes the damage in twelve fights with a same-level creature
@@ -332,7 +339,8 @@ function riftRun(cls, tree, tier, profile, i) {
     // road's bot does (tools/autoplay.mjs), then walks on to the next
     const hpF = () => p.hp / p.st.maxHp, mpF = () => (p.resType === 'mana' ? p.res / p.st.maxRes : 1);
     G.Input.left = G.Input.right = false;
-    if (hpF() < 0.6 || mpF() < 0.45) while (t < maxT && (hpF() < 0.92 || mpF() < 0.85)) { Game.update(dt); t += dt; rest += dt; }
+    const [mLo, mHi] = CLASSES[p.cls].swingMana ? [0.3, 0.7] : [0.45, 0.85]; // a Dawnknight's blows win mana back
+    if (hpF() < 0.6 || mpF() < mLo) while (t < maxT && (hpF() < 0.92 || mpF() < mHi)) { Game.update(dt); t += dt; rest += dt; }
     while (t < maxT && p.x < G.VW - 60) { G.Input.right = true; Game.update(dt); t += dt; }
     G.Input.right = false;
   }
@@ -434,6 +442,25 @@ for (const cls of CLASS_ORDER) {
 }
 console.log('\nBoss fights at quest level with 3 potions (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):');
 console.table(brow);
+
+// A full mana bar at level 30 against a dummy, for every tree that spends mana. The caster trees that
+// once ran dry in 13-14 s (Thunderhead, Starweaver, Lightbearer) are held to MANA_FLOOR seconds and fail
+// --check below it; any other tree under it is listed for the retune pass.
+const MANA_FLOOR = 20, MANA_HELD = { shaman: 0, druid: 0, priest: 1 };
+const mrow = {}, manaFails = [], manaLow = [];
+for (const cls of CLASS_ORDER) {
+  if (CLASSES[cls].res !== 'mana') continue;
+  const tree = treeOf(G, cls, TAL);
+  if (tree < 0) continue;
+  const r = manaBar(cls, 30, tree, 60), name = G.TALENTS[cls][tree].name;
+  mrow[cls] = { tree: name, 'mana lasts': `${r.dry.toFixed(0)}s`, 'damage on one bar': Math.round(r.dealt) };
+  if (r.dry >= MANA_FLOOR) continue;
+  (MANA_HELD[cls] === tree ? manaFails : manaLow).push(`${cls} ${name}: a full bar lasts ${r.dry.toFixed(0)}s at level 30 (want ${MANA_FLOOR}s or more)`);
+}
+console.log('\nA full mana bar at level 30 (an endless fight with a dummy):');
+console.table(mrow);
+fails.push(...manaFails);
+if (manaLow.length) console.log('\nShort mana bars (reported, not failing --check):\n  ' + manaLow.join('\n  '));
 if (fails.length) console.log('\nProblems:\n  ' + fails.join('\n  '));
 if (packFails.length) console.log(`\nPack problems${PACK_GATE ? '' : ' (reported, not yet failing --check)'}:\n  ` + packFails.join('\n  '));
 if (process.argv.includes('--check') && (fails.length || (PACK_GATE && packFails.length))) process.exit(1);

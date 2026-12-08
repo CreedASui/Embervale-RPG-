@@ -405,12 +405,14 @@ function staticCharge(op, o) {
   ftext(op, 'Static Build-up!', '#a0d0ff', 0.9);
 }
 
-// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant. The count goes
-// on while one waits, so a Mend saved for later stays ready.
+// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant, and the bolt that
+// does gives back part of its cost (ECHO_REFUND). The count goes on while one waits, so a Mend saved
+// for later stays ready.
 function kindleCharge(op) {
   op.kindleN = (op.kindleN || 0) + 1;
   if (op.kindleN < Math.max(2, 5 - op.T.kindle)) return;
   op.kindleN = 0;
+  if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.pr_bolt) * ECHO_REFUND);
   addAura(op, { id: 'kindle_up', name: 'Kindled Faith', dur: 10, instant: 'pr_mend', desc: 'Your next Mend is instant.', icon: ['heart', '#ffe0a0', '#804020'] }, op);
 }
 
@@ -482,15 +484,19 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       addAura(op, { id: 'nightfall', name: "Night's Harvest", dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
       ftext(op, "Night's Harvest!", '#c080ff', 0.9);
     }
-    // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again
+    // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again, and
+    // each echo gives back part of a Lightning Bolt's cost (ECHO_REFUND)
     if (T.overload && (AB_CTX === 's_bolt' || AB_CTX === 's_fork') && !o.echo && Math.random() < 0.35) {
       setTimeout0(0.25, () => {
         if (!tgt.alive || !op.alive) return;
         spawnFx('lightning', tgt.x, tgt.y - 260, { tx: tgt.x, ty: tgt.y - tgt.h * 0.5 });
         dealDamage(op, tgt, raw * 0.7, 'nature', { echo: true, crit: Math.random() < op.st.scrit });
+        if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.s_bolt) * ECHO_REFUND);
       });
     }
+    // Seedfall: a Thornshot may plant a free Starseed, and gives back part of its own cost when it does
     if (T.eclipse && AB_CTX === 'd_thorn' && !o.dot && Math.random() < 0.35) {
+      if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.d_thorn) * ECHO_REFUND);
       setTimeout0(0.15, () => { if (tgt.alive && op.alive) withAbCtx('d_moon', () => ABIL.d_moon.run(op, tgt)); });
     }
     if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot && !o.relic) { // (not off a relic's splash: the two would feed each other forever)

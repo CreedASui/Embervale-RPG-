@@ -375,7 +375,7 @@ const DEEP = {
         if (tal(c, 'd_moonm')) withAbCtx('d_moon', () => ABIL.d_moon.run(c, t));
         return true;
       } },
-      passive: { id: 'd_brambles', name: 'Thornwake', max: 2, icon: ['vine', '#80c040', '#102000'], fx: { dmg_d_tempest: 0.1, cd_d_tempest: 1.5 }, desc: (r) => `Spirit Stampede deals ${10 * r}% more damage and its cooldown is ${(1.5 * r).toFixed(1)} sec shorter.` },
+      passive: { id: 'd_brambles', name: 'Thornwake', max: 2, icon: ['vine', '#80c040', '#102000'], fx: { dmg_d_tempest: 0.1, cd_d_tempest: 1.5, cost_d_tempest: 0.15 }, desc: (r) => `Spirit Stampede deals ${10 * r}% more damage, costs ${15 * r}% less mana and its cooldown is ${(1.5 * r).toFixed(1)} sec shorter.` },
       mastery: { id: 'd_moonm', name: 'Night Sowing', icon: ['moon', '#ffffff', '#203060'], fx: { d_moonm: 1 }, desc: () => 'Moonfall also plants a free Starseed in the target.' } },
     { tree: 'feral', spell: {
       id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical', inForm: true,

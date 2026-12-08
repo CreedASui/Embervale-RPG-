@@ -387,7 +387,11 @@ function updateAutoAttack(p, dt) {
     if (!inMelee(p, t)) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
-    meleeStrike(p, t, { auto: true, mult: 1 });
+    const done = meleeStrike(p, t, { auto: true, mult: 1 });
+    // a Dawnknight buys its spells with its blows: a swing that lands restores mana in step with
+    // the weapon's speed (the main hand's swing only; a talent's extra strikes do not count)
+    const sm = CLASSES[p.cls].swingMana;
+    if (sm && done > 0 && p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * sm * p.st.wspd);
     talentSwingProc(p, t);
     SFX.play('swing');
     enterCombat(p);

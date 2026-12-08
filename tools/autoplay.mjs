@@ -294,6 +294,9 @@ function fight(m) {
 }
 // a pet master lets the pet carry the fight (the first talent of the pet trees)
 function petMaster() { return G.tal(p, 'lead') > 0; }
+// the share of the mana bar the bot sits down below, and the share it rests up to: a pet master's pet
+// does the work, and a hero whose weapon blows restore mana (CLASSES.swingMana) earns it back in the fight
+function manaRest() { return petMaster() ? [0.2, 0.5] : CLASSES[p.cls].swingMana ? [0.3, 0.7] : [0.45, 0.85]; }
 function petHurt(below) { return petMaster() && p.pet && p.pet.alive && p.pet.hp / p.pet.st.maxHp < below; }
 function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
 
@@ -462,11 +465,11 @@ while (Game.t < MAX_HOURS * 3600) {
   if (foes.length && !Game.transition) {
     foes.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     fight(p.target && p.target.alive && foes.includes(p.target) ? p.target : foes[0]);
-  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.2 : 0.45)) || petHurt(0.5)) && !Game.transition) {
-    // rest until mostly topped up, like a player would; a pet master waits for the pet, and needs less mana
+  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[0]) || petHurt(0.5)) && !Game.transition) {
+    // rest until mostly topped up, like a player would; a pet master waits for the pet (manaRest)
     stop();
-    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.5 : 0.85)) || petHurt(0.85);
-    const why = p.hp / p.st.maxHp < 0.92 ? 'health' : p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.5 : 0.85) ? 'mana' : 'pet';
+    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[1]) || petHurt(0.85);
+    const why = p.hp / p.st.maxHp < 0.92 ? 'health' : p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[1] ? 'mana' : 'pet';
     if (resting) (stats.restFor || (stats.restFor = {}))[why] = ((stats.restFor || {})[why] || 0) + dt;
     if (petHurt(0.6) && !p.cast && !G.inCombat(p)) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); // the call mends it at once
     if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);

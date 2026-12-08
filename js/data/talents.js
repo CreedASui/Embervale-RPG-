@@ -35,6 +35,10 @@
 // can say when one of them is not on the skill wheel (talentTargets).
 
 const TALENT_REQ = [0, 5, 10, 13, 14, 16];
+// Echoing Thunder, Seedfall and Kindled Faith: the share of the spell's mana cost that each echo,
+// each Thornshot that plants a free Starseed and each Hallowed Bolt that readies an instant Mend
+// gives back (js/core/talents.js).
+const ECHO_REFUND = 0.3;
 
 const TALENTS = {
   warrior: [
@@ -78,7 +82,7 @@ const TALENTS = {
       { id: 'p_beacon', name: 'Radiant Hunger', row: 3, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
     ] },
     { id: 'protp', name: 'Bulwark', icon: ['shield', '#f0d070', '#504020'], desc: 'An unbreakable holy shield.', talents: [
-      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07 }, desc: (r) => `+${7 * r}% armor.` },
+      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.0083 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(0.83 * r).toFixed(1)}% of your mana (at most once a second).` },
       { id: 'p_vigor', name: 'Blessed Vigor', row: 0, max: 3, icon: ['heart', '#ffd060', '#503010'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
       { id: 'p_just', name: 'Lance of the Just', row: 1, max: 3, icon: ['hammer', '#ffe080', '#403010'], fx: { cd_p_hammer: 3, dur_p_hammer: 0.5 }, desc: (r) => `Solar Lance cooldown reduced by ${3 * r} sec and its stun lasts ${(0.5 * r).toFixed(1)} sec longer.` },
       { id: 'p_guard', name: 'Guarded by Light', row: 1, max: 2, icon: ['shield', '#fff0a0', '#806020'], fx: { taken: 0.03, heal: 0.05 }, desc: (r) => `You take ${3 * r}% less damage and your heals are ${5 * r}% stronger.` },
@@ -168,9 +172,9 @@ const TALENTS = {
       { id: 'pr_tap', name: 'Harvest of Faith', row: 3, max: 1, icon: ['heart', '#c0c0ff', '#202060'], fx: { spiritTap: 1, cd_pr_ward: 12 }, cap: 1, desc: () => 'Each enemy you kill restores 15% of your health and mana, and Ward of Faith has no cooldown.' },
     ] },
     { id: 'holyp', name: 'Lightbearer', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
-      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant.` },
-      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster.` },
-      { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08 }, desc: (r) => `Holy damage +${8 * r}%.` },
+      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant and gives back ${ECHO_REFUND * 100}% of its mana cost.` },
+      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.04 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${4 * r}% less mana.` },
+      { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08, mana: 0.05 }, desc: (r) => `Holy damage +${8 * r}% and +${5 * r}% maximum mana.` },
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
       { id: 'pr_blessed', name: 'Mended Spirit', row: 2, max: 2, icon: ['heart', '#fff0c0', '#806020'], fx: { heal: 0.06, hp: 0.02 }, desc: (r) => `Heals ${6 * r}% stronger and +${2 * r}% maximum health.` },
       { id: 'pr_surge', name: 'Bright Surge', row: 2, max: 2, icon: ['holy', '#fff8c0', '#806020'], fx: { crit_pr_bolt: 0.05, dmg_pr_bolt: 0.06 }, desc: (r) => `Hallowed Bolt has +${5 * r}% critical chance and deals ${6 * r}% more damage.` },
@@ -195,7 +199,7 @@ const TALENTS = {
       { id: 's_reach', name: 'Pylon Reach', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { dmg_s_totem: 0.15, scrit: 0.01 }, desc: (r) => `Storm Pylon deals ${15 * r}% more damage and +${r}% spell critical chance.` },
       { id: 's_eye', name: 'Calm Center', row: 2, max: 2, icon: ['eye', '#a0d0ff', '#102040'], fx: { scrit: 0.015, cost: 0.04 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% spell critical chance and abilities cost ${4 * r}% less mana.` },
       { id: 's_reverb', name: 'Snapback', row: 2, max: 2, icon: ['fist', '#c0a060', '#302010'], fx: { cd_s_jolt: 1, dmg_s_jolt: 0.1 }, desc: (r) => `Gale Snap cooldown reduced by ${r} sec and it deals ${10 * r}% more damage.` },
-      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, abs: ['s_bolt', 's_fork'], cap: 1, desc: () => 'Your Lightning Bolts, and every strike of Skyfall Chain, have a 35% chance to strike a second time for 70% damage.' },
+      { id: 's_overload', name: 'Echoing Thunder', row: 3, max: 1, icon: ['bolt', '#ffffa0', '#405060'], fx: { overload: 1 }, abs: ['s_bolt', 's_fork'], cap: 1, desc: () => `Your Lightning Bolts, and every strike of Skyfall Chain, have a 35% chance to strike a second time for 70% damage, and each echo gives back ${ECHO_REFUND * 100}% of a Lightning Bolt's mana cost.` },
     ] },
     { id: 'enh', name: 'Stormblade', icon: ['fist', '#a08040', '#302010'], desc: 'Storm-charged melee.', talents: [
       { id: 's_ancestral', name: 'Storm Sinew', row: 0, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { str: 0.06 }, desc: (r) => `+${6 * r}% Strength.` },
@@ -279,13 +283,13 @@ const TALENTS = {
 
   druid: [
     { id: 'balance', name: 'Starweaver', icon: ['moon', '#c0a0ff', '#201040'], desc: 'Moon and thorn from afar.', talents: [
-      { id: 'd_impthorn', name: 'Improved Thornshot', row: 0, max: 3, icon: ['leaf', '#80d060', '#103000'], fx: { cast_d_thorn: 0.2, taken: 0.03 }, desc: (r) => `Thornshot casts ${(0.2 * r).toFixed(1)} sec faster and you take ${3 * r}% less damage.` },
-      { id: 'd_moonfury', name: 'Sky and Root', row: 0, max: 3, icon: ['moon', '#d0b0ff', '#201040'], fx: { dmg_arcane: 0.05, dmg_nature: 0.05 }, desc: (r) => `Arcane and Nature damage +${5 * r}%.` },
+      { id: 'd_impthorn', name: 'Improved Thornshot', row: 0, max: 3, icon: ['leaf', '#80d060', '#103000'], fx: { cast_d_thorn: 0.2, taken: 0.03, cost: 0.04 }, desc: (r) => `Thornshot casts ${(0.2 * r).toFixed(1)} sec faster, your spells cost ${4 * r}% less mana and you take ${3 * r}% less damage.` },
+      { id: 'd_moonfury', name: 'Sky and Root', row: 0, max: 3, icon: ['moon', '#d0b0ff', '#201040'], fx: { dmg_arcane: 0.05, dmg_nature: 0.05, mana: 0.05 }, desc: (r) => `Arcane and Nature damage +${5 * r}% and +${5 * r}% maximum mana.` },
       { id: 'd_veng', name: 'Wild Vengeance', row: 1, max: 3, icon: ['star', '#e0c0ff', '#302050'], fx: { scrit: 0.02, dmg: 0.03 }, desc: (r) => `+${2 * r}% spell critical chance and +${3 * r}% damage.` },
       { id: 'd_starlight', name: "Starlight", row: 1, max: 2, icon: ['moon', '#e0d0ff', '#201040'], fx: { dmg_d_moon: 0.1, dot: 0.04, dmg: 0.02 }, desc: (r) => `Starseed deals ${10 * r}% more damage, damage over time +${4 * r}% and all damage +${2 * r}%.` },
       { id: 'd_vines', name: 'Tightened Briars', row: 2, max: 2, icon: ['vine', '#60c030', '#102000'], fx: { cd_d_vines: 3, dur_d_vines: 1 }, desc: (r) => `Bramble Snare cooldown reduced by ${3 * r} sec and it holds ${r} sec longer.` },
       { id: 'd_starfire', name: 'Starburn', row: 2, max: 2, icon: ['star', '#d0d0ff', '#202050'], fx: { scrit: 0.03, dmg_arcane: 0.05 }, desc: (r) => `+${3 * r}% spell critical chance and Arcane damage +${5 * r}%.` },
-      { id: 'd_eclipse', name: 'Seedfall', row: 3, max: 1, icon: ['sun', '#ffe0a0', '#403060'], fx: { eclipse: 1 }, abs: ['d_thorn'], cap: 1, desc: () => 'Thornshot has a 35% chance to also plant a free Starseed in the target.' },
+      { id: 'd_eclipse', name: 'Seedfall', row: 3, max: 1, icon: ['sun', '#ffe0a0', '#403060'], fx: { eclipse: 1 }, abs: ['d_thorn'], cap: 1, desc: () => `Thornshot has a 35% chance to also plant a free Starseed in the target, and gives back ${ECHO_REFUND * 100}% of its mana cost when it does.` },
     ] },
     { id: 'feral', name: 'Elderbark', icon: ['paw', '#8a5a30', '#201008'], desc: 'The strength of the old trees.', talents: [
       { id: 'd_hide', name: 'Thick Bark', row: 0, max: 3, icon: ['shield', '#a07040', '#201008'], fx: { armor: 0.1, hp: 0.01 }, desc: (r) => `+${10 * r}% armor and +${r}% maximum health.` },
@@ -328,7 +332,7 @@ function masteryText(treeId) {
   const pc = (v) => +(v * 100).toFixed(1);
   return 'Mastery: ' + [m.dmg && `+${pc(m.dmg)}% damage`, m.taken && `${pc(m.taken)}% less damage taken`].filter(Boolean).join(' and ') + ' per point spent here';
 }
-// The tree each class's bots fill first; a hero with no talents keeps its pace (heroPace).
+// The tree each class's bots fill first (and the tree a find leans to while a hero has no talents).
 const TALENT_MAIN = { warrior: 0, paladin: 2, hunter: 1, rogue: 1, priest: 0, shaman: 0, mage: 2, warlock: 0, druid: 1 };
 
 // Default builds for the bots and the tree buttons of the talent window: talent ids

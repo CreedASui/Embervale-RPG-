@@ -72,10 +72,13 @@ const CLASSES = {
     name: 'Dawnknight', color: '#f58cba', res: 'mana', armorType: 'plate',
     weapons: ['mace', 'sword', 'greatsword', 'greatmace'], offhand: 'shield', auto: { ranged: false },
     hp0: 30, hpL: 12, mana0: 40, manaL: 12,
+    // each weapon swing restores this share of the mana bar per second of the weapon's speed, so
+    // about 2% of the bar a second for any weapon, more with haste (updateAutoAttack)
+    swingMana: 0.02,
     mod: { str: 2, agi: 0, sta: 2, int: 0, spi: 1 },
     growth: { str: 2.2, agi: 0.9, sta: 2.2, int: 1.2, spi: 1.1 },
     prio: ['str', 'sta', 'int'], role: 'Melee - Healer',
-    desc: 'A knight sworn to the first light of morning. Heavy plate, sun-branded strikes, a lance of light and mending dawn. Very forgiving to play.',
+    desc: 'A knight sworn to the first light of morning. Heavy plate, sun-branded strikes, a lance of light and mending dawn. Very forgiving to play. Weapon blows restore mana.',
     start: { weapon: 'mace', chest: 'plate', legs: 'plate' },
     abilities: [
       {
@@ -312,7 +315,7 @@ const CLASSES = {
         run: (c) => { addAura(c, { id: 'static', name: 'Thundermantle', dur: 300, charges: 3, thorns: 5 + 2.5 * rl(c) + c.st.sp * 0.2, icon: ['swirl', '#80d0ff', '#102040'] }, c); return true; },
       },
       {
-        id: 's_fork', name: 'Skyfall Chain', icon: ['bolt', '#c0e0ff', '#203060'], lvl: 16, cost: mc(25, 6), cd: 6, cast: 2, range: 380, school: 'nature',
+        id: 's_fork', name: 'Skyfall Chain', icon: ['bolt', '#c0e0ff', '#203060'], lvl: 16, cost: mc(20, 4.8), cd: 6, cast: 2, range: 380, school: 'nature',
         desc: (c) => `Lightning falls from the sky and leaps between up to 3 enemies, ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Nature damage to the first and 30% less per leap.`,
         run: (c, t) => {
           let src = { x: c.x + c.facing * 14, y: c.y - 44 }, amt = 8 + 5 * rl(c) + c.st.sp * 0.5;

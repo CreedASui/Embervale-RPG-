@@ -2728,6 +2728,105 @@ for (const [id, m] of Object.entries(MOBS)) {
   } catch (e) { err('a Hallowed Bolt with Radiant Soul and the Choirbell Charm runs away: ' + e.message); }
   H.dealDamage = _deal;
 }
+// The first hour: the first six levels ease in with no cliff (the first two quick ones at most
+// twice the one before, then at most 1.7 times), and join the formula at level 7 without a step
+// back. A hero saved under the older, steeper curve with a level's worth of experience in hand
+// takes that level on loading.
+{
+  const r = [];
+  for (let L = 1; L < 8; L++) r.push(G.xpToNext(L + 1) / G.xpToNext(L));
+  if (r.some((x, i) => x > (i < 2 ? 2 : 1.7) || x < 1)) err(`each early level asks a little more than the last: ${r.map((x) => x.toFixed(2))}`);
+  if (!(G.levelPace(6) < G.levelPace(7) && G.levelPace(7) - G.levelPace(6) < 0.2)) err(`the early pace joins the formula at level 7: ${G.levelPace(6)} then ${G.levelPace(7)}`);
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const ch = H.newCharacter('T', 'human', 'warrior', '#fff', '#000');
+  ch.level = 4; ch.xp = 2900; ch.intro = true; // 2960 to level 5 before the curve eased
+  H.Game.start(ch);
+  const p = H.Game.player;
+  if (p.level !== 5 || p.xp !== 2900 - H.xpToNext(4)) err(`an old save over the new threshold levels on loading: level ${p.level}, xp ${p.xp}`);
+  const ch2 = H.newCharacter('T', 'human', 'mage', '#fff', '#000'); ch2.level = 9; ch2.xp = 100; ch2.intro = true;
+  H.Game.start(ch2);
+  if (H.Game.player.level !== 9 || H.Game.player.xp !== 100) err('a hero under its threshold loads as it was saved');
+}
+// Resources from blows: a warrior's Rage from a creature's blow is a steady amount counted before its
+// defences (dodged and soaked blows too), once a second; a Dawnknight's swings restore mana, and
+// Plated Faith adds mana from blows taken; the refunds of Echoing Thunder, Seedfall and Kindled Faith.
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Input = { left: false, right: false, jumpPressed: false };
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game, ABIL } = H;
+  const rnd = Math.random;
+  Math.random = () => 0.99; // no dodges, crits or procs unless a check asks for one
+  try {
+    const hero = (cls, talents, level = 30, tree = null) => {
+      Object.assign(Game, { mode: 'play', transition: null, t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+      const ch = H.newCharacter('T', 'human', cls, '#fff', '#000');
+      ch.level = level; delete ch.ranks; delete ch.slots; ch.talents = talents || {};
+      const p = H.makePlayer(ch); Game.player = p;
+      if (tree != null) H.autoTalents(p, tree);
+      p.x = 200; p.facing = 1; p.res = 0;
+      return p;
+    };
+    const mob = (p, hit) => { const m = H.makeMob('meadow_boar', p.level, p.x + 30, null); m.st.maxHp = m.hp = 1e9; if (hit) m.st.hitMin = m.st.hitMax = hit; Game.units.push(m); return m; };
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+
+    // Rage: 40 for a blow of the whole health bar, at least 4, counted before armor; once a second
+    const w = hero('warrior', {}), wm = mob(w, Math.round(w.st.maxHp * 0.2)), want = 40 * wm.st.hitMin / w.st.maxHp;
+    w.st.armor = 1e6; // the tank's own defences do not shrink it
+    H.mobHit(wm, w, 1);
+    if (!near(w.res, want)) err(`a creature's blow gives a warrior ${want.toFixed(1)} Rage before armor: ${w.res}`);
+    H.mobHit(wm, w, 1);
+    if (!near(w.res, want)) err(`and only once a second: ${w.res}`);
+    Game.t += 1; Math.random = () => 0; H.mobHit(wm, w, 1); Math.random = () => 0.99; // dodged
+    if (!near(w.res, 2 * want)) err(`a dodged blow still gives Rage: ${w.res}`);
+    Game.t += 1; H.addAura(w, { id: 'soak', name: 'Soak', dur: 10, absorb: 1e6 }, w); const hp0 = w.hp; H.mobHit(wm, w, 1);
+    if (!near(w.res, 3 * want) || w.hp !== hp0) err(`and so does one a shield soaks whole: ${w.res}`);
+    Game.t += 1; wm.st.hitMin = wm.st.hitMax = 1; H.mobHit(wm, w, 1);
+    if (!near(w.res, 3 * want + 4)) err(`a feeble blow still gives 4 Rage: ${w.res}`);
+    Game.t += 1; const before = w.res; H.dealDamage(wm, w, 100, 'nature', { dot: true });
+    if (w.res !== before) err('damage over time gives no Rage');
+
+    // a Dawnknight's swing: a share of the bar (CLASSES.swingMana) per second of weapon speed, only when it lands
+    const dk = hero('paladin', {}, 20), dm = mob(dk);
+    dk.target = dm; dk.autoAttack = true; dk.swing = 0;
+    H.updateAutoAttack(dk, 0.001);
+    const per = dk.st.maxRes * H.CLASSES.paladin.swingMana * dk.st.wspd;
+    if (!(per > 0) || !near(dk.res, per)) err(`a Dawnknight's swing restores ${per.toFixed(1)} mana: ${dk.res}`);
+    dk.res = 0; dk.swing = 0; Math.random = () => 0; H.updateAutoAttack(dk, 0.001); Math.random = () => 0.99; // dodged
+    if (dk.res !== 0) err(`a swing that misses restores none: ${dk.res}`);
+    const sh = hero('shaman', {}, 20), sm = mob(sh); sh.target = sm; sh.autoAttack = true; sh.swing = 0; H.updateAutoAttack(sh, 0.001);
+    if (sh.res !== 0) err('only a Dawnknight\'s swings restore mana');
+    if (!/Weapon blows restore mana/.test(H.CLASSES.paladin.desc)) err('the Dawnknight\'s description tells of its mana from blows');
+
+    // Plated Faith: a blow that strikes restores 0.83% of the mana per rank, once a second
+    const bw = hero('paladin', { p_tough: 3 }, 20), bm = mob(bw, 10);
+    H.mobHit(bm, bw, 1); H.mobHit(bm, bw, 1);
+    if (!near(bw.res, bw.st.maxRes * 0.0083 * 3)) err(`Plated Faith gives ${(bw.st.maxRes * 0.0249).toFixed(1)} mana a second from blows: ${bw.res}`);
+    const nf = hero('paladin', {}, 20), nm = mob(nf, 10); H.mobHit(nm, nf, 1);
+    if (nf.res !== 0) err('without Plated Faith blows taken give no mana');
+
+    // the refunds: 30% of the spell's cost (ECHO_REFUND)
+    const flush = () => { for (const tm of Game.timers.splice(0)) H.withAbCtx(tm.ab, tm.fn); };
+    const th = hero('shaman', {}, 30, 0), tm1 = mob(th);
+    if (!th.T.overload) err('the Thunderhead plan holds Echoing Thunder');
+    Math.random = () => 0.1; H.withAbCtx('s_bolt', () => H.dealDamage(th, tm1, 100, 'nature', {})); flush(); Math.random = () => 0.99;
+    if (!near(th.res, H.playerCost(th, ABIL.s_bolt) * H.ECHO_REFUND)) err(`an echo of Echoing Thunder gives back 30% of a Lightning Bolt's cost: ${th.res}`);
+    const sw = hero('druid', {}, 30, 0), dm2 = mob(sw);
+    Math.random = () => 0.1; H.withAbCtx('d_thorn', () => H.dealDamage(sw, dm2, 100, 'nature', {})); flush(); Math.random = () => 0.99;
+    if (!sw.T.eclipse || !near(sw.res, H.playerCost(sw, ABIL.d_thorn) * H.ECHO_REFUND)) err(`a Thornshot that plants a Seedfall Starseed gives back 30% of its cost: ${sw.res}`);
+    const lb = hero('priest', {}, 30, 1), lm = mob(lb);
+    lb.kindleN = 0;
+    for (let i = 0; i < 2; i++) H.withAbCtx('pr_bolt', () => H.dealDamage(lb, lm, 100, 'holy', {}));
+    if (lb.T.kindle !== 3 || !near(lb.res, H.playerCost(lb, ABIL.pr_bolt) * H.ECHO_REFUND)) err(`the Hallowed Bolt that readies a Kindled Faith Mend gives back 30% of its cost: ${lb.res}`);
+    // Starweaver and Lightbearer: cheaper spells and a deeper bar from their first rows
+    for (const [cls, tree] of [['druid', 0], ['priest', 1]]) {
+      const h = hero(cls, {}, 30, tree);
+      if (!(h.T.cost >= 0.12 && h.T.mana >= 0.15)) err(`${cls} tree ${tree}: its plan makes spells 12% cheaper and the bar 15% deeper (cost ${h.T.cost}, mana ${h.T.mana})`);
+    }
+    if (!(H.abilityCost(ABIL.s_fork, 30) < H.abilityCost(ABIL.s_bolt, 30) * 1.3)) err('Skyfall Chain costs at most 30% more than a Lightning Bolt');
+  } finally { Math.random = rnd; }
+}
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

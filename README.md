@@ -359,13 +359,17 @@ takes them on. Healer trees take about two hours longer and the two Bulwark (tan
 to four, since they give up damage for staying power. Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
 more, so gathering as you go through a zone keeps your professions in step with your level.
+The first levels come every few minutes and ask a little more each time, with no sudden step,
+up to level 7. Each tree's pace is evened out by a small damage trim or boost; a trim comes in as
+the tree's points build up and is whole by the row that teaches its spell, so a new hero fights at
+full strength.
 
 ## Classes
 
 | Class | Role | Armor | Weapons |
 |---|---|---|---|
 | Warrior | Melee, tank | Plate | Swords, axes, maces, greatswords, two-handed maces, shield |
-| Dawnknight | Melee, healer | Plate | Maces, swords, greatswords, two-handed maces, shield |
+| Dawnknight | Melee, healer; weapon blows restore mana | Plate | Maces, swords, greatswords, two-handed maces, shield |
 | Hunter | Ranged, pet | Mail | Bows |
 | Rogue | Melee, burst | Leather | Daggers, swords, maces; a second one in the off hand |
 | Priest | Healer, caster | Cloth | Staves (two-handed), or a mace, dagger or sword with an orb |
@@ -373,6 +377,12 @@ more, so gathering as you go through a zone keeps your professions in step with 
 | Mage | Caster | Cloth | Staves (two-handed), or a sword, dagger or mace with an orb |
 | Necromancer | Caster, pet | Cloth | Staves (two-handed), or a dagger, sword or mace with an orb |
 | Wildwarden | Hybrid, shapeshifter | Leather | Staves (two-handed), or a mace, dagger or sword with an orb |
+
+**Rage and mana from blows.** A warrior builds Rage from its own blows and from every blow a
+creature aims at it: a steady amount, at most once a second and more for a crushing blow, counted
+before armor and shields, so a blow that is dodged or soaked still feeds it and a well-armored tank
+is never starved. A Dawnknight buys its spells with its weapon: every swing that lands restores mana
+in step with the weapon's speed, and Bulwark's Plated Faith adds mana from the blows it takes.
 
 **Pet masters.** A hunter's wolf and a necromancer's skeleton are a help in any build. In the pet
 trees (Beastbond, Bonecraft) they become the build: the first talent lends the pet a share of its
@@ -424,7 +434,9 @@ node tools/fightsim.mjs      every class against same-level creatures, packs of 
                              (TALENTS=0|1|2 picks a tree, armed and played as tools/spec.mjs says; SEED=n makes
                              the tables repeatable; DPS=class,level, PETS=class,level and MANA=class,level measure
                              one class, PACK=n fights n creatures at once there and in TRACE=class,creature,level;
-                             --check fails a lost fight, CI runs it for all three trees)
+                             it ends with a full mana bar at level 30 for every mana tree; --check fails a lost
+                             fight, or a Thunderhead, Starweaver or Lightbearer bar that runs dry in under 20 s,
+                             and CI runs it for all three trees)
 node tools/fightsim.mjs with RIFT=tier,epic|set|max[,class]   every tree through the Rift at a tier; RIFT=scan,...
                              finds the highest tier each tree clears inside par, against the targets
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
