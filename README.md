@@ -196,25 +196,30 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   and your medals in all, and the clock under the zone name turns gold or silver while that
   medal is still in reach. A hero new to the Rift starts at half the highest tier any of your
   heroes has cleared. Deeds: Swift Echoes I-III (gold on 5, 10 and 20 tiers), a medal on every
-  tier (the title the Punctual), and clears of tiers 12, 15 and 20 (the title Riftlord).
+  tier (the title the Punctual), and clears of tiers 12, 15 and 20 (the title of the Deepest Echo).
 - *Empowerment.* Every cache leaves three attempts to empower worn gear, kept until used. An
-  attempt raises one piece a rank, each rank adding 3% to its stats, armor and weapon damage, up
-  to rank 10; the odds follow the tier of the latest cache (rank n is sure from tier 2n + 2, 80%
-  at tier 2n, 40% and 15% one and two tiers below, 5% further down), so the last ranks need tiers
-  18 to 20. The window opens after the cache, and again from the opened cache or Riftwarden
-  Ysolde. At the gate a run can be empowered for gold (4 gold plus 80 silver for every tier:
-  12 gold at tier 10, about the cache's own coin) for a fourth attempt, and Ysolde carries a
-  piece's ranks to a new one of the same kind for 10 Rift Shards, so an upgrade never throws
-  ranks away.
+  attempt raises one piece a rank, each rank adding 3% to its stats (at least a point), armor and
+  weapon damage, up to rank 10. An attempt keeps the odds of the tier whose cache left it, and the
+  best are rolled first (rank n is sure from tier 2n + 2, 80% at tier 2n, 40% and 15% one and two
+  tiers below, 5% further down), so the last ranks need tiers 18 to 20 and a low run for a medal
+  never spoils attempts from the top. The window opens after the cache, and again from the opened
+  cache or Riftwarden Ysolde. At the gate the Rift can be stoked for gold (4 gold plus 80 silver
+  for every tier: 12 gold at tier 10, about the cache's own coin) for a fourth attempt; a run cut
+  short by a reload or a closed app gets the fee back. Ysolde carries a piece's ranks to a new one
+  of the same kind for 10 Rift Shards, so an upgrade never throws ranks away; ranks travel with a
+  piece, so one passed through the bank can carry them to another of your heroes.
 - *Legend ranks.* At level 30 experience is no longer thrown away. Kills, quests, bounties and
   the Rift's creatures (5% more for every tier) fill a Legend bar shared by all your heroes, shown
   where the experience bar was: a rank takes 15,000 experience and 500 more for each rank after,
-  up to rank 50, and past the last every 25,000 is paid out as ten Rift Shards. A bounty at level
-  30 pays as one of Starfall Reach's, about half a rank, in whichever town it is taken. Each
-  level-30 hero spends the ranks its own way in the Chronicle's Legend tab, on four tracks of up to
-  15 ranks: Might (+1% damage and healing a rank), Vigor (+1% health), Precision (+0.4% critical
-  strike chance) and Fortune (+2% Rift Shards and Rift cache gold). Fifty ranks fill three tracks
-  and part of a fourth; points come back out for free out of combat.
+  up to rank 50, and past the last every 25,000 is paid out as ten Rift Shards (more with
+  Fortune). A bounty at level 30 pays as one of Starfall Reach's, about half a rank, in whichever
+  town it is taken. Each level-30 hero spends the ranks its own way in the Chronicle's Legend
+  tab, on four tracks of up to 15 ranks: Might (+1% damage and healing a rank), Vigor (+1%
+  health), Precision (+0.4% critical strike chance) and Fortune (+2% Rift Shards and Rift cache
+  gold). Fifty ranks fill three tracks and part of a fourth; points come back out for free, out
+  of combat and outside the Rift (where Fortune would otherwise be put on just for the cache).
+  Fortune's fraction of a shard is kept until it makes a whole one, so it adds up on small
+  grants too.
 - *Heir's Boon.* Once one of your heroes has reached level 30, creatures give every hero below 30
   40% more experience, which takes about a quarter off the road to 30. Quests, gathering,
   crafting and fishing pay as before, so the story keeps its pace; the experience bar and the
@@ -242,11 +247,11 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
   The bestiary marks each one you have found, and sixteen deeds follow the hunt.
 - *The Chronicle.* 151 deeds in nine categories and a bestiary of 101 creatures, shared by all
-  your heroes. Deeds award points (2,410 in all), titles shown with your name, and auras; filling
+  your heroes. Deeds award points (2,445 in all), titles shown with your name, and auras; filling
   a creature's bestiary page makes you hit that kind a little harder. A deed for each class taken
   to level 30, and The Nine Paths for all of them (the title of the Nine Paths and the Twilight
   Aura), reward the alts. Points buy rewards as they add up: the Frostflame, Gilded, Sea-glass,
-  Bloodmoon and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
+  Garnet and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
   Chronicler, Keeper of Deeds and Keeper of the Chronicle at 1,300, 1,650 and 2,000; the Rewards
   tab shows the way to the next. The later auras are the first three in other colours.
 - *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in

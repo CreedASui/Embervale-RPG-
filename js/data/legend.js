@@ -167,11 +167,22 @@ const EMPOWER = { max: 10, step: 0.03, base: 3, runCost: (t) => 40000 + 8000 * t
 function empowerChance(n, tier) { const need = 2 * n; return tier >= need + 2 ? 1 : tier >= need ? 0.8 : tier === need - 1 ? 0.4 : tier === need - 2 ? 0.15 : 0.05; }
 // The rank's values are written into the piece (from its base, kept the first time), so everything
 // that reads a piece's stats (computeStats, comparisons, scores) sees them as they are. Rank 0 puts
-// the piece back as it was.
+// the piece back as it was. The stats gain step x rank of their sum as a whole, and at least a point
+// a rank, shared out by their sizes one point at a time (each to the stat furthest below its share),
+// so a rank always shows and a higher rank never takes a point from any stat; armor and weapon
+// damage are large enough to scale on their own.
 function empowerItem(it, to) {
   if (!it.base) it.base = { stats: Object.assign({}, it.stats), armor: it.armor || 0, dmin: it.dmin || 0, dmax: it.dmax || 0 };
-  const m = 1 + EMPOWER.step * to;
-  for (const k in it.base.stats) it.stats[k] = Math.round(it.base.stats[k] * m);
+  const b = it.base.stats, m = 1 + EMPOWER.step * to;
+  let sum = 0;
+  for (const k in b) { it.stats[k] = b[k]; sum += b[k] > 0 ? b[k] : 0; }
+  if (to > 0 && sum > 0) {
+    for (let g = Math.max(to, Math.round(sum * EMPOWER.step * to)); g > 0; g--) {
+      let best = null, bv = -1;
+      for (const k in b) if (b[k] > 0) { const v = b[k] / (2 * (it.stats[k] - b[k]) + 1); if (v > bv) { bv = v; best = k; } }
+      it.stats[best]++;
+    }
+  }
   if (it.base.armor) it.armor = Math.round(it.base.armor * m);
   if (it.base.dmin) { it.dmin = Math.round(it.base.dmin * m); it.dmax = Math.max(it.dmin + 1, Math.round(it.base.dmax * m)); }
   if (to > 0) it.emp = to;
@@ -346,7 +357,7 @@ function shardStock(p) {
 // ----------------------------------------------------------------- cosmetics
 // Shown on the hero: an aura at the feet, or a town's standard carried on the back. Unlocked for every hero.
 const AURAS = { aura_ember: 'Ember Aura', aura_star: 'Starlight Aura', aura_leaf: 'Verdant Aura',
-  aura_frostflame: 'Frostflame Aura', aura_gilded: 'Gilded Aura', aura_seaglass: 'Sea-glass Aura', aura_bloodmoon: 'Bloodmoon Aura', aura_amethyst: 'Amethyst Aura', aura_twilight: 'Twilight Aura' };
+  aura_frostflame: 'Frostflame Aura', aura_gilded: 'Gilded Aura', aura_seaglass: 'Sea-glass Aura', aura_bloodmoon: 'Garnet Aura', aura_amethyst: 'Amethyst Aura', aura_twilight: 'Twilight Aura' };
 // The later auras are the first three in other colours: [the painted strip, a canvas filter]. Each is
 // drawn once into its own strip when the art loads (loadSpellFx); without filter support it shows as
 // its source.
@@ -364,7 +375,7 @@ const CHRON_MILESTONES = [
 ];
 const MILESTONE_TITLES = {};
 for (const m of CHRON_MILESTONES) if (m.title) MILESTONE_TITLES[m.id] = m.title;
-function milestoneName(m) { return m.title ? `the title ${m.title}` : `the ${AURAS[m.id]}`; }
+function milestoneName(m) { return m.title ? `the title “${m.title}”` : `the ${AURAS[m.id]}`; }
 
 // ----------------------------------------------------------------- deeds
 // { id, cat, name, desc, pts, test(S), title?, aura?, icon? }. S is the snapshot built by chronSnapshot().
@@ -441,8 +452,8 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
   for (const [n, name, pts, title] of [[10, 'They All Have Names', 15], [30, 'A Shelf of Shining Things', 30, 'the Collector']]) ach({ id: 'gleamk' + n, cat: 'beast', icon: 'rare_eye', name, desc: `Defeat the gleaming one of ${n} different kinds of creature.`, pts, title, test: (S) => gleamKinds(S) >= n, prog: (S) => [gleamKinds(S), n] });
   for (const z of gleamZones) ach({ id: 'gleam_' + z, cat: 'beast', icon: 'rare_eye', name: `The Gleam of ${ZONES[z].name}`, desc: `Defeat a gleaming creature of ${ZONES[z].name}.`, pts: 5, test: (S) => gleamIn(S, z) });
   ach({ id: 'gleam_lands', cat: 'beast', icon: 'rare_eye', name: 'Every Land Has Its Light', desc: 'Defeat a gleaming creature of every land.', pts: 30, title: 'the Lightfinder', test: (S) => gleamZones.every((z) => gleamIn(S, z)), prog: (S) => [gleamZones.filter((z) => gleamIn(S, z)).length, gleamZones.length] });
-  for (const [n, name, pts] of [[20, 'Naturalist', 5], [50, 'Zoologist', 15]]) ach({ id: 'seen' + n, cat: 'beast', name, desc: `Enter ${n} creatures in the bestiary.`, pts, test: (S) => S.seen >= n, prog: (S) => [S.seen, n] });
-  ach({ id: 'seen_all', cat: 'beast', name: 'Nothing Left Unnamed', desc: 'Enter every creature in the bestiary.', pts: 30, title: 'the Naturalist', test: (S) => S.seen >= BESTIARY.length, prog: (S) => [S.seen, BESTIARY.length] });
+  for (const [n, name, pts] of [[20, 'Field Notes', 5], [50, 'Zoologist', 15]]) ach({ id: 'seen' + n, cat: 'beast', name, desc: `Enter ${n} creatures in the bestiary.`, pts, test: (S) => S.seen >= n, prog: (S) => [S.seen, n] });
+  ach({ id: 'seen_all', cat: 'beast', name: 'Nothing Left Unnamed', desc: 'Enter every creature in the bestiary.', pts: 30, title: 'Namer of Beasts', test: (S) => S.seen >= BESTIARY.length, prog: (S) => [S.seen, BESTIARY.length] });
   for (const [n, name, pts, aura] of [[5, 'A Keen Eye', 5], [20, 'Expert Tracker', 15], [40, 'Apex Predator', 30, 'aura_leaf']]) ach({ id: 'master' + n, cat: 'beast', name, desc: `Master ${n} creatures (50 kills each).`, pts, aura, test: (S) => S.mastered >= n, prog: (S) => [S.mastered, n] });
   // craft
   ach({ id: 'prof60', cat: 'prof', name: 'Journeyman', desc: 'Reach skill 60 in any profession.', pts: 5, test: (S) => S.profMax >= 60 });
@@ -453,8 +464,8 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
   ach({ id: 'craft_epic', cat: 'prof', name: 'Masterwork', desc: 'Craft an epic piece of gear.', pts: 15, test: (S) => (S.C.n.craftEpic || 0) >= 1 });
   ach({ id: 'cut10', cat: 'prof', name: 'Facets', desc: 'Cut 10 gems.', pts: 10, test: (S) => (S.C.n.cut || 0) >= 10, prog: (S) => [S.C.n.cut || 0, 10] });
   // the rift
-  for (const [n, name, pts, title, aura] of [[1, 'Into the Rift', 10], [3, 'Riftwalker', 15, 'Riftwalker'], [5, 'Riftbreaker', 20, undefined, 'aura_ember'], [8, 'Echo-Slayer', 30], [10, 'Champion of the Rift', 40, 'Rift Champion'],
-    [12, 'Beyond the Echoes', 30], [15, 'Heart of the Rift', 40], [20, 'Riftlord', 50, 'Riftlord']]) {
+  for (const [n, name, pts, title, aura] of [[1, 'Into the Rift', 10], [3, 'Riftwalker', 15, 'Riftwalker'], [5, 'Five Echoes Deep', 20, undefined, 'aura_ember'], [8, 'Echo-Slayer', 30], [10, 'Champion of the Rift', 40, 'Rift Champion'],
+    [12, 'Beyond the Echoes', 45], [15, 'Heart of the Rift', 50], [20, 'The Deepest Echo', 60, 'of the Deepest Echo']]) {
     ach({ id: 'rift' + n, cat: 'rift', name, desc: `Clear the Rift at tier ${n}.`, pts, title, aura, test: (S) => (S.C.riftBest || 0) >= n });
   }
   // medals against the par (RIFT.par): gold for half of it, any medal on every tier

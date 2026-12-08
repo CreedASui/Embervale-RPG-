@@ -406,6 +406,8 @@ const UI = {
         const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n + ln; fd.classList.toggle('pts', n + ln > 0); }
       }
     }
+    // the open Legend tab's take-back buttons follow combat and the Rift (legendHold)
+    if (this.wins.chron && this.chronTab === 'legend' && legendHold(p) !== this.lgHold) this.renderChron();
     const hpb = $('#pf .hp', hud);
     setBar(hpb, p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     // the health just lost lingers as a pale chip behind the bar (style.css .bar.hp::before), timed like
@@ -489,7 +491,7 @@ const UI = {
     if (p.level >= LEVEL_CAP) {
       const C = Chron.get();
       if (C.lrank < LEGEND.max) setBar(xb, C.lxp, legendNeed(C.lrank), `Legend rank ${C.lrank}  ·  ${C.lxp} / ${legendNeed(C.lrank)}`);
-      else setBar(xb, C.lxp, LEGEND.overflow, `Legend rank ${C.lrank}  ·  ${C.lxp} / ${LEGEND.overflow} to ${LEGEND.overflowShards} Rift Shards`);
+      else setBar(xb, C.lxp, LEGEND.overflow, `Legend rank ${C.lrank}  ·  ${C.lxp} / ${LEGEND.overflow} to ${Math.round(LEGEND.overflowShards * fortuneK(p))} Rift Shards`);
     } else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}${heirBoon(p) > 1 ? `  ·  Heir's Boon +${Math.round((HEIR_BOON - 1) * 100)}%` : ''}`);
     // touch interact button
     if (Input.touch) { const it = Game.nearestInteractable(); const ib = $('.tint', this.root); if (ib) { ib.classList.toggle('hidden', !it); if (it) ib.textContent = it.kind === 'npc' ? '💬' : it.kind === 'door' ? '⇥' : '✋'; } }
@@ -731,7 +733,8 @@ const UI = {
   },
 
   // ================================================================= windows
-  toggle(name) { if (this.wins[name]) this.shut(name); else this.openWin(name); },
+  // (the Deeds button lit by Legend points to spend opens on the Legend tab, as Talents opens on its points)
+  toggle(name) { if (this.wins[name]) this.shut(name); else { if (name === 'chron' && Game.player && legendUnspent(Game.player)) this.chronTab = 'legend'; this.openWin(name); } },
   // Closed by the player (its ✕ or its menu button): Spells opened from the talent window's 'Put on
   // wheel' goes back to the talents.
   shut(name) {
@@ -1245,7 +1248,7 @@ const UI = {
     let greet = npc.greet;
     if (factionLocked && !nq.available.length && !nq.turnin.length) greet = `${npc.name} looks you over. "You are not one of us, ${RACES[p.race].name}. But you are welcome to trade."`;
     const lowQ = Object.values(QUESTS).filter((q) => q.giver === npc.id && questStatus(p, q) === 'low');
-    if (npc.bounty && dailyUntil(p.ch)) greet += ` (${dailyDone(p).length}/${DAILY_PER_DAY} done: new bounties for ${p.name} in ${timeLeft(dailyUntil(p.ch))}.)`;
+    if (npc.bounty && dailyUntil(p.ch)) greet += ` (${dailyDone(p).length}/${DAILY_PER_DAY} done: ${p.name} may take more in ${timeLeft(dailyUntil(p.ch))}.)`;
     body.innerHTML = `<div class="greet">${escapeHTML(greet)}</div>
       <div class="qopts">
         ${nq.turnin.map((q) => `<div class="qopt" data-t="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">?</b> ${escapeHTML(q.name)}</div>`).join('')}

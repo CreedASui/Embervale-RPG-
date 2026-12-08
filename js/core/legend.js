@@ -233,9 +233,18 @@ function quarterBuy(p, zone, e) {
 }
 // The Fortune track of the Legend ranks (p.T.fortune): more shards and more gold from a Rift cache.
 function fortuneK(p) { return 1 + ((p && p.T && p.T.fortune) || 0); }
+// n shards and Fortune's share of them. The share's fraction is kept (ch.fortuneRem) and paid once it
+// makes a whole shard, so Fortune adds up on small grants too (a champion's 2, an elite's 3).
+function fortuneShards(p, n) {
+  const f = (p.T && p.T.fortune) || 0;
+  if (!(f > 0) || !p.ch) return n;
+  const x = n * f + (p.ch.fortuneRem || 0), k = Math.floor(x + 1e-9);
+  p.ch.fortuneRem = Math.max(0, Math.round((x - k) * 1000) / 1000);
+  return n + k;
+}
 function giveShards(p, n, quiet) {
   if (!(n > 0)) return;
-  n = Math.round(n * fortuneK(p));
+  n = fortuneShards(p, n);
   p.shards = (p.shards || 0) + n;
   Chron.bump('shards', n);
   if (!quiet) { ftext(p, `+${n} shards`, '#b090ff', 1); UI.log(`You gather ${n} Rift Shard${n > 1 ? 's' : ''}.`, 'loot'); }
@@ -278,7 +287,10 @@ function legendXP(p, amt, why, quiet) {
 function legendSpent(ch) { let n = 0; const a = ch && ch.legend; if (a) for (const k in LEGEND.tracks) n += Math.max(0, a[k] || 0); return n; } // (asked every frame by the HUD: no allocation)
 // Points this hero has yet to spend (none below level 30).
 function legendUnspent(p) { return p.level >= LEVEL_CAP ? Math.max(0, Chron.get().lrank - legendSpent(p.ch)) : 0; }
-// One rank into a track (d = 1) or back out of it (d = -1: free, out of combat).
+// Why a hero cannot take Legend points back just now ('' when it can): not in combat, and not inside
+// the Rift, where Fortune could be put on for the cache alone. (asked every frame while the tab is open)
+function legendHold(p) { return inCombat(p) ? 'in combat' : Game.rift ? 'inside the Rift' : ''; }
+// One rank into a track (d = 1) or back out of it (d = -1: free, out of combat and outside the Rift).
 function legendSpend(p, k, d) {
   const no = (msg) => { if (msg) UI.error(msg); return false; };
   if (p.level < LEVEL_CAP) return no(`Legend ranks are spent from level ${LEVEL_CAP}`);
@@ -286,7 +298,7 @@ function legendSpend(p, k, d) {
   const a = p.ch.legend || (p.ch.legend = {}), v = (a[k] || 0) + d;
   if (v < 0 || v > LEGEND.trackCap) return no();
   if (d > 0 && legendUnspent(p) < d) return no('No Legend points to spend');
-  if (d < 0 && inCombat(p)) return no('You cannot take back Legend points in combat');
+  if (d < 0 && legendHold(p)) return no(`Legend points cannot be taken back ${legendHold(p)}`);
   a[k] = v;
   recalcPlayer(p, true);
   SFX.play(d > 0 ? 'learn' : 'click');
@@ -316,12 +328,14 @@ function riftPlats(sc) {
   }
   return out.sort((a, b) => a.x1 - b.x1);
 }
-// emp: the run is empowered at the gate (EMPOWER.runCost, paid here): one more empowerment attempt.
+// emp: the Rift is stoked at the gate (EMPOWER.runCost, paid here) for one more empowerment attempt.
+// The fee is noted on the hero (ch.riftPaid) until the cache: a run cut short by a reload gets it
+// back (legendEnter), one left or lost does not.
 function riftStart(p, tier, emp) {
   if (p.level < RIFT.lvl) return UI.error(`The Rift opens to heroes of level ${RIFT.lvl}`);
   if (tier > riftUnlocked(p)) return UI.error('Clear the tier below first');
-  if (emp && p.money < EMPOWER.runCost(tier)) return UI.error('You cannot afford to empower this run');
-  if (emp) p.money -= EMPOWER.runCost(tier);
+  if (emp && p.money < EMPOWER.runCost(tier)) return UI.error('You cannot afford to stoke the Rift');
+  if (emp) { p.money -= EMPOWER.runCost(tier); p.ch.riftPaid = EMPOWER.runCost(tier); } else delete p.ch.riftPaid;
   const mods = riftMods(tier), zones = [];
   while (zones.length < RIFT.rooms) { const z = pick(REP_ZONES); if (!zones.includes(z)) zones.push(z); }
   const boss = pick(Object.values(ZONE_BOSSES).flat());
@@ -342,7 +356,7 @@ function riftStart(p, tier, emp) {
   UI.closeAll();
   SFX.play('door');
   Game.goScreen('rift1', 90);
-  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}${emp ? ', empowered' : ''}.`, 'quest');
+  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}${emp ? ' (stoked: one more empowerment attempt)' : ''}.`, 'quest');
 }
 function riftSealed() { return Game.units.some((u) => u.kind === 'mob' && u.alive); }
 
@@ -527,8 +541,10 @@ function riftOpenCache(p, o) {
   if (medal > (C.riftMedal[tier] || 0)) C.riftMedal[tier] = medal;
   Chron.bump('rift');
   if (tier >= 3 && secs < 300) Chron.bump('riftFast');
-  // attempts to empower worn gear, kept until used, rolled at the tier of the latest cache
-  p.ch.emp = { n: ((p.ch.emp && p.ch.emp.n) || 0) + EMPOWER.base + (R.empowered ? 1 : 0), tier };
+  // attempts to empower worn gear, kept until used, each with the odds of the tier that left it
+  const E = p.ch.emp || (p.ch.emp = { by: {} }), by = empowerBy(p);
+  by[tier] = (by[tier] || 0) + EMPOWER.base + (R.empowered ? 1 : 0); E.last = tier;
+  delete p.ch.riftPaid; // the stoking fee has paid for its run
   Chron.save();
   SFX.play('levelup'); spawnFx('quest', o.x, GROUND, {}); shake(6);
   const open = riftUnlocked(p);
@@ -542,15 +558,32 @@ function riftOpenCache(p, o) {
 }
 
 // ----------------------------------------------------------------- empowerment (EMPOWER, js/data/legend.js)
-function empowerLeft(p) { return (p && p.ch && p.ch.emp && p.ch.emp.n) || 0; }
+// A hero's attempts, by the tier of the cache that left them: ch.emp = { by: { tier: n }, last }. Each
+// keeps its own tier's odds (a low-tier run for a medal does not spoil attempts from the top, nor a
+// top clear turn a pile of easy ones into sure things), and the best are rolled first. A save made
+// before attempts were kept by tier ({ n, tier }) reads as n attempts of that tier.
+function empowerBy(p) {
+  const E = p && p.ch && p.ch.emp;
+  if (!E) return null;
+  if (!E.by) { E.by = {}; if (E.n > 0) E.by[E.tier || 1] = E.n; E.last = E.tier || 1; delete E.n; delete E.tier; }
+  return E.by;
+}
+function empowerLeft(p) { const by = empowerBy(p); let n = 0; if (by) for (const t in by) if (by[t] > 0) n += by[t]; return n; }
+// The tier the next attempt rolls at: the highest one held (with none, the latest cache's).
+function empowerTier(p) {
+  const by = empowerBy(p); let best = 0;
+  if (by) for (const t in by) if (by[t] > 0 && +t > best) best = +t;
+  return best || (p.ch.emp && p.ch.emp.last) || 1;
+}
 // One attempt on the piece worn in slot s. Returns 'up', 'miss' or null (no attempt was spent).
 function empowerTry(p, s, roll) {
-  const it = p.equip[s], E = p.ch.emp;
-  if (!it || !E || !(E.n > 0)) return null;
+  const it = p.equip[s];
+  if (!it || !empowerLeft(p)) return null;
   const r = it.emp || 0;
   if (r >= EMPOWER.max) { UI.error('That piece is fully empowered'); return null; }
-  E.n--;
-  const ok = (roll == null ? Math.random() : roll) < empowerChance(r + 1, E.tier);
+  const t = empowerTier(p), by = p.ch.emp.by;
+  if (--by[t] <= 0) delete by[t];
+  const ok = (roll == null ? Math.random() : roll) < empowerChance(r + 1, t);
   if (ok) {
     empowerItem(it, r + 1);
     recalcPlayer(p, true);
@@ -675,7 +708,16 @@ function trialFinish(p) {
 // Walking onto a map.
 function legendEnter(sc) {
   Game.hazards = [];
-  if (!sc.rift) Game.rift = null;
+  if (!sc.rift) {
+    // a stoked run's fee (ch.riftPaid) is spent when its run is left or lost; with no run under way
+    // (the hero stepped into the world: a reload or a closed app cut it short) it comes back
+    const p = Game.player, paid = p && p.ch && p.ch.riftPaid;
+    if (paid) {
+      delete p.ch.riftPaid;
+      if (!Game.rift) { p.money += paid; setTimeout0(1.5, () => UI.log(`Riftwarden Ysolde returns ${fmtMoney(paid)}, the fee of a stoked run cut short.`, 'money')); }
+    }
+    Game.rift = null;
+  }
   Game.trial = sc.trial ? { id: sc.trial, t0: Game.t, done: false } : null;
   maybeRare(sc);
   const g = Game.units.find((u) => u.gleam && u.alive);

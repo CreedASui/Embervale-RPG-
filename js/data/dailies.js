@@ -28,7 +28,7 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
     const sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'warden_' + hub;
     NPCS[id] = { id, name, title: 'Daily Bounties', screen: hub, x: (sc.w || VW) - 120, bounty: 1,
       look: { race, skin: race === 'orc' ? '#6a8a48' : race === 'troll' ? '#5f8a6a' : '#e0b090', hair: '#4a3a2a', hat: '#3a5a8a', gear: { chest: '#3a5a8a', legs: '#4a3a2a', feet: '#3a2a20', weapon: { sub: 'bow', color: '#8a6a40' } } },
-      greet: `New hunts go up on my board at midnight and at noon. The ${zone.name} needs thinning, and I pay well in experience. Two a day, mind: the rest waits twelve hours from your first.` };
+      greet: `New hunts go up on my board at midnight and at noon. The ${zone.name} needs thinning, and I pay well in experience. Two per twelve hours, mind, counted from the first you bring me.` };
     sc.npcs.push(id);
     // the zone's creatures within its level range, the most common first
     const seen = {};
@@ -54,14 +54,20 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
 })();
 
 // The hunts a town's warden posts this half-day: DAILY_PER_DAY of its bounties, the same for every
-// hero, drawn anew at midnight and at noon. Kept per town for the half-day, since the quest markers
-// ask on every refresh.
+// hero, drawn anew at midnight and at noon. Kept per town until the board turns over, since the quest
+// markers ask for every warden on screen every frame: a hit reads one number (no Date, no string).
 const _bountyOffer = {};
+let _bountyUntil = 0;
 function bountyOffer(hub) {
-  const key = todayKey(), c = _bountyOffer[hub];
-  if (c && c.key === key) return c.ids;
+  const now = Date.now();
+  if (now >= _bountyUntil) {
+    for (const k in _bountyOffer) delete _bountyOffer[k];
+    const d = new Date(now);
+    d.setHours(d.getHours() < 12 ? 12 : 24, 0, 0, 0);
+    _bountyUntil = d.getTime();
+  }
+  const c = _bountyOffer[hub];
+  if (c) return c;
   const all = Object.values(QUESTS).filter((q) => q.daily && q.hub === hub).map((q) => q.id).sort();
-  const ids = makeRng('bounty-' + hub + '-' + key).shuffle(all).slice(0, DAILY_PER_DAY);
-  _bountyOffer[hub] = { key, ids };
-  return ids;
+  return (_bountyOffer[hub] = makeRng('bounty-' + hub + '-' + todayKey()).shuffle(all).slice(0, DAILY_PER_DAY));
 }

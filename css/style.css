@@ -860,15 +860,15 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .ch-opt.std { display: flex; gap: 7px; align-items: center; width: 160px; padding: 4px 8px; } .ch-opt.std img { height: 48px; }
 .ch-foot { margin-top: 6px; } .ch-sh { display: block; margin-top: 2px; color: #d8c0ff; } .ch-sh img { height: 14px; vertical-align: -2px; }
 /* seven tabs across the Chronicle (Legend joins them at level 30) */
-#w-chron .tabs { gap: 3px; justify-content: center; }
-#w-chron .tab { padding: 5px 7px; font-size: 12.5px; white-space: nowrap; }
+#w-chron .tabs { gap: 2px; justify-content: center; }
+#w-chron .tab { padding: 5px 5px; font-size: 12.5px; white-space: nowrap; }
 .ch-dot { display: inline-block; min-width: 16px; height: 16px; padding: 0 4px; margin-left: 4px; border-radius: 8px; background: #c02818; color: #fff; font-size: 10.5px; font-style: normal; font-weight: bold; line-height: 16px; text-align: center; vertical-align: 1px; }
 /* the Legend tab: the shared rank, then a hero's four tracks */
 .lg { max-height: 376px; overflow-y: auto; padding-right: 4px; }
 .lg-head { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 8px; }
 .lg-rank { text-align: center; min-width: 84px; } .lg-rank small { display: block; color: var(--dim); font-size: 11px; }
 .lg-rank b { font-family: Georgia, serif; font-size: 34px; line-height: 36px; color: #c9a0ff; text-shadow: 0 0 12px rgba(160, 110, 255, 0.8); }
-.lg-sum { width: 330px; } .lg-free { font-size: 13px; margin-bottom: 3px; } .lg-free b { color: var(--gold); font-size: 15px; }
+.lg-sum { width: 330px; } .lg-free { font-size: 13px; margin-bottom: 3px; } .lg-free b { color: var(--gold); font-size: 15px; } .lg-hold { color: #e0a070; }
 .lg-sum .ch-bar { max-width: none; } .lg-sum .ch-bar div { background: linear-gradient(#b48aff, #6a3ab8); }
 .lg-rows { display: flex; flex-direction: column; gap: 5px; width: 668px; max-width: 100%; margin: 0 auto; }
 .lg-row { display: grid; grid-template-columns: 236px 44px 62px 44px 1fr; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
@@ -901,9 +901,9 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .rf-stars { margin-left: 4px; letter-spacing: 1px; color: #6a6078; } .rf-stars.m1 { color: #e09a5a; } .rf-stars.m2 { color: #dfe6f2; } .rf-stars.m3 { color: #ffd24a; text-shadow: 0 0 6px rgba(255, 200, 60, 0.6); }
 .rf-m.m1 { color: #e09a5a; } .rf-m.m2 { color: #dfe6f2; } .rf-m.m3 { color: #ffd24a; }
 /* the run's empowerment: a row that ticks on and off (a box at the left), priced at the right */
-.rf-emp { align-items: center; margin-top: 4px; padding: 3px 8px; min-height: 32px; box-sizing: border-box; border: 1px solid rgba(192, 160, 255, 0.35); border-radius: 6px; background: rgba(150, 110, 255, 0.08); cursor: pointer; }
+.rf-emp { align-items: center; margin-top: 4px; padding: 3px 8px; min-height: 40px; box-sizing: border-box; border: 1px solid rgba(192, 160, 255, 0.35); border-radius: 6px; background: rgba(150, 110, 255, 0.08); cursor: pointer; }
 .rf-emp > span { display: flex; align-items: center; gap: 8px; } .rf-emp small { color: var(--dim); font-size: 11px; }
-.rf-box { width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 2px solid #a080ff; border-radius: 4px; background: #14101a; }
+.rf-box { width: 20px; height: 20px; flex: none; box-sizing: border-box; border: 2px solid #a080ff; border-radius: 4px; background: #14101a; }
 .rf-emp.on { border-color: #c0a0ff; background: rgba(150, 110, 255, 0.24); box-shadow: 0 0 8px rgba(170, 130, 255, 0.45); }
 .rf-emp.on .rf-box { background: #c0a0ff; box-shadow: inset 0 0 0 2px #14101a; }
 .rf-emp.lk { opacity: 0.5; cursor: default; }

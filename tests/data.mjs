@@ -134,6 +134,8 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
     'Thunderstrike', 'Shadow Fang', 'Shadowfang', 'Stormbite', 'Flask of the Titan', 'Flask of the Titans', 'Wildstalker',
     // creature moves that are other games' word for word (and the old unnamed defaults)
     'Charge', 'Bash', 'Slam', 'Shield Bash', 'Pummel', 'Cleave', 'Pounce', 'Stormstrike', 'Storm strike', 'Release Spirit',
+    // Chronicle deeds, titles and auras that are other games' (Rift Lords, Bloodmoon, The Riftbreaker)
+    'Rift Lord', 'Riftlord', 'Bloodmoon', 'Riftbreaker',
   ];
   const RETIRED_TREES = { priest: ['Discipline', 'Holy', 'Shadow'], hunter: ['Survival'] };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -189,6 +191,12 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
     }
     for (const [k, x] of Object.entries(G.AFFIXES)) clash(`affix ${k}`, x.name);
   }
+  // the Chronicle: its deeds, the titles they and its points award ('of the Nine Paths' is checked as
+  // 'Nine Paths'), and its auras ('Ember Aura' as 'Ember')
+  const bare = (t) => t.replace(/^(of )?(the )?/i, '');
+  for (const a of G.ACHS) { check(`deed ${a.id}`, a.name); check(`deed ${a.id}`, bare(a.name)); if (a.title) check(`title of deed ${a.id}`, bare(a.title)); }
+  for (const m of G.CHRON_MILESTONES) if (m.title) check(`Chronicle title ${m.id}`, bare(m.title));
+  for (const [k, n] of Object.entries(G.AURAS)) check(`aura ${k}`, n.replace(/ Aura$/, ''));
   for (const [id, q] of Object.entries(QUESTS)) { check(`quest ${id}`, q.name); for (const o of q.obj || []) if (o.item) check(`quest item of ${id}`, o.item); if (/\bLegion\b/.test([q.name, q.text, q.done].join(' '))) err(`quest ${id} names the Legion; the foe is the Obsidian Host`); }
 }
 // a hook that works from a later level waits for it: the tree button puts that level's point in its row partner
@@ -1955,6 +1963,17 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (let i = 0; i < 9; i++) C.legendSpend(p, 'fortune', 1); // 10 ranks: +20%
   const sh = p.shards || 0; C.giveShards(p, 10, true);
   if (p.shards !== sh + 12) err(`ten ranks of Fortune turn 10 shards into 12, got ${p.shards - sh}`);
+  // its share of a small grant is kept to the fraction: a rank of Fortune adds up on a champion's 2
+  // shards and an elite's 3 too (a hundred grants of 3 at +2%: six more in all)
+  p.ch.legend.fortune = 1; C.recalcPlayer(p, true); p.ch.fortuneRem = 0;
+  let got3 = 0; for (let i = 0; i < 100; i++) { const s0 = p.shards; C.giveShards(p, 3, true); got3 += p.shards - s0; }
+  if (got3 !== 306) err(`one rank of Fortune on a hundred grants of 3 shards should pay 306, got ${got3}`);
+  // no taking back inside the Rift (where Fortune would be put on for the cache alone); putting in is fine
+  Game.rift = { tier: 5, mods: [], won: true };
+  if (C.legendSpend(p, 'fortune', -1) || p.ch.legend.fortune !== 1 || C.legendHold(p) !== 'inside the Rift') err('Legend points cannot be taken back inside the Rift');
+  Game.rift = null;
+  if (C.legendHold(p) || !C.legendSpend(p, 'fortune', -1) || !C.legendSpend(p, 'fortune', 1)) err('outside the Rift and out of combat a Legend point comes back out');
+  p.ch.legend.fortune = 10; C.recalcPlayer(p, true);
   // another hero: the ranks are shared, the spending is its own, and below 30 nothing applies
   const ch2 = C.newCharacter('U', 'human', 'mage', '#fff', '#000'); ch2.level = 30; ch2.legend = { might: 15 };
   const p2 = C.makePlayer(ch2);
@@ -2030,6 +2049,24 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.questRewards(hero('warrior', 5), C.QUESTS.daily_bv1_0).xp !== C.questXP(C.QUESTS.daily_bv1_0, 5)) err('below 30 a bounty pays as before');
   for (const n of [100, 250]) if (!C.ACH_BY_ID['bounty' + n]) err(`a deed for ${n} bounties`);
   if (C.ACH_BY_ID.bounty250.title !== 'the Warden-Sworn') err('the 250-bounty deed carries its title');
+  // the quest markers ask every frame: once the half-day's offer is drawn, asking again makes no Date
+  // or string (todayKey is called only when the board turns over at noon or midnight)
+  {
+    const realKey = C.todayKey, RealDate = C.Date; let calls = 0, off = 0;
+    C.todayKey = () => { calls++; return realKey(); };
+    for (const h of hubs) C.bountyOffer(h);
+    calls = 0;
+    for (let i = 0; i < 50; i++) { for (const h of hubs) C.bountyOffer(h); for (const q of bv) C.questStatus(p, q); }
+    if (calls) err(`asking for the bounties posted made ${calls} todayKey calls once the offer was drawn`);
+    // half a day on, the board turns over: a new draw, and only then
+    C.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + off); } static now() { return RealDate.now() + off; } };
+    off = 12.5 * 3600e3;
+    C.bountyOffer('bv1');
+    if (calls !== 1) err(`the board turns over once at noon or midnight: ${calls} draws`);
+    C.bountyOffer('bv1'); C.bountyOffer('sf1');
+    if (calls !== 2) err(`after the turn-over each town draws once: ${calls} draws`);
+    C.Date = RealDate; C.todayKey = realKey;
+  }
 }
 
 // the Rift's clock and ledger (a par, medals, tiers opened two or three at a time, best times, a head
@@ -2056,12 +2093,12 @@ for (const [id, m] of Object.entries(MOBS)) {
   let got = clear(p, 1, 170);
   if (C.riftUnlocked(p) !== 4 || p.ch.riftOpen !== 4 || p.riftTier !== 1) err(`a gold clear of tier 1 should open tier 4: ${C.riftUnlocked(p)}`);
   if (L.riftMedal[1] !== 3 || L.riftTimes[1].t !== 170 || L.riftTimes[1].cls !== 'mage' || L.riftTimes[1].name !== 'T') err(`the ledger keeps tier 1's medal and best clear: ${JSON.stringify(L.riftTimes[1])} ${L.riftMedal[1]}`);
-  if (!p.ch.emp || p.ch.emp.n !== EMPOWER.base || p.ch.emp.tier !== 1) err(`a cache leaves ${EMPOWER.base} empowerment attempts: ${JSON.stringify(p.ch.emp)}`);
+  if (C.empowerLeft(p) !== EMPOWER.base || p.ch.emp.by[1] !== EMPOWER.base || C.empowerTier(p) !== 1) err(`a cache leaves ${EMPOWER.base} empowerment attempts of its tier: ${JSON.stringify(p.ch.emp)}`);
   if (!Game.timers.length) err('the empowerment window follows the cache');
   // a slower clear neither replaces the best time nor takes the medal away
   clear(p, 1, 400);
   if (L.riftTimes[1].t !== 170 || L.riftMedal[1] !== 3 || C.riftUnlocked(p) !== 4) err('a slower clear keeps the best time, the medal and the tiers opened');
-  if (p.ch.emp.n !== 2 * EMPOWER.base || p.ch.emp.tier !== 1) err('attempts not used add up');
+  if (C.empowerLeft(p) !== 2 * EMPOWER.base || p.ch.emp.by[1] !== 2 * EMPOWER.base) err('attempts not used add up');
   // par never gates: over par the next tier still opens; a tier jumped to pays the first clear, one passed over does not
   const first = clear(p, 4, 999);
   if (C.riftUnlocked(p) !== 5 || first !== C.riftShards(4) * 2 || L.riftMedal[4]) err(`a clear over par still opens the next tier and pays a first clear double: open ${C.riftUnlocked(p)}, ${first} shards`);
@@ -2079,7 +2116,19 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!Game.rift || !Game.rift.empowered || p2.money !== 50) err(`an empowered run costs ${EMPOWER.runCost(3)}: ${p2.money} left`);
   if (EMPOWER.runCost(10) !== 120000 || EMPOWER.runCost(20) !== 200000) err('an empowered run costs 12 gold at tier 10 and 20 at tier 20');
   world(); clear(p2, 3, 300, true);
-  if (p2.ch.emp.n !== EMPOWER.base + 1 || p2.ch.emp.tier !== 3) err(`an empowered run leaves one more attempt: ${JSON.stringify(p2.ch.emp)}`);
+  if (C.empowerLeft(p2) !== EMPOWER.base + 1 || p2.ch.emp.by[3] !== EMPOWER.base + 1) err(`a stoked run leaves one more attempt: ${JSON.stringify(p2.ch.emp)}`);
+  if (p2.ch.riftPaid) err('the stoking fee is settled once the cache is open');
+  // the fee of a stoked run: back when a reload cut the run short, spent when the run is left or lost
+  const fee = EMPOWER.runCost(3), sr0 = C.SCREENS.sr0;
+  p2.money = fee; C.riftStart(p2, 3, true);
+  if (p2.ch.riftPaid !== fee || p2.money !== 0) err(`a stoked run notes its fee: ${p2.ch.riftPaid}`);
+  C.legendStart(p2); C.legendEnter(sr0);
+  if (p2.money !== fee || p2.ch.riftPaid) err(`a run cut short by a reload gives the fee back: ${p2.money}`);
+  C.riftStart(p2, 3, true); C.legendEnter(sr0);
+  if (p2.money !== 0 || p2.ch.riftPaid || Game.rift) err('a stoked run left (or lost) keeps its fee');
+  p2.money = fee; C.riftStart(p2, 3, false);
+  if (p2.ch.riftPaid || p2.money !== fee) err('a run not stoked costs nothing and notes nothing');
+  C.legendEnter(sr0);
   // a Chronicle and a hero from before the ledger
   store = { 'embervale.chronicle': JSON.stringify({ ach: {}, rep: {}, riftBest: 6 }) }; C.Chron.data = null;
   const old = C.makePlayer(Object.assign(C.newCharacter('O', 'human', 'rogue', '#fff', '#000'), { level: 30, riftTier: 6 }));
@@ -2090,21 +2139,47 @@ for (const [id, m] of Object.entries(MOBS)) {
   const wpn = C.genEquip({ ilvl: 31, q: 4, cls: 'warrior', slot: 'weapon', req: 30, rng: C.makeRng('emp-w') }), chest = C.genEquip({ ilvl: 31, q: 4, cls: 'warrior', slot: 'chest', req: 30, rng: C.makeRng('emp-c') });
   const was = JSON.stringify([wpn.stats, wpn.dmin, wpn.dmax, chest.stats, chest.armor]);
   C.empowerItem(wpn, 10); C.empowerItem(chest, 10);
-  const k = 1 + EMPOWER.step * 10;
-  if (wpn.emp !== 10 || wpn.dmin !== Math.round(wpn.base.dmin * k) || wpn.dmax !== Math.round(wpn.base.dmax * k) || chest.armor !== Math.round(chest.base.armor * k) || Object.keys(chest.stats).some((s) => chest.stats[s] !== Math.round(chest.base.stats[s] * k))) err('rank 10 adds 30% to stats, armor and weapon damage');
+  const k = 1 + EMPOWER.step * 10, sum = (o) => Object.values(o).reduce((a, v) => a + v, 0);
+  if (wpn.emp !== 10 || wpn.dmin !== Math.round(wpn.base.dmin * k) || wpn.dmax !== Math.round(wpn.base.dmax * k) || chest.armor !== Math.round(chest.base.armor * k)
+    || sum(chest.stats) !== sum(chest.base.stats) + Math.max(10, Math.round(sum(chest.base.stats) * EMPOWER.step * 10)) || Object.keys(chest.stats).some((s) => Math.abs(chest.stats[s] - chest.base.stats[s] * k) > 1)) err(`rank 10 adds 30% to stats, armor and weapon damage: ${JSON.stringify(chest.base.stats)} -> ${JSON.stringify(chest.stats)}`);
   if (!/Empowered 10\/10 \(\+30%\)/.test(C.itemTooltipHTML(chest, null))) err('an empowered piece says so in its tooltip');
   C.empowerItem(wpn, 0); C.empowerItem(chest, 0);
   if (JSON.stringify([wpn.stats, wpn.dmin, wpn.dmax, chest.stats, chest.armor]) !== was || wpn.emp || wpn.base || chest.base) err('rank 0 gives a piece back as it was');
-  // an attempt: rolled at the latest cache's tier, spent hit or miss, never on a full piece
+  // every rank shows on a piece whose stats are small (a neck, a ring): their sum rises each rank, by
+  // about 3% of it and at least a point, and no stat ever loses a point to a higher rank
+  for (let i = 0; i < 40; i++) {
+    const it = C.genEquip({ ilvl: 31, q: i % 2 ? 4 : 3, cls: C.CLASS_ORDER[i % 9], slot: i % 4 < 2 ? 'neck' : 'ring', req: 30, rng: C.makeRng('emp-s' + i) });
+    let prev = JSON.parse(JSON.stringify(it.stats)), s0 = sum(prev);
+    for (let r = 1; r <= EMPOWER.max; r++) {
+      C.empowerItem(it, r);
+      const now = sum(it.stats), want = s0 + Math.max(r, Math.round(s0 * EMPOWER.step * r));
+      if (now !== want || Object.keys(prev).some((s) => it.stats[s] < prev[s])) { err(`${it.slot} ${JSON.stringify(it.base.stats)}: rank ${r} gives ${JSON.stringify(it.stats)} (sum ${now}, want ${want})`); break; }
+      prev = Object.assign({}, it.stats);
+    }
+  }
+  // an attempt: rolled at its own tier's odds, spent hit or miss, never on a full piece (an attempt
+  // kept the old way, { n, tier }, reads as n of that tier)
   const p3 = hero('warrior', 30, 'w3'); p3.equip.chest = chest; C.recalcPlayer(p3, true);
   const arm0 = p3.st.armor;
   p3.ch.emp = { n: 3, tier: 2 };
-  if (C.empowerTry(p3, 'chest', 0.79) !== 'up' || chest.emp !== 1 || p3.ch.emp.n !== 2 || p3.st.armor <= arm0) err(`an attempt under the odds empowers the piece and the hero: ${chest.emp}, ${arm0} -> ${p3.st.armor}`);
-  if (C.empowerTry(p3, 'chest', 0.5) !== 'miss' || chest.emp !== 1 || p3.ch.emp.n !== 1) err('an attempt over the odds (rank 2 at tier 2: 15%) slips away and is spent');
+  if (C.empowerLeft(p3) !== 3 || C.empowerTier(p3) !== 2 || p3.ch.emp.n !== undefined) err(`attempts kept the old way read as attempts of their tier: ${JSON.stringify(p3.ch.emp)}`);
+  if (C.empowerTry(p3, 'chest', 0.79) !== 'up' || chest.emp !== 1 || C.empowerLeft(p3) !== 2 || p3.st.armor <= arm0) err(`an attempt under the odds empowers the piece and the hero: ${chest.emp}, ${arm0} -> ${p3.st.armor}`);
+  if (C.empowerTry(p3, 'chest', 0.5) !== 'miss' || chest.emp !== 1 || C.empowerLeft(p3) !== 1) err('an attempt over the odds (rank 2 at tier 2: 15%) slips away and is spent');
   chest.emp = EMPOWER.max;
-  if (C.empowerTry(p3, 'chest', 0) !== null || p3.ch.emp.n !== 1) err('a fully empowered piece takes no attempt');
-  chest.emp = 1; p3.ch.emp.n = 0;
+  if (C.empowerTry(p3, 'chest', 0) !== null || C.empowerLeft(p3) !== 1) err('a fully empowered piece takes no attempt');
+  chest.emp = 1; p3.ch.emp.by = {};
   if (C.empowerTry(p3, 'chest', 0) !== null || C.empowerLeft(p3)) err('no attempts, no roll');
+  // attempts keep the odds of the tier that left them, the best rolled first: a low run for a medal
+  // does not spoil attempts from the top, nor does a top clear make a pile of low ones sure things
+  world(); p3.riftTier = 19; clear(p3, 20, 400);
+  for (let i = 0; i < 30; i++) clear(p3, 1, 400);
+  if (C.empowerLeft(p3) !== 31 * EMPOWER.base || C.empowerTier(p3) !== 20 || p3.ch.emp.by[1] !== 30 * EMPOWER.base) err(`attempts are kept by tier: ${JSON.stringify(p3.ch.emp)}`);
+  chest.emp = 7; // ranks 8 and 9 are sure at tier 20, rank 10 is 80%
+  for (let i = 0; i < EMPOWER.base; i++) if (C.empowerTry(p3, 'chest', i < 2 ? 0.99 : 0.79) !== 'up') err(`a tier-20 attempt rolls at tier 20's odds (rank ${chest.emp + 1})`);
+  if (C.empowerTier(p3) !== 1 || p3.ch.emp.by[20] !== undefined || chest.emp !== 10) err(`the tier-20 attempts went first: ${JSON.stringify(p3.ch.emp)}, rank ${chest.emp}`);
+  chest.emp = 8;
+  if (C.empowerTry(p3, 'chest', 0.06) !== 'miss' || C.empowerLeft(p3) !== 30 * EMPOWER.base - 1) err('tier-1 attempts keep tier 1\'s odds after a tier-20 clear');
+  C.empowerItem(chest, 1); chest.emp = 1; p3.ch.emp.by = {};
   // the Riftwarden carries a bag piece's ranks to a plain worn piece of its kind, for shards
   const bagChest = C.genEquip({ ilvl: 31, q: 4, cls: 'warrior', slot: 'chest', req: 30, rng: C.makeRng('emp-b') }), plain = JSON.stringify(bagChest.stats);
   C.empowerItem(bagChest, 6); p3.bags[0] = bagChest;
@@ -2141,7 +2216,10 @@ for (const [id, m] of Object.entries(MOBS)) {
   const golds = (n) => { const o = {}; for (let t = 1; t <= n; t++) o[t] = 3; return o; };
   if (!A('rift_gold5').test(RS(golds(5))) || A('rift_gold5').test(RS(golds(4))) || !A('rift_gold20').test(RS(golds(20))) || A('rift_gold10').prog(RS(golds(7)))[0] !== 7) err('Swift Echoes count gold medals');
   if (A('rift_medals').title !== 'the Punctual' || A('rift_medals').test(RS(Object.assign(golds(19), { 20: 0 }))) || !A('rift_medals').test(RS(Object.assign(golds(19), { 20: 1 })))) err('the Punctual: a medal on every tier');
-  if (A('rift20').title !== 'Riftlord' || A('rift20').pts !== 50 || A('rift12').pts !== 30 || A('rift15').pts !== 40 || !A('rift15').test(RS({}, 15))) err('deeds for tiers 12, 15 and 20');
+  if (A('rift20').title !== 'of the Deepest Echo' || A('rift20').pts !== 60 || A('rift12').pts !== 45 || A('rift15').pts !== 50 || !A('rift15').test(RS({}, 15))) err('deeds for tiers 12, 15 and 20');
+  // the deeper the tier, the more a clear's deed is worth
+  const riftPts = [1, 3, 5, 8, 10, 12, 15, 20].map((n) => A('rift' + n).pts);
+  if (riftPts.some((v, i) => i && v <= riftPts[i - 1])) err(`a deeper Rift tier's deed is worth more: ${riftPts}`);
   // what Chronicle points buy: an aura or a title at each milestone, once, for every hero
   if (A('rep_all').desc !== 'Become the Champion of seven towns.') err('rep_all no longer says "with one hero" (renown is shared)');
   if (/renown points/.test(fs.readFileSync(new URL('../js/core/legend.js', import.meta.url), 'utf8'))) err('deeds are counted in Chronicle points');
@@ -2165,6 +2243,8 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!C.CHRON_MILESTONES.every((m) => L.cos[m.id]) || C.nextMilestone() || C.heroTitle(p.ch) !== 'the Chronicler' || C.heroFullName(p.ch) !== 'T the Chronicler') err('every milestone given at full points, and its title worn');
   p.ch.title = 'ms_deeds';
   if (C.heroFullName(p.ch) !== 'T, Keeper of Deeds') err('a title that is not "the" or "of" follows a comma');
+  // a reward's name in the toast and the Rewards bar: an aura by its name, a title in quotes
+  if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
