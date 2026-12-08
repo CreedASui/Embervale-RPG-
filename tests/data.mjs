@@ -98,13 +98,96 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
 }
 
 { const seen = new Set(); for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c] || []) for (const t of tr.talents) { if (seen.has(t.id)) err(`talent id ${t.id} is used twice`); seen.add(t.id); } }
+// Embervale names its own things: the names these replaced were copied from another game and
+// stay retired. A one-word name is retired as a whole name ('Rend', not 'Mind Rend'); a longer
+// one wherever it appears. No class has two talents of the same name.
+{
+  const RETIRED_NAMES = [
+    'Deep Wounds', 'Bloodlust', 'Sweeping Strikes', 'Impale', 'Unbridled Wrath', 'Thunderclap', 'Intercept', 'Enrage',
+    'Blood Craze', 'Rampage', 'Toughness', 'Deflection', 'Shield Wall', 'Defiance', 'Second Wind', 'Raw Fury',
+    'Redoubt', 'Conviction', 'Fanaticism', 'Solar Wrath', 'Beacon of Dawn', 'Dawnmind', 'Unleashed Fury',
+    'Endurance Training', 'Pack Leader', 'Ferocity', 'Thick Hide', 'Spirit Bond', 'Mortal Shots', 'Efficiency',
+    'Trueshot', 'Barrage', 'Rapid Killing', 'Lightning Reflexes', 'Survivalist', 'Entrapment', 'Savage Strikes',
+    'Resourcefulness', 'Lethal Shots', 'Eagle Eye', 'Malice', 'Ruthlessness', 'Lethality', 'Relentless Strikes',
+    'Vile Poisons', 'Cold Blood', 'Seal Fate', 'Riposte', 'Vitality', 'Aggression', 'Adrenaline Rush', 'Elusiveness',
+    'Opportunity', 'Deadened Nerves', 'Preparation', 'Master of Deception', 'Shadowstep',
+    'Crippling Pinning Shuriken', 'Meditation', 'Improved Ward', 'Mental Agility', 'Mental Strength', 'Inner Focus',
+    'Borrowed Time', 'Spirit Tap', 'Divine Fury', 'Searing Light', 'Blessed Recovery', 'Surge of Light', 'Darkness',
+    'Mind Flay', 'Shadow Weaving', 'Twisted Faith', 'Vampiric Embrace', 'Holy Specialization', 'Lightwell Nova',
+    'Wellspring', 'Void Tendrils', 'Call of Thunder', 'Storm Reach', 'Eye of the Storm', 'Reverberation',
+    'Healing Rain', "Nature's Guardian", 'Purification', 'Tidal Focus', 'Concussion', 'Riptide', 'Improved Fireball',
+    'Fire Power', 'Critical Mass', 'Impact', 'Burning Soul', 'Ignite', 'Kindling', 'Ice Shards', 'Frost Warding',
+    'Permafrost', "Winter's Chill", 'Arctic Winds', 'Shatter', 'Arcane Mind', 'Clearcasting', 'Arcane Meditation',
+    'Arcane Instability', 'Presence of Mind', 'Pyroclasm', 'Deep Freeze', 'Arcane Focus', 'Glacial Spike',
+    'Arcane Orb', 'Phoenix Flame', 'Rebirth', 'Bone Shield', 'Doom', 'Splintered Bone', 'Pestilence', 'Soul Harvest',
+    'Soulfire Skull', 'Starfire', 'Starfall', 'Heart of the Wild', 'Survival Instincts', 'Intensity',
+    'Gift of Nature', 'Naturalist', 'Tranquil Spirit', 'Living Seed', "Nature's Focus", 'Improved Brambles',
+    'Brambles', 'Lifebloom', 'New Moon', 'Stormstrike', 'Rend', 'Mind Spike', 'Ice Barrier', 'Earth Shield', 'Frenzy',
+    'Bloodthirst Fetish', 'Stoneform', 'War Stomp', 'Berserking', 'Beast Slayer', 'Command', 'Escape Artist',
+    'Bloodfury', 'Regrowth', 'Nightfall', 'Obsidian Legion', 'Molten Core',
+    // names the first list did not catch, or that its first replacements would have copied
+    'Gathering Storm', 'Stone Skin', 'Stoneskin', 'Starfury', 'Trailblazer', 'Duskblade', 'Bone Armor', 'Whirlwind',
+    'Whirlwind Mastery', 'Deadeye', 'Bone Storm', 'Bonestorm', 'Battle Trance', 'Boiling Blood', 'Fervor',
+    'Fateweaver', 'Skyfire',
+  ];
+  const RETIRED_TREES = { priest: ['Discipline', 'Holy', 'Shadow'], hunter: ['Survival'] };
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pats = RETIRED_NAMES.map((n) => [n, new RegExp(n.includes(' ') ? `\\b${esc(n)}\\b` : `^${esc(n)}$`)]);
+  const check = (what, name) => { const hit = pats.find(([, re]) => re.test(String(name).replace(/!$/, ''))); if (hit) err(`${what} "${name}" uses the retired name ${hit[0]}`); };
+  for (const c of CLASS_ORDER) {
+    const names = new Set();
+    for (const tr of G.TALENTS[c]) {
+      check(`${c} tree`, tr.name);
+      if ((RETIRED_TREES[c] || []).includes(tr.name)) err(`${c} tree ${tr.id} uses the retired name ${tr.name}`);
+      for (const t of tr.talents) { check(`talent ${t.id}`, t.name); if (names.has(t.name)) err(`${c}: two talents are named ${t.name}`); names.add(t.name); }
+    }
+  }
+  for (const id in G.ABIL) check(`ability ${id}`, G.ABIL[id].name);
+  for (const dir of ['js/data', 'js/core']) for (const f of fs.readdirSync(new URL(`../${dir}`, import.meta.url))) {
+    const src = fs.readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/addAura\([^{]*\{ id: '[^']+', name: (['"])(.+?)\1/g)) check(`aura in ${dir}/${f}`, m[2]);
+    for (const m of src.matchAll(/ftext\([^,]+, (['"])(.+?)\1/g)) check(`floating text in ${dir}/${f}`, m[2]);
+  }
+  for (const [r, race] of Object.entries(RACES)) {
+    for (const m of race.perk.matchAll(/(?:^|\. )([^.:]+):/g)) check(`${r} racial`, m[1]);
+    for (const [n, re] of pats) if (n.includes(' ') && re.test(race.perk)) err(`${r} racial text uses the retired name ${n}`);
+  }
+  for (const rl of G.RELIC_LIST) check(`relic of ${rl[0]}`, rl[2]);
+  for (const [id, m] of Object.entries(MOBS)) for (const a of m.ab || []) if (a.name) check(`${id} ability`, a.name);
+  for (const [id, q] of Object.entries(QUESTS)) { check(`quest ${id}`, q.name); for (const o of q.obj || []) if (o.item) check(`quest item of ${id}`, o.item); if (/\bLegion\b/.test([q.name, q.text, q.done].join(' '))) err(`quest ${id} names the Legion; the foe is the Obsidian Host`); }
+}
+// a hero holds one capstone: with one learned, every other capstone is blocked (even with no
+// points to spend, so the tree greys it out), and a saved build holding two is given back
+for (const c of CLASS_ORDER) {
+  const p = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [] };
+  const [a, b] = G.TALENTS[c];
+  const toCap = (tr) => { // the cheapest way to the capstone: 13 points in rows 0-2, then the capstone
+    for (const t of tr.talents.filter((x) => x.row < 3).sort((x, y) => x.row - y.row)) while ((p.talents[t.id] || 0) < t.max && G.treeSpent(p, tr.id) < G.TALENT_REQ[3]) p.talents[t.id] = (p.talents[t.id] || 0) + 1;
+    return tr.talents.find((t) => t.cap);
+  };
+  const capA = toCap(a), capB = toCap(b);
+  if (G.talentBlock(p, capA.id) || G.talentBlock(p, capB.id)) err(`${c}: a capstone is blocked before any is learned: ${G.talentBlock(p, capA.id) || G.talentBlock(p, capB.id)}`);
+  p.talents[capA.id] = 1;
+  const blk = G.talentBlock(p, capB.id);
+  if (!/^One capstone per hero: /.test(blk || '')) err(`${c}: ${capB.name} should be blocked by ${capA.name}, got ${blk}`);
+  if (G.talentBlock(p, capA.id) !== 'Fully learned') err(`${c}: the learned capstone reads ${G.talentBlock(p, capA.id)}`);
+  p.level = G.talentSpent(p) + 1;
+  if (!/^One capstone per hero: /.test(G.talentBlock(p, capB.id) || '')) err(`${c}: with no points left the second capstone should still read as blocked`);
+  p.level = G.LEVEL_CAP;
+  if (!G.talentsValid(p)) err(`${c}: a build with one capstone reads as invalid`);
+  p.talents[capB.id] = 1;
+  if (G.talentSpent(p) > G.talentPoints(p)) err(`${c}: two capstones should fit in ${G.talentPoints(p)} points`);
+  if (G.talentsValid(p)) err(`${c}: a build with two capstones reads as valid`);
+  G.applyTalents(p);
+  if (G.talentSpent(p) || p.talentResetWhy !== 'a hero can hold only one capstone') err(`${c}: a two-capstone build was not given back (${G.talentSpent(p)} spent, ${p.talentResetWhy})`);
+}
 // a talent only improves an ability the hero already has when its row opens (one level of
 // grace; the first row may look ahead to level 5): no point is spent on a far-off skill
 for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c] || []) for (const t of tr.talents) for (const k in t.fx || {}) {
   const m = k.match(/^[a-z]+_(.+)$/), a = m && G.ABIL[m[1]];
   if (a && !a.talent && a.lvl > Math.max(5, G.TALENT_REQ[t.row] + 3)) err(`${c}/${tr.id}: ${t.id} (row ${t.row}) improves ${a.name}, learned only at level ${a.lvl}`);
 }
-// talents: 3 trees x 16 points per class, every description renders, every
+// talents: 3 trees x 20 points per class, every description renders, every
 // ability-specific effect names a real ability, and each plan spends 29 points
 // on exactly one capstone
 const SCHOOLS = ['fire', 'frost', 'arcane', 'nature', 'shadow', 'holy', 'physical'];

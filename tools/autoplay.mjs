@@ -112,7 +112,7 @@ function useAbilities(m) {
     if ((p.cds[a.id] || 0) > 0 || p.cast) continue;
     if (G.playerCost(p, a) > p.res) continue;
     if (['h_wolf', 'wl_imp', 'm_blink', 'd_bear'].includes(a.id)) continue;
-    // Smoke Veil in a fight is the Shadow tree's Shadowstep
+    // Smoke Veil in a fight is the Shadow tree's Vanishing Act
     if (a.id === 'r_shroud' && !(G.tal(p, 'ambush') && Game.t >= (p.vanishReady || 0) && m.hp / m.st.maxHp > 0.3)) continue;
     if (HEALS.includes(a.id) && hp > (f.has(a.id) ? 0.6 : 0.45)) continue;
     if (BIG_HEALS.includes(a.id) && hp > 0.7) continue;

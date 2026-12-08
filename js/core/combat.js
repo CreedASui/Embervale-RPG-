@@ -178,7 +178,7 @@ function healUnit(c, t, amt, o = {}) {
   if (c.kind === 'player' && c.T) amt *= 1 + (c.T.heal || 0) + ((AB_CTX && c.T['heal_' + AB_CTX]) || 0);
   amt = Math.round(amt * (crit ? 1.5 : 1));
   if (c.kind === 'player' && tal(c, 'earthShield') && AB_CTX === 's_heal' && !o.hot) {
-    addAura(c, { id: 'earthshield', name: 'Earth Shield', dur: 20, absorb: amt * 0.5, icon: ['shield', '#a08040', '#302010'] }, c);
+    addAura(c, { id: 'earthshield', name: 'Riverstone Mantle', dur: 20, absorb: amt * 0.5, icon: ['shield', '#a08040', '#302010'] }, c);
   }
   const before = t.hp;
   t.hp = Math.min(t.st.maxHp, t.hp + amt);

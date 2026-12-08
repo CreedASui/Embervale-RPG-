@@ -49,7 +49,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
   </tr>
   <tr>
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs</sub></td>
-    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level</sub></td>
+    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a point every level, one capstone per hero</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/character.jpg" alt="Character sheet"><br><sub><b>Character sheet</b> — your hero in the gear they wear</sub></td>
@@ -81,7 +81,8 @@ that live up there: every ledge has at least one. A yellow name marks a passive 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
 a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
-reshape how it plays, and some single-point talents teach a whole new spell. A row never asks for
+reshape how it plays, and some single-point talents teach a whole new spell. Each tree also has a
+capstone, and a hero holds only one: a second tree is support, not a second peak. A row never asks for
 points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks

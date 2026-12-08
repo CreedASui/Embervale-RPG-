@@ -307,9 +307,10 @@ const UI = {
       setTimeout(() => this.toast('New: Class Trainers and the skill wheel', 'info'), 1500);
     }
     if (p.talentsWereReset) {
-      delete p.talentsWereReset;
-      this.log('The talent trees grew a new row, so your talent points were given back. Open Talents (T) to spend them again.', 'sys', true);
-      setTimeout(() => this.toast('Talents refunded: the trees have a new row!', 'info'), 1200);
+      const why = p.talentResetWhy || 'the trees changed';
+      delete p.talentsWereReset; delete p.talentResetWhy;
+      this.log(`Your talent points were given back: ${why}. Open Talents (T) to spend them again.`, 'sys', true);
+      setTimeout(() => this.toast(`Talents refunded: ${why}`, 'info'), 1200);
     }
     this.dirty();
   },
@@ -894,7 +895,7 @@ const UI = {
         <span><button class="btn sm" id="tal-sug" ${free > 0 ? '' : 'disabled'} title="Spend remaining points along a ready-made build">Suggest</button> <button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
       <div class="tal-trees">${trees.map(tree).join('')}</div>
       <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
-        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
+        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone, one per hero' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : ''}</span></div>
         ${r ? `<div>${t.desc(r + talentBonus(p, t.id))}</div>` : ''}
         ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
         ${t.spell ? `<div class="small dim">${abilityMeta(p, ABIL[t.spell])}</div><div class="small">${abilityDesc(p, ABIL[t.spell])}</div>` : ''}
@@ -1322,7 +1323,7 @@ function abilityTooltip(p, ab) {
 
 function classTips(p) {
   return {
-    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Rend up, finish with Finishing Blow.',
+    warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Bleeding Cut up, finish with Finishing Blow.',
     paladin: 'Mana-based melee. Sunbrand Strike on cooldown, heal yourself between fights, and stun dangerous casters with Solar Lance.',
     hunter: 'Your wolf holds enemies while you shoot. Keep distance, and Bola Shot anything that reaches you to root it.',
     rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Pinning Shuriken. Open from Smoke Veil for double damage.',
@@ -1379,16 +1380,17 @@ function rewardRowsHTML(p, items, choice) {
   }).join('');
 }
 
+// Syllables for a suggested name; no pair spells a name from another game or book.
 function randomName(race) {
   const parts = {
     human: [['Al', 'Bren', 'Cor', 'Ed', 'Mar', 'Ros', 'Wil', 'Tess'], ['ric', 'wyn', 'den', 'ira', 'ton', 'elle', 'mund']],
-    dwarf: [['Bor', 'Dur', 'Grim', 'Thra', 'Hel', 'Bru'], ['in', 'gar', 'dun', 'ga', 'nna', 'mek']],
+    dwarf: [['Bor', 'Dur', 'Grim', 'Thra', 'Hel', 'Bru'], ['rek', 'gar', 'dun', 'ga', 'nna', 'mek']],
     elf: [['Ael', 'Ely', 'Syl', 'Tha', 'Lor', 'Ny'], ['wen', 'thir', 'ara', 'dris', 'iel', 'anna']],
     gnome: [['Fizz', 'Tink', 'Bim', 'Wiz', 'Nib', 'Sprock'], ['wick', 'bolt', 'le', 'gear', 'sy', 'ket']],
-    orc: [['Gro', 'Thrag', 'Kar', 'Mog', 'Ur', 'Zug'], ['mash', 'gul', 'nak', 'dar', 'ka', 'rok']],
+    orc: [['Bru', 'Thrag', 'Kar', 'Mog', 'Ur', 'Dak'], ['tusk', 'gul', 'nak', 'dar', 'ka', 'rok']],
     undead: [['Mor', 'Vex', 'Sil', 'Cra', 'Ash', 'Nyx'], ['ten', 'ith', 'ul', 'vane', 'ira', 'grave']],
     minotaur: [['Bram', 'Tor', 'Hoof', 'Gar', 'Mak', 'Hrun'], ['hide', 'horn', 'dur', 'ok', 'ra', 'stomp']],
-    troll: [['Zul', 'Ja', 'Vol', 'Ra', 'Tik', 'Zan'], ['jin', 'ko', 'zi', 'tal', 'mun', 'ji']],
+    troll: [['Zek', 'Ja', 'Mok', 'Ra', 'Tik', 'Uzo'], ['wa', 'ko', 'zi', 'tal', 'mun', 'ji']],
   }[race];
   return pick(parts[0]) + pick(parts[1]);
 }

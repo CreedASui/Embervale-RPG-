@@ -34,11 +34,11 @@ const CLASSES = {
         run: (c, t) => { dashTo(c, t); spawnFx('ring', t.x, t.y, { color: '#e0c080', r: 70 }); shake(5); addAura(t, { id: 'stun', name: 'Charged', dur: 1.5, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#c08030', '#402010'] }, c); c.res = Math.min(c.st.maxRes, c.res + 15); c.autoAttack = true; return true; },
       },
       {
-        id: 'w_rend', name: 'Rend', icon: ['blood', '#a01818', '#300808'], lvl: 5, cost: 10, cd: 0, range: 'melee', school: 'physical',
+        id: 'w_rend', name: 'Bleeding Cut', icon: ['blood', '#a01818', '#300808'], lvl: 5, cost: 10, cd: 0, range: 'melee', school: 'physical',
         desc: (c) => `Wound the target, bleeding it for ${R(8 + 5 * rl(c) + c.st.ap * 0.15)} over 12 sec.`,
         run: (c, t) => {
           const total = 8 + 5 * rl(c) + c.st.ap * 0.15;
-          addAura(t, { id: 'rend', name: 'Rend', dur: 12, tick: 3, debuff: 1, school: 'physical', perTick: total / 4, icon: ['blood', '#a01818', '#300808'] }, c);
+          addAura(t, { id: 'rend', name: 'Bleeding Cut', dur: 12, tick: 3, debuff: 1, school: 'physical', perTick: total / 4, icon: ['blood', '#a01818', '#300808'] }, c);
           spawnFx('slash', t.x, t.y - t.h * 0.5, { color: '#d02020' }); return true;
         },
       },
@@ -252,7 +252,7 @@ const CLASSES = {
         run: (c) => { spawnFx('ring', c.x, c.y - 30, { color: '#ffe8a0', r: 130 }); shake(3); for (const e of enemiesNear(c, c.x, 130)) addAura(e, { id: 'stun', name: 'Tolled', dur: 3, flags: { stun: 1 }, debuff: 1, icon: ['eye', '#a040e0', '#200030'] }, c); return true; },
       },
       {
-        id: 'pr_spike', name: 'Mind Spike', icon: ['bolt', '#c060ff', '#300040'], lvl: 16, cost: mc(20, 5), cd: 8, cast: 1.5, range: 380, school: 'shadow',
+        id: 'pr_spike', name: 'Psyche Lance', icon: ['bolt', '#c060ff', '#300040'], lvl: 16, cost: mc(20, 5), cd: 8, cast: 1.5, range: 380, school: 'shadow',
         desc: (c) => `Pierce the target's mind for ${R(15 + 7 * rl(c) + c.st.sp * 0.6)} Shadow damage.`,
         run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 15 + 7 * rl(c) + c.st.sp * 0.6, 'shadow', { canCrit: true })); return true; },
       },
@@ -280,7 +280,7 @@ const CLASSES = {
         run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#d0f0ff' }); spellDamage(c, t, 5 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
       },
       {
-        id: 's_strike', name: 'Stormstrike', icon: ['hammer', '#80c0ff', '#102040'], lvl: 4, cost: mc(9, 3), cd: 6, range: 'melee', school: 'nature',
+        id: 's_strike', name: 'Stormcleave', icon: ['hammer', '#80c0ff', '#102040'], lvl: 4, cost: mc(9, 3), cd: 6, range: 'melee', school: 'nature',
         desc: (c) => `Strike with a weapon charged by the storm: weapon damage plus ${R(4 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage. Gale Flurry makes the swing hit harder.`,
         run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); spawnFx('lightning', t.x, t.y - t.h - 60, { tx: t.x, ty: t.y - t.h * 0.5 }); return true; },
       },
@@ -338,7 +338,7 @@ const CLASSES = {
         run: (c) => {
           spawnFx('ring', c.x, c.y, { color: '#c0f0ff', r: 125 });
           for (const e of enemiesNear(c, c.x, 125)) { spellDamage(c, e, 2 + rl(c), 'frost'); addAura(e, { id: 'root', name: 'Frozen', dur: 5, flags: { root: 1 }, debuff: 1, breakDmg: 0.25, icon: ['frost', '#c0f0ff', '#2060a0'] }, c); }
-          addAura(c, { id: 'icebarrier', name: 'Ice Barrier', dur: 15, absorb: 10 + 6 * rl(c) + c.st.sp * 0.5, icon: ['frost', '#c0f0ff', '#2060a0'] }, c);
+          addAura(c, { id: 'icebarrier', name: 'Rimeguard', dur: 15, absorb: 10 + 6 * rl(c) + c.st.sp * 0.5, icon: ['frost', '#c0f0ff', '#2060a0'] }, c);
           return true;
         },
       },
@@ -404,8 +404,8 @@ const CLASSES = {
         run: (c, t) => { addAura(t, { id: 'fear', name: 'Wail of the Dead', dur: 6, flags: { fear: 1 }, debuff: 1, fearFrom: c, breakDmg: 0.3, icon: ['eye', '#c040c0', '#300030'] }, c); return true; },
       },
       {
-        id: 'wl_rain', name: 'Bone Storm', icon: ['meteor', '#ff4000', '#200000'], lvl: 16, cost: mc(30, 6), cd: 12, range: 400, school: 'shadow',
-        desc: (c) => `A storm of whirling bone shards tears around the target for 3 sec, dealing ${R(6 + 3.2 * rl(c) + c.st.sp * 0.26)} Shadow damage each second to enemies there.`,
+        id: 'wl_rain', name: 'Bone Hail', icon: ['meteor', '#ff4000', '#200000'], lvl: 16, cost: mc(30, 6), cd: 12, range: 400, school: 'shadow',
+        desc: (c) => `Shards of bone hail down around the target for 3 sec, dealing ${R(6 + 3.2 * rl(c) + c.st.sp * 0.26)} Shadow damage each second to enemies there.`,
         run: (c, t) => { addGroundEffect(c, t.x, { at: t, r: 120, dur: 3, tick: 1, color: '#c8a0ff', rain: true, fn: (e) => spellDamage(c, e, 6 + 3.2 * rl(c) + c.st.sp * 0.26, 'shadow') }); return true; },
       },
     ],

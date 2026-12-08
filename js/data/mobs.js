@@ -135,7 +135,7 @@ const MOBS = {
   vexa: {
     name: 'Commander Vexa', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Vexa's",
     look: { skin: '#d0a890', hair: '#e0e0e8', helm: '#202028', visor: '#ff3030', gear: { chest: '#2a1a2a', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#c03030' }, offhand: { sub: 'shield', color: '#2a1a2a' } } },
-    ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Whirlwind', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.3 }],
+    ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Ashen Sweep', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.3 }],
   },
   malgrath: {
     name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's",
@@ -162,13 +162,13 @@ const MOBS = {
     ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Crescent Bash' }], social: 1, money: 1 },
   zephyra: {
     name: 'Zephyra, Storm Matriarch', arch: 'drake', rank: 'boss', size: 1.7, hpMul: 1.3, col: '#8a96a8', col2: '#e0e8f0', lootPrefix: "Zephyra's",
-    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Thunderclap', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.25 }],
+    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Skyquake', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.25 }],
   },
   vhalor: {
     name: 'Vhalor, the Eclipse King', arch: 'humanoid', rank: 'boss', size: 1.8, lootPrefix: "Vhalor's", final: 1,
     look: { skin: '#b0a8a0', helm: '#101018', visor: '#ffc040', crown: '#ffc040', gear: { chest: '#14141c', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'sword', color: '#ffd060' } } },
     hpMul: 1.1,
-    ab: [{ t: 'stomp', name: 'Starfall', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
+    ab: [{ t: 'stomp', name: 'Falling Star', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
       { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15 }, { t: 'enrage', hp: 0.2 }],
   },
   // ---- side roads: two more kinds in every zone (js/data/world.js, SIDE_ROADS)

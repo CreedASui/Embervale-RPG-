@@ -141,7 +141,7 @@ function useAbility(p, ab) {
   if (!ab.offGcd && p.gcd > 0) { p.queued = ab; return; }
   const cost = playerCost(p, ab);
   if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
-  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Shadowstep is not ready yet' : 'Cannot do that while in combat');
+  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Vanishing Act is not ready yet' : 'Cannot do that while in combat');
 
   let t = p;
   const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
@@ -392,7 +392,7 @@ function updatePlayer(p, dt) {
     p.tonic.left -= dt;
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
-  if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Presence of Mind', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
+  if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
   if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
 
   const I = Input;

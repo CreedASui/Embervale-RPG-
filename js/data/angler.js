@@ -158,7 +158,7 @@ const RELIC_KINDS = {
   mark: { v: 0.1, text: (ab, v) => `${ab} marks its target: it takes ${Math.round(v * 100)}% more damage for 6 sec.` },
 };
 const RELIC_LIST = [
-  ['warrior', 0, 'Edge of the Last Duel', 'echo', 'w_blow'], ['warrior', 1, 'Bloodthirst Fetish', 'leech', 'w_finish'], ['warrior', 2, 'Thunderwall Sigil', 'mark', 'w_slam'],
+  ['warrior', 0, 'Edge of the Last Duel', 'echo', 'w_blow'], ['warrior', 1, 'Bloodhunger Charm', 'leech', 'w_finish'], ['warrior', 2, 'Thunderwall Sigil', 'mark', 'w_slam'],
   ['paladin', 0, 'Ember of First Light', 'leech', 'p_strike'], ['paladin', 1, 'Daybreak Censer', 'mark', 'p_consec'], ['paladin', 2, 'Lance of High Noon', 'echo', 'p_hammer'],
   ['hunter', 0, "Packleader's Fang", 'mark', 'h_venom'], ['hunter', 1, 'Twinstring Loop', 'echo', 'h_quick'], ['hunter', 2, "Trapper's Burr", 'splash', 'h_hobble'],
   ['rogue', 0, 'Venomtear Phial', 'leech', 'r_gut'], ['rogue', 1, 'Mirror-Edge Coin', 'echo', 'r_gouge'], ['rogue', 2, 'Umbral Hourglass', 'rush', 'r_whirl'],

@@ -4,7 +4,7 @@
 
 // The ability whose effects are resolving right now ('auto' for weapon swings,
 // null for anything else). Projectiles, auras, ground effects and timers
-// remember it, so a talent such as "Rend deals 20% more damage" also reaches
+// remember it, so a talent such as "Bleeding Cut deals 20% more damage" also reaches
 // the ticks that land seconds later.
 let AB_CTX = null;
 function withAbCtx(id, fn) {
@@ -50,11 +50,19 @@ function treeSpent(p, treeId) {
 }
 function talentsUnspent(p) { return talentPoints(p) - talentSpent(p); }
 
+// A hero holds one capstone: the one it has learned other than `except`, or null.
+function heldCapstone(p, except) {
+  for (const tr of TALENTS[p.cls] || []) for (const x of tr.talents) if (x.cap && x.id !== except && talentRank(p, x.id) > 0) return x;
+  return null;
+}
+
 // Why a point cannot go into this talent right now, or null.
 function talentBlock(p, id) {
   const t = TALENT_BY_ID[id];
   if (!t || t.cls !== p.cls) return 'Not your class';
   if (talentRank(p, id) >= t.max) return 'Fully learned';
+  // before the points check, so a second capstone stays greyed out even with no points to spend
+  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to switch)`; }
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
   const need = TALENT_REQ[t.row];
   const have = treeSpent(p, t.tree);
@@ -115,19 +123,22 @@ function talentFx(p) {
   return T;
 }
 
-// A talent build that the current trees no longer allow (a row's requirement
-// moved): every learned talent needs its row's points in the rows below it.
-function talentsValid(p) {
+// Why the current trees no longer allow this talent build, or null: every learned
+// talent needs its row's points in the rows below it, and a hero holds one capstone.
+function talentsInvalidWhy(p) {
+  let caps = 0;
   for (const id in p.talents) {
     const t = TALENT_BY_ID[id];
     if (!t || !p.talents[id]) continue;
-    if (p.talents[id] > t.max) return false;
+    if (t.cap) caps++;
+    if (p.talents[id] > t.max) return 'the trees changed';
     let below = 0;
     for (const k in p.talents) { const u = TALENT_BY_ID[k]; if (u && u.tree === t.tree && u.row < t.row) below += p.talents[k]; }
-    if (below < TALENT_REQ[t.row]) return false;
+    if (below < TALENT_REQ[t.row]) return 'the trees changed';
   }
-  return true;
+  return caps > 1 ? 'a hero can hold only one capstone' : null;
 }
+function talentsValid(p) { return !talentsInvalidWhy(p); }
 
 // Recompute p.T (and the stats that depend on it), keeping hp/res proportional.
 function applyTalents(p) {
@@ -136,14 +147,15 @@ function applyTalents(p) {
   let over = talentSpent(p) - talentPoints(p);
   if (over > 0) p.talents = {};
   for (const id of Object.keys(p.talents)) if (!TALENT_BY_ID[id] || TALENT_BY_ID[id].cls !== p.cls) delete p.talents[id];
-  if (!talentsValid(p)) { p.talents = {}; p.talentsWereReset = true; }
+  const why = talentsInvalidWhy(p);
+  if (why) { p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why; }
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
 }
 
 // ---------------------------------------------------------------- racial traits that react to a fight
-// Troll: Berserking.
+// Troll: Fever Pitch.
 function raceHaste(p) { return p.race === 'troll' ? (p.hp < p.st.maxHp * 0.5 ? 1.15 : 1.05) : 1; }
 // Gnome: roots and slows are shrugged off; undead: stuns and fears.
 function raceAuraHook(p, a) {
@@ -152,20 +164,20 @@ function raceAuraHook(p, a) {
 }
 function raceOnKill(p) {
   if (p.kind !== 'player' || !p.alive) return;
-  if (p.race === 'orc') addAura(p, { id: 'bloodfury', name: 'Bloodfury', dur: 8, mods: { dmg: 1.1 }, icon: ['star', '#e04020', '#300800'] }, p);
+  if (p.race === 'orc') addAura(p, { id: 'bloodfury', name: 'Warblood', dur: 8, mods: { dmg: 1.1 }, icon: ['star', '#e04020', '#300800'] }, p);
   if (p.race === 'undead') { p.hp = Math.min(p.st.maxHp, p.hp + p.st.maxHp * 0.05); if (p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * 0.05); ftext(p, 'Devour', '#b0e080', 0.85); }
 }
 function raceAfterHurt(p, src, o) {
   if (p.race === 'dwarf' && p.hp < p.st.maxHp * 0.35 && Game.t >= (p.raceReady || 0)) {
     p.raceReady = Game.t + 60;
-    addAura(p, { id: 'stoneform', name: 'Stoneform', dur: 8, mods: { taken: 0.75 }, icon: ['shield', '#a0a0a0', '#303030'] }, p);
-    ftext(p, 'Stoneform!', '#d0d0d0', 1);
+    addAura(p, { id: 'stoneform', name: 'Granite Skin', dur: 8, mods: { taken: 0.75 }, icon: ['shield', '#a0a0a0', '#303030'] }, p);
+    ftext(p, 'Granite Skin!', '#d0d0d0', 1);
   }
   if (p.race === 'minotaur' && o && o.melee && src && src.kind === 'mob' && Game.t >= (p.raceReady || 0) && Math.random() < 0.2) {
     p.raceReady = Game.t + 20;
     spawnFx('ring', p.x, p.y, { color: '#e0c080', r: 120 }); shake(4); SFX.play('slam');
-    ftext(p, 'War Stomp!', '#e0c080', 1);
-    for (const u of Game.units) if (u.kind === 'mob' && u.alive && Math.abs(u.x - p.x) < 130 && Math.abs(u.y - p.y) < 90) addAura(u, { id: 'stun', name: 'War Stomp', dur: 2, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#e0c080', '#402010'] }, p);
+    ftext(p, 'Hoofquake!', '#e0c080', 1);
+    for (const u of Game.units) if (u.kind === 'mob' && u.alive && Math.abs(u.x - p.x) < 130 && Math.abs(u.y - p.y) < 90) addAura(u, { id: 'stun', name: 'Hoofquake', dur: 2, flags: { stun: 1 }, debuff: 1, icon: ['boot', '#e0c080', '#402010'] }, p);
   }
 }
 
@@ -203,8 +215,8 @@ function talentDamageMult(op, src, tgt, school, o) {
   if (o.dot) m += T.dot || 0;
   if (o.auto) m += T.auto || 0;
   if (src.kind === 'pet') m += T.petDmg || 0;
-  if (op.race === 'orc' && (src.kind === 'pet' || src.kind === 'totem')) m += 0.1; // Command
-  if (op.race === 'troll' && tgt.tpl && BEAST_ARCH.includes(tgt.tpl.arch)) m += 0.05; // Beast Slayer
+  if (op.race === 'orc' && (src.kind === 'pet' || src.kind === 'totem')) m += 0.1; // Warleader
+  if (op.race === 'troll' && tgt.tpl && BEAST_ARCH.includes(tgt.tpl.arch)) m += 0.05; // Beastbane
   if (T.shatter && school !== 'physical') {
     if (hasFlag(tgt, 'root')) m += 0.5;
     else if (tgt.auras.some((a) => a.debuff && a.mods && a.mods.speed < 1)) m += 0.25;
@@ -230,11 +242,11 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     if (T.primal && op.form === 'bear' && o.crit) healUnit(op, op, op.st.maxHp * 0.05, { hot: true });
     if (T.sealFate && AB_CTX === 'r_gouge' && o.crit) addCombo(op, 1);
     if (T.ignite && school === 'fire' && o.crit && !o.dot && tgt.alive) {
-      addAura(tgt, { id: 'ignite', name: 'Ignite', ab: 'ignite', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (amt * 0.5) / 2, icon: ['flame', '#ffe040', '#602000'] }, op);
+      addAura(tgt, { id: 'ignite', name: 'Smolder', ab: 'ignite', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (amt * 0.5) / 2, icon: ['flame', '#ffe040', '#602000'] }, op);
     }
     if (T.nightfall && o.dot && school === 'shadow' && Math.random() < 0.15 && !op.auras.some((a) => a.id === 'nightfall')) {
-      addAura(op, { id: 'nightfall', name: 'Nightfall', dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
-      ftext(op, 'Nightfall!', '#c080ff', 0.9);
+      addAura(op, { id: 'nightfall', name: "Night's Harvest", dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
+      ftext(op, "Night's Harvest!", '#c080ff', 0.9);
     }
     // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again
     if (T.overload && (AB_CTX === 's_bolt' || AB_CTX === 's_fork') && !o.echo && Math.random() < 0.35) {
@@ -282,7 +294,7 @@ function gearProcs(p, tgt, T) {
   }
 }
 
-// When a player takes damage: Soul Link, Second Wind, Retribution.
+// When a player takes damage: Marrow Ward, Grit, Searing Halo.
 function talentOnHurt(p, src, amt, o) {
   const T = p.T || {};
   if (T.soulLink && p.pet && p.pet.alive && amt > 1) {
@@ -299,8 +311,8 @@ function talentAfterHurt(p, src, o) {
   raceAfterHurt(p, src, o);
   if (T.secondWind && p.hp < p.st.maxHp * 0.3 && Game.t >= (p.swReady || 0)) {
     p.swReady = Game.t + 45;
-    addAura(p, { id: 'secondwind', name: 'Second Wind', dur: 6, tick: 1, perTickHeal: p.st.maxHp * 0.05, icon: ['heart', '#ff6060', '#401010'] }, p);
-    ftext(p, 'Second Wind!', '#80ff80', 1);
+    addAura(p, { id: 'secondwind', name: 'Grit', dur: 6, tick: 1, perTickHeal: p.st.maxHp * 0.05, icon: ['heart', '#ff6060', '#401010'] }, p);
+    ftext(p, 'Grit!', '#80ff80', 1);
   }
   if (T.retAura && o.melee && src && src.alive && src.kind === 'mob') {
     withAbCtx(null, () => dealDamage(p, src, 3 + 1.6 * p.level + p.st.sp * 0.12, 'holy', {}));
@@ -311,7 +323,7 @@ function talentAfterHurt(p, src, o) {
 function talentOnKill(p) {
   const T = p.T || {};
   raceOnKill(p);
-  if (T.rampage) { addAura(p, { id: 'rampage', name: 'Rampage', dur: 12, mods: { dmg: 1.2, haste: 1.2 }, icon: ['star', '#ff3010', '#300000'] }, p); }
+  if (T.rampage) { addAura(p, { id: 'rampage', name: 'Red Tide', dur: 12, mods: { dmg: 1.2, haste: 1.2 }, icon: ['star', '#ff3010', '#300000'] }, p); }
   if (T.spiritTap) {
     healUnit(p, p, p.st.maxHp * 0.15, { hot: true });
     if (p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * 0.15);
@@ -346,7 +358,7 @@ function talentAfterAura(t, a, src) {
   if (T.swiftmend && a.ab === 'd_bloom' && a.perTickHeal) healUnit(src, t, a.perTickHeal * (a.dur / a.tick) * 0.5, {});
 }
 
-// Shadowstep: Smoke Veil in combat makes every creature fighting you lose track of you.
+// Vanishing Act: Smoke Veil in combat makes every creature fighting you lose track of you.
 function talentVanish(p) {
   for (const m of Game.units) {
     if (m.kind !== 'mob' || !m.alive || !m.threat || !m.threat.has(p)) continue;
