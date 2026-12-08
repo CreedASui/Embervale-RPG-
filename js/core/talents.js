@@ -287,7 +287,8 @@ function talentOnHurt(p, src, amt, o) {
   const T = p.T || {};
   if (T.soulLink && p.pet && p.pet.alive && amt > 1) {
     const share = Math.round(amt * 0.25);
-    p.pet.hp -= share; p.pet.anim.hurt = 0.18;
+    const an = p.pet.anim; // a share is not a blow: it only flashes, like a tick (and never cuts a recoil short)
+    p.pet.hp -= share; if (!(an.hurt > 0 && an.hurtK)) { an.hurt = 0.18; an.hurtK = 0; }
     if (p.pet.hp <= 0) killUnit(p.pet, src);
     amt -= share;
   }

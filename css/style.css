@@ -927,8 +927,9 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #pf .bar .fill { left: -1px; transform-origin: 0 50%; transform: scaleX(1.048); }
 #tf .bar.hp { overflow: visible; }
 #tf .bar.hp .fill { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
-/* the chip: health just lost lingers as a pale band behind the fill, then drains (UI.setChip sets --chip) */
-.bar.hp::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--chip, 0%); border-radius: 1px; background: rgba(244, 230, 176, 0.85); pointer-events: none; }
+/* the chip: health just lost lingers as a pale band behind the fill, then drains (UI.setChip sets --chip);
+   it eases like the fill, so a big heal never shows a pale band ahead of the rising fill */
+.bar.hp::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--chip, 0%); border-radius: 1px; background: rgba(244, 230, 176, 0.85); pointer-events: none; transition: width 0.12s; }
 #pf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.048); }
 #tf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
 /* the target's level sits in the same small ring as ours, at the head of its health bar */

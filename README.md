@@ -88,7 +88,7 @@ points in an ability the hero cannot have learned yet: what improves a late abil
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
 a totem for the Stormcaller, a treant form for the Wildwarden. Blows land with weight: the world
 holds still for an instant on a hit, creatures recoil and flash, and damage numbers stack instead
-of piling up. A tap a moment early (in the last third of a second of a cast or a cooldown) is kept
+of piling up, even over a bunched pack. A tap a moment early (in the last third of a second of a cast or a cooldown) is kept
 and fires as soon as it can, its button ringed in gold; a jump pressed just before landing, or
 just after stepping off a ledge, still counts; and after a kill the hero turns to the nearest
 creature still in the fight (one on its own footing first) and keeps swinging if it is in reach.

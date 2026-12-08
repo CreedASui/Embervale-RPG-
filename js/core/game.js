@@ -160,17 +160,19 @@ const Game = {
     }
     if (this.particles.length > 500) this.particles.splice(0, this.particles.length - 500);
     // floating text rises fast and eases to a stop, then hangs while it fades (a blow to the hero rises
-    // less); then, newest first, each text pushes the one above it on its unit out of its way (ftPush)
+    // less); then, newest first, each text pushes out of its way the one above it on its unit (ftPush)
+    // and any over another unit it overlaps (ftClear)
     const T = this.texts;
     for (let i = T.length - 1; i >= 0; i--) {
       const f = T[i];
       f.t += dt;
-      if (f.t >= f.life) { f.gone = true; T.splice(i, 1); continue; }
+      if (f.t >= f.life || (f.cut != null && f.t - f.cut >= FT_CUT)) { f.gone = true; T.splice(i, 1); continue; }
+      if (f.y0 == null) { f.push = f.push || 0; f.y0 = f.y + f.push; } // pushed in by hand, not by ftext
       const k = Math.min(1, f.t / 0.7);
-      f.y = f.y0 - (f.push || 0) - (f.kind === 'in' ? 24 : 52) * (1 - (1 - k) * (1 - k) * (1 - k));
+      f.y = f.y0 - f.push - (f.kind === 'in' ? 24 : 52) * (1 - (1 - k) * (1 - k) * (1 - k));
       f.x += (f.vx || 0) * dt;
     }
-    for (let i = T.length - 1; i >= 0; i--) ftPush(T[i]);
+    ftLayout(T);
   },
 
   updateRespawns() {

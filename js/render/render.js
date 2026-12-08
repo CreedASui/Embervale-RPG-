@@ -476,8 +476,6 @@ const Render = {
     if (p.mounted) ctx.translate(0, -rideLift(p));
     if (Game.freeze > 0 && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; ctx.translate((p.anim.kbDir || 0) * 3.5 * r * r, 0); } // a small flinch from the blow
-    // a hard landing squashes the drawn hero from the feet, at most a tenth (never the painted Ironbark Form)
-    if (p.anim.land > 0 && !p.climb && !p.mounted && p.form !== 'bear') { const e = (p.anim.land / LAND_T) * (p.anim.landK || 1); ctx.scale(1 + 0.1 * e, 1 - 0.1 * e); }
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
@@ -485,6 +483,9 @@ const Render = {
     if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
     if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
     let P = this.poseFor(p);
+    // a hard landing: the knees give and the body sinks over planted feet, then rises (drawn in the
+    // pose, so the painted weapon and shield only move with the hands, never squashed)
+    if (p.alive && p.anim.land > 0 && !p.climb && !p.mounted) { const r = clamp(p.anim.land / LAND_T, 0, 1); P = Object.assign({}, P, { land: r * r * (3 - 2 * r) * (p.anim.landK || 1) }); }
     if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
@@ -511,7 +512,7 @@ const Render = {
         drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 12 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
       } else if (p.alive && P.ride) {
         drawHumanoidLive(ctx, L, Object.assign({}, P, { moving: false, air: false, t: P.t }));
-      } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work) {
+      } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work && !P.land) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
@@ -716,7 +717,7 @@ const Render = {
         if (crit !== (pass === 1)) continue;
         const k = f.t / f.life;
         const pop = crit ? (f.t < 0.15 ? 1 + 0.7 * (1 - f.t / 0.15) : 1) : f.kind === 'status' ? 1 : f.t < 0.12 ? 1 + (0.12 - f.t) * 4 : 1;
-        const fade = k > 0.7 ? (1 - k) / 0.3 : 1;
+        const fade = (k > 0.7 ? (1 - k) / 0.3 : 1) * (f.cut != null ? Math.max(0, 1 - (f.t - f.cut) / FT_CUT) : 1); // (cut: pushed off the top of a tall stack)
         if (crit && f.t < 0.25) { ctx.globalAlpha = 0.55 * (1 - f.t / 0.25) * fade; ctx.fillStyle = '#ff9a20'; starPath(ctx, f.x, f.y - 5 * f.size, 18 * f.size * pop, 8); ctx.fill(); }
         ctx.globalAlpha = fade;
         ctx.font = textFont(Math.round(15 * f.size * pop));

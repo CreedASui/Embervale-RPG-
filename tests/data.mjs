@@ -286,6 +286,13 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (m.anim.hurtK !== 0 || !near(m.anim.hurt, 0.18)) err('reaction: a damage-over-time tick only flashes a creature');
   m.x = p.x; p.facing = 1; C.dealDamage(p, m, 10, 'physical', { melee: true });
   if (m.anim.hurtK !== 1 || m.anim.kbDir !== 1) err('reaction: a creature level with the striker recoils the way the blow goes');
+  // Soul Link's share of a blow to the hero is not a blow to the pet: it only flashes it (never replays
+  // the pet's last crit, never cuts its recoil short)
+  { p = hero('warlock'); p.T = { soulLink: 1 }; const pet = mob(p); pet.kind = 'pet'; pet.alive = true; p.pet = pet; p.hp = p.st.maxHp;
+    pet.anim.hurt = 0.18; pet.anim.hurtK = 2; pet.anim.kbDir = -1; C.talentOnHurt(p, m, 100, {});
+    if (pet.anim.hurtK !== 2 || !near(pet.anim.hurt, 0.18)) err('reaction: a Soul Link share leaves a running recoil alone');
+    pet.anim.hurt = 0; C.talentOnHurt(p, m, 100, {});
+    if (pet.anim.hurtK !== 0 || !near(pet.anim.hurt, 0.18)) err(`reaction: a Soul Link share only flashes the pet, got hurtK ${pet.anim.hurtK}`); }
   // the killing blow knocks the body about 28 px away, and a boss or a flier falls where it is
   for (const [set, moves] of [[{}, true], [{ rank: 'elite' }, true], [{ rank: 'boss' }, false], [{ fly: true }, false]]) {
     p = hero('warrior'); const k = mob(p, { hp: 5, set }); const x0 = k.x;
@@ -294,6 +301,13 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     const d = k.x - x0;
     if (moves ? !(d > 10 && d < 40 && k.vx === 0 && !k.air) : d !== 0) err(`reaction: a ${set.rank || (set.fly ? 'flying' : 'normal')} creature's body ${moves ? 'is knocked away' : 'stays'} (moved ${d.toFixed(1)})`);
   }
+  // in a Rift with volatile creatures, the burst's ring goes with the body the killing blow throws
+  { p = hero('warrior'); Game.hazards = []; Game.rift = { mods: ['volatile'] }; const k = mob(p, { hp: 5, set: { riftMob: true } }); const x0 = k.x;
+    C.dealDamage(p, k, 100, 'physical', { melee: true });
+    for (let i = 0; i < 60; i++) { C.updateMob(k, 1 / 60); C.updateHazards(1 / 60); }
+    const h = Game.hazards.find((z) => z.burst);
+    if (!h || !(k.x - x0 > 10) || h.x !== k.x || h.y !== C.footY(k)) err(`volatile: the burst ring follows the thrown body, ring at ${h && h.x}, body at ${k.x}`);
+    Game.rift = null; Game.hazards = []; }
 
   // the shake: a second jolt adds a third of the smaller one, up to 12; it decays smoothly and is gone in
   // about half a second; a crit's jolt only with the full shake on (a comfort setting may turn it down)
@@ -376,6 +390,43 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   p = hero('warrior'); Game.texts = []; p.race = 'orc';
   C.giveXP(p, 10); C.giveXP(p, 15); Game.update(0.6); C.giveXP(p, 7);
   { const xs = Game.texts.filter((f) => f.kind === 'xp').map((f) => f.text).join('|'); if (xs !== '+25 XP|+7 XP') err(`xp text: a quick run merges, got ${xs}`); }
+  // renown earned with a kill shows beside the experience, clear of it, and a quick run adds up too;
+  // a text pushed in by hand (no y0) still rises and is drawn
+  Game.texts = []; Game.t += 1;
+  C.giveXP(p, 30); C.gainRep(p, 'greywood', 5); C.gainRep(p, 'greywood', 5);
+  for (let i = 0; i < 20; i++) Game.updateFx(1 / 60);
+  { const x = Game.texts.find((f) => f.kind === 'xp'), r = Game.texts.filter((f) => f.kind === 'rep');
+    if (!x || r.length !== 1 || !/^\+1[01] renown$/.test(r[0].text) || !Number.isFinite(r[0].y) || !Number.isFinite(x.y) || Math.abs(r[0].y - x.y) < 12 || r[0].life !== 1.4)
+      err(`renown text: one merged number, 12 px or more from the experience, got ${r.map((f) => f.text + '@' + f.y).join()} and xp at ${x && x.y}`); }
+  Game.texts.push({ x: 10, y: 200, text: 'by hand', color: '#fff', size: 1, t: 0, life: 1, vx: 0 }); Game.updateFx(0.1);
+  if (!(Game.texts.at(-1).y < 200)) err('text: one pushed in by hand still rises');
+
+  // over a bunched pack, one blast's numbers sit side by side in a row or two, never run together, and
+  // the next blast's stack up clear of them; a text pushed far up fades out early, but only once read
+  { Game.texts = []; Game.t += 1;
+    const pack = []; for (let i = 0; i < 6; i++) pack.push({ x: 300 + i * 13, y: C.footY({}), h: 40 });
+    const hw = (f) => f.text.length * f.size * 4.5 + 2, touch = (a, b) => Math.abs(a.x - b.x) < hw(a) + hw(b) - 0.01 && Math.abs(a.y - b.y) < (a.size + b.size) * 7 - 0.01;
+    let worst = 0, early = 0;
+    for (let fr = 0; fr < 150; fr++) {
+      if (fr % 20 === 0) for (const u of pack) C.ftext(u, String(40 + ((fr + u.x) % 90)) + (u.x % 3 === 0 ? '!' : ''), '#fff', u.x % 3 === 0 ? 1.55 : 1, u.x % 3 === 0 ? 'crit' : null);
+      if (fr % 60 === 30) for (const u of pack) C.ftext(u, '7', '#fff', 0.8, 'dot');
+      Game.updateFx(1 / 60);
+      const T = Game.texts;
+      for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) if (touch(T[i], T[j])) worst++;
+      for (const f of T) if (f.cut != null && f.cut < C.FT_READ) early++;
+    }
+    Game.texts = []; // one blast of plain numbers over six creatures 15 px apart: two rows, every other one
+    for (let i = 0; i < 6; i++) C.ftext({ x: 300 + i * 15, y: C.footY({}), h: 40 }, String(40 + i), '#fff', 1);
+    { const rows = Game.texts.map((f) => Math.round(f.y0 - f.y)).join(); if (rows !== '0,14,0,14,0,14') err(`pack text: one blast's numbers fall into two rows, got ${rows}`); }
+    if (worst) err(`pack text: numbers over a bunched pack touched ${worst} times`);
+    if (early) err('pack text: a text faded out before it could be read');
+    Game.texts = [];
+    const u = pack[0]; C.ftext(u, '1', '#fff', 1); const f = Game.texts[0]; f.t = 0.2; f.push = 120; Game.updateFx(1 / 60);
+    if (f.cut != null) err('pack text: a young text pushed far up is not cut');
+    f.t = 0.4; Game.updateFx(1 / 60);
+    if (f.cut == null) err('pack text: a read text pushed far up fades out');
+    for (let i = 0; i < 15; i++) Game.updateFx(1 / 60);
+    if (Game.texts.includes(f)) err('pack text: a cut text is gone after FT_CUT'); }
 
   // the health chip: holds 0.4 s after a blow (a new blow restarts the wait), then drains to the bar,
   // never below it; a heal clears it; a hit-stop (dt 0) holds it
@@ -432,7 +483,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   p.cast = null; p.queued = null;
 
   // jumping: a press a moment before landing is taken on touching down, one just after walking off an edge
-  // still leaves from it, never a second time in the air; a hard landing puffs dust and squashes the hero
+  // still leaves from it, never a second time in the air; a hard landing puffs dust and bends the knees
   const GROUND = C.footY({}), LEDGE = GROUND - C.PLAT_STEP; // (the floor's height: util.js's GROUND)
   const drop = (h, y, pressAt) => { // from standing still at height y: the frame it lands, and whether it jumped again
     h.x = 600; h.y = h.gy = y; h.vy = 0; h.air = true; h.jumpBuf = 0; h.coyote = 0; C.Input.left = C.Input.right = false;
@@ -448,7 +499,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   p = hero('warrior'); Game.units = []; Game.plats = []; Game.particles = [];
   const fall = drop(p, GROUND - 200, -1);
   if (fall.landed < 0 || fall.again) err('jump: a fall from 200 lands and stays down');
-  if (!(p.anim.land > 0) || Game.particles.length !== Math.min(10, Math.round(4 + 6 * p.anim.landK))) err(`jump: a hard landing squashes the hero and puffs dust, got ${p.anim.land} and ${Game.particles.length}`);
+  if (!(p.anim.land > 0) || Game.particles.length !== Math.min(10, Math.round(4 + 6 * p.anim.landK))) err(`jump: a hard landing bends the knees and puffs dust, got ${p.anim.land} and ${Game.particles.length}`);
   if (!drop(p, GROUND - 200, fall.landed - 6).again) err('jump: a press 0.1 s before landing jumps on touching down');
   if (drop(p, GROUND - 200, fall.landed - 10).again) err('jump: a press 0.17 s before landing is lost');
   Game.plats = [{ x1: 300, x2: 500, y: LEDGE }];

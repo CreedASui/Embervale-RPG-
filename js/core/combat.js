@@ -413,12 +413,15 @@ function burstParticles(x, y, c, n, dir) {
 
 // Floating text over a unit. kind: 'crit' (bursts, drawn on top), 'in' (a blow to the hero: rises
 // less), 'dot' (a tick: smaller and lower), 'status' (Dodge, Stunned...: brief, no pop), 'heal', 'xp'
-// (higher than the rest; giveXP merges a quick run of them), or none. Every text rises and eases to a
-// stop (Game.updateFx). The texts over one unit form a ladder: a new one starts at the bottom and
-// pushes the older ones up out of its way (ftPush), so a flurry never piles numbers on one another;
-// and texts that follow each other within FT_LANE_GAP step from the middle to the right and to the
-// left, so the ladder zigzags. Ticks and experience keep to the middle. A ladder holds FT_UNIT_MAX
-// (the top one goes when a new one comes), and there are at most FT_MAX texts at once.
+// (higher than the rest; giveXP merges a quick run of them), 'rep' (renown: beside the experience, and
+// lingers), or none. Every text rises and eases to a stop (Game.updateFx). The texts over one unit form
+// a ladder: a new one starts at the bottom and pushes the older ones up out of its way (ftPush), so a
+// flurry never piles numbers on one another; and texts that follow each other within FT_LANE_GAP step
+// from the middle to the right and to the left, so the ladder zigzags. Ticks, experience and renown
+// keep to the middle. Texts over different units keep clear of each other too (ftLayout), so over a
+// pack bunched round the hero one blast's numbers fall into a row or two instead of a block. A ladder
+// holds FT_UNIT_MAX (the top one goes when a new one comes), a text pushed far up fades out early
+// (FT_HIGH), and there are at most FT_MAX texts at once.
 const FT_LANE_GAP = 0.45, FT_LANE_X = [0, 16, -16], FT_SPACE = 7, FT_UNIT_MAX = 6, FT_MAX = 30;
 function ftext(u, text, color, size, kind) {
   const T = Game.texts;
@@ -426,14 +429,15 @@ function ftext(u, text, color, size, kind) {
   let prev = null, lp = null, n = 0, top = -1;
   for (let i = T.length - 1; i >= 0; i--) { const g = T[i]; if (g.u !== u) continue; if (!prev) prev = g; if (!lp && g.lane >= 0) lp = g; n++; top = i; }
   if (n >= FT_UNIT_MAX) { T[top].gone = true; T.splice(top, 1); }
-  const lane = kind === 'dot' || kind === 'xp' ? -1 : lp && lp.t < FT_LANE_GAP ? (lp.lane + 1) % FT_LANE_X.length : 0;
+  const high = kind === 'xp' || kind === 'rep'; // what the hero earns: above where blows show
+  const lane = kind === 'dot' || high ? -1 : lp && lp.t < FT_LANE_GAP ? (lp.lane + 1) % FT_LANE_X.length : 0;
   // from the top of the body as it is drawn (a painted creature's own height; the headless tools have no sprites)
   const head = u.y - (typeof unitHeight === 'function' && u.tpl ? unitHeight(u) : u.h) - (u.fly && u.alive ? 26 : 0);
   const x = u.x + (lane > 0 ? FT_LANE_X[lane] : 0) + rand(-3, 3);
-  const y = head - 12 + (kind === 'dot' ? 10 : 0) - (kind === 'xp' ? 22 : 0);
-  const f = { x, y, y0: y, push: 0, u, prev, lane, kind: kind || null, text: String(text), color: color || '#fff', size: size || 1, t: 0, life: kind === 'status' ? 0.7 : 1.1, vx: rand(-4, 4), n: 0 };
+  const y = head - 12 + (kind === 'dot' ? 10 : 0) - (high ? 22 : 0);
+  const f = { x, y, y0: y, push: 0, u, prev, lane, kind: kind || null, text: String(text), color: color || '#fff', size: size || 1, t: 0, life: kind === 'status' ? 0.7 : kind === 'rep' ? 1.4 : 1.1, vx: rand(-4, 4), n: 0, cut: null, gone: false };
   T.push(f);
-  for (let a = f; a && ftPush(a); a = a.prev); // make room at once (a hit-stop may hold the world now)
+  ftLayout(T); // make room at once (a hit-stop may hold the world now)
   if (T.length > FT_MAX) { // the oldest tick or status word goes first, then the oldest that is not a crit
     let i = T.findIndex((g) => g.kind === 'dot' || g.kind === 'status');
     if (i < 0) i = T.findIndex((g) => g.kind !== 'crit');
@@ -451,4 +455,39 @@ function ftPush(f) {
   if (g.y <= top) return false;
   g.push += g.y - top; g.y = top;
   return true;
+}
+// Lays every text out: first each unit's own ladder (ftPush, newest first); then, from the bottom of
+// the screen up, each text pushes up whatever above it it would touch, over its own unit or another
+// (side by side, as over a bunched pack, where one blast's numbers fall into a row or two). A pushed
+// text only rises, above the ones already placed, so the sweep leaves no two touching. Widths are
+// reckoned from a text's length (FT_CHAR_W is half a character of the 15 px bold face; the outline
+// adds 2 px a side), so no canvas is needed. A text pushed more than FT_HIGH above where it started
+// (a tall stack over a pack under a hail of blows) fades out over FT_CUT (cut: when), once it has
+// been up FT_READ to be read, so the stack stays over the fight.
+const FT_CHAR_W = 4.5, FT_HIGH = 92, FT_CUT = 0.2, FT_READ = 0.35;
+const FT_ORD = []; // the texts from the bottom up (kept between frames, so a layout makes no garbage)
+// a is placed before b: lower on the screen; on a level row, further left (a row then holds every other one)
+function ftBefore(a, b) { return a.y > b.y + 0.5 || (a.y >= b.y - 0.5 && a.x < b.x); }
+function ftLayout(T) {
+  for (let i = T.length - 1; i >= 0; i--) ftPush(T[i]);
+  const O = FT_ORD, n = T.length;
+  for (let i = 0; i < n; i++) { // newest first (the lowest, mostly), so this sort has little to do
+    const g = T[n - 1 - i]; let j = i;
+    while (j > 0 && ftBefore(g, O[j - 1])) { O[j] = O[j - 1]; j--; }
+    O[j] = g;
+  }
+  for (let i = 0; i < n; i++) {
+    const f = O[i], hw = f.text.length * f.size * FT_CHAR_W + 2;
+    for (let j = i + 1; j < n; j++) {
+      const g = O[j];
+      if (Math.abs(g.x - f.x) >= hw + g.text.length * g.size * FT_CHAR_W + 2) continue;
+      const top = f.y - (f.size + g.size) * FT_SPACE;
+      if (g.y <= top) continue;
+      g.push = (g.push || 0) + g.y - top; g.y = top; // placed texts never move again, so none can come to touch it
+      let k = j; // it rose: it waits its turn behind the texts now below it (and the one in its place is looked at)
+      while (k + 1 < n && ftBefore(O[k + 1], g)) { O[k] = O[k + 1]; k++; }
+      if (k > j) { O[k] = g; j--; }
+    }
+    if (f.cut == null && f.t >= FT_READ && f.y0 - f.y > FT_HIGH) f.cut = f.t;
+  }
 }

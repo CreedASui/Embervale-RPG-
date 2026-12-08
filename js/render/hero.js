@@ -64,6 +64,7 @@ const WEAPON_GRIP = {
 // The carried bow's turn from upright (radians, clockwise): on the ground and in a jump.
 const BOW_CARRY = 1.3, BOW_CARRY_AIR = 0.8;
 const RUN_STANCE = 0.24; // the share of a running stride that a foot spends on the ground
+const LAND_DIP = 0.08; // how far a hard landing sinks the hips, as a share of the height (the knees take it)
 // How far (in boot widths) the trailing foot drops from the shin's end in a jump.
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
@@ -346,11 +347,13 @@ function drawHumanoid(ctx, L, P) {
   // gathering (P.work): 'mine' swings the pick like a weapon; 'herb' and 'pick' crouch and reach for the ground
   const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine' && work !== 'fish';
   const ride = !!P.ride && !P.dead; // in the saddle: thighs forward, knees bent
+  // landing from a fall (P.land, 0..1): the hips sink up to LAND_DIP of the height over feet that stay planted
+  const land = !P.dead && !air && climb == null && !ride && !crouch ? clamp(P.land || 0, 0, 1) : 0;
   // running (see the legs): the whole body sinks as each foot takes the weight and lifts as it
   // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
   const stride = run ? Math.cos(2 * ph - RUN_STANCE * TAU) : 0; // 1 with the weight on a foot, -1 in the air between steps
-  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0); // a crouch drops the hips by what the bent knees lose
+  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP; // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -452,6 +455,12 @@ function drawHumanoid(ctx, L, P) {
       // at the ankle; it eases to and from the angles it leaves and meets the ground at
       const sw = u < RUN_STANCE ? 0 : (u - RUN_STANCE) / (1 - RUN_STANCE);
       gait = { rot: lerp(rot, bend - a + 0.15, easeStep(0, 0.2, sw) * (1 - easeStep(0.8, 1, sw))) };
+    } else if (land > 0) {
+      // standing, the foot stays where it stood (under the hip, as the straight leg had it) and the
+      // knee bends forward to take the drop; the boot stays flat on the ground
+      const dx = -0.02 * half, dy = legLen - land * H * LAND_DIP, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
+      a = Math.atan2(dx, dy) + al; bend = 2 * al;
+      gait = { rot: 0 };
     }
     const kx = hx + Math.sin(a) * half, ky = hipY + Math.cos(a) * half;
     const fx = kx + Math.sin(a - bend) * half, fy = ky + Math.cos(a - bend) * half;

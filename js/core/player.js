@@ -412,7 +412,7 @@ function updateRegen(p, dt) {
 }
 
 // Jumping: JUMP_BUFFER and COYOTE in seconds (see updatePlayer). A landing faster than LAND_V (a flat
-// jump comes down at 715, a hop up onto a ledge at about 270) puffs dust, thuds and squashes the hero a
+// jump comes down at 715, a hop up onto a ledge at about 270) puffs dust, thuds and bends the hero's knees a
 // little, more after a longer fall.
 const JUMP_BUFFER = 0.12, COYOTE = 0.1, LAND_V = 500, LAND_T = 0.12;
 function heroLanded(p, k) {

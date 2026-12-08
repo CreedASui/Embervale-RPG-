@@ -114,7 +114,10 @@ function gainRep(p, zone, amt, why) {
   const was = repRank(p.rep[z]);
   p.rep[z] = (p.rep[z] || 0) + amt;
   const now = repRank(p.rep[z]);
-  if (p.alive !== false && p.x != null) Game.texts.push({ x: p.x, y: p.y - p.h - 34, text: `+${amt} renown`, color: '#8fd0ff', size: 0.9, t: 0, life: 1.4, vx: 0 }); // seen where it is earned
+  if (p.alive !== false && p.x != null) { // seen where it is earned, beside the experience; a quick run adds up in one number
+    const f = Game.texts.find((g) => g.kind === 'rep' && g.u === p && g.t < 0.5);
+    if (f) { f.n += amt; f.text = `+${f.n} renown`; } else ftext(p, `+${amt} renown`, '#8fd0ff', 0.9, 'rep').n = amt;
+  }
   if (why) UI.log(`+${amt} renown with ${SCREENS[ZONES[z].hub].name}${typeof why === 'string' ? ` (${why})` : ''}.`, 'xp');
   if (now > was) {
     UI.toast(`${SCREENS[ZONES[z].hub].name}: you are now ${now === 2 || now === 3 ? '' : 'a '}${REP_RANKS[now].name}`, 'gold');
@@ -347,6 +350,7 @@ function updateHazards(dt) {
   if (!hs || !hs.length) return;
   for (let i = hs.length - 1; i >= 0; i--) {
     const h = hs[i];
+    if (h.u) { h.x = h.u.x; h.y = h.u.air ? floorBelow(h.u.x, h.u.y) : footY(h.u); } // a corpse thrown by the killing blow carries its ring with it (off a ledge, to where it lands)
     h.t += dt;
     if (h.t < h.arm) continue;
     if (h.burst) {
@@ -417,7 +421,7 @@ function legendMobDeath(m) {
   const R = Game.rift;
   if (m.spawnIdx != null && (m.riftMob || m.tpl.respawn)) Game.screenState[Game.screen.id].dead[m.spawnIdx] = m.riftMob ? 1e12 : Game.t + m.tpl.respawn;
   if (m.tpl.world) Game.voidmawBack = Game.t + m.tpl.respawn;
-  if (R && m.riftMob && R.mods.includes('volatile') && !m.echo) addHazard({ x: m.x, y: footY(m), r: 95, arm: 1.3, burst: true, dmg: Math.round(Game.player.st.maxHp * 0.16) });
+  if (R && m.riftMob && R.mods.includes('volatile') && !m.echo) addHazard({ x: m.x, y: footY(m), u: m, r: 95, arm: 1.3, burst: true, dmg: Math.round(Game.player.st.maxHp * 0.16) }); // (it bursts where the body comes to rest)
 }
 
 // A kill the hero has credit for.
