@@ -57,6 +57,18 @@ function canOffhandWeapon(p, it) {
 // half again the damage per second - what a second weapon in the off hand adds.
 const BOTH_HANDS = 1.9;
 function bothHands(it) { return !!(it && it.slot === 'weapon' && (TWO_HAND[it.sub] || it.sub === 'bow')); }
+// Names retired because another game uses them word for word: stored items take the new
+// ones (their ids and keys are unchanged). Returns whether the name changed.
+const RENAMED_ITEMS = [[/ of Starfire\b/, ' of Starglow'], [/\bElixir of Stoneskin\b/, 'Elixir of Bedrock'], [/\bFlask of the Titan\b/, 'Mountainheart Flask']];
+function migrateItemName(it) {
+  if (!it || typeof it.name !== 'string') return false;
+  let n = it.name;
+  for (const [re, to] of RENAMED_ITEMS) n = n.replace(re, to);
+  if (n === it.name) return false;
+  it.name = n;
+  return true;
+}
+
 function migrateWeapon(it) {
   if (!it || it.kind !== 'equip' || it.slot !== 'weapon') return;
   const b = WEAPON_BASES[it.sub];
@@ -135,7 +147,7 @@ const SIDE_SUFFIX = {
   grove: { n: 'of the Grove', main: 1, d: 'int', fx: { dmg_nature: 0.02 } },
   gloom: { n: 'of Gloom', main: 1, d: 'int', fx: { dmg_shadow: 0.02 } },
   daybreak: { n: 'of Daybreak', main: 1, d: 'int', fx: { dmg_holy: 0.02 } },
-  starfire: { n: 'of Starfire', main: 1, d: 'int', fx: { dmg_arcane: 0.02 } },
+  starfire: { n: 'of Starglow', main: 1, d: 'int', fx: { dmg_arcane: 0.02 } },
 };
 const CLASS_SIDE = {
   warrior: ['precision', 'bulwark', 'vigor', 'swiftness'],

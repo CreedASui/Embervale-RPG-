@@ -391,15 +391,19 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .tal-sets { display: flex; align-items: center; gap: 4px; }
 .tal-sets i { font-style: normal; color: var(--dim); }
 .tal-set { min-width: 74px; }
-.tal-fill { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 6px; }
+.tal-fill { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; margin-bottom: 6px; } /* each button over its own tree */
 .tal-fb { display: flex; align-items: center; gap: 6px; }
 .tal-fb img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 1px var(--edge); }
+.tal-fb:disabled img { filter: grayscale(1) brightness(0.6); }
 /* a row 2 pair: learn one or the other */
 .tal-row .or { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 -6px; }
 /* a learned talent whose abilities are all off the skill wheel */
 .tn.idle::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ffae2a; border: 1px solid #2a1600; box-shadow: 0 0 5px rgba(255, 174, 42, 0.8); }
 .tn.cap.idle::after { top: 1px; right: 1px; }
-.ti-wheel { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 3px; font-size: 12px; color: #ffc45a; }
+.ti-wheel { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 3px 8px; margin-top: 3px; font-size: 12px; color: #ffc45a; }
+.ti-wheel span { text-align: right; }
+/* the info box stays in view at the foot of the scrolling window (over its 8px padding): on a phone the trees fill it */
+.tal-info { position: sticky; bottom: -8px; z-index: 2; background: #221e2c; box-shadow: 0 -6px 12px rgba(0, 0, 0, 0.5); }
 .sp-row.focus { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; background: rgba(255, 210, 90, 0.1); }
 
 /* quest reward preview */

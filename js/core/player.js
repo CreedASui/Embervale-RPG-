@@ -31,12 +31,13 @@ function makePlayer(ch) {
   migrateBags(ch);
   migrateTraining(ch);
   migrateTalentSets(ch);
-  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) migrateWeapon(it);
+  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) { migrateWeapon(it); migrateItemName(it); }
   // legendaries from before they were all named become the unique nearest to them
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) migrateLegendary(it, ch.cls);
   // gear from before Spell Power and Attack Power gains them: worn pieces for this class, the rest for whoever wears them
   for (const it of Object.values(ch.equip || {})) migratePower(it, ch.cls);
   for (const it of ch.bags || []) migratePower(it);
+  if (typeof Bank !== 'undefined') { const slots = Bank.load(); if (slots.map(migrateItemName).some(Boolean)) Bank.save(slots); }
   if (typeof Bank !== 'undefined') { const slots = Bank.load(); if (slots.some((it) => it && it.kind === 'equip' && (!it.pw || (it.q >= 5 && !it.uq && !it.relic)))) { for (const it of slots) { migrateLegendary(it); migratePower(it); } Bank.save(slots); } }
   // a staff needs both hands now: what the other hand held goes back to the bags
   // (with no room there it stays where it is, idle, until a later visit finds room)

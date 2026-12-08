@@ -446,7 +446,7 @@ const Render = {
     if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
     if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
     let P = this.poseFor(p);
-    if (p.form === 'bear') { // Ironbark Form: the painted ironbark treant, or a drawn one until it loads
+    if (p.form === 'bear') { // Elderbark Form: the painted elderbark treant (the ironbark sprite), or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
       // each swing plays the treant's slam over 0.6 s (the player's own swing pose is much shorter)

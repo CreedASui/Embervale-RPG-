@@ -129,6 +129,9 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
     'Gathering Storm', 'Stone Skin', 'Stoneskin', 'Starfury', 'Trailblazer', 'Duskblade', 'Bone Armor', 'Whirlwind',
     'Whirlwind Mastery', 'Deadeye', 'Bone Storm', 'Bonestorm', 'Battle Trance', 'Boiling Blood', 'Fervor',
     'Fateweaver', 'Skyfire',
+    // spell, tree and item names that are other games' word for word
+    'Ironbark', 'Ironbark Form', 'Raise Skeleton', 'Call of Bones', 'Soul Siphon', 'Holy Bolt', 'Whirling Blades',
+    'Thunderstrike', 'Shadow Fang', 'Shadowfang', 'Stormbite', 'Flask of the Titan', 'Flask of the Titans',
   ];
   const RETIRED_TREES = { priest: ['Discipline', 'Holy', 'Shadow'], hunter: ['Survival'] };
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -153,8 +156,35 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
     for (const [n, re] of pats) if (n.includes(' ') && re.test(race.perk)) err(`${r} racial text uses the retired name ${n}`);
   }
   for (const rl of G.RELIC_LIST) check(`relic of ${rl[0]}`, rl[2]);
+  // gear and crafted goods: suffixes ('of Starglow' is checked as 'Starglow'), legendaries, procs, brews, recipes
+  for (const tb of [G.SUFFIX, G.SIDE_SUFFIX]) for (const [k, x] of Object.entries(tb)) check(`gear suffix ${k}`, x.n.replace(/^of (the )?/, ''));
+  for (const [k, u] of Object.entries(G.UNIQUES)) check(`legendary ${k}`, u.name);
+  for (const [k, x] of Object.entries(G.GEAR_PROCS)) check(`gear proc ${k}`, x.name);
+  for (const tb of [G.ELIXIRS, G.POTIONS, G.FOODS]) for (const [k, x] of Object.entries(tb)) { check(`brew ${k}`, x.name); check(`brew ${k}`, x.name.replace(/^(Elixir|Flask|Potion) of (the )?/, '')); }
+  for (const rc of G.RECIPES) check(`recipe ${rc.id}`, rc.name);
   for (const [id, m] of Object.entries(MOBS)) for (const a of m.ab || []) if (a.name) check(`${id} ability`, a.name);
   for (const [id, q] of Object.entries(QUESTS)) { check(`quest ${id}`, q.name); for (const o of q.obj || []) if (o.item) check(`quest item of ${id}`, o.item); if (/\bLegion\b/.test([q.name, q.text, q.done].join(' '))) err(`quest ${id} names the Legion; the foe is the Obsidian Host`); }
+}
+// a hook that works from a later level waits for it: the tree button puts that level's point in its row partner
+{
+  const k = { kind: 'player', cls: 'priest', level: 2, talents: {}, equip: {}, auras: [], slots: [null, null, null, null] };
+  G.fillTalentTree(k, 1);
+  if (k.talents.pr_spec || k.talents.pr_fury !== 1) err('at level 2 the Lightbearer button should skip Kindled Faith (Mend comes at 3): ' + JSON.stringify(k.talents));
+  k.level = 3; G.fillTalentTree(k, 1);
+  if (k.talents.pr_spec !== 1) err('at level 3 Kindled Faith should take the point: ' + JSON.stringify(k.talents));
+  k.level = 30; G.fillTalentTree(k, 1);
+  if (G.treePoints(k)[1] !== 18 || k.talents.pr_spec !== 3) err('the full Lightbearer build should not change: ' + JSON.stringify(k.talents));
+  for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) for (const t of tr.talents) if (t.from) {
+    const late = G.talentTargets(t).filter((id) => G.ABIL[id].lvl >= t.from);
+    if (!t.desc(1) || t.row > 1 || t.from > G.TALENT_REQ[t.row] + 4) err(`${t.id}: from ${t.from} does not fit row ${t.row}`);
+    if (!late.length && t.id !== 's_conc') err(`${t.id}: from ${t.from} names no ability that arrives then`);
+  }
+}
+// stored items whose names were retired take the new ones
+{
+  const its = [{ name: 'Runed Staff of Starfire' }, { name: 'Greater Elixir of Stoneskin' }, { name: 'Flask of the Titan (Grand)' }, { name: 'Robe of Insight' }];
+  const ch = its.map((it) => G.migrateItemName(it));
+  if (ch.join() !== 'true,true,true,false' || its.map((it) => it.name).join('|') !== 'Runed Staff of Starglow|Greater Elixir of Bedrock|Mountainheart Flask (Grand)|Robe of Insight') err('item names: ' + its.map((it) => it.name));
 }
 // a hero holds one capstone: with one learned, every other capstone is blocked (even with no
 // points to spend, so the tree greys it out), and a saved build holding two is given back
@@ -193,7 +223,7 @@ for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) {
   p.talents[pair[0].id] = 1;
   if (G.talentBlock(p, pair[0].id)) err(`${c}/${tr.id}: a second rank of ${pair[0].name} is blocked: ${G.talentBlock(p, pair[0].id)}`);
   const blk = G.talentBlock(p, pair[1].id);
-  if (blk !== `Choose one: ${pair[0].name} is learned (Reset to switch)`) err(`${c}/${tr.id}: ${pair[1].name} should be blocked by ${pair[0].name}, got ${blk}`);
+  if (blk !== `Choose one: ${pair[0].name} is learned (Switch trades it for this)`) err(`${c}/${tr.id}: ${pair[1].name} should be blocked by ${pair[0].name}, got ${blk}`);
   p.level = G.talentSpent(p) + 1;
   if (!/^Choose one: /.test(G.talentBlock(p, pair[1].id) || '')) err(`${c}/${tr.id}: with no points left the other of the pair should still read as blocked`);
   p.level = G.LEVEL_CAP;
@@ -263,12 +293,16 @@ for (const c of CLASS_ORDER) {
     const h = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [], slots: [null, null, null, null] };
     G.autoTalents(h, i);
     if (G.talentsUnspent(h) || G.treePoints(h)[i] !== 18 || !G.talentsValid(h)) err(`${c}: plan ${i} leaves ${G.talentsUnspent(h)} points unspent (${G.treePoints(h)})`);
-    // the tree button keeps the hero's own choice of a pair, and puts the spell it teaches on the wheel
+    // the tree button keeps the hero's own choice of a pair, spends only in its own tree, and puts
+    // the spell it teaches on the wheel; a full tree's button goes dark, and another tree takes the rest
     const tr = trees[i], pair = tr.talents.filter((t) => t.row === 2), k = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [], slots: ['x', null, null, null] };
     for (const t of tr.talents.filter((x) => x.row < 2)) k.talents[t.id] = t.max;
     k.talents[pair[1].id] = 1;
     const n = G.fillTalentTree(k, i), spell = tr.talents.find((t) => t.spell);
-    if (n !== G.talentPoints(k) - 12 || k.talents[pair[0].id] || k.talents[pair[1].id] !== pair[1].max || G.talentsUnspent(k) || !k.slots.includes(spell.spell)) err(`${c}: tree button ${i} spent ${n}, ${JSON.stringify(k.talents)}, wheel ${k.slots}`);
+    if (n !== 6 || k.talents[pair[0].id] || k.talents[pair[1].id] !== pair[1].max || G.talentsUnspent(k) !== 11 || G.treePoints(k)[i] !== 18 || !k.slots.includes(spell.spell)) err(`${c}: tree button ${i} spent ${n}, ${JSON.stringify(k.talents)}, wheel ${k.slots}`);
+    if (G.treeCanTake(k, i) || !G.treeCanTake(k, (i + 1) % 3)) err(`${c}: after filling tree ${i} its button should go dark and the next stay lit`);
+    const j = (i + 1) % 3, m = G.fillTalentTree(k, j);
+    if (m !== 11 || G.talentsUnspent(k) || G.treePoints(k)[i] !== 18 || G.treePoints(k)[j] !== 11 || !G.talentsValid(k) || G.treeCanTake(k, j)) err(`${c}: tree button ${j} after ${i} spent ${m} (${G.treePoints(k)})`);
   }
 }
 
@@ -391,6 +425,14 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
       H.addAura(p, { id: 'stormeye', name: 'Squall Line', dur: 4, instant: ['s_bolt', 's_fork'], keep: 1, free: 1 }, p);
       if ((H.instantAura(p, ABIL.s_bolt) || {}).id !== 'stormeye' || (H.instantAura(p, ABIL.s_fork) || {}).id !== 'stormeye' || H.instantAura(p, ABIL.s_jolt)) err('instantAura: a window should win over a charge, and match each ability it lists');
     }
+    // the wheel's gold ring marks an ability's own instant proc, not Stopped Clock's any-spell charge
+    {
+      const p = hero('mage', {});
+      H.addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*' }, p);
+      if (H.instantProc(p, ABIL.m_fire) || !H.instantAura(p, ABIL.m_fire)) err('Stopped Clock should make Fireball instant without lighting the wheel');
+      H.addAura(p, { id: 'kindle_up', name: 'X', dur: 10, instant: 'm_fire' }, p);
+      if ((H.instantProc(p, ABIL.m_fire) || {}).id !== 'kindle_up' || H.instantProc(p, ABIL.m_frost)) err('a proc for one ability should light only that ability');
+    }
     // Squall Line: Thunderhead lasts 4 sec and opens a window of instant, free bolts that is not spent by a cast
     {
       const p = hero('shaman', {}, 30, 0), m = mob(400);
@@ -423,7 +465,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
       p.staticN = 2; H.applyTalents(p);
       if (p.staticN) err('a change of talents should start the count over');
     }
-    // Kindled Faith: every second Holy Bolt that lands (at 3 ranks) makes the next Mend instant; its nova does not count
+    // Kindled Faith: every second Hallowed Bolt that lands (at 3 ranks) makes the next Mend instant; its nova does not count
     {
       const p = hero('priest', { pr_spec: 3 }, 10), m = mob(400);
       ctx('pr_bolt', () => H.dealDamage(p, m, 10, 'holy', {}));
@@ -513,6 +555,80 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
       if (has(n1, 'root')) err('Frozen Core: a free target should not freeze its neighbours');
       ctx('m_glacial', () => ABIL.m_glacial.run(p, t1));
       if (!has(n1, 'root') || Math.abs(has(n1, 'root').dur - 2) > 1e-9 || !has(n1, 'root').frozen) err('Frozen Core: a held target should freeze its neighbours for 2 sec');
+    }
+    // Frozen Core never cuts short a hold: after Ice Ring the spike keeps every root for the time it
+    // has left, and freezes it solid (damage no longer breaks it)
+    {
+      const p = hero('mage', {}, 30, 1);
+      const t = mob(260), n1 = mob(300), n2 = mob(170);
+      ctx('m_ring', () => ABIL.m_ring.run(p));
+      const full = has(n1, 'root').dur;
+      if (!(full > 5) || !has(n1, 'root').breakDmg) err('Frozen Core test: Ice Ring with Deep Chill should root for more than 5 sec, breakable, got ' + full);
+      for (const u of [t, n1, n2]) has(u, 'root').dur -= 2; // the 2 sec cast of the spike
+      ctx('m_glacial', () => ABIL.m_glacial.run(p, t));
+      for (const u of [t, n1, n2]) { const a = has(u, 'root'); if (!a || a.dur < full - 2 - 1e-9 || a.breakDmg) err(`Frozen Core: Ice Ring then the spike should keep a solid hold of ${full - 2} sec, got ${a && a.dur} (break ${a && a.breakDmg})`); }
+    }
+    // Orbit: the orb leaves a rift that draws enemies in 1.5 sec later and bursts again for half the damage
+    {
+      const p = hero('mage', {}, 30, 2), t = mob(400), near = mob(520), boss = mob(300, 'gnawbone'), far = mob(700);
+      if (!p.T.m_orbm) err('the Arcanist plan should hold Orbit');
+      ctx('m_orb', () => ABIL.m_orb.run(p, t));
+      const hp0 = t.hp;
+      ctx('m_orb', () => Game.projectiles.pop().onHit(t));
+      const first = hp0 - t.hp, tm = Game.timers.pop();
+      if (!(first > 0) || !tm || Math.abs(tm.at - Game.t - 1.5) > 1e-9) err('Orbit: the orb should burst and leave a rift for 1.5 sec');
+      const hp1 = t.hp;
+      H.withAbCtx(tm.ab, tm.fn);
+      if (near.x !== 460 || boss.x !== 300 || far.x !== 700) err(`Orbit: the rift should draw near enemies in and leave bosses and far ones (${near.x}, ${boss.x}, ${far.x})`);
+      if (Math.abs((hp1 - t.hp) / first - 0.5) > 0.05) err(`Orbit: the second burst should do half the damage (${first}, ${hp1 - t.hp})`);
+    }
+    // Wildfire Trap: the snare roots whoever walks into the fire later, once each
+    {
+      const p = hero('hunter', {}, 30, 2), m = mob(400);
+      if (!p.T.h_trapm) err('the Wildstalker plan should hold Wildfire Trap');
+      ctx('h_trap', () => ABIL.h_trap.run(p, m));
+      const g = Game.ground[0];
+      if (!has(m, 'root') || !g || g.dur !== 8) err('Wildfire Trap: the snare should root its target and burn for 8 sec');
+      H.removeAura(m, 'root');
+      const late = mob(430);
+      ctx('h_trap', () => { g.fn(m); g.fn(late); });
+      if (has(m, 'root') || !has(late, 'root')) err('Wildfire Trap: a newcomer should be rooted, the first catch not again');
+      H.removeAura(late, 'root'); ctx('h_trap', () => g.fn(late));
+      if (has(late, 'root')) err('Wildfire Trap: each enemy is caught once');
+    }
+    // Hearth Flame: Fire damage heals the mage
+    {
+      const p = hero('mage', { m_impfire: 3, m_power: 3, m_mass: 3, m_impact: 2, m_kindle: 2 }), m = mob(300);
+      p.hp = 100;
+      ctx('m_fire', () => H.dealDamage(p, m, 1000, 'fire', {}));
+      if (p.hp <= 100 || !p.T.leech_fire) err('Hearth Flame: Fire damage should heal the mage');
+    }
+    // an old build given back on load takes its talent spell off the wheel, and refilling the tree
+    // puts the spell back once
+    {
+      Object.assign(Game, { units: [], ground: [], timers: [], projectiles: [] });
+      const ch = H.newCharacter('T', 'human', 'rogue', '#fff', '#000');
+      ch.level = 30;
+      const tr = G.TALENTS.rogue[2];
+      ch.talents = {};
+      for (const t of tr.talents) ch.talents[t.id] = t.max; // the old way: both of the row 2 pair, the spell and the mastery
+      ch.slots = ['r_gouge', 'r_fang', null, null];
+      const p = H.makePlayer(ch);
+      if (!p.talentsWereReset || H.talentSpent(p) || p.slots.includes('r_fang')) err(`an old build should be given back with its spell off the wheel: ${p.slots}`);
+      H.fillTalentTree(p, 2);
+      H.grantTalentSpell(p, 'r_fang');
+      if (p.slots.filter((x) => x === 'r_fang').length !== 1) err('refilling the tree should put the spell on the wheel once: ' + p.slots);
+    }
+    // Switch trades the learned half of a pair for the other in place, out of combat only
+    {
+      const p = hero('warrior', {}, 30, 0), pair = G.TALENTS.warrior[0].talents.filter((t) => t.row === 2);
+      const r = p.talents[pair[0].id], spent = H.talentSpent(p);
+      p.combatT = Game.t;
+      if (H.switchPick(p, pair[1].id) !== 'Cannot change talents in combat') err('Switch should be refused in combat');
+      p.combatT = -99;
+      const e = H.switchPick(p, pair[1].id);
+      if (e || p.talents[pair[0].id] || p.talents[pair[1].id] !== r || H.talentSpent(p) !== spent || !H.talentsValid(p) || !p.T.w_arcm) err(`Switch: ${e}, ${JSON.stringify(p.talents)}`);
+      if (H.switchPick(p, pair[1].id) !== 'Nothing to switch') err('Switch on the learned half should do nothing');
     }
     // Thousand Cuts: a Hundred Cuts strike that crits awards a combo point
     {

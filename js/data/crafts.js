@@ -94,10 +94,10 @@ const ELIXIR_TIER = ['Minor', 'Lesser', '', 'Greater', 'Superior', 'Major', 'Gra
 const ELIXIR_DUR = 900; // 15 minutes
 const ELIXIRS = {
   might: { name: 'Elixir of Might', art: 'el_might', mods: (t) => ({ dmg: 1.03 + 0.015 * t }), text: (t) => `+${Math.round((0.03 + 0.015 * t) * 1000) / 10}% damage` },
-  stoneskin: { name: 'Elixir of Stoneskin', art: 'el_stone', mods: (t) => ({ taken: 1 - (0.03 + 0.015 * t) }), text: (t) => `${Math.round((0.03 + 0.015 * t) * 1000) / 10}% less damage taken` },
+  stoneskin: { name: 'Elixir of Bedrock', art: 'el_stone', mods: (t) => ({ taken: 1 - (0.03 + 0.015 * t) }), text: (t) => `${Math.round((0.03 + 0.015 * t) * 1000) / 10}% less damage taken` },
   swiftness: { name: 'Elixir of Swiftness', art: 'el_swift', mods: (t) => ({ haste: 1.03 + 0.012 * t, speed: 1.1 }), text: (t) => `+${Math.round((0.03 + 0.012 * t) * 1000) / 10}% attack and casting speed, +10% movement speed` },
   // the frost tier on: might and stoneskin in one flask
-  titan: { name: 'Flask of the Titan', art: 'el_titan', minTier: 6, mods: (t) => ({ dmg: 1.02 + 0.012 * t, taken: 1 - (0.02 + 0.012 * t) }), text: (t) => `+${Math.round((0.02 + 0.012 * t) * 1000) / 10}% damage and ${Math.round((0.02 + 0.012 * t) * 1000) / 10}% less damage taken` },
+  titan: { name: 'Mountainheart Flask', art: 'el_titan', minTier: 6, mods: (t) => ({ dmg: 1.02 + 0.012 * t, taken: 1 - (0.02 + 0.012 * t) }), text: (t) => `+${Math.round((0.02 + 0.012 * t) * 1000) / 10}% damage and ${Math.round((0.02 + 0.012 * t) * 1000) / 10}% less damage taken` },
 };
 // Stat elixirs: one main stat, for an hour of play. They run beside a battle elixir (one of each
 // at a time), last through death and are saved with the character.

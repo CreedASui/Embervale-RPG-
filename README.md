@@ -88,11 +88,12 @@ change play too: Static Build-up turns Nature hits into a free instant bolt, Pin
 a target for a sure critical strike, Marrow Splinters drives a Bone Lance through a whole line, and
 the skill wheel lights up an ability whose next cast is instant. Each tree also has a
 capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
-each tree asks for a choice between two talents, one that hits harder and one that keeps you standing.
+each tree asks for a choice between two talents (in most trees one hits harder and the other keeps you
+standing), and Switch trades one for the other without a reset.
 A row never asks for points in an ability the hero cannot have learned yet: what improves a late ability
 sits in a late row, and a talent whose ability is not on the skill wheel says so, with one tap to put it
-there. A tree's button spends the free points along a ready-made build, and every hero keeps two builds,
-each with its own wheel, to swap between outside a fight.
+there. A tree's button spends the free points in that tree along a ready-made build, and every hero keeps
+two builds, each with its own wheel, to swap between outside a fight.
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
@@ -117,7 +118,7 @@ leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 acros
 tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
 Frostlily, Ashveil and Starblossom herbs, and the hides, cloth and gems of the frozen heights, the
 Citadel and the sky-islands. High-tier recipes add greatswords and warmauls, warbows, signets and
-pendants, the Flask of the Titan and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
+pendants, the Mountainheart Flask and bigger bags. Alchemists also brew five stat elixirs (Brawn, Grace, Vigor, Insight, Serenity) that raise one main stat for an hour of play, beside a battle elixir. Your hero swings the pick at a vein and crouches to cut a herb with the sickle. A node yields one to three materials; gathering
 and crafting give experience, and top-tier crafted gear keeps growing with your skill.
 
 **After the story.** At level 30 the game opens up instead of ending:

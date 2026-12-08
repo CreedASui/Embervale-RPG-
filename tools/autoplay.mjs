@@ -72,7 +72,7 @@ function goTo(screen, x) {
 
 // ------------------------------------------------------------ fighting
 // How each talent tree is played. style: 'caster' holds back and casts, 'melee' closes in and keeps
-// swinging, 'bear' fights in Ironbark Form. hands: what the tree arms itself with.
+// swinging, 'bear' fights in Elderbark Form. hands: what the tree arms itself with.
 const SPEC = {
   warrior: [{ hands: '2h' }, { hands: 'dual' }, { hands: 'shield' }],
   paladin: [{ hands: 'shield' }, { hands: 'shield' }, { hands: '2h' }],
@@ -108,7 +108,7 @@ function useAbilities(m) {
   // a cast an aura has just made instant goes first, then the tree's spell, then what the talents improve
   const rank = (a) => { const i = instant(a); return i && i.instant !== '*' ? 3 : a.talent ? 2 : f.has(a.id) ? 1 : 0; };
   const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl);
-  // the Wildwarden's Ironbark tree fights in its form; the other trees take it only against the strong
+  // the Wildwarden's Elderbark tree fights in its form; the other trees take it only against the strong
   if (p.cls === 'druid' && G.knowsAbility(p, G.ABIL.d_bear)) {
     const want = spec.style === 'bear' || (spec.style !== 'caster' && m.rank !== 'normal');
     if (want && !p.form && near && !p.cast && p.res >= G.playerCost(p, G.ABIL.d_bear)) return G.useAbility(p, G.ABIL.d_bear);

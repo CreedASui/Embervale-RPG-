@@ -146,8 +146,8 @@ const MOBS = {
 
   // ---------------- companions ----------------
   pet_wolf: { name: 'Wolf', arch: 'wolf', col: '#7a6450', col2: '#4a3a2a', size: 0.9, pet: 1 },
-  // the Wildwarden's Ironbark Form (drawn for the player, never spawned)
-  ironbark: { name: 'Ironbark', arch: 'treant', col: '#5a4028', col2: '#5f8a3a', size: 1.15, pet: 1 },
+  // the Wildwarden's Elderbark Form (drawn for the player, never spawned)
+  ironbark: { name: 'Elderbark', arch: 'treant', col: '#5a4028', col2: '#5f8a3a', size: 1.15, pet: 1 },
   pet_skeleton: { name: 'Skeleton', arch: 'humanoid', sprite: 'restless_skeleton', look: { headType: 'skull', skin: '#e0dcc8', bones: 1, w: 0.85, gear: { chest: '#5a5040', weapon: { sub: 'sword', color: '#8a8a80' } } }, size: 0.95, pet: 1 },
   pet_imp: { name: 'Imp', arch: 'imp', col: '#e05020', col2: '#7a1a08', size: 0.75, pet: 1, ranged: { school: 'fire', proj: 'fire', range: 320 } },
   // ---- Starfall Reach

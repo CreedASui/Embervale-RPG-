@@ -210,7 +210,7 @@ const CLASSES = {
         },
       },
       {
-        id: 'r_whirl', name: 'Whirling Blades', icon: ['swirl', '#d0d0d0', '#202020'], lvl: 12, cost: 30, cd: 6, range: 0, school: 'physical',
+        id: 'r_whirl', name: 'Blade Gyre', icon: ['swirl', '#d0d0d0', '#202020'], lvl: 12, cost: 30, cd: 6, range: 0, school: 'physical',
         desc: () => 'Spin, hitting all nearby enemies for 70% weapon damage. Awards 1 combo point.',
         run: (c) => {
           const foes = enemiesNear(c, c.x, 100);
@@ -239,7 +239,7 @@ const CLASSES = {
     start: { weapon: 'staff', chest: 'cloth', legs: 'cloth' },
     abilities: [
       {
-        id: 'pr_bolt', name: 'Holy Bolt', icon: ['holy', '#fff0b0', '#806020'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'holy',
+        id: 'pr_bolt', name: 'Hallowed Bolt', icon: ['holy', '#fff0b0', '#806020'], lvl: 1, cost: mc(12, 4), cd: 0, cast: 2, range: 380, school: 'holy',
         desc: (c) => `Smite an enemy for ${R(7 + 4.5 * rl(c) + c.st.sp * 0.45)} Holy damage.`,
         run: (c, t) => { fireProjectile(c, t, 'holy', (tt) => spellDamage(c, tt, 7 + 4.5 * rl(c) + c.st.sp * 0.45, 'holy', { canCrit: true })); return true; },
       },
@@ -396,7 +396,7 @@ const CLASSES = {
         run: (c, t) => { fireProjectile(c, t, 'shadow', (tt) => spellDamage(c, tt, 8 + 5 * rl(c) + c.st.sp * 0.5, 'shadow', { canCrit: true })); return true; },
       },
       {
-        id: 'wl_imp', name: 'Raise Skeleton', icon: ['imp', '#ff6020', '#400800'], lvl: 3, cost: mc(20, 4), cd: 5, cast: 3, range: 0, target: 'self', school: 'shadow',
+        id: 'wl_imp', name: 'Stir the Bones', icon: ['imp', '#ff6020', '#400800'], lvl: 3, cost: mc(20, 4), cd: 5, cast: 3, range: 0, target: 'self', school: 'shadow',
         desc: () => 'Raise a skeleton warrior that fights at your side and draws enemies to itself, or mend it to full health.',
         run: (c) => { summonPet(c, 'skeleton'); return true; },
       },
@@ -406,7 +406,7 @@ const CLASSES = {
         run: (c, t) => { addAura(t, { id: 'wither', name: 'Grave Rot', dur: 18, tick: 3, debuff: 1, school: 'shadow', perTick: (14 + 8 * rl(c) + c.st.sp * 0.6) / 6, icon: ['eye', '#60a020', '#102000'] }, c); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: '#80c040' }); return true; },
       },
       {
-        id: 'wl_siphon', name: 'Soul Siphon', icon: ['blood', '#c02060', '#300010'], lvl: 8, cost: mc(15, 4), cd: 10, range: 400, school: 'shadow',
+        id: 'wl_siphon', name: 'Grave Draught', icon: ['blood', '#c02060', '#300010'], lvl: 8, cost: mc(15, 4), cd: 10, range: 400, school: 'shadow',
         desc: (c) => `Tear ${R(6 + 4 * rl(c) + c.st.sp * 0.35)} health from the target's soul and heal yourself for the same.`,
         run: (c, t) => { spawnFx('drain', t.x, t.y - t.h * 0.5, { tx: c.x, ty: c.y - 30, color: '#e03060' }); const d = spellDamage(c, t, 6 + 4 * rl(c) + c.st.sp * 0.35, 'shadow', { canCrit: true }); if (d > 0) healUnit(c, c, d); return true; },
       },
@@ -430,7 +430,7 @@ const CLASSES = {
     mod: { str: 1, agi: 0, sta: 0, int: 2, spi: 2 },
     growth: { str: 1.3, agi: 1.0, sta: 1.8, int: 2.0, spi: 1.8 },
     prio: ['int', 'sta', 'agi'], role: 'Hybrid - Shapeshifter',
-    desc: 'Warden of the wild places. Throws thorns and starlight, heals with living bloom, and can become a walking ironbark treant.',
+    desc: 'Warden of the wild places. Throws thorns and starlight, heals with living bloom, and can become a walking elderbark treant.',
     start: { weapon: 'staff', chest: 'leather', legs: 'leather' },
     abilities: [
       {
@@ -449,7 +449,7 @@ const CLASSES = {
         run: (c, t) => { spawnFx('beam', t.x, t.y, { color: '#d0b0ff' }); spellDamage(c, t, 4 + 2 * rl(c) + c.st.sp * 0.2, 'arcane', { canCrit: true }); addAura(t, { id: 'moonbeam', name: 'Starseed', dur: 12, tick: 3, debuff: 1, school: 'arcane', perTick: (6 + 3 * rl(c) + c.st.sp * 0.25) / 4, icon: ['moon', '#c0a0ff', '#201040'] }, c); return true; },
       },
       {
-        id: 'd_bear', name: 'Ironbark Form', icon: ['paw', '#8a5a30', '#201008'], lvl: 8, cost: mc(20, 2), cd: 1.5, range: 0, school: 'nature', toggle: true,
+        id: 'd_bear', name: 'Elderbark Form', icon: ['paw', '#8a5a30', '#201008'], lvl: 8, cost: mc(20, 2), cd: 1.5, range: 0, school: 'nature', toggle: true,
         desc: () => 'Become a walking treant of ironbark: armor x3, +30% maximum health, and your branches hit much harder. Casting any other spell turns you back.',
         run: (c) => { setForm(c, c.form === 'bear' ? null : 'bear'); return true; },
       },

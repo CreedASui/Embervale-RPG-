@@ -72,7 +72,7 @@ function talentBlock(p, id) {
   if (talentRank(p, id) >= t.max) return 'Fully learned';
   // before the points check, so a second capstone or the other half of a pair stays greyed out even with no points to spend
   if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to switch)`; }
-  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Reset to switch)`; }
+  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Switch trades it for this)`; }
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
   const need = TALENT_REQ[t.row];
   const have = treeSpent(p, t.tree);
@@ -80,11 +80,18 @@ function talentBlock(p, id) {
   return null;
 }
 
-// A spell a talent has just taught goes on the wheel if there is room; otherwise a toast says where to find it.
+// A spell a talent has just taught goes on the wheel if there is room (and it is not there
+// already); otherwise a toast says where to find it.
 function grantTalentSpell(p, sid) {
-  const i = p.slots ? p.slots.indexOf(null) : -1;
+  const on = !!(p.slots && p.slots.includes(sid));
+  const i = on || !p.slots ? -1 : p.slots.indexOf(null);
   if (i >= 0) p.slots[i] = sid;
-  if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
+  if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${on || i >= 0 ? '' : '. Put it on your skill wheel from Spells.'}`, 'gold');
+}
+// A talent spell whose talent the hero no longer holds leaves the wheel.
+function dropLostTalentSpells(p) {
+  if (!p.slots) return;
+  for (let i = 0; i < p.slots.length; i++) { const ab = ABIL[p.slots[i]]; if (ab && ab.talent && !talentRank(p, ab.talent)) p.slots[i] = null; }
 }
 
 function learnTalent(p, id) {
@@ -99,13 +106,30 @@ function learnTalent(p, id) {
 
 // The auras a talent build leaves on its hero: a reset or a change of build takes them away.
 const TALENT_AURAS = ['rampage', 'pom', 'nightfall', 'secondwind', 'earthshield', 'seethe', 'static_up', 'kindle_up', 'dawnans', 'stormeye'];
-function clearTalentAuras(p) { for (const id of TALENT_AURAS) removeAura(p, id); }
+function clearTalentAuras(p) {
+  if (!p.auras) return;
+  for (let i = p.auras.length - 1; i >= 0; i--) if (TALENT_AURAS.includes(p.auras[i].id)) p.auras.splice(i, 1);
+}
 
 function resetTalents(p) {
   p.talents = {};
-  applyTalents(p);
-  if (p.slots) p.slots = p.slots.map((id) => (id && ABIL[id] && ABIL[id].talent ? null : id));
+  applyTalents(p); // takes the talent spells off the wheel
   clearTalentAuras(p);
+}
+
+// Of a row 2 pair, take the other talent instead of the one learned, at the same rank: the
+// tree keeps its points, so the rows above stay open. Out of combat only, like a reset.
+function switchPick(p, id) {
+  const t = TALENT_BY_ID[id], o = t && t.cls === p.cls ? pickHeld(p, t) : null;
+  if (!o) return 'Nothing to switch';
+  if (inCombat(p)) return 'Cannot change talents in combat';
+  const r = talentRank(p, o.id);
+  if (r > t.max) return `${t.name} holds only ${t.max} points`;
+  delete p.talents[o.id];
+  p.talents[id] = r;
+  clearTalentAuras(p);
+  applyTalents(p);
+  return null;
 }
 
 // The abilities a talent works through: those its fx keys name, the spell it teaches
@@ -128,27 +152,39 @@ function talentIdle(p, t) {
   return known.length > 0 && known.every((id) => !(p.slots || []).includes(id));
 }
 
-// A tree button of the talent window: spend the free points along tree i's plan and put
-// the spells it teaches on the wheel. Returns how many points went in.
+// A tree button of the talent window: spend the free points in tree i, along its plan, and
+// put the spells it teaches on the wheel. Returns how many points went in.
 function fillTalentTree(p, i) {
   const before = talentSpent(p), had = new Set(Object.keys(p.talents).filter((id) => p.talents[id] > 0));
-  autoTalents(p, i);
+  autoTalents(p, i, true);
   for (const id in p.talents) { const t = TALENT_BY_ID[id]; if (t && t.spell && p.talents[id] > 0 && !had.has(id)) grantTalentSpell(p, t.spell); }
   return talentSpent(p) - before;
+}
+// Whether tree i has a talent that can take a point now (the tree button is lit).
+function treeCanTake(p, i) {
+  const tr = (TALENTS[p.cls] || [])[i];
+  return !!tr && tr.talents.some((t) => !talentBlock(p, t.id));
 }
 
 // Spend the character's points along a talent plan (bots, the tree buttons of the talent
 // window). The second tree is the one the hero has already put points in, and a row 2
-// choice the hero has made stands.
-function autoTalents(p, treeIdx) {
-  const n = treePoints(p);
+// choice the hero has made stands. With onlyTree the points go into treeIdx alone.
+// A talent that works from a later level (t.from: the ability it hooks arrives then)
+// waits while another talent of its row can take the point.
+function autoTalents(p, treeIdx, onlyTree) {
+  const n = treePoints(p), trees = TALENTS[p.cls] || [];
   let other = null;
   for (let i = 0; i < n.length; i++) if (i !== treeIdx && n[i] > 0 && (other == null || n[i] > n[other])) other = i;
-  const plan = talentPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
+  let plan = talentPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
+  if (onlyTree && trees[treeIdx]) plan = plan.filter((id) => TALENT_BY_ID[id].tree === trees[treeIdx].id);
+  const count = (id) => plan.filter((x) => x === id).length;
+  const open = (id) => talentRank(p, id) < count(id) && !talentBlock(p, id);
   for (const id of plan) {
     if (talentsUnspent(p) <= 0) break;
-    const want = plan.filter((x) => x === id).length;
-    if (talentRank(p, id) < want && !talentBlock(p, id)) p.talents[id] = talentRank(p, id) + 1;
+    if (!open(id)) continue;
+    const t = TALENT_BY_ID[id];
+    if (t.from > p.level && plan.some((x) => x !== id && TALENT_BY_ID[x].tree === t.tree && TALENT_BY_ID[x].row === t.row && !(TALENT_BY_ID[x].from > p.level) && open(x))) continue;
+    p.talents[id] = talentRank(p, id) + 1;
   }
   applyTalents(p);
 }
@@ -200,7 +236,11 @@ function applyTalents(p) {
   if (over > 0) p.talents = {};
   for (const id of Object.keys(p.talents)) if (!TALENT_BY_ID[id] || TALENT_BY_ID[id].cls !== p.cls) delete p.talents[id];
   const why = talentsInvalidWhy(p);
-  if (why) { p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why; }
+  if (why) {
+    p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why;
+    clearTalentAuras(p);
+  }
+  dropLostTalentSpells(p); // a build given back (or changed) takes its talent spells off the wheel
   p.staticN = 0; p.kindleN = 0; // the counts toward Static Build-up and Kindled Faith start over
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
@@ -308,6 +348,14 @@ function instantAura(p, ab) {
   return hit;
 }
 
+// What lights the skill wheel's gold ring: an aura that makes this ability's own next cast
+// instant. Stopped Clock ('*', ready for any spell most of the time) keeps to its buff icon.
+function instantProc(p, ab) {
+  if (!ab.cast) return null;
+  for (const a of p.auras) { const i = a.instant; if (i && i !== '*' && (i === ab.id || (Array.isArray(i) && i.includes(ab.id)))) return a; }
+  return null;
+}
+
 // Damage multiplier from the attacker's talents.
 function talentDamageMult(op, src, tgt, school, o) {
   const T = op.T;
@@ -356,7 +404,7 @@ function staticCharge(op, o) {
   ftext(op, 'Static Build-up!', '#a0d0ff', 0.9);
 }
 
-// Kindled Faith: every few Holy Bolts that land make the next Mend instant. The count goes
+// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant. The count goes
 // on while one waits, so a Mend saved for later stays ready.
 function kindleCharge(op) {
   op.kindleN = (op.kindleN || 0) + 1;
@@ -401,9 +449,10 @@ const SEETHE_RAGE = 60;
 function updateSeething(p) {
   const v = tal(p, 'seethe'), want = v > 0 && p.resType === 'rage' && p.res >= SEETHE_RAGE;
   const a = p.seetheAura && p.auras.includes(p.seetheAura) ? p.seetheAura : null;
-  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 600, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
+  // it lasts as long as the Rage does: a duration past 1e4 shows no countdown
+  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 1e5, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
   else if (a && !want) { removeAura(p, 'seethe'); p.seetheAura = null; }
-  else if (a) { a.mods.haste = 1 + v; a.dur = 600; }
+  else if (a) { a.mods.haste = 1 + v; a.dur = 1e5; }
 }
 
 // After a hit landed: leech, procs and capstones.

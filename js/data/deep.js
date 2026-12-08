@@ -132,15 +132,21 @@ const DEEP = {
       mastery: { id: 'h_galem', name: 'Gale Mastery', icon: ['arrow', '#c0f8ff', '#104050'], fx: { h_galem: 1 }, desc: () => 'Piercing Gale throws every enemy it hits back a few steps and carries you a long step away from them: room to keep shooting. Bosses stand fast, and nobody is thrown off a ledge.' } },
     { tree: 'surv', spell: {
       id: 'h_trap', name: 'Blazing Snare', icon: ['burst', '#ff8030', '#401000'], cost: mc(15, 3), cd: 15, range: 380, school: 'fire',
-      desc: (c) => `Throw a fire trap under the target: it roots enemies there for 2 sec and burns for ${R(5 + 2 * rl(c) + c.st.rap * 0.08)} Fire damage every second for 5 sec.`,
+      desc: (c) => `Throw a fire trap under the target: it roots enemies there for 2 sec and burns for ${R(5 + 2 * rl(c) + c.st.rap * 0.08)} Fire damage every second for ${tal(c, 'h_trapm') ? 8 : 5} sec.${tal(c, 'h_trapm') ? ' Every enemy that steps into the fire later is rooted too, once.' : ''}`,
       run: (c, t) => {
-        const x = t.x;
-        addGroundEffect(c, x, { at: t, r: 80, dur: tal(c, 'h_trapm') ? 8 : 5, tick: 1, color: '#ff8030', fn: (e) => spellDamage(c, e, 5 + 2 * rl(c) + c.st.rap * 0.08, 'fire') });
-        for (const e of enemiesNear(c, x, 80, 0, t)) addAura(e, { id: 'root', name: 'Snared', dur: 2, debuff: 1, flags: { root: 1 }, icon: ['burst', '#ff8030', '#401000'] }, c);
+        const x = t.x, trap = tal(c, 'h_trapm');
+        const snared = { id: 'root', name: 'Snared', dur: 2, debuff: 1, flags: { root: 1 }, icon: ['burst', '#ff8030', '#401000'] };
+        const held = enemiesNear(c, x, 80, 0, t);
+        // Wildfire Trap: the fire is a real trap: whoever walks into it while it burns is held once
+        addGroundEffect(c, x, { at: t, r: 80, dur: trap ? 8 : 5, tick: 1, color: '#ff8030', fn: (e) => {
+          spellDamage(c, e, 5 + 2 * rl(c) + c.st.rap * 0.08, 'fire');
+          if (trap && e.alive && !held.includes(e)) { held.push(e); addAura(e, snared, c); }
+        } });
+        for (const e of held) addAura(e, snared, c);
         return true;
       } },
       passive: { id: 'h_tracker', name: 'Light Tread', max: 2, icon: ['boot', '#c0a060', '#302010'], fx: { speed: 0.04, dodge: 0.02 }, desc: (r) => `+${4 * r}% movement speed and +${2 * r}% dodge.` },
-      mastery: { id: 'h_trapm', name: 'Wildfire Trap', icon: ['burst', '#ffb060', '#401000'], fx: { h_trapm: 1, dmg_h_trap: 0.25 }, desc: () => 'Blazing Snare burns 3 sec longer and deals 25% more damage.' } },
+      mastery: { id: 'h_trapm', name: 'Wildfire Trap', icon: ['burst', '#ffb060', '#401000'], fx: { h_trapm: 1 }, desc: () => 'Blazing Snare burns 3 sec longer, and every enemy that steps into the fire while it burns is rooted for 2 sec, once: lay it in the path of a charge.' } },
   ],
 
   rogue: [
@@ -168,7 +174,7 @@ const DEEP = {
       passive: { id: 'r_flow', name: 'Blade Flow', max: 2, icon: ['swirl', '#d0d0e0', '#202030'], fx: { haste: 0.05, energy: 0.05 }, desc: (r) => `+${5 * r}% attack speed and ${5 * r}% faster Energy.` },
       mastery: { id: 'r_cutsm', name: 'Thousand Cuts', icon: ['dagger', '#ffffff', '#404050'], fx: { r_cutsm: 1 }, desc: () => 'Every Hundred Cuts strike that lands a critical hit awards an extra combo point.' } },
     { tree: 'sub', spell: {
-      id: 'r_fang', name: 'Shadow Fang', icon: ['moon', '#9060e0', '#200840'], cost: 30, cd: 12, range: 300, school: 'shadow',
+      id: 'r_fang', name: 'Duskfang', icon: ['moon', '#9060e0', '#200840'], cost: 30, cd: 12, range: 300, school: 'shadow',
       desc: (c) => `Step through the shadows behind the target and bite: weapon damage plus ${R(10 + 3 * rl(c))}, always a critical strike. Awards 2 combo points.`,
       run: (c, t) => {
         c.x = clamp(t.x - t.facing * (reach(c, t) - 6), 20, WORLD_W - 20); c.facing = t.x > c.x ? 1 : -1;
@@ -179,7 +185,7 @@ const DEEP = {
         return true;
       } },
       passive: { id: 'r_dusk', name: 'Gloaming Blade', max: 2, icon: ['dagger', '#8060c0', '#200840'], fx: { crit: 0.03, dmg_shadow: 0.05, cd_r_blur: 10 }, desc: (r) => `+${3 * r}% critical strike chance, Shadow damage +${5 * r}% and Blur cooldown is reduced by ${10 * r} sec.` },
-      mastery: { id: 'r_fangm', name: 'Nightstep', icon: ['moon', '#c0a0ff', '#300860'], fx: { r_fangm: 1 }, desc: () => 'Shadow Fang awards 3 combo points and veils you in shadow for 2 sec, so your next strike is an ambush.' } },
+      mastery: { id: 'r_fangm', name: 'Nightstep', icon: ['moon', '#c0a0ff', '#300860'], fx: { r_fangm: 1 }, desc: () => 'Duskfang awards 3 combo points and veils you in shadow for 2 sec, so your next strike is an ambush.' } },
   ],
 
   priest: [
@@ -276,30 +282,49 @@ const DEEP = {
       mastery: { id: 'm_phoem', name: 'Rising Ash', icon: ['flame', '#ffd060', '#602000'], fx: { m_phoem: 1, cast_m_phoenix: 0.5 }, desc: () => 'Firebird casts 0.5 sec faster and heals you for 10% of the damage it deals.' } },
     { tree: 'frost', spell: {
       id: 'm_glacial', name: 'Icefall Spike', icon: ['frost', '#a0e0ff', '#103050'], cost: mc(26, 6), cd: 14, cast: 2, range: 420, school: 'frost',
-      desc: (c) => `Drop a giant icicle on the target: ${R(24 + 8 * rl(c) + c.st.sp * 0.8)} Frost damage, freezing it in place for 3 sec.${tal(c, 'm_glacm') ? ' On a target already frozen or rooted, it shatters and freezes every enemy near it for 2 sec.' : ''}`,
+      desc: (c) => `Drop a giant icicle on the target: ${R(24 + 8 * rl(c) + c.st.sp * 0.8)} Frost damage, freezing it in place for 3 sec.${tal(c, 'm_glacm') ? ' On a target already frozen or rooted, it shatters: every enemy near it freezes solid for at least 2 sec, and damage no longer breaks that ice.' : ''}`,
       run: (c, t) => {
         const frozen = { id: 'root', name: 'Frozen', dur: 3, debuff: 1, flags: { root: 1 }, frozen: 1, icon: ['frost', '#a0e0ff', '#103050'] };
+        const rootOn = (u) => u.auras.find((a) => a.id === 'root' && a.dur > 0);
         const held = hasFlag(t, 'root'); // Frozen Core: Ice Ring, then the spike
+        const cur = rootOn(t), left = cur ? cur.dur : 0; // a longer hold is never cut short
         spellDamage(c, t, 24 + 8 * rl(c) + c.st.sp * 0.8, 'frost', { canCrit: true });
-        addAura(t, frozen, c);
+        addAura(t, Object.assign({}, frozen, { dur: Math.max(3, left) }), c);
         if (held && tal(c, 'm_glacm')) {
           spawnFx('ring', t.x, t.y - 20, { color: '#c0f0ff', r: 100 });
-          for (const e of enemiesNear(c, t.x, 100, 0, t)) if (e !== t) addAura(e, Object.assign({}, frozen, { dur: 2 }), c);
+          for (const e of enemiesNear(c, t.x, 100, 0, t)) {
+            if (e === t) continue;
+            const cur = rootOn(e);
+            // the shatter freezes an Ice Ring hold solid for the time it has left; others for 2 sec
+            if (cur && cur.dur >= 2) { cur.breakDmg = 0; cur.frozen = 1; } else addAura(e, Object.assign({}, frozen, { dur: 2 }), c);
+          }
         }
         shake(4); return true;
       } },
       passive: { id: 'm_permafrost', name: "Glacier's Heart", max: 2, icon: ['frost', '#c0f0ff', '#204060'], fx: { dmg_frost: 0.06, taken: 0.02 }, desc: (r) => `Frost damage +${6 * r}% and you take ${2 * r}% less damage.` },
-      mastery: { id: 'm_glacm', name: 'Frozen Core', icon: ['frost', '#ffffff', '#305070'], fx: { m_glacm: 1 }, desc: () => 'Icefall Spike on a target that is already frozen or rooted shatters, freezing every enemy near it for 2 sec. Ice Ring first, then the spike.', abs: ['m_ring'] } },
+      mastery: { id: 'm_glacm', name: 'Frozen Core', icon: ['frost', '#ffffff', '#305070'], fx: { m_glacm: 1 }, desc: () => 'Icefall Spike on a target that is already frozen or rooted shatters: every enemy near it freezes solid for at least 2 sec, and damage no longer breaks that ice. Ice Ring first, then the spike.', abs: ['m_ring'] } },
     { tree: 'arcane', spell: {
       id: 'm_orb', name: 'Rift Orb', icon: ['star', '#d080ff', '#300040'], cost: mc(24, 5), cd: 8, range: 420, school: 'arcane',
-      desc: (c) => `Send a slow orb of arcane power at the target: ${R(18 + 6.5 * rl(c) + c.st.sp * 0.65)} Arcane damage to it and every enemy near it.${tal(c, 'm_orbm') ? ' Refunds 30% of its mana cost.' : ''}`,
+      desc: (c) => `Send a slow orb of arcane power at the target: ${R(18 + 6.5 * rl(c) + c.st.sp * 0.65)} Arcane damage to it and every enemy near it.${tal(c, 'm_orbm') ? ' It leaves a rift where it bursts: 1.5 sec later the rift draws nearby enemies in and bursts again for half the damage.' : ''}`,
       run: (c, t) => {
-        fireProjectile(c, t, 'arcane', (tt) => { for (const e of enemiesNear(c, tt.x, 90, 0, tt)) spellDamage(c, e, 18 + 6.5 * rl(c) + c.st.sp * 0.65, 'arcane', { canCrit: true }); });
-        if (tal(c, 'm_orbm')) c.res = Math.min(c.st.maxRes, c.res + playerCost(c, ABIL.m_orb) * 0.3);
+        const dmg = () => 18 + 6.5 * rl(c) + c.st.sp * 0.65;
+        fireProjectile(c, t, 'arcane', (tt) => {
+          for (const e of enemiesNear(c, tt.x, 90, 0, tt)) spellDamage(c, e, dmg(), 'arcane', { canCrit: true });
+          if (!tal(c, 'm_orbm')) return;
+          // Orbit: the rift the orb leaves pulls the pack together, then bursts again
+          const x = tt.x, y = footY(tt);
+          spawnFx('ring', x, y - 30, { color: '#d080ff', r: 60 });
+          setTimeout0(1.5, () => {
+            if (!c.alive) return;
+            for (const e of enemiesNear(c, x, 160, 0, y)) if (e.rank !== 'boss' && Math.abs(e.x - x) > 20) shoveX(e, Math.sign(x - e.x) * Math.min(60, Math.abs(e.x - x) - 20));
+            spawnFx('ring', x, y - 30, { color: '#e0a0ff', r: 95 });
+            for (const e of enemiesNear(c, x, 90, 0, y)) spellDamage(c, e, dmg() * 0.5, 'arcane', { canCrit: true });
+          });
+        });
         return true;
       } },
       passive: { id: 'm_focus', name: 'Focused Weave', max: 2, icon: ['star', '#f0a0ff', '#300040'], fx: { int: 0.04, cost: 0.04 }, desc: (r) => `+${4 * r}% Intellect and abilities cost ${4 * r}% less mana.` },
-      mastery: { id: 'm_orbm', name: 'Orbit', icon: ['star', '#ffffff', '#500060'], fx: { m_orbm: 1, dmg_m_orb: 0.1 }, desc: () => 'Rift Orb deals 10% more damage and refunds 30% of its mana cost.' } },
+      mastery: { id: 'm_orbm', name: 'Orbit', icon: ['star', '#ffffff', '#500060'], fx: { m_orbm: 1 }, desc: () => 'Rift Orb leaves a rift where it bursts: 1.5 sec later the rift draws the enemies near it in and bursts again for half the damage. Bosses stand fast.' } },
   ],
 
   warlock: [
@@ -354,7 +379,7 @@ const DEEP = {
       mastery: { id: 'd_moonm', name: 'Night Sowing', icon: ['moon', '#ffffff', '#203060'], fx: { d_moonm: 1 }, desc: () => 'Moonfall also plants a free Starseed in the target.' } },
     { tree: 'feral', spell: {
       id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical', inForm: true,
-      desc: (c) => `A huge swipe of bark and claw: weapon damage plus ${R(10 + 3.5 * rl(c))} to every enemy in front of you${tal(c, 'd_maulm') ? ', and you are healed for 3% of your maximum health per enemy struck' : ''}. Keeps you in Ironbark Form.`,
+      desc: (c) => `A huge swipe of bark and claw: weapon damage plus ${R(10 + 3.5 * rl(c))} to every enemy in front of you${tal(c, 'd_maulm') ? ', and you are healed for 3% of your maximum health per enemy struck' : ''}. Keeps you in Elderbark Form.`,
       run: (c) => {
         const hit = enemiesNear(c, c.x + c.facing * 50, 100);
         for (const e of hit) meleeStrike(c, e, { bonus: 10 + 3.5 * rl(c) });
