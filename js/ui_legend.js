@@ -16,7 +16,11 @@ Object.assign(UI, {
     const C = Chron.get(), S = chronSnapshot(p);
     $('.wt', w).textContent = `Chronicle · ${achPoints()} points`;
     const tabs = [['deeds', `Deeds ${ACHS.filter((a) => C.ach[a.id]).length}/${ACHS.length}`], ['beasts', `Bestiary ${S.seen}/${BESTIARY.length}`], ['fish', `Fish ${FISHES.filter((f) => C.fish[f.id]).length}/${FISHES.length}`], ['coll', 'Collection'], ['renown', 'Renown'], ['rewards', 'Rewards']];
-    const body = this.chronTab === 'fish' ? this.chronFishHTML(S) : this.chronTab === 'coll' ? this.chronCollHTML(S) : this.chronTab === 'beasts' ? this.chronBeastsHTML(S) : this.chronTab === 'renown' ? this.chronRenownHTML(S) : this.chronTab === 'rewards' ? this.chronRewardsHTML(S) : this.chronDeedsHTML(S);
+    // the Legend ranks, once there is a level-30 hero to spend them or a rank to show
+    const legend = p.level >= LEVEL_CAP || C.lrank > 0;
+    if (legend) tabs.push(['legend', `Legend${legendUnspent(p) ? ` <i class="ch-dot">${legendUnspent(p)}</i>` : ''}`]);
+    else if (this.chronTab === 'legend') this.chronTab = 'deeds';
+    const body = this.chronTab === 'fish' ? this.chronFishHTML(S) : this.chronTab === 'coll' ? this.chronCollHTML(S) : this.chronTab === 'beasts' ? this.chronBeastsHTML(S) : this.chronTab === 'renown' ? this.chronRenownHTML(S) : this.chronTab === 'rewards' ? this.chronRewardsHTML(S) : this.chronTab === 'legend' ? this.chronLegendHTML(S) : this.chronDeedsHTML(S);
     const wb = $('.wb', w), old = wb.querySelector('.ch-scroll'), keep = old && old.dataset.k === this.chronTab + this.chronCat + this.chronZone ? old.scrollTop : 0;
     wb.innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${k === this.chronTab ? 'on' : ''}" data-ct="${k}">${l}</button>`).join('')}</div>${body}`;
     const sc = wb.querySelector('.ch-scroll');
@@ -29,7 +33,28 @@ Object.assign(UI, {
     on('[data-ti]', (el) => choose('title', el.dataset.ti || null));
     on('[data-au]', (el) => { if (!el.classList.contains('locked')) choose('aura', el.dataset.au); });
     on('[data-sd]', (el) => { if (!el.classList.contains('locked')) choose('std', el.dataset.sd); });
+    // a Legend rank in or out (legendSpend sounds and saves; nothing is redrawn on a refusal)
+    wb.querySelectorAll('[data-lg]').forEach((el) => (el.onclick = () => { if (!el.disabled && legendSpend(p, el.dataset.lg, +el.dataset.d)) this.renderChron(); }));
     this.bindColl(on, p);
+  },
+
+  // The Legend ranks: the shared rank and its bar, then this hero's four tracks with a round - and +.
+  chronLegendHTML(S) {
+    const p = S.p, C = S.C, a = p.ch.legend || {}, cap = p.level >= LEVEL_CAP, free = legendUnspent(p);
+    const max = C.lrank >= LEGEND.max, need = max ? LEGEND.overflow : legendNeed(C.lrank);
+    const rows = Object.keys(LEGEND.tracks).map((k) => {
+      const t = LEGEND.tracks[k], n = Math.min(LEGEND.trackCap, a[k] || 0);
+      return `<div class="lg-row ${n ? 'on' : ''}"><div class="lg-name"><b>${t.name}</b><span class="small dim">${legendLine(k, 1)} a rank</span></div>
+        <button class="lg-btn minus" data-lg="${k}" data-d="-1" ${cap && n > 0 ? '' : 'disabled'} aria-label="Take a rank out of ${t.name}"></button>
+        <div class="lg-n"><b>${n}</b>/${LEGEND.trackCap}</div>
+        <button class="lg-btn plus" data-lg="${k}" data-d="1" ${cap && free > 0 && n < LEGEND.trackCap ? '' : 'disabled'} aria-label="Put a rank into ${t.name}"></button>
+        <div class="lg-now">${!cap ? `<span class="dim">from level ${LEVEL_CAP}</span>` : n ? legendLine(k, n) : '<span class="dim">no ranks yet</span>'}</div></div>`;
+    }).join('');
+    return `<div class="lg ch-scroll"><div class="lg-head"><div class="lg-rank"><small>Legend rank</small><b>${C.lrank}</b></div>
+        <div class="lg-sum"><div class="lg-free">${cap ? (free ? `<b>${free}</b> point${free > 1 ? 's' : ''} to spend` : C.lrank ? 'Every point is spent' : 'No ranks yet') : `Spent by heroes of level ${LEVEL_CAP}`}</div>
+        <div class="pbar ch-bar"><div style="width:${Math.min(100, (C.lxp / need) * 100)}%"></div><span>${max ? `${C.lxp} / ${need} to ${LEGEND.overflowShards} Rift Shards` : `${C.lxp} / ${need} to rank ${C.lrank + 1}`}</span></div></div></div>
+      <div class="lg-rows">${rows}</div>
+      <div class="small dim ch-foot">Experience earned at level ${LEVEL_CAP} raises the Legend rank, up to ${LEGEND.max}${max ? '; past it, Rift Shards' : ''}. Ranks are shared by all your heroes; each level-${LEVEL_CAP} hero spends them its own way, and can take points back out of combat for free.</div></div>`;
   },
 
   chronDeedsHTML(S) {

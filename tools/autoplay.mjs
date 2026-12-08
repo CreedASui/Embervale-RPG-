@@ -2,10 +2,11 @@
 // screens, takes and hands in quests, fights, loots, gathers and equips upgrades,
 // from level 1 until Malgrath falls. Proves every quest can be completed and
 // reports the level reached in each zone.
-// Run: node tools/autoplay.mjs [--race human] [--class warrior] [--quiet] [--check] [--shop] [--bands]
+// Run: node tools/autoplay.mjs [--race human] [--class warrior] [--quiet] [--check] [--shop] [--bands] [--boon]
 // The end of a run prints a LOOT and ECONOMY ledger: drops by rank and quality, how many were
 // upgrades when they fell, dry spells, rare-find gaps, gold by source and sink, and potions.
 // --shop buys a mount at 10 and Swift Riding at 25; --bands fails a run whose ledger is out of band.
+// --boon plays an alt with Heir's Boon (the player already has a level-30 hero): creatures give 40% more.
 import { loadGame } from './load.mjs';
 
 const args = process.argv.slice(2);
@@ -109,6 +110,7 @@ for (const k of ['equipItem', 'equipOffhand']) {
 
 const ch = G.newCharacter('Bot', RACE, CLS, '#ccc', '#333');
 Game.start(ch);
+if (args.includes('--boon')) Game.heir = true; // (legendStart finds no level-30 hero in a headless run)
 const p = Game.player;
 const dt = 1 / 30;
 // PACE=1.5 tries a longer road: every level asks that many times the experience
@@ -535,6 +537,7 @@ const won = p.done.has('sr_vhalor');
 console.log(`\n${RACE} ${CLS}${TREE >= 0 ? ' (' + G.TALENTS[CLS][TREE].name + ')' : ''}: ${won ? 'FINISHED the game' : 'did not finish'} in ${fmtT(Game.t)} of game time, level ${p.level}, ${p.done.size}/${Object.values(QUESTS).filter((q) => !q.faction || q.faction === G.RACES[RACE].faction).length} quests, ${p.kills} kills (${stats.grindKills} grinding), ${stats.deaths} deaths, ${stats.upgrades} gear upgrades, ${G.fmtMoney(p.money)} in the purse after ${G.fmtMoney(stats.trained || 0)} of training`);
 console.log(`time: fighting ${fmtT(stats.tFight || 0)}, resting ${fmtT(stats.tRest || 0)}${stats.restFor ? ' (' + Object.entries(stats.restFor).map(([k, v]) => k + ' ' + fmtT(v)).join(', ') + ')' : ''}, travel and the rest ${fmtT(Game.t - (stats.tFight || 0) - (stats.tRest || 0))}`);
 console.log(`hands: ${p.equip.weapon ? p.equip.weapon.sub : 'none'} + ${p.equip.offhand ? p.equip.offhand.sub || p.equip.offhand.slot : 'nothing'}`);
+{ const C = G.Chron.get(); if (Game.heir || C.lrank || C.lxp) console.log(`legend: ${Game.heir ? "Heir's Boon on; " : ''}Legend rank ${C.lrank}, ${C.lxp} XP toward the next after reaching ${G.LEVEL_CAP}`); }
 if (dealt.pet) console.log(`pet: dealt ${Math.round((dealt.pet / (dealt.pet + dealt.me)) * 100)}% of the damage`);
 if (stats.aside) console.log(`aside: ${stats.aside} times a quest was left for later after five deaths`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));

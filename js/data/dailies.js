@@ -1,8 +1,9 @@
 'use strict';
-// Daily bounties. Every town has a Bounty Warden with two hunts from its own
-// zone, at levels that zone is meant for. A character may finish two bounties
-// a day (local time), anywhere; each pays twice the experience of a normal
-// quest. Their markers are blue. Status per character: ch.daily = { until (ms), done: [ids] }.
+// Daily bounties. Every town has a Bounty Warden with up to four hunts from its own
+// zone, at levels that zone is meant for, and posts two of them at a time: the pair
+// changes at midnight and at noon (bountyOffer). A character may finish two bounties
+// a day, anywhere; each pays twice the experience of a normal quest (at level 30, Legend
+// experience). Their markers are blue. Status per character: ch.daily = { until (ms), done: [ids] }.
 
 const DAILY_PER_DAY = 2;
 // The "day" of everything daily is half a day long: it turns over at midnight and at noon, local time.
@@ -27,7 +28,7 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
     const sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'warden_' + hub;
     NPCS[id] = { id, name, title: 'Daily Bounties', screen: hub, x: (sc.w || VW) - 120, bounty: 1,
       look: { race, skin: race === 'orc' ? '#6a8a48' : race === 'troll' ? '#5f8a6a' : '#e0b090', hair: '#4a3a2a', hat: '#3a5a8a', gear: { chest: '#3a5a8a', legs: '#4a3a2a', feet: '#3a2a20', weapon: { sub: 'bow', color: '#8a6a40' } } },
-      greet: `Bounties, fresh every twelve hours. The ${zone.name} needs thinning, and I pay well in experience. Two at a time, mind: the rest waits twelve hours from your first.` };
+      greet: `New hunts go up on my board at midnight and at noon. The ${zone.name} needs thinning, and I pay well in experience. Two a day, mind: the rest waits twelve hours from your first.` };
     sc.npcs.push(id);
     // the zone's creatures within its level range, the most common first
     const seen = {};
@@ -40,13 +41,27 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
         seen[mob] = (seen[mob] || 0) + xs.length;
       }
     }
-    const mobs = Object.keys(seen).sort((x, y) => seen[y] - seen[x]).slice(0, 2);
+    // (the ids stay daily_<hub>_<i>, most common first, so a bounty taken before there were four still works)
+    const mobs = Object.keys(seen).sort((x, y) => seen[y] - seen[x]).slice(0, 4);
     mobs.forEach((mob, i) => {
-      const lvl = Math.round((zone.lvl[0] + zone.lvl[1]) / 2);
-      QUESTS[`daily_${hub}_${i}`] = { id: `daily_${hub}_${i}`, name: `Bounty: ${plural(MOBS[mob].name)}`, giver: id, lvl, daily: 1, xpf: 0.45,
-        obj: [{ t: 'kill', m: mob, n: 8 }], reward: { money: Math.round(15 + lvl * lvl * 3) },
-        text: `The ${plural(MOBS[mob].name).toLowerCase()} have grown too many in ${zone.name}. Bring down eight of them before the day is out.`,
+      const lvl = Math.round((zone.lvl[0] + zone.lvl[1]) / 2), n = seen[mob] >= 5 ? 8 : 6; // a rarer creature, fewer of them
+      QUESTS[`daily_${hub}_${i}`] = { id: `daily_${hub}_${i}`, name: `Bounty: ${plural(MOBS[mob].name)}`, giver: id, hub, lvl, daily: 1, xpf: 0.45,
+        obj: [{ t: 'kill', m: mob, n }], reward: { money: Math.round(15 + lvl * lvl * 3) },
+        text: `The ${plural(MOBS[mob].name).toLowerCase()} have grown too many in ${zone.name}. Bring down ${n === 8 ? 'eight' : 'six'} of them before the day is out.`,
         done: 'Good, clean work. Come back when your twelve hours are up: there is always more.' };
     });
   }
 })();
+
+// The hunts a town's warden posts this half-day: DAILY_PER_DAY of its bounties, the same for every
+// hero, drawn anew at midnight and at noon. Kept per town for the half-day, since the quest markers
+// ask on every refresh.
+const _bountyOffer = {};
+function bountyOffer(hub) {
+  const key = todayKey(), c = _bountyOffer[hub];
+  if (c && c.key === key) return c.ids;
+  const all = Object.values(QUESTS).filter((q) => q.daily && q.hub === hub).map((q) => q.id).sort();
+  const ids = makeRng('bounty-' + hub + '-' + key).shuffle(all).slice(0, DAILY_PER_DAY);
+  _bountyOffer[hub] = { key, ids };
+  return ids;
+}

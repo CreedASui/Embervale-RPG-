@@ -207,6 +207,7 @@ function talentFx(p) {
     if (it && it.fx) for (const k in it.fx) T[k] = (T[k] || 0) + it.fx[k];
   }
   if (typeof setBonusFx === 'function') setBonusFx(p, T); // class sets: two and four pieces
+  if (typeof legendFx === 'function') legendFx(p, T); // Legend ranks spent by a level-30 hero
   return T;
 }
 

@@ -82,6 +82,42 @@ function setBonusFx(p, T) {
     if (n[cls] >= 4) for (const k in SETS[cls].b4) T[k] = (T[k] || 0) + SETS[cls].b4[k];
   }
 }
+
+// ----------------------------------------------------------------- Legend ranks
+// After level 30 experience feeds Legend ranks instead: one bar shared by all of a player's heroes
+// (it lives in the Chronicle), with a rank needing 15,000 XP and 500 more for each rank after.
+// Every level-30 hero spends the ranks its own way (ch.legend), on four tracks of up to 15 ranks
+// each; 50 ranks fill three tracks and part of a fourth. Past the last rank, every 25,000 XP is
+// paid out as Rift Shards. legendFx adds a hero's spent ranks to p.T (talentFx calls it).
+const LEGEND = {
+  max: 50, trackCap: 15, overflow: 25000, overflowShards: 10,
+  tracks: {
+    might: { name: 'Might', fx: { dmg: 0.01, heal: 0.01 }, line: 'damage and healing' },
+    vigor: { name: 'Vigor', fx: { hp: 0.01 }, line: 'maximum health' },
+    precision: { name: 'Precision', fx: { crit: 0.004, scrit: 0.004 }, line: 'critical strike chance' },
+    fortune: { name: 'Fortune', fx: { fortune: 0.02 }, line: 'Rift Shards and cache gold' },
+  },
+};
+function legendNeed(r) { return 15000 + 500 * r; }
+function legendFx(p, T) {
+  if (!p.ch || !(p.level >= LEVEL_CAP)) return;
+  const a = p.ch.legend || {};
+  for (const k in LEGEND.tracks) {
+    const n = Math.max(0, Math.min(LEGEND.trackCap, a[k] || 0)), fx = LEGEND.tracks[k].fx;
+    if (n) for (const s in fx) T[s] = (T[s] || 0) + fx[s] * n;
+  }
+}
+// What n ranks of a track give, in words: "+6% maximum health", "+2.4% critical strike chance".
+function legendLine(k, n) {
+  const t = LEGEND.tracks[k], v = Math.round(Object.values(t.fx)[0] * n * 1000) / 10;
+  return `+${v}% ${t.line}`;
+}
+// Heir's Boon: once a player has a level-30 hero, creatures give every hero below 30 this much
+// more experience (kill experience only: quests, gathering and crafting keep the story's pace).
+// Measured with tools/autoplay.mjs --boon: +40% takes a quarter off the road to 30 (warrior, mage,
+// priest and rogue 71-77% of their time without it); +50% took a third off, more than meant.
+const HEIR_BOON = 1.4;
+
 function setTooltipHTML(it, p) {
   const set = SETS[it.set];
   if (!set) return '';
@@ -333,7 +369,9 @@ function beastRank(n) { let r = 0; for (let i = 0; i < BEAST_RANKS.length; i++) 
     test: (S) => REP_ZONES.every((z) => { if (ZONES[z].faction && ZONES[z].faction !== S.faction) return true; return zoneQuests(z, S.faction).every((q) => S.p.done.has(q.id)); }) });
   for (const [n, name, pts] of [[25, 'Errand Runner', 5], [60, 'Trusted Hand', 10], [100, 'Quest Master', 20]]) ach({ id: 'quests' + n, cat: 'explore', name, desc: `Complete ${n} quests with one hero.`, pts, test: (S) => S.p.done.size >= n, prog: (S) => [S.p.done.size, n] });
   ach({ id: 'towns', cat: 'explore', name: 'Well Travelled', desc: 'Discover seven towns.', pts: 10, test: (S) => S.p.hubs.size >= 7, prog: (S) => [S.p.hubs.size, 7] });
-  for (const [n, name, pts] of [[10, 'Bounty Hunter', 10], [50, "Warden's Right Hand", 25]]) ach({ id: 'bounty' + n, cat: 'explore', name, desc: `Complete ${n} daily bounties.`, pts, test: (S) => (S.C.n.bounty || 0) >= n, prog: (S) => [S.C.n.bounty || 0, n] });
+  for (const [n, name, pts, title] of [[10, 'Bounty Hunter', 10], [50, "Warden's Right Hand", 25], [100, 'A Hundred Hunts', 30], [250, 'Sworn to the Wardens', 40, 'the Warden-Sworn']]) {
+    ach({ id: 'bounty' + n, cat: 'explore', name, desc: `Complete ${n} daily bounties.`, pts, title, test: (S) => (S.C.n.bounty || 0) >= n, prog: (S) => [S.C.n.bounty || 0, n] });
+  }
   // tyrants
   const bosses = Object.keys(MOBS).filter((m) => MOBS[m].rank === 'boss' && !MOBS[m].world);
   for (const m of bosses) ach({ id: 'boss_' + m, cat: 'boss', name: `${MOBS[m].name.split(/,| the /)[0]} Falls`, desc: `Defeat ${MOBS[m].name}.`, pts: MOBS[m].final ? 25 : 10, title: MOBS[m].final ? 'Kingslayer' : undefined, test: (S) => (S.C.kills[m] || 0) >= 1 });

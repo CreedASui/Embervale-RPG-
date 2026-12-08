@@ -1910,5 +1910,127 @@ for (const [id, m] of Object.entries(MOBS)) {
   } finally { Math.random = rnd; C.Bank.load = bankLoad; }
 }
 
+// the endgame: experience at level 30 feeds the shared Legend ranks, which each level-30 hero spends
+// its own way; Heir's Boon speeds an alt's creature experience only; the wardens post two of up to
+// four bounties each half-day, and at level 30 a bounty pays as one of the last land's
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  C.Input = { left: false, right: false, jumpPressed: false };
+  let store = {};
+  C.Store.get = (k, f) => (k in store ? JSON.parse(store[k]) : f); C.Store.set = (k, v) => { store[k] = JSON.stringify(v); return true; };
+  const { Game, LEGEND } = C;
+  const world = () => {
+    Game.mode = 'play'; Game.t = 100; Game.units = []; Game.projectiles = []; Game.ground = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = []; Game.objects = [];
+    Game.screen = { id: 'sim', zone: 'starfall' }; Game.screenState = { sim: { dead: {}, gathered: {} } }; Game.plats = [];
+  };
+  const hero = (cls, L, id) => { world(); const ch = C.newCharacter('T', 'human', cls, '#fff', '#000'); ch.level = L; if (id) ch.id = id; const p = C.makePlayer(ch); p.x = 400; Game.player = p; C.legendStart(p); return p; };
+  const fresh = () => { store = {}; C.Chron.data = null; };
+  // the numbers
+  if (C.legendNeed(0) !== 15000 || C.legendNeed(10) !== 20000 || LEGEND.max !== 50 || LEGEND.trackCap * Object.keys(LEGEND.tracks).length <= LEGEND.max) err('Legend ranks: 15,000 XP and 500 more a rank, 50 ranks, and more track room than ranks (a choice)');
+  // below the cap experience levels the hero as ever; the rest of the level that reaches 30 is kept
+  fresh();
+  let p = hero('mage', 29);
+  C.giveXP(p, C.xpToNext(29) + 5000);
+  let L = C.Chron.get();
+  if (p.level !== 30 || p.xp !== 0 || L.lxp !== Math.round((C.xpToNext(29) + 5000) * 1.05) - C.xpToNext(29) || L.lrank !== 0) err(`the experience past level 30 should become Legend experience: level ${p.level}, xp ${p.xp}, legend ${L.lrank}/${L.lxp}`);
+  // at the cap every point of it goes to the Legend bar, a rank at a time, shared by the Chronicle
+  fresh(); p = hero('mage', 30); L = C.Chron.get();
+  C.giveXP(p, 20000); // (a human: 21,000)
+  if (L.lrank !== 1 || L.lxp !== 6000 || C.legendUnspent(p) !== 1) err(`20,000 XP at level 30 should make Legend rank 1 with 6,000 over, got ${L.lrank}/${L.lxp}`);
+  if (!Game.texts.some((t) => /Legend XP/.test(t.text))) err('Legend experience shows as it is earned');
+  // spending: only at the cap, only what there is, at most 15 in a track; a rank adds its effect
+  const hp0 = p.st.maxHp;
+  if (!C.legendSpend(p, 'vigor', 1) || p.ch.legend.vigor !== 1 || p.st.maxHp <= hp0 || Math.abs(p.T.hp - 0.01) > 1e-9) err(`a rank of Vigor should add 1% health: ${hp0} -> ${p.st.maxHp}`);
+  if (C.legendSpend(p, 'vigor', 1) || C.legendSpend(p, 'might', 1) || C.legendUnspent(p) !== 0) err('a hero spends no more points than the Legend ranks give');
+  // a free respec, out of combat only
+  p.combatT = Game.t; if (C.legendSpend(p, 'vigor', -1)) err('Legend points cannot be taken back in combat');
+  p.combatT = -99; if (!C.legendSpend(p, 'vigor', -1) || p.ch.legend.vigor !== 0 || p.st.maxHp !== hp0 || C.legendUnspent(p) !== 1) err('a Legend point taken back out of combat is free to spend again');
+  if (C.legendSpend(p, 'vigor', -1)) err('a track cannot go below nothing');
+  L.lrank = 40;
+  for (let i = 0; i < 20; i++) C.legendSpend(p, 'precision', 1);
+  if (p.ch.legend.precision !== LEGEND.trackCap || Math.abs(p.T.crit - 0.06) > 1e-9 || Math.abs(p.T.scrit - 0.06) > 1e-9) err(`Precision stops at 15 ranks (+6% critical strike): ${p.ch.legend.precision}, ${p.T.crit}`);
+  C.legendSpend(p, 'might', 1); C.legendSpend(p, 'fortune', 1);
+  if (Math.abs(p.T.dmg - 0.01) > 1e-9 || Math.abs(p.T.heal - 0.01) > 1e-9 || Math.abs(p.T.fortune - 0.02) > 1e-9) err('Might adds damage and healing, Fortune its 2% a rank');
+  // Fortune: more Rift Shards (and more of a cache's gold)
+  for (let i = 0; i < 9; i++) C.legendSpend(p, 'fortune', 1); // 10 ranks: +20%
+  const sh = p.shards || 0; C.giveShards(p, 10, true);
+  if (p.shards !== sh + 12) err(`ten ranks of Fortune turn 10 shards into 12, got ${p.shards - sh}`);
+  // another hero: the ranks are shared, the spending is its own, and below 30 nothing applies
+  const ch2 = C.newCharacter('U', 'human', 'mage', '#fff', '#000'); ch2.level = 30; ch2.legend = { might: 15 };
+  const p2 = C.makePlayer(ch2);
+  if (C.legendUnspent(p2) !== 25 || Math.abs(p2.T.dmg - 0.15) > 1e-9) err(`a second level-30 hero spends the same 40 ranks its own way: ${C.legendUnspent(p2)} left, dmg ${p2.T.dmg}`);
+  const ch3 = C.newCharacter('V', 'human', 'mage', '#fff', '#000'); ch3.level = 20; ch3.legend = { might: 15 };
+  const p3 = C.makePlayer(ch3);
+  if ((p3.T.dmg || 0) !== 0 || C.legendUnspent(p3) !== 0 || C.legendSpend(p3, 'might', 1)) err('below level 30 Legend ranks neither apply nor can be spent');
+  if (C.makePlayer(C.newCharacter('W', 'human', 'mage', '#fff', '#000')).T.dmg) err('an old save (no ch.legend) gets nothing from Legend ranks');
+  // the last rank, and then every 25,000 Legend XP is ten shards
+  L.lrank = LEGEND.max - 1; L.lxp = 0; p.ch.legend = {}; C.recalcPlayer(p, true);
+  const s0 = p.shards; C.legendXP(p, C.legendNeed(LEGEND.max - 1) + LEGEND.overflow * 2 + 100);
+  if (L.lrank !== LEGEND.max || L.lxp !== 100 || p.shards !== s0 + 2 * LEGEND.overflowShards) err(`past rank 50 Legend experience pays shards: rank ${L.lrank}, over ${L.lxp}, shards +${p.shards - s0}`);
+  // spent beyond the ranks there are (a Chronicle cleared on its own): given back on entering the world
+  L.lrank = 2; p.ch.legend = { might: 5 }; C.legendStart(p);
+  if (C.legendSpent(p.ch) !== 0) err('Legend points spent beyond the ranks there are should be given back');
+  // the Chronicle keeps them, and an old Chronicle reads as rank 0
+  C.Chron.save(); C.Chron.data = null;
+  if (C.Chron.get().lrank !== 2) err('Legend ranks are saved with the Chronicle');
+  store = { 'embervale.chronicle': JSON.stringify({ ach: {}, rep: {} }) }; C.Chron.data = null;
+  if (C.Chron.get().lrank !== 0 || C.Chron.get().lxp !== 0) err('an old Chronicle starts at Legend rank 0');
+  // Rift creatures give more with each tier
+  fresh(); p = hero('warrior', 30); L = C.Chron.get();
+  Game.screen = { id: 'sim', zone: 'rift', rift: 1 }; Game.rift = { tier: 10, mods: [], zones: [], t0: 0, won: false, looted: false };
+  const rm = C.makeMob(Object.keys(C.MOBS).find((k) => !C.MOBS[k].rank && C.MOBS[k].arch === 'wolf'), 30, 450, null); rm.riftMob = true; rm.threat = new Map([[p, 1]]); Game.units.push(rm);
+  const lx = L.lxp; C.killUnit(rm, p);
+  if (L.lxp - lx !== Math.round(Math.round(C.killXP(30, 'normal', 30) * 1.5) * 1.05)) err(`a tier-10 Rift creature is worth half again as much: ${L.lxp - lx}`);
+  Game.rift = null;
+  // Heir's Boon: on once the player has a level-30 hero, for creatures only, and only below 30
+  fresh(); p = hero('rogue', 12, 'alt');
+  if (Game.heir || C.heirBoon(p) !== 1) err('no Heir\'s Boon without a level-30 hero');
+  store['embervale.v1'] = JSON.stringify({ chars: [{ id: 'main', level: 30 }, { id: 'alt', level: 12 }] });
+  C.legendStart(p);
+  if (!Game.heir || C.heirBoon(p) !== C.HEIR_BOON) err('a level-30 hero in the list gives the others Heir\'s Boon');
+  store['embervale.v1'] = JSON.stringify({ chars: [{ id: 'alt', level: 30 }] });
+  C.legendStart(p);
+  if (Game.heir) err('a hero is not its own heir');
+  fresh(); C.Chron.get().ach.level30 = 1; p = hero('rogue', 12, 'alt2');
+  if (!Game.heir) err('the level-30 deed gives Heir\'s Boon');
+  const mk = () => { const m = C.makeMob(Object.keys(C.MOBS).find((k) => !C.MOBS[k].rank && C.MOBS[k].arch === 'wolf'), 12, 450, null); m.threat = new Map([[p, 1]]); Game.units.push(m); return m; };
+  let x0 = p.xp; C.killUnit(mk(), p);
+  const boonXP = p.xp - x0;
+  Game.heir = false; x0 = p.xp; C.killUnit(mk(), p);
+  const plainXP = p.xp - x0;
+  if (boonXP !== Math.round(Math.round(C.killXP(12, 'normal', 12) * C.HEIR_BOON) * 1.05) || plainXP !== Math.round(C.killXP(12, 'normal', 12) * 1.05)) err(`Heir's Boon adds half to creature experience: ${boonXP} against ${plainXP}`);
+  Game.heir = true; p.level = 30;
+  if (C.heirBoon(p) !== 1) err('Heir\'s Boon ends at level 30');
+  p.level = 12;
+  const q0 = Object.values(C.QUESTS).find((q) => !q.daily && q.lvl === 12);
+  if (C.questRewards(p, q0).xp !== C.questXP(q0, 12)) err('Heir\'s Boon leaves quest experience as it was');
+  // bounties: up to four per warden, ids kept (the most common two are still _0 and _1), six or eight to slay
+  const daily = Object.values(C.QUESTS).filter((q) => q.daily);
+  const hubs = [...new Set(daily.map((q) => q.hub))];
+  if (hubs.length !== 9 || hubs.some((h) => !h)) err('every bounty names its warden\'s town');
+  for (const h of hubs) {
+    const qs = daily.filter((q) => q.hub === h).sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (qs.length < 3 || qs.length > 4 || qs.some((q, i) => q.id !== `daily_${h}_${i}`)) err(`${h}: bounties should be daily_${h}_0.. up to _3, got ${qs.map((q) => q.id)}`);
+    for (const q of qs) if (![6, 8].includes(q.obj[0].n) || !q.text.includes(q.obj[0].n === 8 ? 'eight' : 'six')) err(`${q.id}: a bounty asks for six or eight and says so`);
+    const off = C.bountyOffer(h);
+    if (off.length !== C.DAILY_PER_DAY || off.some((id) => !qs.some((q) => q.id === id)) || C.bountyOffer(h) !== off) err(`${h}: the warden posts ${C.DAILY_PER_DAY} of its own bounties, the same all half-day`);
+  }
+  if (C.QUESTS.daily_bv1_0.obj[0].m !== 'vale_hornet' || C.QUESTS.daily_bv1_1.obj[0].m !== 'scarecrow') err('the first two bounties of a town keep their creatures (old saves hold them)');
+  // what is not posted is hidden, but one already taken goes on; at level 30 a bounty pays Legend experience
+  p = hero('warrior', 10);
+  const bv = daily.filter((q) => q.hub === 'bv1'), posted = C.bountyOffer('bv1');
+  for (const q of bv) { const s = C.questStatus(p, q); if (posted.includes(q.id) ? s !== 'available' : s !== 'off') err(`${q.id}: ${s} though ${posted.includes(q.id) ? '' : 'not '}posted`); }
+  const notPosted = bv.find((q) => !posted.includes(q.id));
+  p.quests[notPosted.id] = { prog: [0] };
+  if (C.questStatus(p, notPosted) !== 'active') err('a bounty taken before it was taken down goes on');
+  if (C.npcQuests(p, 'warden_bv1').available.some((q) => !posted.includes(q.id))) err('a warden offers only the bounties posted');
+  p = hero('warrior', 30);
+  const capXP = C.questRewards(p, C.QUESTS.daily_bv1_0).xp;
+  if (capXP !== C.questXP(Object.assign({}, C.QUESTS.daily_bv1_0, { lvl: C.LEVEL_CAP - 2 }), 30) || capXP < 7000) err(`a bounty at level 30 pays as a level-28 one: ${capXP}`);
+  if (C.questRewards(hero('warrior', 5), C.QUESTS.daily_bv1_0).xp !== C.questXP(C.QUESTS.daily_bv1_0, 5)) err('below 30 a bounty pays as before');
+  for (const n of [100, 250]) if (!C.ACH_BY_ID['bounty' + n]) err(`a deed for ${n} bounties`);
+  if (C.ACH_BY_ID.bounty250.title !== 'the Warden-Sworn') err('the 250-bounty deed carries its title');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

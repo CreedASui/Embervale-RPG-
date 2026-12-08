@@ -7,6 +7,7 @@ function questStatus(p, q) {
   if (q.daily && !p.quests[q.id]) { // two bounties a day, each once
     const done = dailyDone(p);
     if (done.includes(q.id)) return 'done';
+    if (q.hub && !bountyOffer(q.hub).includes(q.id)) return 'off'; // not posted this half-day (one already taken keeps going)
     if (done.length >= DAILY_PER_DAY) return 'locked';
   }
   if (p.done.has(q.id) && !q.daily) return 'done';
@@ -142,7 +143,9 @@ function questRewards(p, q) {
   // a rare or finer offer's talent effects lean to the hero's build (questBuild)
   const build = questBuild(p, q), key = p.ch.id + ':' + q.id + ':' + p.level + ':' + (build.length ? build.join(',') : (build.tree || [])[0]);
   if (_rewardCache[key]) return _rewardCache[key];
-  const r = { xp: questXP(q, p.level), money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
+  // a bounty at level 30 pays as one of the last land's (for Legend experience), wherever its warden stands
+  const xp = q.daily && p.level >= LEVEL_CAP ? questXP(Object.assign({}, q, { lvl: LEVEL_CAP - 2 }), p.level) : questXP(q, p.level);
+  const r = { xp, money: questMoney(q), items: [], potions: (q.reward && q.reward.potions) || [] };
   if (q.reward && q.reward.choice) {
     const rng = makeRng(p.ch.id + q.id);
     // Each zone deals its reward slots like a shuffled deck, one deck per character: a quest
@@ -201,9 +204,10 @@ function completeQuest(p, qid, choice) {
   UI.log(`Received ${fmtMoney(r.money)}.`, 'money');
   SFX.play('questdone');
   spawnFx('quest', p.x, p.y, {});
+  const legend = p.level >= LEVEL_CAP; // (at the cap the experience is Legend experience)
   giveXP(p, r.xp, null);
   legendQuest(p, q);
-  UI.toast(`Quest complete: ${q.name}  (+${r.xp} XP)`, 'gold');
+  UI.toast(`Quest complete: ${q.name}  (+${r.xp} ${legend ? 'Legend XP' : 'XP'})`, 'gold');
   UI.dirty();
   Game.save();
   return true;

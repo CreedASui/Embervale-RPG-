@@ -11,7 +11,8 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null,
+        lrank: d.lrank || 0, lxp: d.lxp || 0 }; // Legend ranks: shared by every hero, spent by each level-30 hero (ch.legend)
       // renown used to be each hero's own: gather it once, and write it down at once
       if (!this.data.rep) { this.data.rep = repGather(); this.save(); }
     }
@@ -205,8 +206,11 @@ function quarterBuy(p, zone, e) {
   p.money -= e.price;
   SFX.play('coin'); UI.dirty(); Game.save();
 }
+// The Fortune track of the Legend ranks (p.T.fortune): more shards and more gold from a Rift cache.
+function fortuneK(p) { return 1 + ((p && p.T && p.T.fortune) || 0); }
 function giveShards(p, n, quiet) {
   if (!(n > 0)) return;
+  n = Math.round(n * fortuneK(p));
   p.shards = (p.shards || 0) + n;
   Chron.bump('shards', n);
   if (!quiet) { ftext(p, `+${n} shards`, '#b090ff', 1); UI.log(`You gather ${n} Rift Shard${n > 1 ? 's' : ''}.`, 'loot'); }
@@ -220,6 +224,55 @@ function shardBuy(p, e) {
   UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>`, 'loot', true);
   SFX.play('coin'); UI.dirty(); Game.save();
 }
+
+// ----------------------------------------------------------------- Legend ranks (LEGEND, js/data/legend.js)
+// Experience earned at level 30 (giveXP sends it here). Ranks are the Chronicle's, so every hero
+// shares them; past the last rank every LEGEND.overflow is paid in Rift Shards. quiet: no floating
+// number (the leftover of the level that reached 30 was shown with it).
+function legendXP(p, amt, why, quiet) {
+  if (!(amt > 0)) return;
+  const C = Chron.get();
+  C.lxp = (C.lxp || 0) + amt;
+  if (!quiet && p.x != null) { // a quick run of kills adds up in one rising number, as below the cap
+    const f = Game.texts.find((g) => g.kind === 'xp' && g.t < 0.5);
+    if (f) { f.n += amt; f.text = `+${f.n} Legend XP`; } else ftext(p, `+${amt} Legend XP`, '#c080ff', 0.9, 'xp').n = amt;
+  }
+  if (why) UI.log(`${why}: +${amt} Legend experience.`, 'xp');
+  let up = 0;
+  while (C.lrank < LEGEND.max && C.lxp >= legendNeed(C.lrank)) { C.lxp -= legendNeed(C.lrank); C.lrank++; up++; }
+  if (up) { // one toast for the lot (a big turn-in can make more than one rank)
+    const n = legendUnspent(p), pts = `${n} point${n === 1 ? '' : 's'} to spend`;
+    UI.toast(C.lrank >= LEGEND.max ? `Legend rank ${C.lrank}, the highest: from now on Legend experience turns into Rift Shards` : `Legend rank ${C.lrank}: ${pts} (Chronicle · Legend)`, 'gold');
+    UI.log(`You reached Legend rank ${C.lrank}. Every level-${LEVEL_CAP} hero of yours spends its ranks its own way in the Chronicle's Legend tab.`, 'xp');
+    SFX.play('levelup'); if (p.x != null) spawnFx('levelup', p.x, p.y, {}); if (typeof haptic === 'function') haptic('confirm');
+    Chron.save();
+  }
+  if (C.lrank >= LEGEND.max) while (C.lxp >= LEGEND.overflow) { C.lxp -= LEGEND.overflow; giveShards(p, LEGEND.overflowShards); }
+  Chron.dirty = true; UI.dirty();
+}
+function legendSpent(ch) { let n = 0; const a = ch && ch.legend; if (a) for (const k in LEGEND.tracks) n += Math.max(0, a[k] || 0); return n; } // (asked every frame by the HUD: no allocation)
+// Points this hero has yet to spend (none below level 30).
+function legendUnspent(p) { return p.level >= LEVEL_CAP ? Math.max(0, Chron.get().lrank - legendSpent(p.ch)) : 0; }
+// One rank into a track (d = 1) or back out of it (d = -1: free, out of combat).
+function legendSpend(p, k, d) {
+  const no = (msg) => { if (msg) UI.error(msg); return false; };
+  if (p.level < LEVEL_CAP) return no(`Legend ranks are spent from level ${LEVEL_CAP}`);
+  if (!LEGEND.tracks[k] || !d) return no();
+  const a = p.ch.legend || (p.ch.legend = {}), v = (a[k] || 0) + d;
+  if (v < 0 || v > LEGEND.trackCap) return no();
+  if (d > 0 && legendUnspent(p) < d) return no('No Legend points to spend');
+  if (d < 0 && inCombat(p)) return no('You cannot take back Legend points in combat');
+  a[k] = v;
+  recalcPlayer(p, true);
+  SFX.play(d > 0 ? 'learn' : 'click');
+  UI.dirty(); Game.save();
+  return true;
+}
+// Heir's Boon (HEIR_BOON): creature experience for a hero below 30 once the player has taken a hero
+// to level 30 (the deed says so, or another hero in the list is there). Game.heir is set when a hero
+// steps into the world (legendStart); the creation screen asks heirEarned() as well.
+function heirEarned(exceptId) { return achEarned('level30') || (typeof loadCharacters === 'function' && (loadCharacters() || []).some((c) => c && c.id !== exceptId && c.level >= LEVEL_CAP)); }
+function heirBoon(p) { return Game.heir && p.level < LEVEL_CAP ? HEIR_BOON : 1; }
 
 // ----------------------------------------------------------------- the Rift
 function riftUnlocked(p) { return Math.min(RIFT.maxTier, (p.riftTier || 0) + 1); }
@@ -425,7 +478,7 @@ function riftOpenCache(p, o) {
   const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
   const at = { x: o.x, y: GROUND, h: 70, cache: true }; // a cache sprays its loot (see dropAt)
   giveShards(p, riftShards(tier) * (first ? 2 : 1));
-  dropAt(at, { money: 30000 + 8000 * tier });
+  dropAt(at, { money: Math.round((30000 + 8000 * tier) * fortuneK(p)) });
   const leg = Math.random() < RIFT_CACHE.legendary(tier);
   const ilvl = 31 + (tier >= 5 ? 1 : 0);
   dropAt(at, { item: genEquip({ ilvl, q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn', build: heroBuild(p), notUq: leg ? ownedUniques(p, ilvl) : undefined }) });
@@ -643,5 +696,8 @@ function legendStart(p) {
     Chron.save();
   }
   Game.rift = null; Game.trial = null; Game.hazards = []; Game.rareT = {}; Game.voidmawBack = null;
+  // Legend points spent beyond the ranks there are (a Chronicle cleared on its own) go back to be spent again
+  if (p.ch.legend && legendSpent(p.ch) > C.lrank) { p.ch.legend = {}; recalcPlayer(p, true); }
+  Game.heir = heirEarned(p.ch.id);
   Chron.dirty = true; Chron.checkT = 2.5;
 }

@@ -168,7 +168,8 @@ likelier, and none takes more than twice the kills it should (one that drops 35%
 more than six).
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
-double experience, bags and a shared bank (one tab of 30 slots,
+double experience (each town's Bounty Warden posts two of up to four hunts, new ones at midnight
+and at noon), bags and a shared bank (one tab of 30 slots,
 five more to buy for 3 to 100 gold, once for all characters, and room for gold to pass between them), and seven professions (mining, herbalism, blacksmithing,
 leatherworking, tailoring, alchemy, jewelcrafting) that climb to skill 120 across eight material
 tiers, from Copper Ore and Dawnpetal up to Rimesilver, Obsidium and Starmetal ore,
@@ -187,6 +188,19 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
   The higher the tier, the likelier the cache holds a legendary instead (34% at tier 20), a piece of
   your class set (80% from tier 16) and a relic (42% from tier 18).
+- *Legend ranks.* At level 30 experience is no longer thrown away. Kills, quests, bounties and
+  the Rift's creatures (5% more for every tier) fill a Legend bar shared by all your heroes, shown
+  where the experience bar was: a rank takes 15,000 experience and 500 more for each rank after,
+  up to rank 50, and past the last every 25,000 is paid out as ten Rift Shards. A bounty at level
+  30 pays as one of Starfall Reach's, about half a rank, in whichever town it is taken. Each
+  level-30 hero spends the ranks its own way in the Chronicle's Legend tab, on four tracks of up to
+  15 ranks: Might (+1% damage and healing a rank), Vigor (+1% health), Precision (+0.4% critical
+  strike chance) and Fortune (+2% Rift Shards and Rift cache gold). Fifty ranks fill three tracks
+  and part of a fourth; points come back out for free out of combat.
+- *Heir's Boon.* Once one of your heroes has reached level 30, creatures give every hero below 30
+  40% more experience, which takes about a quarter off the road to 30. Quests, gathering,
+  crafting and fishing pay as before, so the story keeps its pace; the experience bar and the
+  creation screen say when it is on.
 - *The Heroic Citadel.* The Obsidian Citadel's gate offers a second, harder run of its halls at
   level 30, once a day for a full reward.
 - *Class regalia and gems.* The Riftwarden trades shards for five-piece class sets (Ironvow,
@@ -209,7 +223,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
   felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
   The bestiary marks each one you have found, and sixteen deeds follow the hunt.
-- *The Chronicle.* 137 deeds in nine categories and a bestiary of 101 creatures, shared by all
+- *The Chronicle.* 134 deeds in nine categories and a bestiary of 101 creatures, shared by all
   your heroes. Deeds award points, titles shown with your name, and three auras; filling a
   creature's bestiary page makes you hit that kind a little harder.
 - *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
@@ -342,7 +356,8 @@ node tools/fightsim.mjs      every class against same-level creatures and every 
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
                              (--tree 0|1|2 plays one talent tree with its own skills and weapons; it ends with
                              a LOOT and ECONOMY ledger: upgrades when they fell, dry spells, gold by source and
-                             sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band)
+                             sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band,
+                             --boon plays an alt with Heir's Boon)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
 

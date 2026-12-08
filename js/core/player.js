@@ -675,9 +675,13 @@ function sortBags(p) {
 function destroyItem(p, i) { p.bags[i] = null; UI.dirty(); }
 
 // ----------------------------------------------------------------- experience
+// At level 30 experience is not thrown away: it feeds the Legend ranks (legendXP, js/core/legend.js),
+// and so does whatever is left over from the level that reaches 30.
 function giveXP(p, amt, why) {
-  if (p.level >= LEVEL_CAP || amt <= 0) return;
+  if (!(amt > 0)) return;
   if (p.race === 'human') amt = Math.round(amt * 1.05);
+  const legend = typeof legendXP === 'function';
+  if (p.level >= LEVEL_CAP) { if (legend) legendXP(p, amt, why); return; }
   p.xp += amt;
   // a quick run of experience (a pack falling to one blast) adds up in one rising number
   const f = Game.texts.find((g) => g.kind === 'xp' && g.t < 0.5);
@@ -687,7 +691,7 @@ function giveXP(p, amt, why) {
     p.xp -= xpToNext(p.level);
     levelUp(p);
   }
-  if (p.level >= LEVEL_CAP) p.xp = 0;
+  if (p.level >= LEVEL_CAP && p.xp > 0) { const left = p.xp; p.xp = 0; if (legend) legendXP(p, left, null, true); }
   UI.dirty();
 }
 

@@ -156,7 +156,8 @@ const UI = {
         <div class="small pad-t">${C.desc}</div>
         <div class="small pad-t gold-t">${R.perk}</div>
         <div class="small pad-t dim">${R.lore}</div>
-        <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>`;
+        <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>
+        ${heirEarned() ? `<div class="small pad-t cr-heir">Heir's Boon: creatures give this hero ${Math.round((HEIR_BOON - 1) * 100)}% more experience until level ${LEVEL_CAP}.</div>` : ''}`;
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
       $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · ${st.race === 'minotaur' ? 'Horns' : 'Hairstyle'}: ${stylesFor(st.race)[st.style][1]}`;
@@ -394,7 +395,17 @@ const UI = {
     $('#pf .nm', hud).textContent = p.name;
     $('#pf .lv', hud).textContent = p.level;
     const tb = $('#menubar [data-w="talents"]', hud);
-    if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n; fd.classList.toggle('pts', n > 0); } } }
+    // a point to spend lights its button: talents on the Talents button, Legend ranks on the Deeds one;
+    // folded away, the fold button carries their sum
+    const db = $('#menubar [data-w="chron"]', hud);
+    if (tb) {
+      const n = talentsUnspent(p), ln = legendUnspent(p);
+      if (tb.dataset.n !== String(n) || (db && db.dataset.n !== String(ln))) {
+        tb.dataset.n = n; tb.classList.toggle('pts', n > 0);
+        if (db) { db.dataset.n = ln; db.classList.toggle('pts', ln > 0); }
+        const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n + ln; fd.classList.toggle('pts', n + ln > 0); }
+      }
+    }
     const hpb = $('#pf .hp', hud);
     setBar(hpb, p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     // the health just lost lingers as a pale chip behind the bar (style.css .bar.hp::before), timed like
@@ -473,9 +484,13 @@ const UI = {
     if (tp) { tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
     const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
     // xp
+    // (at level 30 it shows the Legend rank's bar, and past the last rank the way to the next shards)
     const xb = $('#xpbar', hud);
-    if (p.level >= LEVEL_CAP) setBar(xb, 1, 1, `Level ${LEVEL_CAP} - maximum level`);
-    else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`);
+    if (p.level >= LEVEL_CAP) {
+      const C = Chron.get();
+      if (C.lrank < LEGEND.max) setBar(xb, C.lxp, legendNeed(C.lrank), `Legend rank ${C.lrank}  ·  ${C.lxp} / ${legendNeed(C.lrank)}`);
+      else setBar(xb, C.lxp, LEGEND.overflow, `Legend rank ${C.lrank}  ·  ${C.lxp} / ${LEGEND.overflow} to ${LEGEND.overflowShards} Rift Shards`);
+    } else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}${heirBoon(p) > 1 ? `  ·  Heir's Boon +${Math.round((HEIR_BOON - 1) * 100)}%` : ''}`);
     // touch interact button
     if (Input.touch) { const it = Game.nearestInteractable(); const ib = $('.tint', this.root); if (ib) { ib.classList.toggle('hidden', !it); if (it) ib.textContent = it.kind === 'npc' ? '💬' : it.kind === 'door' ? '⇥' : '✋'; } }
     // errors fade
@@ -1545,7 +1560,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
     ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}${r.finer ? ` <span style="color:${QUALITY[r.items[0].q].color}">· Finer than usual: ${QUALITY[r.items[0].q].name}</span>` : ''}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     ${q.reward && q.reward.mount && MOUNTS[q.reward.mount] ? `<div class="small" style="color:${QUALITY[4].color}">Mount: ${escapeHTML(MOUNTS[q.reward.mount].name)}${ownMount(q.reward.mount) ? ' <span class="dim">(already in your stable)</span>' : ''}</div>` : ''}
-    <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
+    <div class="small">${r.xp} ${p.level >= LEVEL_CAP ? 'Legend experience' : 'experience'} · ${fmtMoneyHTML(r.money)}</div>`;
   return `<div class="ph" style="color:${conColor(q.lvl, p.level)}">${escapeHTML(q.name)} <span class="small dim">level ${q.lvl}</span></div>
     <div class="qtext">${escapeHTML(text)}</div>
     ${mode === 'turnin' ? '' : `<div class="ph sm">Objectives</div>${objHTML}${where}`}

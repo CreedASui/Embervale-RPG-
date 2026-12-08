@@ -537,7 +537,9 @@ function onMobDeath(m, killer) {
   dismissSummons(m); // its summoned help falls with it
   if (!credit || !p.alive) return;
   p.kills++;
-  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1));
+  // (a Rift creature is worth more with every tier, for the Legend ranks; Heir's Boon speeds a younger hero)
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1)
+    * (m.riftMob && Game.rift ? 1 + 0.05 * Game.rift.tier : 1) * heirBoon(p));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
   for (const d of rollLoot(m, p)) if ((!m.summoned && !m.echo) || d.quest || d.money) dropAt(m, d);
