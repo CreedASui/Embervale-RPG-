@@ -276,7 +276,7 @@ const CLASSES = {
       },
       {
         id: 's_jolt', name: 'Gale Snap', icon: ['fist', '#a08040', '#302010'], lvl: 3, cost: mc(10, 3), cd: 6, range: 300, school: 'nature',
-        desc: (c) => `A snapping gust strikes the target for ${R(5 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage and breaks its spell.`,
+        desc: (c) => `A snapping gust strikes the target for ${R(5 + 3 * rl(c) + c.st.sp * 0.3)} Nature damage and breaks its spell. A guarded foe's spell runs on, but its guard takes a heavy blow.`,
         run: (c, t) => { spawnFx('burst', t.x, t.y - t.h * 0.3, { color: '#d0f0ff' }); spellDamage(c, t, 5 + 3 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }); interruptUnit(t); return true; },
       },
       {

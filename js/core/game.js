@@ -7,7 +7,7 @@ const RESPAWN = { normal: 32, elite: 90, boss: 150 };
 
 const Game = {
   mode: 'title', t: 0, player: null, screen: null,
-  units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], timers: [],
+  units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], waves: [], timers: [],
   screenState: {}, shake: 0, kick: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
   // hit-stop (see hitStop in combat.js): seconds of real time the world stays frozen, the unit that
   // shudders through it, when the last one began (game time), and the slow motion after a boss falls
@@ -35,7 +35,7 @@ const Game = {
     this.mode = 'title';
     this.player = null;
     this.freeze = 0; this.frozenUnit = null; this.slowT = 0;
-    this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = [];
+    this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = []; this.waves = [];
   },
 
   // ------------------------------------------------------------- screens
@@ -57,7 +57,7 @@ const Game = {
     this.screen = sc;
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
-    this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
+    this.projectiles = []; this.ground = []; this.waves = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
     this.freeze = 0; this.frozenUnit = null; this.slowT = 0; this.kick = 0;
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
@@ -78,6 +78,7 @@ const Game = {
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
     resetEvents(); maybeGoblin(sc); legendEnter(sc);
+    if (this.units.some((u) => u.guardMax && u.alive)) teachGuard(2.4); // a guarded foe here: its rule, once, before the fight (after the banner)
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {
@@ -130,12 +131,13 @@ const Game = {
       else if (u.kind === 'pet') updatePet(u, dt);
       else if (u.kind === 'totem') updateTotem(u, dt);
     }
-    // remove gone units: old corpses, expired totems, dead pets
-    this.units = this.units.filter((u) => !(u.gone || (u.kind === 'mob' && !u.alive && u.deadT > 12) || (u.kind === 'pet' && !u.alive && u.deadT > 6)));
+    // remove gone units: old corpses, crumbled servants, expired totems, dead pets
+    this.units = this.units.filter((u) => !(u.gone || (u.kind === 'mob' && !u.alive && u.deadT > (u.dissolve ? 0.8 : 12)) || (u.kind === 'pet' && !u.alive && u.deadT > 6)));
     if (p.target && !this.units.includes(p.target)) p.target = null;
 
     updateProjectiles(dt);
     updateGround(dt);
+    updateWaves(dt);
     for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); withAbCtx(tm.ab || null, tm.fn); }
     this.updateDrops(dt);
     this.updateRespawns();
@@ -461,6 +463,7 @@ function onMobDeath(m, killer) {
   if (kp && kp.alive) talentOnKill(kp);
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
   legendMobDeath(m);
+  dismissSummons(m); // its summoned help falls with it
   if (!credit || !p.alive) return;
   p.kills++;
   const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1));

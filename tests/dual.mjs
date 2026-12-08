@@ -281,7 +281,10 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   // what it is
   const plain = makeMob('timber_wolf', 12, 400, 'k1'), g = G.gleamRoll(makeMob('timber_wolf', 12, 400, 'k1'), sc, true);
   ok(g.gleam && g.name === 'Moonhowl' && g.kindName === 'Timber Wolf' && g.tpl === plain.tpl, 'it has its name and is still one of its kind');
-  ok(g.st.maxHp === Math.round(plain.st.maxHp * GLEAM.hp) && g.hp === g.st.maxHp && g.st.hitMax > plain.st.hitMax && g.h > plain.h * 1.2, 'larger and far tougher');
+  ok(g.st.maxHp === Math.round(plain.st.maxHp * (g.affixes ? GLEAM.affixHp : GLEAM.hp)) && g.hp === g.st.maxHp && g.st.hitMax > plain.st.hitMax && g.h > plain.h * 1.2, 'larger and far tougher');
+  // from level 6 it carries one affix, the same each time that spawn's gleam comes back (and less health for it)
+  const g2 = G.gleamRoll(makeMob('timber_wolf', 12, 400, 'k1'), sc, true), low = G.gleamRoll(makeMob('young_wolf', 3, 400, 'k1'), sc, true);
+  ok(g.affixes && g.affixes.length === 1 && g2.affixes.join() === g.affixes.join() && g.st.maxHp === Math.round(plain.st.maxHp * GLEAM.affixHp) && !low.affixes, 'a gleam from level 6 carries one affix, kept per spawn: ' + (g.affixes || []).join());
   // it keeps its place until it is felled, and there is one at a time
   ok(G.dressMob(makeMob('timber_wolf', 12, 400, 'k1'), sc).gleam, 'coming back to the map finds it still there');
   Game.units = [g];

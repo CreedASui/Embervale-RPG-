@@ -234,7 +234,7 @@ const UI = {
     const hud = h(`<div class="hud">
       <div class="uframe" id="pf"><canvas class="portrait" width="64" height="64"></canvas><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div>
         <div class="bar hp"><div class="fill"></div><span></span></div><div class="bar res ${p.resType}"><div class="fill"></div><span></span></div><div class="cps"></div></div></div>
-      <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
+      <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tguard hidden"><div class="fill"></div></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
       <div class="buffs" id="pbuffs"></div><div class="buffs" id="tbuffs"></div>
       <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div><div class="rep hidden"><div class="rt"></div><div class="pbar ch-bar"><div></div><span></span></div></div></div><div id="lstat" class="hidden"></div>
       <div id="menubar"></div>
@@ -410,7 +410,12 @@ const UI = {
       setBar(thb, t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');
       if (this._chipT.of !== t) this._chipT = { of: t }; // a new target never shows the last one's chip
       this.setChip(thb, this._chipT, t.alive ? t.hp : 0, t.st.maxHp, cdt);
+      // a guarded foe (a boss): its gold guard bar, and its casts grey, for they cannot be stopped
+      const tg = $('.tguard', tf), guarded = !!(t.guardMax && t.alive);
+      tg.classList.toggle('hidden', !guarded);
+      if (guarded) tg.firstElementChild.style.width = clamp(t.guard / t.guardMax, 0, 1) * 100 + '%';
       const tc = $('.tcast', tf);
+      tc.classList.toggle('guarded', guarded);
       if (t.cast && t.alive) { tc.classList.remove('hidden'); tc.firstElementChild.style.width = (t.cast.el / t.cast.total) * 100 + '%'; tc.lastElementChild.textContent = t.cast.name || 'Casting'; }
       else tc.classList.add('hidden');
       this.renderAuras($('#tbuffs', hud), t.auras.filter((a) => a.icon), true);
@@ -1267,11 +1272,22 @@ const UI = {
 
   // ---------------------------------------------------------------- death / victory / intro
   death() {
-    const el = this.openWin('death');
+    const p = Game.player, el = this.openWin('death');
     $('.wt', el).textContent = 'You have died';
     $('.x', el).remove();
-    $('.wb', el).innerHTML = `<div class="pad">Your spirit lingers... You will return to <b>${escapeHTML(SCREENS[Game.player.lastHub].name)}</b> with half health. Nothing is lost.</div><div class="row"><button class="btn gold" id="rel">Release Spirit</button></div>`;
-    $('#rel', el).onclick = () => { this.closeWin('death'); releaseSpirit(Game.player); };
+    // what struck you, the worst first, each with how to meet it (a hint said once)
+    const said = new Set();
+    const rows = deathRecap(p, Game.t).map((r) => {
+      const h = r.hint && !said.has(r.hint) ? (said.add(r.hint), r.hint) : '';
+      // the sum first, so a long name can never push it out of sight; a titled foe goes by its name alone
+      const who = String(r.who).split(', ')[0];
+      return `<div class="rc"><div class="rc-n"><span class="rc-a">${Math.round(r.sum)}</span> <b>${escapeHTML(r.what)}</b> · ${escapeHTML(who)}</div>${h ? `<div class="rc-h">${escapeHTML(h)}</div>` : ''}</div>`;
+    }).join('');
+    const hub = escapeHTML(SCREENS[p.lastHub].name), rise = lairEntrance(Game.screen);
+    $('.wb', el).innerHTML = `${rows ? `<div class="recap">${rows}</div>` : ''}<div class="pad center small">${rise ? `Rise at this lair's door or return to <b>${hub}</b>, with half health.` : `Your spirit lingers... You will return to <b>${hub}</b> with half health.`} Nothing is lost.</div>
+      <div class="row">${rise ? '<button class="btn" id="rise">Rise at the entrance</button>' : ''}<button class="btn gold" id="rel">Release Spirit</button></div>`;
+    $('#rel', el).onclick = () => { this.closeWin('death'); releaseSpirit(p); };
+    if (rise) $('#rise', el).onclick = () => { this.closeWin('death'); releaseSpirit(p, rise); };
   },
 
   victory(p) {

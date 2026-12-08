@@ -84,14 +84,39 @@ a four-slot skill wheel and three talent trees. Every tree has two deeper rows t
 reshape how it plays, and some single-point talents teach a whole new spell. A row never asks for
 points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
 
-**Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
-with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
-a totem for the Stormcaller, a treant form for the Wildwarden. Blows land with weight: the world
+**Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
+on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
+so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush), and
+every big blow leaves an opening: a charge that meets nobody leaves its creature stumbling. Only one
+creature of a pack winds up a special at a time, a stun or a root never chains on the hero, no
+creature drops its slam on a hero its own root holds, and a boss's summoned servants crumble when it
+falls. Bosses carry a gold guard bar under their health: stuns, fears, roots, snares, interrupts and
+critical blows wear it down instead of breaking their moves, and a broken guard staggers the boss
+for a few seconds. An orange cast bar can be stopped; a grey one cannot, so move. At half health (at
+two thirds and one third for Malgrath and Vhalor) a boss shifts, untouchable for a moment, and
+fights on with a signature move of its own: a shockwave along the floor to jump, rings falling about
+you to step between, a sweep across its front to get behind, or a storm with a calm eye at its feet
+to run into. Pets for hunters and necromancers, a totem for the Stormcaller, a treant form for the
+Wildwarden. Blows land with weight: the world
 holds still for an instant on a hit, creatures recoil and flash, and damage numbers stack instead
 of piling up, even over a bunched pack. A tap a moment early (in the last third of a second of a cast or a cooldown) is kept
 and fires as soon as it can, its button ringed in gold; a jump pressed just before landing, or
 just after stepping off a ledge, still counts; and after a kill the hero turns to the nearest
 creature still in the fight (one on its own footing first) and keeps swinging if it is in reach.
+
+**Encounters.** Some creatures carry an affix, named in gold over their health bar: Smoldering
+leaves a burning trail behind it, Stormcalled calls three lightning strikes that chase you (keep
+moving), Hoarfrost drops three frost rings to step between, Warded gathers a golden shell (stun it
+while it gathers) and shrugs off harm for three seconds, Bloodthirsty heals from the blows it lands,
+Swift moves and strikes faster, and a Kincaller calls two copies of itself once. Every rare has its
+own, gleaming creatures from level 6 roll one, the Citadel's guards on Heroic carry one, and from
+Rift tier 3 one creature in each room is a champion with a guard bar, more health and more affixes
+(a second at tier 8, a third at tier 14) that pays two extra shards. Camps mix their kinds: a bandit
+lookout, a seer or a hexer stands beside the fighters and joins their fight, healers mend whichever
+ally is hurt worst (a green line shows whom; interrupt it), and a fleeing creature runs to its camp
+for help instead of anywhere. When you fall, the death window shows what killed you in your last six
+seconds, grouped by creature and blow, each with a short hint (jump the slam, step out of the ring),
+and in a lair you can rise at its entrance instead of the nearest town.
 
 **Loot that matters.** Five quality tiers up to legendary - and every legendary is one of a
 kind: seventy-two named pieces, each with its own spread of stats, its own strike of power and

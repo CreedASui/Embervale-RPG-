@@ -20,6 +20,15 @@ function backdropTopColor(bg) {
     return `${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)}`;
   } catch (e) { return null; }
 }
+// A charge's lane on the ground as a path: 24 high, rounded at the creature's end and pointed at the
+// far end, len long from x0 in direction dir (the fill-in draws the same shape shorter).
+function chargeLane(ctx, x0, y, dir, len) {
+  const h = 12, tip = Math.min(14, len), body = Math.max(0, len - tip), x1 = x0 + dir * body;
+  ctx.beginPath();
+  ctx.moveTo(x0, y - h); ctx.lineTo(x1, y - h); ctx.lineTo(x1 + dir * tip, y); ctx.lineTo(x1, y + h); ctx.lineTo(x0, y + h);
+  ctx.arc(x0, y, h, Math.PI / 2, -Math.PI / 2, dir < 0); // the round end wraps behind the creature
+  ctx.closePath();
+}
 
 // Through a hit-stop the struck body shudders a few pixels, from side to side (up and down in the
 // air), less as the stop runs out.
@@ -141,7 +150,7 @@ const Render = {
     ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
     this.drawObjects(ctx);
-    drawHazards(ctx); drawRiftSeal(ctx);
+    drawHazards(ctx); drawRiftSeal(ctx); this.drawWaves(ctx);
 
     // units sorted so the player draws on top of creatures
     const p = Game.player;
@@ -153,6 +162,7 @@ const Render = {
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, false);
     for (const u of list) this.drawUnit(ctx, u);
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, true);
+    for (const u of list) if (u.alive && u.cast && u.cast.kind === 'heal' && u.cast.tgt && u.cast.tgt !== u && u.cast.tgt.alive) this.drawHealLink(ctx, u, u.cast.tgt);
     drawHeroLegend(ctx, p);
     drawAnglerBack(ctx, p);
     this.drawPlayer(ctx, p);
@@ -413,7 +423,8 @@ const Render = {
   // ------------------------------------------------------------ units
   poseFor(u) {
     const ranged = u.kind === 'player' ? autoAttackInfo(u).ranged : !!(u.tpl && u.tpl.ranged);
-    let cast = !!u.cast && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
+    const rush = u.kind === 'mob' && u.cast && (u.cast.kind === 'charge' || u.cast.kind === 'bash'); // a body wind-up, not a spell: no raised hand
+    let cast = !!u.cast && !rush && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
     // gathering: mining swings a pick, herbs are cut with the sickle, quest finds are picked up
     const job = u.kind === 'player' && u.fish ? 'fish' : u.kind === 'player' && u.cast && u.cast.gather && u.cast.obj ? (u.cast.obj.t !== 'node' ? 'pick' : u.cast.obj.kind === 'ore' ? 'mine' : 'herb') : null;
     let castColor = '#ffffff';
@@ -429,7 +440,7 @@ const Render = {
     ctx.save();
     ctx.translate(u.x, u.y);
     let alpha = 1;
-    if (!u.alive) alpha = clamp(1 - (u.deadT - 9) / 3, 0, 1);
+    if (!u.alive) alpha = u.dissolve ? clamp(1 - u.deadT / 0.8, 0, 1) : clamp(1 - (u.deadT - 9) / 3, 0, 1); // a master's servants crumble at once
     ctx.globalAlpha = alpha;
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
     shadowAt(ctx, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * (u.fly ? 0.6 : 1));
@@ -446,26 +457,103 @@ const Render = {
     ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
     // creatures with a death animation fall down in it; the rest tip over
     const deathAnim = sprite && (MobSprites.anim[u.tpl.id] || {}).death;
-    if (!u.alive && !deathAnim) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
+    if (!u.alive && !deathAnim && !u.dissolve) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
     if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * 0.55, 8, 'rgba(160,220,255,0.6)'); }
     // the flash of a blow: a bright frame (a crit's first frames turn a creature white), fading back;
     // a tick of damage over time only brightens it a little
     if (hh > 0) ctx.filter = hh > 0.12 && u.anim.hurtK ? (u.anim.hurtK === 2 && u.rank !== 'boss' ? 'brightness(0) invert(1)' : 'brightness(2.4) saturate(0.3)') : 'brightness(1.5)';
+    if (u.dissolve) ctx.filter = 'grayscale(0.8) brightness(1.5)'; // ashen as it crumbles
     if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
     ctx.filter = 'none';
     ctx.restore();
+    // untouchable for now (a boss between phases, a Warded creature): a gold shell about its body (the
+    // painting's own width, as its shadow), and while a ward gathers, a gold ring closing on it
+    const shell = u.alive && u.kind === 'mob' && hasFlag(u, 'immune');
+    if (shell || (u.alive && u.wardT > 0)) {
+      const hh = unitHeight(u), bw = Math.min(u.w, sprite ? spriteShadowW(u.tpl, u.dh) : Infinity), cy = u.y - (u.fly ? 26 : 0) - hh * 0.5, rx = Math.max(bw * 0.62, hh * 0.42), ry = hh * 0.62;
+      if (shell) {
+        ellipse(ctx, u.x, cy, rx, ry, 'rgba(255,230,140,0.24)');
+        ctx.strokeStyle = 'rgba(255,224,120,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+      } else {
+        const k = 1 + 0.9 * clamp(u.wardT / 0.8, 0, 1);
+        ctx.strokeStyle = `rgba(255,214,90,${0.9 - 0.45 * (k - 1)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, cy, rx * k, ry * k, 0, 0, TAU); ctx.stroke();
+      }
+    }
     // status effects
     if (u.alive) {
       if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
-      if (u.tele) { // the danger zone: a full red circle that fills in as the blow comes
+
+      // the danger marks pulse; under reduced motion they hold steady (the fill-in still counts down)
+      const calm = typeof Settings !== 'undefined' && Settings.calm, ta = calm ? 0.9 : 0.6 + 0.4 * Math.sin(Game.t * 14);
+      if (u.tele && u.tele.shape === 'rect') { // a sweep: the whole front of it, filling outward, too tall to jump
+        const tl = u.tele, k = 1 - tl.t / tl.total, x0 = tl.x, x1 = tl.x + tl.dir * tl.len, lo = Math.min(x0, x1), w = Math.abs(x1 - x0);
+        // the column above the floor mark says it hits at body height (no jump clears it): a red wash,
+        // streaks running the way the blow will go, and a pulsing far edge where it ends
+        const g = ctx.createLinearGradient(0, u.y - 130, 0, u.y); g.addColorStop(0, 'rgba(220,30,20,0.02)'); g.addColorStop(1, `rgba(220,30,20,${0.18 + 0.22 * k})`);
+        ctx.fillStyle = g; ctx.fillRect(lo, u.y - 130, w, 130);
+        ctx.fillStyle = `rgba(255,60,40,${0.16 + 0.2 * k})`;
+        for (let i = 0; i < 3; i++) { // three streaks at body height, each sliding out from the creature
+          const f = calm ? 0.2 + i * 0.3 : (Game.t * 1.6 + i * 0.37) % 1, sw = w * 0.34, sx = tl.dir > 0 ? x0 + (w - sw) * f : x0 - sw - (w - sw) * f;
+          ctx.fillRect(sx, u.y - 108 + i * 30, sw, 3);
+        }
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x1, u.y - 126); ctx.lineTo(x1, u.y - 10); ctx.stroke();
+        rr(ctx, lo, u.y - 14, w, 28, 12); ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+        const fw = w * k; rr(ctx, tl.dir > 0 ? x0 : x0 - fw, u.y - 14, fw, 28, 12); ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.fill();
+      } else if (u.tele && u.tele.shape === 'wave') { // a shockwave gathering: the floor both ways turns red, filling outward, and a ring tightens at its feet
+        const tl = u.tele, k = 1 - tl.t / tl.total, reachW = tl.ab.range || 500;
+        ctx.fillStyle = 'rgba(220,30,20,0.14)'; ctx.fillRect(u.x - reachW, u.y - 6, reachW * 2, 12);
+        ctx.fillStyle = `rgba(255,40,20,${0.2 + 0.25 * k})`; ctx.fillRect(u.x - reachW * k, u.y - 6, reachW * 2 * k, 12);
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(u.x, u.y, 30 + 60 * (1 - k), 10 + 12 * (1 - k), 0, 0, TAU); ctx.stroke();
+        ctx.lineWidth = 4; ctx.lineJoin = 'round';
+        for (const dir of [-1, 1]) for (const n of [0, 1]) { // chevrons pointing the way the crests will run
+          const cx = u.x + dir * (56 + 30 * k + n * 16);
+          ctx.beginPath(); ctx.moveTo(cx - dir * 9, u.y - 15); ctx.lineTo(cx + dir * 5, u.y); ctx.lineTo(cx - dir * 9, u.y + 15); ctx.stroke();
+        }
+        ctx.lineJoin = 'miter';
+      } else if (u.tele) { // the danger zone: a full red circle that fills in as the blow comes
         const k = 1 - u.tele.t / u.tele.total, x = u.tele.x != null ? u.tele.x : u.x, r = u.tele.ab.r;
         ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.beginPath(); ctx.ellipse(x, u.y, r, 22, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = `rgba(255,50,30,${0.6 + 0.4 * Math.sin(Game.t * 14)})`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.beginPath(); ctx.ellipse(x, u.y, r * k, 22 * k, 0, 0, TAU); ctx.fill();
+      }
+      if (u.cast && u.cast.kind === 'eye') { // the eye: safe in the pale circle at its feet, red everywhere beyond it
+        const k = clamp(u.cast.el / u.cast.total, 0, 1), r = u.cast.ab.r || 100;
+        ctx.fillStyle = `rgba(220,30,20,${0.16 + 0.24 * k})`; ctx.fillRect(0, u.y - 12, Math.max(0, u.x - r), 24); ctx.fillRect(u.x + r, u.y - 12, Math.max(0, WORLD_W - u.x - r), 24);
+        ctx.fillStyle = `rgba(170,255,190,${0.12 + 0.12 * k})`; ctx.beginPath(); ctx.ellipse(u.x, u.y, r, 22, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = `rgba(190,255,200,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+      }
+      if (u.cast && u.cast.kind === 'charge') { // the charge: a red lane to where it will stop, filling from the creature
+        const c = u.cast, k = clamp(c.el / c.total, 0, 1), dir = sign(c.x1 - c.x0) || u.facing, len = Math.abs(c.x1 - c.x0);
+        chargeLane(ctx, c.x0, c.y, dir, len); ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+        chargeLane(ctx, c.x0, c.y, dir, len * k); ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.fill();
+      }
+      if (u.cast && u.cast.kind === 'bash') { // the bash: its reach, filling as the blow comes
+        const k = clamp(u.cast.el / u.cast.total, 0, 1), r = reach(u, Game.player), ry = Math.min(22, r * 0.4);
+        ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.beginPath(); ctx.ellipse(u.x, u.y, r, ry, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.beginPath(); ctx.ellipse(u.x, u.y, r * k, ry * k, 0, 0, TAU); ctx.fill();
       }
       if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
     }
+  },
+
+  // A healer mending another: a green thread from its hand to its ally, over both, so the player sees
+  // whom it saves (and whom to stop it saving).
+  drawHealLink(ctx, u, tg) {
+    const hx = u.x + u.facing * u.w * 0.35, hy = u.y - (u.fly ? 26 : 0) - unitHeight(u) * 0.62, tx = tg.x, ty = tg.y - (tg.fly ? 26 : 0) - unitHeight(tg) * 0.55;
+    const k = clamp(u.cast.el / u.cast.total, 0, 1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(90,255,120,${0.3 + 0.2 * k})`; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,255,225,0.95)'; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -Game.t * 70; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    ctx.lineCap = 'butt';
+    const r = 9 + 5 * k + Math.sin(Game.t * 10) * 1.5;
+    ctx.fillStyle = 'rgba(120,255,150,0.35)'; ctx.beginPath(); ctx.arc(tx, ty, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,255,210,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+    circle(ctx, hx, hy, 4, 'rgba(200,255,210,0.9)');
   },
 
   drawPlayer(ctx, p) {
@@ -600,6 +688,10 @@ const Render = {
     ctx.fillStyle = u.gleam ? '#bff4ff' : mobNameColor(u);
     ctx.fillText(label, u.x, top - 12);
     if (u.gleam) { ctx.font = '10px "Trebuchet MS", sans-serif'; const kind = `Gleaming ${u.kindName}`; ctx.strokeText(kind, u.x, top - 26); ctx.fillStyle = '#e8f8ff'; ctx.fillText(kind, u.x, top - 26); ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; }
+    if (u.affixLine) { // its affixes, in gold over its name (over a gleam's kind line)
+      const ay = top - (u.gleam ? 38 : 26);
+      ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.strokeText(u.affixLine, u.x, ay); ctx.fillStyle = '#ffd040'; ctx.fillText(u.affixLine, u.x, ay);
+    }
     // level badge
     const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');
     ctx.font = 'bold 11px sans-serif';
@@ -609,16 +701,41 @@ const Render = {
     const k = Math.max(0, u.hp / u.st.maxHp), lag = hpChip(u, u.hp, u.st.maxHp, this.dt);
     if (lag > k) { rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * lag, 4, 2); ctx.fillStyle = CHIP_COLOR; ctx.fill(); }
     rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * k, 4, 2); ctx.fillStyle = '#e02a1a'; ctx.fill();
+    const gd = u.guardMax ? 4 : 0; // a guarded foe's gold guard bar hangs under its health
+    if (gd) {
+      rr(ctx, u.x - w / 2, top + 0.5, w, 4.5, 1.5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fill();
+      const gk = clamp(u.guard / u.guardMax, 0, 1);
+      if (gk > 0) { rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * gk, 3, 1); ctx.fillStyle = '#ffd040'; ctx.fill(); }
+    }
     ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(lv, u.x - w / 2 - 10, top + 1); ctx.fillStyle = col; ctx.fillText(lv, u.x - w / 2 - 10, top + 1);
     if (u.rank !== 'normal') { ctx.fillStyle = '#ffd040'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(u.rank === 'boss' ? 'BOSS' : 'ELITE', u.x + w / 2 + 16, top + 1); }
     // mob cast bar
     if (u.cast && u.cast.kind !== 'bolt' || (u.cast && u.tpl.ranged && u.tpl.ranged.school !== 'physical')) {
+      // orange: it can be stopped; grey with a white rim (a guarded foe's): it cannot, so move
       const k = u.cast.el / u.cast.total;
-      rr(ctx, u.x - 30, top + 4, 60, 7, 2); ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fill();
-      rr(ctx, u.x - 29, top + 5, 58 * k, 5, 2); ctx.fillStyle = '#ffb020'; ctx.fill();
-      if (u.cast.name && u.cast.kind !== 'bolt') { ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#ffe0a0'; ctx.fillText(u.cast.name, u.x, top + 22); }
+      rr(ctx, u.x - 30, top + 4 + gd, 60, 7, 2); ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fill();
+      if (gd) { ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1; ctx.stroke(); }
+      rr(ctx, u.x - 29, top + 5 + gd, 58 * k, 5, 2); ctx.fillStyle = gd ? '#9aa0a8' : '#ffb020'; ctx.fill();
+      if (u.cast.name && u.cast.kind !== 'bolt') { ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = gd ? '#e8eaee' : '#ffe0a0'; ctx.fillText(u.cast.name, u.x, top + 22 + gd); }
     }
     if (questNeedsMob(p, u.tpl.id)) { ctx.fillStyle = '#ffd21a'; ctx.font = 'bold 14px Georgia, serif'; ctx.strokeStyle = '#3a2400'; ctx.strokeText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); ctx.fillText('◆', u.x + w / 2 + (u.rank !== 'normal' ? 34 : 8), top - 10); }
+  },
+
+  // A boss's shockwave: a crest of earth (or storm) running along the floor, its wake behind it.
+  drawWaves(ctx) {
+    const ws = Game.waves;
+    if (!ws || !ws.length) return;
+    for (const w of ws) {
+      const col = w.ab.color || '#ffc870', a = Math.min(1, w.left / 120);
+      ctx.save();
+      ctx.translate(w.x, w.y); ctx.scale(w.dir, 1); ctx.globalAlpha = a;
+      ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(-70, -4, 64, 6); // the wake
+      ctx.beginPath(); // the crest: a crescent leaning the way it runs
+      ctx.moveTo(-12, 2); ctx.quadraticCurveTo(8, -12, 0, -38); ctx.quadraticCurveTo(26, -18, 14, 2); ctx.closePath();
+      ctx.fillStyle = rgba(col, 0.9); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.restore();
+    }
   },
 
   // ------------------------------------------------------------ fx

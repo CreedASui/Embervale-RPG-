@@ -104,6 +104,9 @@ const RIFT_MODS = {
   molten: { name: 'Molten Ground', text: 'Rift fire wells up under your feet: keep moving.' },
   swarming: { name: 'Swarming', text: 'Every room holds two more creatures.' },
 };
+// A room's champion: from tier 3 the middle creature of a room's first group, tougher, guarded (see
+// setGuard) and carrying affixes, one more at each of the tiers in `more`; it leaves a few shards.
+const CHAMPION = { tier: 3, more: [8, 14], hp: 1.2, guard: 60, shards: 2 };
 function riftModCount(tier) { return tier <= 1 ? 0 : tier <= 3 ? 1 : tier <= 6 ? 2 : 3; }
 // A tier's modifiers change with the day.
 function riftMods(tier) {
@@ -155,27 +158,47 @@ for (const o of SCREENS.fs5.objects) if (o.t === 'door' && o.to === 'oc1') o.her
 
 // ----------------------------------------------------------------- rare creatures and the world boss
 // One named rare per zone, on its far side map. It wears the painting of a creature that lives there,
-// larger; it is not always about (js/core/legend.js rolls for it when you walk in).
+// larger; it is not always about (js/core/legend.js rolls for it when you walk in). Each has an affix
+// of its own (AFFIXES, below) that suits it.
 const RARE = { chance: 0.45, retry: 150, gap: 600 };
 const RARES = {
-  brightvale: { id: 'rare_strawjack', base: 'scarecrow', screen: 'bv7', name: 'Old Strawjack', prefix: "Strawjack's", lvl: 7, ab: [{ t: 'stomp', name: 'Scythe Sweep', cd: 9, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.3 }] },
-  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", lvl: 7, ab: [{ t: 'charge', cd: 9 }, { t: 'enrage', hp: 0.3 }] },
-  greywood: { id: 'rare_thane', base: 'barrow_wight', screen: 'gw8', name: 'The Hollow Thane', prefix: "Thane's", lvl: 11, ab: [{ t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'stomp', name: 'Barrow Cleave', cd: 10, r: 110, mult: 1.6 }] },
-  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2 }, { t: 'enrage', hp: 0.25 }] },
-  duskfen: { id: 'rare_rot', base: 'rot_treant', screen: 'df7', name: 'Grandfather Rot', prefix: "Grandfather's", lvl: 19, ab: [{ t: 'stomp', name: 'Root Slam', cd: 9, r: 120, mult: 1.6 }, { t: 'heal', cd: 14, mult: 0.12, cast: 2 }] },
-  cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", lvl: 23, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
-  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", lvl: 25, ab: [{ t: 'charge', cd: 9 }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
-  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", lvl: 25, ab: [{ t: 'charge', cd: 8 }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
-  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", lvl: 30, ab: [{ t: 'charge', cd: 8 }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
+  brightvale: { id: 'rare_strawjack', base: 'scarecrow', screen: 'bv7', name: 'Old Strawjack', prefix: "Strawjack's", affix: 'swift', lvl: 7, ab: [{ t: 'stomp', name: 'Scythe Sweep', cd: 9, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.3 }] },
+  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", affix: 'bloodthirsty', lvl: 7, ab: [{ t: 'charge', cd: 9 }, { t: 'enrage', hp: 0.3 }] },
+  greywood: { id: 'rare_thane', base: 'barrow_wight', screen: 'gw8', name: 'The Hollow Thane', prefix: "Thane's", affix: 'warded', lvl: 11, ab: [{ t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'stomp', name: 'Barrow Cleave', cd: 10, r: 110, mult: 1.6 }] },
+  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", affix: 'warded', lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2 }, { t: 'enrage', hp: 0.25 }] },
+  duskfen: { id: 'rare_rot', base: 'rot_treant', screen: 'df7', name: 'Grandfather Rot', prefix: "Grandfather's", affix: 'packleader', lvl: 19, ab: [{ t: 'stomp', name: 'Root Slam', cd: 9, r: 120, mult: 1.6 }, { t: 'heal', cd: 14, mult: 0.12, cast: 2 }] },
+  cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", affix: 'smoldering', lvl: 23, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
+  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9 }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
+  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8 }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
+  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, ab: [{ t: 'charge', cd: 8 }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
 };
 for (const z in RARES) {
   const r = RARES[z], b = MOBS[r.base];
   MOBS[r.id] = Object.assign({}, b, { name: r.name, rank: 'elite', rare: z, sprite: b.sprite || r.base, size: (b.size || 1) * 1.35, hpMul: 1.5, dmgMul: 1.1, xp: 2, social: 0, neutral: 0, flee: 0, ab: r.ab, lootPrefix: r.prefix, money: 1 });
 }
+// Affixes: a named trait shown in gold over a creature's name. Rift champions carry them (one from
+// tier 3, two from tier 8, three from tier 14), as do the Heroic Citadel's Dreadguards (one each),
+// gleaming creatures from level 6 (one) and every rare (its own). js/core/legend.js rolls and runs
+// them. cat: off (offence), ctl (control), def (defence): at most one control and one defence on a
+// creature, and never a pair from AFFIX_BAN. every: seconds between its move. hint: how to meet its
+// harm, also given by the death recap.
+const AFFIXES = {
+  smoldering: { name: 'Smoldering', cat: 'off', every: 2.5, hint: 'Keep off its burning trail' },
+  stormcalled: { name: 'Stormcalled', cat: 'off', every: 11, hint: 'Keep moving while the strikes fall' },
+  frostbound: { name: 'Hoarfrost', cat: 'ctl', every: 10, hint: 'Step between the frost rings' },
+  warded: { name: 'Warded', cat: 'def', every: 15 },
+  bloodthirsty: { name: 'Bloodthirsty', cat: 'def' },
+  swift: { name: 'Swift', cat: 'off' },
+  packleader: { name: 'Kincaller', cat: 'def' },
+};
+// never together: a ward and a thirst make a wall; frost rings that root you under a falling storm
+const AFFIX_BAN = [['warded', 'bloodthirsty'], ['frostbound', 'stormcalled']];
+
 // Gleaming creatures. Any ordinary creature may, once in a long while, come into the world as
 // its gleaming self: larger, far tougher, with a name of its own, and worth the finding. It
 // stays where it is until someone fells it. One name for each kind.
-const GLEAM = { chance: 0.002, hp: 2.2, dmg: 1.2, size: 1.22, xp: 4, rep: 30, epic: 0.2 };
+// affixLvl: from this level a gleam carries an affix, and then affixHp instead of hp
+const GLEAM = { chance: 0.002, hp: 2.2, dmg: 1.2, size: 1.22, xp: 4, rep: 30, epic: 0.2, affixLvl: 6, affixHp: 1.8 };
 const GLEAM_NAMES = {
   young_wolf: 'Whitepaw', meadow_boar: 'Old Tuskgold', ratkin_scav: 'Pockets the Light-Fingered', ratkin_digger: 'Deepnail', redk_bandit: 'Red Mabry', redk_lookout: 'One-Eye Corwin',
   ridge_wolf: 'Ridgeshadow', vale_hornet: 'Queen Amberwing', scarecrow: 'Pumpkin Tom',
@@ -199,7 +222,9 @@ const GLEAM_NAMES = {
 // Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls.
 MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 2, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
   ab: [{ t: 'stomp', name: 'Starquake', cd: 9, r: 150, mult: 1.7 }, { t: 'nova', name: 'Void Breath', cd: 14, r: 210, mult: 2.1, cast: 2.4, school: 'shadow' },
-    { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.2 }] };
+    { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.15 }],
+  phases: [{ at: 0.5, yell: 'Voidmaw howls, and the stars it swallowed come crashing down!', cdMul: 0.9,
+    add: [{ t: 'rain', sig: 1, name: 'Void Hail', cd: 14, n: 4, arm: 1.2, school: 'shadow', color: '#b080ff' }] }] };
 SCREENS.sr8c = { id: 'sr8c', zone: 'starfall', name: "Star-Eater's Crater", theme: 'astral', bg: 'rift', cave: 1, noNodes: 1, spawns: [['voidmaw', [660], [30, 30]]],
   objects: [{ t: 'door', x: 50, to: 'sr8', tx: 790, label: "Comet's Wake", kind: 'exit' }] };
 (SCREENS.sr8.objects = SCREENS.sr8.objects || []).push({ t: 'door', x: 790, to: 'sr8c', tx: 90, label: "Star-Eater's Crater", kind: 'rift', free: 1 });
