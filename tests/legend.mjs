@@ -171,6 +171,14 @@ R.cacheLoot = await page.evaluate(() => {
 });
 await wait(1200);
 await shot('L11-rift-cleared');
+// the ledger: a clear this quick is gold and opens three tiers; the cache leaves empowerment attempts,
+// and their window follows it
+R.riftLedger = await page.evaluate(() => { const p = window.__game.Game.player, C = Chron.get(); return C.riftMedal[5] === 3 && C.riftTimes[5].cls === p.cls && riftUnlocked(p) === 8 && p.ch.emp.n === EMPOWER.base; });
+await wait(700);
+R.empowerWin = await page.evaluate(() => !!document.querySelector('#w-empower .em-row'));
+await shot('L11b-empower');
+R.empower = await page.evaluate(() => { const p = window.__game.Game.player, n = p.ch.emp.n; document.querySelector('#w-empower [data-em]:not(.locked)').click(); return p.ch.emp.n === n - 1 && !!document.querySelector('#w-empower .em-note'); });
+await page.evaluate(() => UI.closeEmpower());
 await page.evaluate(() => { const G = window.__game.Game; G.player.x = 140; G.interact(); });
 await wait(900);
 R.riftLeft = await page.evaluate(() => { const G = window.__game.Game; return G.screen.id === 'sr0' && !G.rift; });

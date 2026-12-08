@@ -188,6 +188,24 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
   The higher the tier, the likelier the cache holds a legendary instead (34% at tier 20), a piece of
   your class set (80% from tier 16) and a relic (42% from tier 18).
+- *Par, medals and the ledger.* The clock stops when the echo falls and is held against a par of
+  six minutes, the same at every tier: inside it a bronze medal, inside three quarters silver,
+  inside half gold. Silver opens two tiers at once and gold three (a tier passed over gives no
+  first-clear bonus); par never holds anyone back, since any clear opens the next tier. The
+  picker shows each tier's best time with the class and name of the hero who set it, its medal
+  and your medals in all, and the clock under the zone name turns gold or silver while that
+  medal is still in reach. A hero new to the Rift starts at half the highest tier any of your
+  heroes has cleared. Deeds: Swift Echoes I-III (gold on 5, 10 and 20 tiers), a medal on every
+  tier (the title the Punctual), and clears of tiers 12, 15 and 20 (the title Riftlord).
+- *Empowerment.* Every cache leaves three attempts to empower worn gear, kept until used. An
+  attempt raises one piece a rank, each rank adding 3% to its stats, armor and weapon damage, up
+  to rank 10; the odds follow the tier of the latest cache (rank n is sure from tier 2n + 2, 80%
+  at tier 2n, 40% and 15% one and two tiers below, 5% further down), so the last ranks need tiers
+  18 to 20. The window opens after the cache, and again from the opened cache or Riftwarden
+  Ysolde. At the gate a run can be empowered for gold (4 gold plus 80 silver for every tier:
+  12 gold at tier 10, about the cache's own coin) for a fourth attempt, and Ysolde carries a
+  piece's ranks to a new one of the same kind for 10 Rift Shards, so an upgrade never throws
+  ranks away.
 - *Legend ranks.* At level 30 experience is no longer thrown away. Kills, quests, bounties and
   the Rift's creatures (5% more for every tier) fill a Legend bar shared by all your heroes, shown
   where the experience bar was: a rank takes 15,000 experience and 500 more for each rank after,
@@ -223,9 +241,14 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
   felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
   The bestiary marks each one you have found, and sixteen deeds follow the hunt.
-- *The Chronicle.* 134 deeds in nine categories and a bestiary of 101 creatures, shared by all
-  your heroes. Deeds award points, titles shown with your name, and three auras; filling a
-  creature's bestiary page makes you hit that kind a little harder.
+- *The Chronicle.* 151 deeds in nine categories and a bestiary of 101 creatures, shared by all
+  your heroes. Deeds award points (2,410 in all), titles shown with your name, and auras; filling
+  a creature's bestiary page makes you hit that kind a little harder. A deed for each class taken
+  to level 30, and The Nine Paths for all of them (the title of the Nine Paths and the Twilight
+  Aura), reward the alts. Points buy rewards as they add up: the Frostflame, Gilded, Sea-glass,
+  Bloodmoon and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
+  Chronicler, Keeper of Deeds and Keeper of the Chronicle at 1,300, 1,650 and 2,000; the Rewards
+  tab shows the way to the next. The later auras are the first three in other colours.
 - *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
   the zone's own look and free of creatures: a jetty, an angler who sells rods, worms and
   lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,

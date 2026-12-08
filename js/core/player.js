@@ -699,6 +699,7 @@ function levelUp(p) {
   const before = p.st;
   const tooLow = Object.values(QUESTS).filter((q) => questStatus(p, q) === 'low'); // which quests this level opens
   p.level++;
+  if (p.level === LEVEL_CAP && typeof Chron !== 'undefined') Chron.bump('cap_' + p.cls); // the Nine Paths
   recalcPlayer(p, false);
   p.hp = p.st.maxHp;
   if (p.resType === 'mana') p.res = p.st.maxRes;

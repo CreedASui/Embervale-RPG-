@@ -560,6 +560,7 @@ const UI = {
     if (this.wins.qm) this.renderQuarter();
     if (this.wins.rift) this.renderRift();
     if (this.wins.socket) this.renderSocket();
+    if (this.wins.empower) this.renderEmpower();
     this.renderWheel();
     this.drawPortrait(p);
   },
@@ -1254,7 +1255,7 @@ const UI = {
         ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.quarter ? `<div class="qopt" data-qm="1">⚑ Show me the Quartermaster's stores <span class="dim small">(${REP_RANKS[repRank(p.rep[npc.quarter])].name})</span></div>` : ''}
-        ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>` : ''}
+        ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>${this.empowerOpts ? this.empowerOpts(p) : ''}` : ''}
         ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}${this.anglerNpcOpts(p, npc)}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
     body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = bestRewardIndex(p, questRewards(p, QUESTS[el.dataset.t]).items); SFX.play('talk'); this.renderNPC(); }));
@@ -1265,6 +1266,7 @@ const UI = {
     const s = body.querySelector('[data-s]'); if (s) s.onclick = () => this.openStable(npc);
     const qm = body.querySelector('[data-qm]'); if (qm) qm.onclick = () => { SFX.play('talk'); this.openQuarter(npc.quarter || null); };
     this.bindAnglerNpc(body, p, npc);
+    if (this.bindEmpowerOpts) this.bindEmpowerOpts(body);
     $('#npc-bye', body).onclick = () => this.closeWin('npc');
   },
 

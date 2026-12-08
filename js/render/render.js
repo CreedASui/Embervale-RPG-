@@ -942,7 +942,7 @@ const Render = {
     const it = Game.nearestInteractable();
     if (!it) return;
     const label = it.kind === 'npc' ? 'Talk' : it.kind === 'door' ? 'Enter' : it.kind === 'gather' ? GATHER[it.o.g].verb.replace('...', '')
-      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : it.kind === 'cache' ? 'Open the Rift Cache' : it.kind === 'fishspot' ? fishHint(p) : it.kind === 'cookfire' ? 'Cook' : 'Read';
+      : it.kind === 'node' ? `${it.o.kind === 'ore' ? 'Mine' : 'Gather'} ${MATS[it.o.kind + it.o.tier].name}` : it.kind === 'bank' ? 'Open bank' : it.kind === 'cache' ? 'Open the Rift Cache' : it.kind === 'empower' ? 'Empower your gear' : it.kind === 'fishspot' ? fishHint(p) : it.kind === 'cookfire' ? 'Cook' : 'Read';
     const key = Input.touch || !Keys.first('interact') ? '' : `[${Keys.first('interact')}] `;
     const x = it.kind === 'npc' ? it.o.x : it.o.x, y = GROUND + 26;
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';

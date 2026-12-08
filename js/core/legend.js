@@ -12,9 +12,15 @@ const Chron = {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
       this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null,
-        lrank: d.lrank || 0, lxp: d.lxp || 0 }; // Legend ranks: shared by every hero, spent by each level-30 hero (ch.legend)
+        lrank: d.lrank || 0, lxp: d.lxp || 0, // Legend ranks: shared by every hero, spent by each level-30 hero (ch.legend)
+        riftTimes: d.riftTimes || {}, riftMedal: d.riftMedal || {} }; // the Rift's ledger: the best clear of each tier ({ t, cls, name }) and its best medal
       // renown used to be each hero's own: gather it once, and write it down at once
       if (!this.data.rep) { this.data.rep = repGather(); this.save(); }
+      // the Nine Paths count heroes who reach level 30 (cap_<class>): those already there count once
+      if (!this.data.n.capSeed) {
+        for (const c of typeof loadCharacters === 'function' ? loadCharacters() || [] : []) if (c && c.level >= LEVEL_CAP && c.cls) this.data.n['cap_' + c.cls] = Math.max(1, this.data.n['cap_' + c.cls] || 0);
+        this.data.n.capSeed = 1; this.save();
+      }
     }
     return this.data;
   },
@@ -25,7 +31,13 @@ function achPoints() { const C = Chron.get(); let n = 0; for (const id in C.ach)
 function achEarned(id) { return !!Chron.get().ach[id]; }
 
 // A hero's chosen title, if its deed is earned.
-function heroTitle(ch) { const a = ch && ch.title && ACH_BY_ID[ch.title]; return a && a.title && achEarned(a.id) ? a.title : ''; }
+// (a deed's title, or one bought with Chronicle points: MILESTONE_TITLES)
+function heroTitle(ch) {
+  if (!ch || !ch.title) return '';
+  const a = ACH_BY_ID[ch.title];
+  if (a) return a.title && achEarned(a.id) ? a.title : '';
+  return MILESTONE_TITLES[ch.title] && cosmeticOwned(ch.title) ? MILESTONE_TITLES[ch.title] : '';
+}
 function heroFullName(ch) { const t = heroTitle(ch); return !t ? ch.name : /^(the|of) /.test(t) ? `${ch.name} ${t}` : `${ch.name}, ${t}`; }
 function cosmeticOwned(id) { return !!Chron.get().cos[id]; }
 function heroAura(ch) { return ch && ch.aura && cosmeticOwned(ch.aura) ? ch.aura : null; }
@@ -64,15 +76,28 @@ function chronCheck(p) {
     fresh.push(a);
   }
   Chron.dirty = false;
-  if (!fresh.length) return;
+  const ms = chronMilestones();
+  if (!fresh.length && !ms.length) return;
   Chron.save();
   if (fresh.length > 3) {
-    UI.toast(`${fresh.length} deeds entered in the Chronicle (+${fresh.reduce((n, a) => n + a.pts, 0)} renown points)`, 'gold');
+    UI.toast(`${fresh.length} deeds entered in the Chronicle (+${fresh.reduce((n, a) => n + a.pts, 0)} Chronicle points)`, 'gold');
     for (const a of fresh) UI.log(`Deed: ${a.name}`, 'xp');
   } else for (const a of fresh) UI.achToast(a);
+  if (ms.length) {
+    const last = ms[ms.length - 1];
+    UI.toast(ms.length > 1 ? `${ms.length} Chronicle rewards unlocked (Chronicle · Rewards)` : `Chronicle reward: ${milestoneName(last)} (Chronicle · Rewards)`, 'gold');
+    for (const m of ms) UI.log(`Chronicle reward at ${m.at} points: ${milestoneName(m)}.`, 'quest');
+  }
   SFX.play('questdone');
   UI.dirty();
 }
+// The Chronicle points' rewards (CHRON_MILESTONES) reached and not yet given: given now.
+function chronMilestones() {
+  const C = Chron.get(), pts = achPoints(), got = [];
+  for (const m of CHRON_MILESTONES) if (pts >= m.at && !C.cos[m.id]) { C.cos[m.id] = 1; got.push(m); }
+  return got;
+}
+function nextMilestone() { const pts = achPoints(); return CHRON_MILESTONES.find((m) => m.at > pts) || null; }
 
 // A kill for the bestiary and the tally.
 function chronKill(m) {
@@ -275,7 +300,11 @@ function heirEarned(exceptId) { return achEarned('level30') || (typeof loadChara
 function heirBoon(p) { return Game.heir && p.level < LEVEL_CAP ? HEIR_BOON : 1; }
 
 // ----------------------------------------------------------------- the Rift
-function riftUnlocked(p) { return Math.min(RIFT.maxTier, (p.riftTier || 0) + 1); }
+// The highest tier a hero may enter: the one above its best clear, or as high as its medals opened
+// (ch.riftOpen), or, for a newcomer, half of the best tier any hero of the player has cleared.
+function riftUnlocked(p) {
+  return Math.min(RIFT.maxTier, Math.max((p.riftTier || 0) + 1, (p.ch && p.ch.riftOpen) || 0, Math.floor((Chron.get().riftBest || 0) / 2) + 1));
+}
 function riftPlats(sc) {
   const names = Object.keys(PLAT_LAYOUTS).flatMap((n) => (PLAT_MIRRORED.includes(n) ? [n, n + '~'] : [n]));
   const name = pick(names), fits = platFits(name, [[0, 190]]);
@@ -287,9 +316,12 @@ function riftPlats(sc) {
   }
   return out.sort((a, b) => a.x1 - b.x1);
 }
-function riftStart(p, tier) {
+// emp: the run is empowered at the gate (EMPOWER.runCost, paid here): one more empowerment attempt.
+function riftStart(p, tier, emp) {
   if (p.level < RIFT.lvl) return UI.error(`The Rift opens to heroes of level ${RIFT.lvl}`);
   if (tier > riftUnlocked(p)) return UI.error('Clear the tier below first');
+  if (emp && p.money < EMPOWER.runCost(tier)) return UI.error('You cannot afford to empower this run');
+  if (emp) p.money -= EMPOWER.runCost(tier);
   const mods = riftMods(tier), zones = [];
   while (zones.length < RIFT.rooms) { const z = pick(REP_ZONES); if (!zones.includes(z)) zones.push(z); }
   const boss = pick(Object.values(ZONE_BOSSES).flat());
@@ -306,11 +338,11 @@ function riftStart(p, tier) {
   Object.assign(last, { theme: 'astral', bg: 'rift', name: `Echo of ${MOBS[boss].name.split(/,| the /)[0]}`, riftZone: null, spawns: [[boss, [700], [RIFT.lvl, RIFT.lvl]]], _plats: [] });
   for (let i = 1; i <= 4; i++) delete Game.screenState['rift' + i];
   Render.bgFor = null;
-  Game.rift = { tier, mods, zones, boss, t0: Game.t, moltenT: 4, won: false, looted: false };
+  Game.rift = { tier, mods, zones, boss, t0: Game.t, moltenT: 4, won: false, looted: false, empowered: !!emp };
   UI.closeAll();
   SFX.play('door');
   Game.goScreen('rift1', 90);
-  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}.`, 'quest');
+  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}${emp ? ', empowered' : ''}.`, 'quest');
 }
 function riftSealed() { return Game.units.some((u) => u.kind === 'mob' && u.alive); }
 
@@ -475,7 +507,7 @@ function riftOpenCache(p, o) {
   const R = Game.rift;
   if (!R || R.looted) return;
   R.looted = true; o.open = true;
-  const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
+  const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = (R.wonT != null ? R.wonT : Game.t) - R.t0;
   const at = { x: o.x, y: GROUND, h: 70, cache: true }; // a cache sprays its loot (see dropAt)
   giveShards(p, riftShards(tier) * (first ? 2 : 1));
   dropAt(at, { money: Math.round((30000 + 8000 * tier) * fortuneK(p)) });
@@ -485,15 +517,75 @@ function riftOpenCache(p, o) {
   if (Math.random() < RIFT_CACHE.set(tier)) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
   for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
   anglerRift(p, tier, at);
+  // the clock against par: a medal, and silver or gold opens two or three tiers at once
+  const before = riftUnlocked(p), medal = riftMedal(secs);
   p.riftTier = Math.max(p.riftTier || 0, tier);
   C.riftBest = Math.max(C.riftBest || 0, tier);
+  p.ch.riftOpen = Math.max(p.ch.riftOpen || 0, Math.min(RIFT.maxTier, tier + Math.max(1, medal)));
+  const bt = C.riftTimes[tier], best = !bt || secs < bt.t;
+  if (best) C.riftTimes[tier] = { t: Math.round(secs * 10) / 10, cls: p.cls, name: p.name };
+  if (medal > (C.riftMedal[tier] || 0)) C.riftMedal[tier] = medal;
   Chron.bump('rift');
   if (tier >= 3 && secs < 300) Chron.bump('riftFast');
+  // attempts to empower worn gear, kept until used, rolled at the tier of the latest cache
+  p.ch.emp = { n: ((p.ch.emp && p.ch.emp.n) || 0) + EMPOWER.base + (R.empowered ? 1 : 0), tier };
   Chron.save();
   SFX.play('levelup'); spawnFx('quest', o.x, GROUND, {}); shake(6);
-  UI.toast(`Rift tier ${tier} cleared in ${fmtClock(secs)}${first && tier < RIFT.maxTier ? ` · tier ${tier + 1} unlocked` : ''}`, 'epic');
+  const open = riftUnlocked(p);
+  UI.toast(`Rift tier ${tier} cleared in ${fmtClock(secs)}${medal ? ' · ' + RIFT_MEDALS[medal] : ''}${open > before ? ` · tier ${open} open` : ''}`, 'epic');
+  if (best && bt) UI.log(`A new best for tier ${tier}: ${fmtClock(secs)} (was ${fmtClock(bt.t)}).`, 'quest');
+  if (medal >= 2 && open > tier + 1) UI.log(`Inside ${medal === 3 ? 'half' : 'three quarters'} of par: the Rift opens to tier ${open} (a tier passed over gives no first-clear bonus).`, 'quest');
   Game.objects.push({ t: 'door', key: 'out', t0: 0, x: 140, to: 'sr0', tx: 560, label: 'Return to the Terrace', kind: 'rift' });
   Game.save();
+  // a moment for the cache's spray, then the empowerment window (the cache can be opened again for it)
+  Game.timers.push({ at: Game.t + 1.4, fn: () => { if (Game.player === p && p.alive && empowerLeft(p)) UI.openEmpower && UI.openEmpower(); } });
+}
+
+// ----------------------------------------------------------------- empowerment (EMPOWER, js/data/legend.js)
+function empowerLeft(p) { return (p && p.ch && p.ch.emp && p.ch.emp.n) || 0; }
+// One attempt on the piece worn in slot s. Returns 'up', 'miss' or null (no attempt was spent).
+function empowerTry(p, s, roll) {
+  const it = p.equip[s], E = p.ch.emp;
+  if (!it || !E || !(E.n > 0)) return null;
+  const r = it.emp || 0;
+  if (r >= EMPOWER.max) { UI.error('That piece is fully empowered'); return null; }
+  E.n--;
+  const ok = (roll == null ? Math.random() : roll) < empowerChance(r + 1, E.tier);
+  if (ok) {
+    empowerItem(it, r + 1);
+    recalcPlayer(p, true);
+    if (p.x != null) spawnFx('glow', p.x, p.y, { color: '#c0a0ff' });
+    SFX.play('levelup'); if (typeof haptic === 'function') haptic('confirm');
+    UI.log(`${it.name} is empowered to rank ${r + 1} (+${Math.round((r + 1) * EMPOWER.step * 100)}%).`, 'loot');
+  } else {
+    SFX.play('click');
+    UI.log(`The echo slips away: ${it.name} stays at rank ${r}.`, 'sys');
+  }
+  UI.dirty(); Game.save();
+  return ok ? 'up' : 'miss';
+}
+// The Riftwarden's service: an empowered piece in the bags hands its ranks to a worn piece of the
+// same kind that has none, for EMPOWER.moveCost shards (the old piece goes back to what it was).
+function empowerCarries(p) {
+  const out = [];
+  (p.bags || []).forEach((it, i) => {
+    if (!it || it.kind !== 'equip' || !(it.emp > 0)) return;
+    for (const s of EQUIP_SLOTS) { const w = p.equip[s]; if (w && w.slot === it.slot && !(w.emp > 0)) out.push({ bag: i, s, from: it, to: w }); }
+  });
+  return out;
+}
+function empowerCarry(p, c) {
+  if (!c || p.bags[c.bag] !== c.from || p.equip[c.s] !== c.to || !(c.from.emp > 0) || c.to.emp > 0) return false;
+  if ((p.shards || 0) < EMPOWER.moveCost) { UI.error('Not enough Rift Shards'); return false; }
+  const n = c.from.emp;
+  p.shards -= EMPOWER.moveCost;
+  empowerItem(c.from, 0);
+  empowerItem(c.to, n);
+  recalcPlayer(p, true);
+  SFX.play('levelup'); if (p.x != null) spawnFx('glow', p.x, p.y, { color: '#c0a0ff' });
+  UI.log(`Ysolde carries rank ${n} from ${c.from.name} to ${c.to.name}.`, 'loot');
+  UI.dirty(); Game.save();
+  return true;
 }
 function fmtClock(s) { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
 // The second line of the zone banner where the land's level range would mislead.
@@ -641,7 +733,7 @@ function legendKill(p, m) {
     else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
   }
   if (m.echo && Game.rift && !Game.rift.won) {
-    Game.rift.won = true;
+    Game.rift.won = true; Game.rift.wonT = Game.t; // the clock stops as the echo falls
     Game.objects.push({ t: 'cache', key: 'cache', t0: Game.t, x: clamp(m.x, 220, WORLD_W - 160) });
     UI.toast('The echo is broken. Open the Rift Cache!', 'gold');
   }

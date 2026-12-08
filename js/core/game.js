@@ -259,6 +259,7 @@ const Game = {
       else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key] && Math.abs(footY(p) - (o.y || GROUND)) < 30) consider('node', o, o.x, 44);
       else if (o.t === 'bank') consider('bank', o, o.x, 50);
       else if (o.t === 'cache' && !o.open) consider('cache', o, o.x, 56);
+      else if (o.t === 'cache' && empowerLeft(p)) consider('empower', o, o.x, 56); // opened: its empowerment attempts
       else if (o.t === 'fishspot') consider('fishspot', o, o.x, 64);
       else if (o.t === 'cookfire') consider('cookfire', o, o.x, 44);
     }
@@ -294,6 +295,8 @@ const Game = {
       startNode(p, it.o);
     } else if (it.kind === 'cache') {
       riftOpenCache(p, it.o);
+    } else if (it.kind === 'empower') {
+      UI.openEmpower();
     } else if (it.kind === 'fishspot') {
       startFishing(p);
     } else if (it.kind === 'cookfire') {
