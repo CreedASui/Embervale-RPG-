@@ -319,13 +319,13 @@ function riftOpenCache(p, o) {
   if (!R || R.looted) return;
   R.looted = true; o.open = true;
   const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
-  const at = { x: o.x, y: GROUND, h: 70 };
+  const at = { x: o.x, y: GROUND, h: 70, cache: true }; // a cache sprays its loot (see dropAt)
   giveShards(p, riftShards(tier) * (first ? 2 : 1));
   dropAt(at, { money: 30000 + 8000 * tier });
-  const leg = Math.random() < Math.min(0.25, 0.04 + 0.015 * tier);
+  const leg = Math.random() < RIFT_CACHE.legendary(tier);
   const ilvl = 31 + (tier >= 5 ? 1 : 0);
   dropAt(at, { item: genEquip({ ilvl, q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn', build: heroBuild(p), notUq: leg ? ownedUniques(p, ilvl) : undefined }) });
-  if (Math.random() < Math.min(0.6, 0.18 + 0.04 * tier)) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
+  if (Math.random() < RIFT_CACHE.set(tier)) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
   for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
   anglerRift(p, tier, at);
   p.riftTier = Math.max(p.riftTier || 0, tier);

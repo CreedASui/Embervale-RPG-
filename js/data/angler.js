@@ -189,7 +189,7 @@ function relicFxLine(k, v) {
   const m = k.match(/^rl([a-z]+)_(.+)$/);
   return m && RELIC_KINDS[m[1]] && ABIL[m[2]] ? RELIC_KINDS[m[1]].text(ABIL[m[2]].name, v) : null;
 }
-const RELIC_ODDS = { rift: (tier) => Math.min(0.3, 0.06 + 0.02 * tier), heroic: 0.3, world: 0.25 };
+const RELIC_ODDS = { rift: (tier) => Math.min(0.42, 0.06 + 0.02 * tier), heroic: 0.3, world: 0.25 }; // the Rift: 42% from tier 18
 
 // ----------------------------------------------------------------- deeds
 ACH_CATS.fish = 'Angling';

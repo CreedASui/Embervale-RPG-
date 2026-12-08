@@ -182,22 +182,44 @@ const Game = {
   // ------------------------------------------------------------- loot on the ground
   updateDrops(dt) {
     const p = this.player;
+    let shine = 0;
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
       d.t += dt;
+      if (d.t < 0) continue; // part of a spray that has not left its boss or cache yet
       if (!d.landed) {
         d.vy += 1300 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
         const dg = (d.gy || GROUND) - 6; // lands on the footing its owner stood on
-        if (d.y >= dg) { d.y = dg; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; } }
+        if (d.y >= dg) { d.y = dg; d.vy *= -0.35; d.vx *= 0.6; if (Math.abs(d.vy) < 60) { d.landed = true; d.vy = 0; this.dropLanded(p, d); } }
         d.x = clamp(d.x, 12, WORLD_W - 12);
       }
-      if (!p.alive || d.t < 0.35) continue;
+      // an epic or legendary piece of gear glitters where it lies (a few at a time), and waits a
+      // moment longer before it is picked up, so it is seen first
+      const fine = d.item && d.item.q >= 4 && d.item.kind === 'equip';
+      if (fine && d.landed && shine++ < DROP_SHINE.max && (d.spk = (d.spk || 0) - dt) <= 0) {
+        d.spk += 1 / DROP_SHINE.rate;
+        this.particles.push({ x: d.x + rand(-9, 9), y: d.y - rand(2, 16), vx: rand(-6, 6), vy: rand(-46, -26), life: DROP_SHINE.life, t: 0, c: QUALITY[d.item.q].color, s: rand(2.5, 4), sp: 1 });
+      }
+      if (!p.alive || d.t < (fine ? 0.9 : 0.35)) continue;
       const dx = p.x - d.x;
-      if (Math.abs(dx) < 80 && Math.abs(p.y - d.y) < 90 && d.t > 0.6 && !d.full) d.x += sign(dx) * Math.min(Math.abs(dx), 260 * dt);
+      if (Math.abs(dx) < 80 && Math.abs(p.y - d.y) < 90 && d.t > (fine ? 0.9 : 0.6) && !d.full) d.x += sign(dx) * Math.min(Math.abs(dx), 260 * dt);
       if (Math.abs(dx) < 22 && Math.abs(p.y - 20 - d.y) < 60) {
         if (collectDrop(p, d, false)) this.drops.splice(i, 1);
       }
     }
+  },
+
+  // A piece of gear touches the ground: an upgrade for the hero gets a green arrow; a rare or
+  // finer one rings out with a sting of its quality (one at a time: within 0.4 s only a finer
+  // one sounds again), and a legendary bursts and shakes the view.
+  dropLanded(p, d) {
+    const it = d.item;
+    if (!it || it.kind !== 'equip') return;
+    d.up = typeof isUpgrade === 'function' && isUpgrade(p, it);
+    const q = Math.min(5, it.q || 0);
+    if (q < 3) return;
+    if (!(this.t - (this.stingT || 0) < 0.4 && (this.stingQ || 0) >= q)) { this.stingT = this.t; this.stingQ = q; SFX.play('drop' + q); }
+    if (q >= 5) { burstParticles(d.x, d.y - 10, QUALITY[5].color, 24); shake(3); }
   },
 
   // ------------------------------------------------------------- interaction
@@ -323,8 +345,16 @@ function finishGather(p, o) {
   Game.save();
 }
 
+// The glitter over an epic or legendary piece on the ground: sparkles a second per piece, how
+// long each lives, and how many pieces glitter at once (6 pieces x 5 alive: 30 sparkles at most).
+const DROP_SHINE = { rate: 6, life: 0.8, max: 6 };
+// Loot hops out of whatever dropped it. A boss, an elite, a rare or gleaming creature, a glint
+// goblin and a Rift cache (at.cache) spray theirs: wider, one piece after another (m.fanN counts
+// them), so a big haul fans out across the ground instead of landing in a heap.
 function dropAt(m, d) {
-  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.gy = m.fly ? floorBelow(d.x, m.y) : (m.gy == null ? floorBelow(d.x, m.y) : m.gy); d.vx = rand(-110, 110); d.vy = rand(-420, -260); d.t = 0;
+  const fan = !!(m.cache || (m.kind === 'mob' && (m.rank !== 'normal' || m.tpl.rare || m.tpl.hoard || m.gleam)));
+  const i = fan ? (m.fanN = (m.fanN || 0) + 1) - 1 : 0;
+  d.x = m.x + rand(-10, 10); d.y = m.y - m.h * 0.5; d.gy = m.fly ? floorBelow(d.x, m.y) : (m.gy == null ? floorBelow(d.x, m.y) : m.gy); d.vx = fan ? rand(-160, 160) : rand(-110, 110); d.vy = rand(-420, -260); d.t = -0.12 * i;
   Game.drops.push(d);
 }
 
@@ -348,7 +378,7 @@ function collectDrop(p, d, silent) {
   if (d.item) {
     if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground'); d.full = true; return false; }
     d.full = false;
-    if (!silent) SFX.play('loot');
+    if (!silent) { SFX.play('loot'); UI.flyIcon(d.item, d.x, d.y); } // into the bags, where the eye can follow it
     logLoot(d.item);
     if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');
     if (d.item.q >= 5 && !silent) SFX.play('levelup');
@@ -444,7 +474,13 @@ function rollLoot(m, p) {
     const tier = L >= 28 && rank !== 'normal' ? 6 : L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
   }
-  for (const o of questLootFor(p, tpl.id)) if (Math.random() < o.p) out.push({ quest: o, name: o.item });
+  // quest items: each miss raises the next kill's chance, until the item is certain (questLootChance);
+  // the misses are kept per objective on the quest (st.miss), so they last through a reload
+  for (const { o, st, i } of questLootFor(p, tpl.id)) {
+    const miss = (st.miss || (st.miss = []))[i] || 0;
+    if (Math.random() < questLootChance(o, miss)) { out.push({ quest: o, name: o.item }); st.miss[i] = 0; }
+    else st.miss[i] = miss + 1;
+  }
   return out;
 }
 

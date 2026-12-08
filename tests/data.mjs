@@ -327,5 +327,83 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (!C.SET_SLOTS.includes(C.setPieceSlot(p))) err('with the whole set any piece may come');
 }
 
+// quest items: each miss raises the chance until the item is certain; Rift caches keep getting
+// richer to tier 20; a boss or a cache sprays its loot one piece after another, and fine gear waits
+// on the ground to be seen, glitters (within a cap) and marks its landing
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  const rnd = Math.random;
+  try {
+    const ch = C.newCharacter('P', 'human', 'warrior', '#fff', '#000'); ch.level = 3;
+    const p = C.makePlayer(ch); C.Game.player = p;
+    // the chance climbs a quarter of the base per miss and is certain by twice the expected kills
+    for (const o of [{ p: 0.35 }, { p: 0.6 }, { p: 0.3 }, { p: 1 }]) {
+      const cap = Math.ceil(2 / o.p);
+      let last = 0;
+      for (let k = 0; k < cap; k++) { const c = C.questLootChance(o, k); if (c < last || c > 1) err(`quest drop ${o.p}: chance ${c} after ${k} misses`); last = c; }
+      if (C.questLootChance(o, 0) !== o.p || C.questLootChance(o, cap - 1) !== 1) err(`quest drop ${o.p}: starts at its base and is certain on kill ${cap}`);
+    }
+    if (Math.abs(C.questLootChance({ p: 0.35 }, 2) - 0.525) > 1e-9) err('a 35% quest drop is 52.5% after two misses');
+    // in play: never lucky, the Sealed Orders still come on the sixth bandit, and the count starts over
+    const q = C.QUESTS.bv_orders, o = q.obj[0], mob = { tpl: C.MOBS[o.from[0]], level: 3, rank: 'normal' };
+    p.quests = { bv_orders: { prog: [0] } }; // an old save: no misses kept yet
+    Math.random = () => 0.999;
+    const kills = () => { for (let i = 1; i <= 20; i++) if (C.rollLoot(mob, p).some((d) => d.quest === o)) return i; return -1; };
+    if (kills() !== 6 || p.quests.bv_orders.miss[0] !== 0) err(`the 35% Sealed Orders should be certain on the sixth kill: ${JSON.stringify(p.quests.bv_orders)}`);
+    if (kills() !== 6) err('the misses start over after a quest item drops');
+    p.quests.bv_orders.prog[0] = 1;
+    if (C.rollLoot(mob, p).some((d) => d.quest)) err('a finished objective drops no more quest items');
+    Math.random = rnd;
+    // with chance: about 2.2 kills on average for a 35% item (2.86 before), and never more than 6
+    p.quests.bv_orders = { prog: [0] };
+    let sum = 0, worst = 0;
+    for (let n = 0; n < 3000; n++) { const k = kills(); sum += k; worst = Math.max(worst, k); }
+    if (sum / 3000 < 1.95 || sum / 3000 > 2.45 || worst > 6) err(`35% quest drops: ${(sum / 3000).toFixed(2)} kills on average, worst ${worst}`);
+    // Rift caches: unchanged up to the old caps, then on to tier 20
+    for (let t = 1; t <= 20; t++) {
+      if (t <= 14 && Math.abs(C.RIFT_CACHE.legendary(t) - Math.min(0.25, 0.04 + 0.015 * t)) > 1e-9) err(`Rift tier ${t}: legendary odds changed below tier 14`);
+      if (t <= 10 && Math.abs(C.RIFT_CACHE.set(t) - Math.min(0.6, 0.18 + 0.04 * t)) > 1e-9) err(`Rift tier ${t}: set odds changed below tier 11`);
+      if (t <= 12 && Math.abs(C.RELIC_ODDS.rift(t) - Math.min(0.3, 0.06 + 0.02 * t)) > 1e-9) err(`Rift tier ${t}: relic odds changed below tier 12`);
+      if (t > 1 && (C.RIFT_CACHE.legendary(t) <= C.RIFT_CACHE.legendary(t - 1) || C.RIFT_CACHE.set(t) < C.RIFT_CACHE.set(t - 1) || C.RELIC_ODDS.rift(t) < C.RELIC_ODDS.rift(t - 1))) err(`Rift tier ${t}: the cache should never get poorer`);
+    }
+    if (Math.abs(C.RIFT_CACHE.legendary(20) - 0.34) > 1e-9 || C.RIFT_CACHE.set(20) !== 0.8 || Math.abs(C.RELIC_ODDS.rift(20) - 0.42) > 1e-9) err(`Rift tier 20 cache: ${C.RIFT_CACHE.legendary(20)} ${C.RIFT_CACHE.set(20)} ${C.RELIC_ODDS.rift(20)}`);
+    // the spray: a boss's pieces leave one after another, wider; an ordinary creature's all at once
+    C.Game.drops = [];
+    const boss = { kind: 'mob', rank: 'boss', tpl: {}, x: 400, y: 452, gy: 452, h: 60 }, wolf = { kind: 'mob', rank: 'normal', tpl: {}, x: 400, y: 452, gy: 452, h: 30 };
+    for (let i = 0; i < 4; i++) C.dropAt(boss, { money: 1 });
+    C.dropAt(wolf, { money: 1 }); C.dropAt(wolf, { money: 1 }); C.dropAt({ x: 300, y: 452, gy: 452, h: 70, cache: true }, { money: 1 });
+    const ts = C.Game.drops.map((d) => +d.t.toFixed(2)).join();
+    if (ts !== '0,-0.12,-0.24,-0.36,0,0,0') err(`drop delays: ${ts}`);
+    C.Game.drops = [{ money: 1, x: 100, y: 300, gy: 452, vx: 50, vy: 0, t: -0.2 }];
+    C.Game.updateDrops(0.1);
+    if (C.Game.drops[0].x !== 100 || C.Game.drops[0].y !== 300) err('a piece still waiting in the spray should not move');
+    // fine gear: a legendary lands with a burst and its sting, waits 0.9 s before it is picked up, and glitters
+    p.alive = true; p.x = 500; p.y = 452; p.bags = p.bags.map(() => null);
+    const legend = C.genEquip({ ilvl: 32, q: 5, cls: 'warrior', req: 1, rng: C.makeRng('lg') }), green = C.genEquip({ ilvl: 3, q: 2, cls: 'warrior', req: 1, rng: C.makeRng('gr') });
+    const pickT = (it) => {
+      C.Game.drops = []; C.Game.particles = []; C.Game.t = 100; C.Game.stingT = 0; C.Game.stingQ = 0;
+      C.dropAt({ x: 500, y: 452, gy: 452, h: 30 }, { item: it });
+      C.Game.drops[0].vx = 0; // straight up and down, so it lands at the hero's feet
+      let t = 0;
+      while (C.Game.drops.length && t < 5) { C.Game.updateDrops(1 / 30); C.Game.updateFx(1 / 30); C.Game.t += 1 / 30; t += 1 / 30; }
+      return t;
+    };
+    const tl = pickT(legend);
+    if (tl < 0.9 || tl > 1.5) err(`a legendary should wait 0.9 s on the ground before it is picked up: ${tl.toFixed(2)}`);
+    if (C.Game.stingQ !== 5 || C.Game.shake <= 0 || !C.Game.particles.some((x) => x.c === C.QUALITY[5].color)) err('a legendary should land with its sting, a burst and a shake');
+    const tg = pickT(green);
+    if (tg >= 0.9 || C.Game.stingQ) err(`an uncommon piece is picked up at once and lands without a sting: ${tg.toFixed(2)} ${C.Game.stingQ}`);
+    // no more than about 30 sparkles, however many epics lie about
+    C.Game.drops = []; C.Game.particles = []; p.alive = false;
+    for (let i = 0; i < 12; i++) C.Game.drops.push({ item: C.genEquip({ ilvl: 20, q: 4, cls: 'warrior', rng: C.makeRng('e' + i) }), x: 100 + i * 30, y: 446, gy: 452, vx: 0, vy: 0, t: 1, landed: true });
+    let most = 0;
+    for (let i = 0; i < 120; i++) { C.Game.updateDrops(1 / 30); C.Game.updateFx(1 / 30); most = Math.max(most, C.Game.particles.filter((x) => x.sp).length); }
+    if (most < 12 || most > 30) err(`epic gear on the ground should glitter, within 30 sparkles: ${most}`);
+    // a quest turn-in: gold motes rise with the rings
+    C.Game.particles = []; C.spawnFx('quest', 100, 400, {});
+    if (C.Game.particles.length !== 24 || C.Game.particles.some((x) => x.g !== -40 || x.vy > -60 || x.vy < -160)) err('a quest turn-in sends up 24 rising gold motes');
+  } finally { Math.random = rnd; }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

@@ -67,14 +67,22 @@ function questOnKill(p, mobId) {
   questProgress(p, (o) => o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId));
 }
 
-// Which quest-loot can this creature drop for the player right now?
+// Which quest-loot can this creature drop for the player right now? Each entry is the objective,
+// the quest's state and the objective's index in it.
 function questLootFor(p, mobId) {
   const out = [];
   for (const qid in p.quests) {
     const q = QUESTS[qid], st = p.quests[qid];
-    (q.obj || []).forEach((o, i) => { if (o.t === 'loot' && o.from.includes(mobId) && st.prog[i] < o.n) out.push(o); });
+    (q.obj || []).forEach((o, i) => { if (o.t === 'loot' && o.from.includes(mobId) && st.prog[i] < o.n) out.push({ o, st, i }); });
   }
   return out;
+}
+
+// The chance a kill drops a quest item after `miss` kills in a row without one: each miss adds a
+// quarter of the base chance, and by twice the expected kills the item is certain (a 35% drop
+// never takes more than 6 kills, a 60% one more than 4).
+function questLootChance(o, miss) {
+  return miss >= Math.ceil(2 / o.p) - 1 ? 1 : Math.min(1, o.p * (1 + 0.25 * miss));
 }
 
 function questNeedsGather(p, g) {
@@ -148,9 +156,10 @@ function questRewards(p, q) {
 
 // Into the bags, else on the ground at the player's feet, where it waits
 // (on that screen, even after you leave) until there is room to pick it up.
-function giveReward(p, it) {
+// It flies to the bags from the hero, or from the reward chosen in the quest window (fromChoice).
+function giveReward(p, it, fromChoice) {
   const name = `<span style="color:${(QUALITY[it.q] || QUALITY[1]).color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`;
-  if (addItem(p, it)) { UI.log(`You receive: ${name}`, 'loot', true); return; }
+  if (addItem(p, it)) { UI.log(`You receive: ${name}`, 'loot', true); UI.flyIcon(it, p.x, p.y - p.h * 0.5, !!fromChoice); return; }
   dropAt({ x: p.x, y: GROUND, h: 40 }, { item: it, full: true });
   UI.log(`Your bags are full: ${name} was dropped at your feet. Make room, then walk over it.`, 'loot', true);
   UI.toast(`Bags full: ${it.name} is on the ground`, 'info');
@@ -169,7 +178,7 @@ function completeQuest(p, qid, choice) {
   // not fit lands at the player's feet.
   for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':' + qid + ':')) delete _rewardCache[k];
   if (r.items.length) {
-    const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it);
+    const it = JSON.parse(JSON.stringify(r.items[choice])); it.uid = uid(); giveReward(p, it, true);
     p.ch.recentSlots = [...(p.ch.recentSlots || []), ...r.items.map((x) => x.slot)].slice(-4);
     for (const k in _rewardCache) if (k.startsWith(p.ch.id + ':')) delete _rewardCache[k]; // later offers see the new history
   }

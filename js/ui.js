@@ -5,6 +5,9 @@
 const $ = (sel, root) => (root || document).querySelector(sel);
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 
+// Loot flying into the bags: the kinds that fly (any quest reward but materials and junk does too),
+// how many at once, the icon's size, the height of its arc, the flight's and the button's bump's ms.
+const FLY = { kinds: ['equip', 'bag', 'gem', 'setting', 'recipe'], max: 4, size: 30, arc: 110, ms: 450, bump: 180 };
 const UI = {
   root: null, wins: {}, isDirty: true, preview: null, sel: null, npc: null, detail: null, choice: null,
   errT: 0, logLines: [], createState: null,
@@ -490,7 +493,7 @@ const UI = {
 
   refreshDirty() {
     const p = Game.player;
-    $('#money', this.hud).innerHTML = fmtMoneyHTML(p.money);
+    this.showMoney(p);
     this.renderTracker();
     this.renderZone();
     if (this.wins.char) this.renderChar();
@@ -577,6 +580,60 @@ const UI = {
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => el.classList.add('fade'), 2600);
     setTimeout(() => el.remove(), 3400);
+  },
+  // Loot goes into the bags where the eye can follow it: the item's icon, in a ring of its quality's
+  // colour, arcs from where it was picked up (world x, y), or from the chosen reward in the quest
+  // window (fromChoice), to the Bags button (the fold arrow while the menu is folded), which bumps
+  // as it lands. Materials, junk and potions only bump the button; at most FLY.max fly at once.
+  flyIcon(it, x, y, fromChoice) {
+    if (!this.hud || !it) return;
+    const mb = $('#menubar', this.hud), btn = mb && $(mb.classList.contains('shut') ? '.mb-fold' : '[data-w="bags"]', mb);
+    if (!btn || !btn.offsetParent) return;
+    const col = (QUALITY[Math.min(5, it.q || 0)] || QUALITY[1]).color;
+    const bump = () => {
+      btn.style.setProperty('--gq', col); btn.classList.remove('got'); void btn.offsetWidth; btn.classList.add('got');
+      clearTimeout(btn.gotT); btn.gotT = setTimeout(() => btn.classList.remove('got'), FLY.bump);
+    };
+    const flies = FLY.kinds.includes(it.kind) || (fromChoice != null && it.kind !== 'mat' && it.kind !== 'junk');
+    if (!flies || this.flying >= FLY.max || !Render.scale) return bump();
+    // the stage's own units: #ui is scaled with the stage, so a screen rectangle is divided once
+    const s = Render.scale, box = this.root.getBoundingClientRect();
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2 - box.left) / s, y: (r.top + r.height / 2 - box.top) / s }; };
+    const rw = fromChoice ? $('#w-npc [data-rw].sel .slot', this.root) : null;
+    const a = rw ? centre(rw) : { x: x - (Render.camX || 0), y: y - 8 + (STAGE_H - VH) + (Render.camY || 0) }, b = centre(btn);
+    const cy = a.y - FLY.arc, r = FLY.size / 2;
+    const el = h(`<img class="fly" alt="" src="${itemIcon(it)}">`);
+    el.style.setProperty('--gq', col);
+    this.root.appendChild(el);
+    this.flying = (this.flying || 0) + 1;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / FLY.ms), e = k * k, u = 1 - e; // eased in along a curve through a point above the start
+      const px = u * u * a.x + 2 * u * e * a.x + e * e * b.x, py = u * u * a.y + 2 * u * e * cy + e * e * b.y;
+      el.style.transform = `translate(${px - r}px, ${py - r}px) scale(${1 - 0.45 * e})`;
+      if (k > 0.75) el.style.opacity = 1 - (k - 0.75) * 1.6;
+      if (k < 1 && el.isConnected) return requestAnimationFrame(step);
+      el.remove(); this.flying--; bump();
+    };
+    step(t0);
+  },
+  // How much gold the purse shows: a gain counts up over 0.4 s with a gold flash; a loss is shown at once.
+  showMoney(p) {
+    const el = this.hud && $('#money', this.hud);
+    if (!el) return;
+    const to = p.money, from = this.moneyShown;
+    if (from == null || to <= from || this.moneyFor !== el) { cancelAnimationFrame(this.moneyRaf); this.moneyFor = el; this.moneyShown = this.moneyTo = to; el.innerHTML = fmtMoneyHTML(to); return; }
+    if (to === this.moneyTo) return; // already counting up to it
+    this.moneyTo = to;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    cancelAnimationFrame(this.moneyRaf);
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 400), v = Math.round(from + (to - from) * (1 - (1 - k) * (1 - k) * (1 - k)));
+      if (v !== this.moneyShown || k >= 1) { this.moneyShown = k >= 1 ? to : v; el.innerHTML = fmtMoneyHTML(this.moneyShown); }
+      if (k < 1) this.moneyRaf = requestAnimationFrame(step);
+    };
+    this.moneyRaf = requestAnimationFrame(step);
   },
   log(msg, cls, isHTML) {
     if (!this.hud) return;

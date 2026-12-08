@@ -348,6 +348,7 @@ function spawnFx(type, x, y, o = {}) {
   const life = { slash: 0.22, burst: 0.4, ring: 0.5, glow: 0.8, lightning: 0.25, beam: 0.6, drain: 0.5, heal: 0.8, levelup: 2.2, impact: 0.3, dash: 0.3, blink: 0.4, summon: 0.8, quest: 1.5 }[type] || 0.5;
   Game.fx.push(Object.assign({ type, x, y, t: 0, life }, o));
   if (type === 'heal' || type === 'levelup' || type === 'glow') for (let k = 0; k < (type === 'levelup' ? 40 : 12); k++) Game.particles.push({ x: x + rand(-18, 18), y: y - rand(0, 60), vx: rand(-15, 15), vy: rand(-90, -30), life: rand(0.5, 1.1), t: 0, c: type === 'levelup' ? '#ffe060' : o.color || '#80ff80', s: rand(2, 3.5) });
+  if (type === 'quest') for (let k = 0; k < 24; k++) Game.particles.push({ x: x + rand(-26, 26), y: y - rand(0, 44), vx: rand(-20, 20), vy: rand(-160, -60), g: -40, life: rand(0.8, 1.4), t: 0, c: '#ffe070', s: rand(4, 6), sp: 1 }); // a turn-in: gold twinkles rise
 }
 
 function burstParticles(x, y, c, n) {

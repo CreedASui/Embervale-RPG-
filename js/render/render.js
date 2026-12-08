@@ -21,6 +21,22 @@ function backdropTopColor(bg) {
   } catch (e) { return null; }
 }
 
+// The beams over gear on the ground by quality (height, width, base alpha; a legendary's reaches
+// the top of the view) and how many are drawn at once.
+const DROP_BEAM = { 3: { h: 90, w: 4, a: 0.45 }, 4: { h: 160, w: 7, a: 0.35 }, 5: { h: 0, w: 10, a: 0.55 }, max: 6 };
+// The painted icon of a piece on the ground, once loaded: one Image per icon, found once per item.
+const dropIcons = new WeakMap(), dropImgs = new Map();
+function dropIcon(it) {
+  let im = dropIcons.get(it);
+  if (!im) {
+    const src = itemIcon(it);
+    im = dropImgs.get(src);
+    if (!im) { im = new Image(); im.src = src; dropImgs.set(src, im); }
+    dropIcons.set(it, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
@@ -578,7 +594,9 @@ const Render = {
 
   // ------------------------------------------------------------ fx
   drawDrops(ctx) {
+    let beams = 0;
     for (const d of Game.drops) {
+      if (d.t < 0) continue; // still to leave its boss or cache
       const bob = d.landed ? Math.sin(Game.t * 4 + d.x) * 2 : 0;
       const x = d.x, y = d.y - 4 + bob;
       if (d.money) { circle(ctx, x, y, 6, '#c89a20'); circle(ctx, x - 1, y - 1, 4.5, '#ffd84a'); }
@@ -589,15 +607,49 @@ const Render = {
         else { rr(ctx, x - 6, y - 7, 12, 14, 3); ctx.fillStyle = '#f0e0a0'; ctx.fill(); }
       }
       else if (d.item) {
-        const qc = QUALITY[d.item.q || 0].color;
-        if (d.item.q >= 2) { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, rgba(qc, 0.7)); g.addColorStop(1, rgba(qc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); limb(ctx, x, y, x, y - 70, 3, rgba(qc, 0.35)); }
-        ellipse(ctx, x, y + 1, 8, 7, '#8a6a3a'); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 3, y - 8, 6, 3);
+        const q = Math.min(5, d.item.q || 0), qc = QUALITY[q].color;
+        if (q >= 2) { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, rgba(qc, 0.7)); g.addColorStop(1, rgba(qc, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill(); }
+        // rare or finer gear lights up where it lies
+        if (q >= 3 && d.landed && d.item.kind === 'equip' && beams < DROP_BEAM.max) { beams++; this.drawDropBeam(ctx, x, y, q, qc); }
+        // a rare or finer find shows its painted icon, fitted whole into a 26px box; the rest a sack
+        const im = q >= 3 ? dropIcon(d.item) : null;
+        let top = y - 8;
+        if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = 26 / Math.max(iw, ih); ctx.drawImage(im, x - (iw * k) / 2, y + 6 - ih * k, iw * k, ih * k); top = y + 6 - ih * k; }
+        else { ellipse(ctx, x, y + 1, 8, 7, '#8a6a3a'); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - 3, y - 8, 6, 3); }
+        if (d.up) { // an upgrade for the hero: a green arrow over it
+          const ty = top - 4;
+          ctx.beginPath(); ctx.moveTo(x, ty - 8); ctx.lineTo(x + 6.5, ty); ctx.lineTo(x - 6.5, ty); ctx.closePath();
+          ctx.lineJoin = 'round'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.stroke(); ctx.fillStyle = '#47e05a'; ctx.fill();
+          top = ty - 9;
+        }
         if (d.full) { // waiting for room in the bags
           ctx.textAlign = 'center'; ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-          ctx.strokeText('Bags full', x, y - 16); ctx.fillStyle = '#ffb060'; ctx.fillText('Bags full', x, y - 16);
+          ctx.strokeText('Bags full', x, top - 6); ctx.fillStyle = '#ffb060'; ctx.fillText('Bags full', x, top - 6);
         }
       }
     }
+  },
+
+  // The beam over a rare (short), epic (tall, pulsing) or legendary (to the top of the view) piece:
+  // a soft column in the quality's colour with a brighter core. Its gradient is made once per quality.
+  drawDropBeam(ctx, x, y, q, qc) {
+    const B = DROP_BEAM[q], top = VH - STAGE_H - (this.camY || 0) - 4;
+    const h = B.h || Math.max(B.w, y - top);
+    const G = this.beamG || (this.beamG = {});
+    if (!G[q]) { // the column in the quality's colour, and its core, the same colour paled toward white
+      const [r, g, b] = hexToRgb(qc), pale = `rgb(${(r + 510) / 3 | 0},${(g + 510) / 3 | 0},${(b + 510) / 3 | 0})`;
+      G[q] = [qc, pale].map((c) => {
+        const gr = ctx.createLinearGradient(0, 0, 0, -(B.h || VH));
+        gr.addColorStop(0, rgba(c, 1)); gr.addColorStop(0.55, rgba(c, B.h ? 0.45 : 0.6)); gr.addColorStop(1, rgba(c, B.h ? 0 : 0.2));
+        return gr;
+      });
+    }
+    const a = q === 4 ? B.a + 0.25 * (0.5 + 0.5 * Math.sin(Game.t * 4 * Math.PI)) : B.a;
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = G[q][0];
+    if (q >= 4) { ctx.globalAlpha = a * 0.3; ctx.fillRect(-B.w * 1.5, -h, B.w * 3, h); } // a soft halo
+    ctx.globalAlpha = Math.min(1, a * 1.4); ctx.fillRect(-B.w / 2, -h, B.w, h);
+    ctx.globalAlpha = Math.min(1, a * 1.9); ctx.fillStyle = G[q][1]; ctx.fillRect(-B.w / 6, -h, B.w / 3, h);
+    ctx.restore();
   },
 
   drawProjectiles(ctx) {
@@ -648,14 +700,27 @@ const Render = {
         case 'blink': { for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; circle(ctx, f.x + Math.cos(a) * k * 30, f.y + Math.sin(a) * k * 30, 3 * (1 - k), '#d0a0ff'); } break; }
         case 'summon': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(f.x, f.y, 40 * k + 10, 8 * k + 3, 0, 0, TAU); ctx.stroke(); break; }
         case 'spell': drawSpellFx(ctx, f); break;
-        case 'quest': { ctx.fillStyle = `rgba(255,220,60,${1 - k})`; ctx.font = 'bold 26px Georgia'; ctx.textAlign = 'center'; ctx.fillText('★', f.x, f.y - 80 - k * 30); break; }
+        case 'quest': { // two gold rings rolling out across the ground, the second a beat behind
+          ctx.lineWidth = 3;
+          for (let j = 0; j < 2; j++) {
+            const kj = clamp((k - j * 0.18) / (1 - j * 0.18), 0, 1), e = 1 - (1 - kj) * (1 - kj);
+            if (kj <= 0) continue;
+            ctx.strokeStyle = `rgba(255,214,90,${(1 - kj) * (j ? 0.7 : 1)})`;
+            ctx.beginPath(); ctx.ellipse(f.x, f.y, 30 + e * 90, 8 + e * 16, 0, 0, TAU); ctx.stroke();
+          }
+          break;
+        }
       }
       ctx.restore();
     }
   },
 
   drawParticles(ctx) {
-    for (const q of Game.particles) { const a = 1 - q.t / q.life; ctx.globalAlpha = a; ctx.fillStyle = q.c; ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
+    for (const q of Game.particles) {
+      const a = 1 - q.t / q.life; ctx.globalAlpha = a; ctx.fillStyle = q.c;
+      if (q.sp) { const s = q.s * (0.6 + 0.4 * Math.sin(q.t * 16)); ctx.fillRect(q.x - s, q.y - 1, s * 2, 2); ctx.fillRect(q.x - 1, q.y - s, 2, s * 2); ctx.fillRect(q.x - 2, q.y - 2, 4, 4); } // a twinkle
+      else ctx.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s);
+    }
     ctx.globalAlpha = 1;
   },
 

@@ -110,6 +110,15 @@ for your build, or weaker), then the ring it would replace and the effects gaine
 gear can come out finer for a hero: uncommon turns rare one time in ten in the first lands, one in
 four in the middle ones and one in two late, and rare turns epic one time in ten. A legendary or a
 set piece you already have, worn, in your bags or in the bank, is passed over while others remain.
+A find shows its worth before you touch it: an uncommon piece glows, a rare one sends up a short
+beam, an epic a tall pulsing one that glitters, a legendary a column of light to the top of the view
+with a burst as it lands. Rare and finer pieces lie on the ground as their painted icon, an epic or
+legendary waits a moment before it is picked up, and an upgrade for you carries a green arrow.
+Bosses, elites, rare creatures, glint goblins and Rift caches spray their loot one piece after
+another. What you pick up flies into your bags, the purse counts up, and a quest turned in rolls out
+rings of gold. Quest items come with a rising chance: every kill without one makes the next
+likelier, and none takes more than twice the kills it should (one that drops 35% of the time never
+more than six).
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank (one tab of 30 slots,
@@ -129,6 +138,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   tier 2, adds modifiers that change with the day: Hastened, Bulwark, Savage, Swarming, Volatile
   (the slain burst a moment after they fall) and Molten Ground (rift fire wells up under your
   feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
+  The higher the tier, the likelier the cache holds a legendary instead (34% at tier 20), a piece of
+  your class set (80% from tier 16) and a relic (42% from tier 18).
 - *The Heroic Citadel.* The Obsidian Citadel's gate offers a second, harder run of its halls at
   level 30, once a day for a full reward.
 - *Class regalia and gems.* The Riftwarden trades shards for five-piece class sets (Ironvow,
