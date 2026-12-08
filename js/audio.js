@@ -428,6 +428,21 @@ const SOUNDS = {
   open: (S) => S.noise(0.12, 0.04, 1200, 1, 0, 'bandpass', 3000, 0.02),
   close: (S) => S.noise(0.12, 0.04, 3000, 1, 0, 'bandpass', 1200, 0.02),
   error: (S) => { S.tone('square', 180, 170, 0.08, 0.02); S.tone('square', 150, 140, 0.1, 0.02, 0.09); },
+  // ---- feel: the hero's own killing blow, a landing, the skill wheel, finds by quality, warnings
+  kill: (S) => { S.bell(1568, 0.15, 0.05, 0, 2, 1); S.bell(2093, 0.12, 0.035, 0.03, 2, 1); },
+  // (measured through a phone speaker's roll-off: the landing sits just under the jump, the tick with the target click)
+  land: (S) => { S.tone('sine', 110, 55, 0.09, 0.08); S.noise(0.07, 0.09, 900, 0.8, 0, 'lowpass', 300); }, // soft: every flat jump lands
+  tick: (S) => { S.tone('sine', 320, 0, 0.03, 0.02); S.tone('sine', 1280, 0, 0.02, 0.016); },
+  ready: (S) => S.bell(1760, 0.35, 0.025, 0, 2, 1),
+  drop3: (S) => { S.bell(1319, 0.45, 0.04, 0, 2, 1); S.bell(1760, 0.55, 0.04, 0.08, 2, 1); },
+  drop4: (S) => { [1319, 1760, 2093].forEach((f, i) => S.bell(f, 0.7, 0.04, i * 0.08, 2, 1)); S.tone('sine', 110, 70, 0.3, 0.2); },
+  drop5: (S) => { S.brassHit([523, 659, 784], 0, 0.6, 0.7); S.tone('sine', 131, 0, 0.9, 0.18); [1568, 2093, 2637, 3136].forEach((f, i) => S.bell(f, 1.0, 0.025, 0.12 + i * 0.07, 2, 1)); },
+  warn: (S) => { S.tone('sine', 300, 700, 0.22, 0.1, 0, null, 0.02); S.tone('triangle', 600, 1400, 0.22, 0.03, 0, null, 0.02); },
+  warn_big: (S) => { S.tone('sawtooth', 120, 240, 0.5, 0.05, 0, null, 0.06); S.tone('sine', 120, 240, 0.5, 0.12, 0, null, 0.06); S.tone('triangle', 480, 960, 0.5, 0.05, 0, null, 0.06); },
+  // ---- what a weapon strikes (SFX.hitOn): bone, stone or bark, ooze
+  mat_bone: (S) => S.bell(2200, 0.06, 0.04, 0, 2.76, 2),
+  mat_stone: (S) => SOUNDS.rockhit(S),
+  mat_slime: (S) => { S.noise(0.12, 0.1, 260, 0.8, 0, 'lowpass'); S.noise(0.12, 0.08, 1100, 1.4, 0, 'bandpass', 350); S.tone('sine', 180, 90, 0.1, 0.12); },
 };
 
 // Level trims for effects that came out quiet next to hits and impacts.
@@ -436,12 +451,30 @@ const SOUND_GAIN = {
   curse: 2.2, drain: 2, fear: 2, stealth: 1.8, vines: 2.5, volley: 2.5, rend: 2.2, whirl: 2.5, blur: 2.2,
   stab: 1.6, heavy_swing: 1.8, holy_swing: 1.6, swing: 1.6, whiff: 1.5, coin: 1.6, equip: 1.6, loot: 1.6,
   potion: 1.5, focus: 1.5, iron: 1.8, ward: 1.6, moonbeam: 1.6, bloom: 1.6, static: 1.8, arcaneburst: 1.8,
-  spellhit: 2, impact_arcane: 2, blink: 1.6, shift: 1.8, aggro: 1.5, gather: 1.5,
+  spellhit: 2, impact_arcane: 2, blink: 1.6, shift: 1.8, aggro: 1.5, gather: 1.5, mat_stone: 0.5, mat_bone: 2,
 };
+
+// How far each play of a sound strays from its pitch, in cents either way, so a long fight never repeats one
+// note: the hits, swings and cries of combat, jumps, landings and gathering (fanfares and the interface stay true).
+const VARY = {
+  hit: 70, crit: 40, hurt: 60, swing: 120, whiff: 120, stab: 80, heavy_swing: 60, thwack: 60, die: 80, jump: 90, gather: 100, land: 80,
+  spellhit: 50, impact_physical: 50, impact_fire: 50, impact_frost: 50, impact_holy: 50, impact_shadow: 50, impact_arcane: 50, impact_nature: 50,
+  mat_bone: 80, mat_stone: 60, mat_slime: 80,
+};
+// Pickups heard in a quick run climb a semitone each (up to a fourth), like a ladder; a pause starts it over.
+const PICKUP = { loot: 1, coin: 1 };
+// Fanfares are written in C: they are moved into the key of the music playing (see SFX.keyShift).
+const KEYED = { levelup: 1, questdone: 1, questaccept: 1, quest: 1, drop5: 1 };
+// The music (and the ambience) bows out for a moment under these, for this many seconds.
+const DUCK = { levelup: 1.5, questdone: 1.1, bossdie: 2.2, death: 2.5, drop5: 1.2 };
+// The major key that shares a mode's notes, in semitones from its tonic (D dorian -> C); a harmonic minor
+// or phrygian-dominant tune takes its own tonic, whose fifth chord is major.
+const MODE_MAJOR = { ionian: 0, dorian: -2, phrygian: -4, lydian: -5, mixolydian: -7, aeolian: -9 };
 
 const SFX = {
   ctx: null, enabled: true, musicOn: true, volume: 1, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
   session: null, old: [], wantMood: null, wantT: 0, fight: false, beds: [], ambName: null, ambEv: {}, ambNext: {}, tOff: 0,
+  det: 0, _pickT: -1e9, _ladder: 0, // det: cents added to every voice built while one sound plays (see play)
 
   init() {
     const s = Store.get('embervale.settings', {});
@@ -504,7 +537,7 @@ const SFX = {
   // A pitched tone with an attack and an exponential decay; f1 glides the pitch.
   toneAt(type, f0, f1, t, dur, vol, out, att) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain(), a = att || 0.008;
-    o.type = type; o.frequency.setValueAtTime(f0, t);
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (this.det) o.detune.value = this.det;
     if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.min(a, dur * 0.9)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
@@ -514,7 +547,7 @@ const SFX = {
   noiseAt(t, dur, vol, freq, q, type, out, f1, att) {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), a = att || 0.005;
     s.buffer = this.noiseBuf; s.loop = true;
-    f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq || 1000, t); f.Q.value = q || 1;
+    f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq || 1000, t); f.Q.value = q || 1; if (this.det) f.detune.value = this.det;
     if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + Math.min(a, dur * 0.9)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(out);
@@ -525,6 +558,7 @@ const SFX = {
   fm(t, f, dur, vel, out, ratio, index) {
     const c = this.ctx, car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
     car.frequency.value = f; mod.frequency.value = f * ratio;
+    if (this.det) car.detune.value = mod.detune.value = this.det;
     mg.gain.setValueAtTime(f * index, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, f * index * 0.02), t + dur);
     mod.connect(mg); mg.connect(car.frequency);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vel), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -552,7 +586,7 @@ const SFX = {
     let inp = g;
     if (filt) {
       const f = c.createBiquadFilter();
-      f.type = filt.type || 'lowpass'; f.Q.value = filt.q || 0.7;
+      f.type = filt.type || 'lowpass'; f.Q.value = filt.q || 0.7; if (this.det) f.detune.value = this.det;
       f.frequency.setValueAtTime(filt.f0, t);
       if (filt.f1) { f.frequency.linearRampToValueAtTime(filt.f1, t + filt.ft); f.frequency.linearRampToValueAtTime(filt.f2 || filt.f0, t + filt.ft + 0.25); }
       f.connect(g); inp = f;
@@ -566,7 +600,7 @@ const SFX = {
     }
     for (const [type, f, lv, cents] of oscs) {
       const o = c.createOscillator();
-      o.type = type; o.frequency.value = f; if (cents) o.detune.value = cents;
+      o.type = type; o.frequency.value = f; if (cents || this.det) o.detune.value = (cents || 0) + this.det;
       if (vg) vg.connect(o.detune);
       let s = o;
       if (lv !== 1) { const og = c.createGain(); og.gain.value = lv; o.connect(og); s = og; }
@@ -594,7 +628,7 @@ const SFX = {
     l.frequency.value = 5.2; lg.gain.value = 9; l.connect(lg); l.start(t); l.stop(stop);
     for (const f of [].concat(fs)) for (const cents of [-7, 6]) {
       const ov = c.createOscillator();
-      ov.type = 'sawtooth'; ov.frequency.value = f; ov.detune.value = cents;
+      ov.type = 'sawtooth'; ov.frequency.value = f; ov.detune.value = cents + this.det;
       lg.connect(ov.detune); ov.connect(mix); ov.start(t); ov.stop(stop);
     }
   },
@@ -602,7 +636,7 @@ const SFX = {
   // dur, when given, damps the string after that long (strums, bass).
   ks(t, f, vel, out, bright, decay, dur) {
     const k = this.ksBuf(f, bright, decay), c = this.ctx, s = c.createBufferSource(), g = c.createGain();
-    s.buffer = k.b; s.playbackRate.value = k.rate;
+    s.buffer = k.b; s.playbackRate.value = this.det ? k.rate * Math.pow(2, this.det / 1200) : k.rate;
     g.gain.setValueAtTime(vel, t);
     if (dur) { g.gain.setValueAtTime(vel, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.25); }
     s.connect(g); g.connect(out); s.start(t);
@@ -632,7 +666,7 @@ const SFX = {
     const c = this.ctx, t = this.now(), o = c.createOscillator(), am = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(130, t + dur * 0.3); o.frequency.exponentialRampToValueAtTime(60, t + dur);
     l.frequency.value = 27; lg.gain.value = 0.5; am.gain.value = 0.5; l.connect(lg); lg.connect(am.gain);
-    f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.2;
+    f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 1.2; if (this.det) o.detune.value = f.detune.value = this.det;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.08); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(am); am.connect(f); f.connect(g); g.connect(this.sfxIn);
     o.start(t); l.start(t); o.stop(t + dur + 0.05); l.stop(t + dur + 0.05);
@@ -646,13 +680,46 @@ const SFX = {
     if (this.last[name] && now - this.last[name] < 45) return;
     this.last[name] = now;
     const r = SOUNDS[name];
-    if (!r) return;
+    if (!r) return; // a name no sound has yet is quiet
+    let det = (VARY[name] || 0) * (2 * Math.random() - 1);
+    if (PICKUP[name]) { this._ladder = now - this._pickT < 1200 ? Math.min(500, this._ladder + 100) : 0; this._pickT = now; det += this._ladder; }
+    if (KEYED[name]) det += this.keyShift();
     const g = SOUND_GAIN[name];
-    if (!g) { r(this); return; }
-    const trim = this.ctx.createGain(), keep = this.sfxIn;
-    trim.gain.value = g; trim.connect(keep);
-    this.sfxIn = trim;
-    try { r(this); } finally { this.sfxIn = keep; }
+    this.det = det;
+    if (!g) { try { r(this); } finally { this.det = 0; } }
+    else {
+      const trim = this.ctx.createGain(), keep = this.sfxIn;
+      trim.gain.value = g; trim.connect(keep);
+      this.sfxIn = trim;
+      try { r(this); } finally { this.sfxIn = keep; this.det = 0; }
+    }
+    if (DUCK[name]) this.duck(DUCK[name]);
+  },
+  // A weapon's blow on a creature: the hit, and over it the sound of what it struck (bone, stone or bark,
+  // ooze), told apart like the colour of what it bleeds.
+  hitOn(tgt, crit) {
+    this.play(crit ? 'crit' : 'hit');
+    const T = tgt && tgt.tpl;
+    if (!T || tgt.kind !== 'mob') return;
+    const m = T.arch === 'elemental' || T.arch === 'treant' ? 'mat_stone' : T.arch === 'slime' ? 'mat_slime' : T.look && T.look.headType === 'skull' ? 'mat_bone' : null;
+    if (m) this.play(m);
+  },
+  // Cents that move a fanfare written in C into the key of the music playing: to the major key that shares
+  // the tune's notes, by the shortest way (at most six semitones down or five up). None without music.
+  keyShift() {
+    const T = this.session && this.session.T;
+    if (!T) return 0;
+    const pc = (((T.key + (MODE_MAJOR[T.mode] || 0)) % 12) + 12) % 12;
+    return 100 * (pc > 5 ? pc - 12 : pc);
+  },
+  // The music dips under a fanfare and comes back after hold seconds; the ambience halves with it.
+  duck(hold) {
+    if (!this.ctx || !this.musicOn || !this.musicBus) return;
+    const t = this.ctx.currentTime;
+    for (const [p, v] of [[this.musicBus.gain, MUSIC_VOL], [this.amb.gain, 1.2]]) {
+      p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
+      p.setTargetAtTime(v * (p === this.amb.gain ? 0.5 : 0.35), t, 0.02); p.setTargetAtTime(v, t + hold, 0.25);
+    }
   },
   ability(ab) { const s = ABILITY_SFX[ab.id]; if (s) this.play(s); },
   // A swell while a spell is being cast, in the colour of its school.
@@ -687,7 +754,11 @@ const SFX = {
   setMood(mood) { this.mood = mood; },
   setMusic(on) {
     this.musicOn = on;
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, this.ctx.currentTime, 0.2);
+    if (this.musicBus) { // a dip under a fanfare still on its way back must not undo this
+      const g = this.musicBus.gain, t = this.ctx.currentTime;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(on ? MUSIC_VOL : 0, t, 0.2);
+      if (!on) { this.amb.gain.cancelScheduledValues(t); this.amb.gain.setValueAtTime(this.amb.gain.value, t); this.amb.gain.setTargetAtTime(1.2, t, 0.2); }
+    }
     this.saveSettings();
   },
   setVolume(v) {

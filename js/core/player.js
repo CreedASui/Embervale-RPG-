@@ -113,8 +113,9 @@ function setTarget(p, t) {
 }
 
 function cycleTarget(p) {
-  // nearest first, those on the player's footing before those on other ledges
-  const far = (u) => Math.abs(u.x - p.x) + (sameLevel(p, u) ? 0 : 10000);
+  // nearest first: those fighting on the player's footing, then calm ones there, then those fighting on
+  // other ledges, then calm ones up there
+  const far = (u) => Math.abs(u.x - p.x) + (u.state === 'chase' ? 0 : 2000) + (sameLevel(p, u) ? 0 : 10000);
   const list = Game.units.filter((u) => u.kind === 'mob' && u.alive).sort((a, b) => far(a) - far(b));
   if (!list.length) { setTarget(p, null); return; }
   const i = list.indexOf(p.target);
@@ -131,14 +132,33 @@ function checkRange(p, ab, t) {
   return null;
 }
 
+// The ability queue: a press this close to the end of a cast or a cooldown waits for it (always during the
+// global cooldown, which lasts 1 s), and is dropped if it has not fired within QUEUE_LIFE. The skill wheel
+// rings the waiting button.
+const QUEUE_LEAD = 0.35, QUEUE_LIFE = 1.1;
+function queueAbility(p, ab) { p.queued = ab; p.queuedT = Game.t; }
+function runQueue(p) {
+  const q = p.queued;
+  if (!q) return;
+  if (Game.t - (p.queuedT || 0) > QUEUE_LIFE || (hasFlag(p, 'stun') && !q.ignoreCC) || hasFlag(p, 'fear')) { p.queued = null; return; }
+  if ((q.offGcd || p.gcd <= 0) && !p.cast && !((p.cds[q.id] || 0) > 0)) { p.queued = null; useAbility(p, q); }
+}
+
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
   if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`);
   if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned');
   if (hasFlag(p, 'fear')) return UI.error('You are terrified');
-  if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
-  if ((p.cds[ab.id] || 0) > 0) return UI.error('That ability is not ready yet');
-  if (!ab.offGcd && p.gcd > 0) { p.queued = ab; return; }
+  // A press near the end of a cast, a cooldown or the global cooldown is kept (queueAbility) and fires the
+  // moment it can; one made earlier is refused as before. A gathering or the portal never queues anything.
+  if (p.cast) {
+    if (p.cast.ab === ab) return;
+    if (!p.cast.gather && p.cast.ab && p.cast.total - p.cast.el <= QUEUE_LEAD) return queueAbility(p, ab);
+    return UI.error('You are busy', 'ab:' + ab.id);
+  }
+  const cdl = p.cds[ab.id] || 0;
+  if (cdl > 0) return cdl <= QUEUE_LEAD ? queueAbility(p, ab) : UI.error('That ability is not ready yet', 'ab:' + ab.id);
+  if (!ab.offGcd && p.gcd > 0) return queueAbility(p, ab);
   const cost = playerCost(p, ab);
   if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
   if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Shadowstep is not ready yet' : 'Cannot do that while in combat');
@@ -391,10 +411,25 @@ function updateRegen(p, dt) {
   if (!combat && p.cp > 0) { p.cpDecay = (p.cpDecay || 0) + dt; if (p.cpDecay > 10) { p.cp = 0; p.cpDecay = 0; } } else p.cpDecay = 0;
 }
 
+// Jumping: JUMP_BUFFER and COYOTE in seconds (see updatePlayer). A landing faster than LAND_V (a flat
+// jump comes down at 715, a hop up onto a ledge at about 270) puffs dust, thuds and squashes the hero a
+// little, more after a longer fall.
+const JUMP_BUFFER = 0.12, COYOTE = 0.1, LAND_V = 500, LAND_T = 0.12;
+function heroLanded(p, k) {
+  p.anim.land = LAND_T; p.anim.landK = k;
+  const th = typeof sceneTheme === 'function' && Game.screen ? sceneTheme(Game.screen) : null;
+  const c = !th ? '#e6dcc8' : th.snow ? '#ffffff' : mixColor(th.dirt || '#8a6a42', '#e6dcc8', 0.45);
+  // the puff kicks out from under both boots, wider after a longer fall
+  const n = Math.min(10, Math.round(4 + 6 * k)), y = footY(p) - 2, sp = 0.4 + 0.6 * k;
+  for (let i = 0; i < n; i++) { const d = i % 2 ? 1 : -1; Game.particles.push({ x: p.x + d * rand(5, 15), y, vx: d * rand(60, 140) * sp, vy: -rand(25, 70) * sp, g: 300, life: 0.4, t: 0, c, s: rand(2.5, 4.5) }); }
+  SFX.play('land');
+}
+
 function updatePlayer(p, dt) {
   p.anim.t += dt;
   if (p.anim.atk >= 0) { p.anim.atk += dt * (p.anim.atkRate || 1 / SWING_T); if (p.anim.atk > 1) { p.anim.atk = -1; p.anim.shot = false; p.anim.nock = false; } }
   if (p.anim.hurt > 0) p.anim.hurt -= dt;
+  if (p.anim.land > 0) p.anim.land -= dt;
   if (p.anim.castDone > 0) p.anim.castDone -= dt;
   if (!p.alive) return;
   updateAuras(p, dt);
@@ -407,7 +442,7 @@ function updatePlayer(p, dt) {
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
   if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Presence of Mind', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
-  if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
+  runQueue(p);
 
   const I = Input;
   const stunned = hasFlag(p, 'stun');
@@ -425,7 +460,7 @@ function updatePlayer(p, dt) {
     if (r) {
       p.climb = r; p.x = r.x; p.vx = 0; p.vy = 0; p.air = false; p.dropT = 0;
       if (p.y < r.top + 6) p.y = r.top + 6;
-      I.jumpPressed = false; I.dropPressed = false;
+      I.jumpPressed = false; I.dropPressed = false; p.jumpBuf = 0; p.coyote = 0;
       if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
     }
   }
@@ -439,7 +474,7 @@ function updatePlayer(p, dt) {
       else if (p.y >= r.bot) { p.y = r.bot; p.climb = null; }   // down on the floor below
       p.gy = p.y; p.vy = 0; p.air = false;
     }
-    I.jumpPressed = false; I.dropPressed = false;
+    I.jumpPressed = false; I.dropPressed = false; p.jumpBuf = 0; p.coyote = 0; // letting go of a rope is no ledge to jump from
   }
   if (!p.climb) {
   p.vx = dir * speed;
@@ -447,16 +482,22 @@ function updatePlayer(p, dt) {
     p.facing = dir;
     if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
   }
-  if (I.jumpPressed && !stunned && !rooted && !feared && !p.air && !UI.blocking()) {
-    p.vy = JUMP_V; p.air = true; SFX.play('jump');
-    if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
-  }
+  // A jump pressed a moment before landing is kept (JUMP_BUFFER) and taken on touching down; one pressed
+  // just after walking off an edge still leaves from it (COYOTE), but never a second time in the air.
+  if (I.jumpPressed) p.jumpBuf = JUMP_BUFFER;
   I.jumpPressed = false;
+  p.coyote = !p.air ? COYOTE : Math.max(0, (p.coyote || 0) - dt);
+  if (p.jumpBuf > 0 && (!p.air || (p.coyote > 0 && p.vy >= 0)) && !stunned && !rooted && !feared && !UI.blocking()) {
+    p.vy = JUMP_V; p.air = true; p.jumpBuf = 0; p.coyote = 0; SFX.play('jump');
+    if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
+  } else p.jumpBuf = Math.max(0, (p.jumpBuf || 0) - dt);
   // Down on a ledge: drop through it
-  if (I.dropPressed && !p.air && footY(p) < GROUND && !stunned && !UI.blocking()) { p.dropT = 0.3; p.air = true; }
+  if (I.dropPressed && !p.air && footY(p) < GROUND && !stunned && !UI.blocking()) { p.dropT = 0.3; p.air = true; p.coyote = 0; }
   I.dropPressed = false;
   p.x += p.vx * dt;
+  const air0 = p.air, vy0 = p.vy;
   stepFall(p, dt);
+  if (air0 && !p.air && vy0 > LAND_V && !p.mounted) heroLanded(p, clamp((vy0 - LAND_V) / 600, 0.2, 1));
   if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.041 / (RACES[p.race].look.h || 1); // a stride is as long as the legs: short folk take more steps
   }
 
@@ -677,7 +718,7 @@ function levelUp(p) {
 
 function onPlayerDeath(p) {
   p.deaths++;
-  p.autoAttack = false; p.cast = null; p.form = null;
+  p.autoAttack = false; p.cast = null; p.queued = null; p.form = null;
   recalcPlayer(p, false); p.hp = 0;
   for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase') evadeMob(u);
   SFX.play('death');

@@ -74,7 +74,7 @@ const Game = {
     this.objects = (sc.objects || []).map((o, i) => Object.assign({ key: i, t0: Math.random() * 10 }, o)).concat(screenNodes(sc, ss));
     // player & companions
     p.x = clamp(x, 20, WORLD_W - 20); p.y = GROUND; p.gy = GROUND; p.air = false; p.dropT = 0; p.vx = 0; p.vy = 0; p.climb = null;
-    p.target = null; p.autoAttack = false; p.cast = null;
+    p.target = null; p.autoAttack = false; p.cast = null; p.queued = null;
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
     resetEvents(); maybeGoblin(sc); legendEnter(sc);
@@ -449,9 +449,10 @@ function onMobDeath(m, killer) {
   }
   SFX.play(m.rank === 'boss' ? 'bossdie' : 'die');
   // the hero's own kills hold the world still a little longer; a boss's fall then plays slowly
+  // (a bright ping marks the hero's own killing blow: a boss has its own fall, a pet's or a totem's kill none)
   if (killer && killer.kind === 'player') {
     if (m.rank === 'boss') { hitStop(0.2, m, 0.2, true); Game.slowT = 0.6; if (typeof haptic === 'function') haptic('confirm'); }
-    else hitStop(m.summoned || m.swarm ? 0.05 : m.rank === 'elite' ? 0.12 : 0.09, m, 0.12, true);
+    else { hitStop(m.summoned || m.swarm ? 0.05 : m.rank === 'elite' ? 0.12 : 0.09, m, 0.12, true); SFX.play('kill'); }
   }
   const credit = (killer && isPlayerSide(killer)) || m.threat.has(p) || (p.pet && m.threat.has(p.pet));
   const kp = talentOwner(killer);
@@ -468,8 +469,23 @@ function onMobDeath(m, killer) {
   if (m.swarm) swarmKill(p);
   if (m.rank === 'boss') { UI.toast(`${m.name} has been defeated!`, 'epic'); shake(10); }
   if (m.tpl.final && !Game.screen.rift && !Game.screen.heroic) setTimeout0(2.5, () => UI.victory(p));
-  if (p.target === m) { p.autoAttack = false; }
-  // re-target the next attacker for convenience
-  const next = Game.units.find((u) => u.kind === 'mob' && u.alive && u.state === 'chase');
-  if (next && p.target === m) setTarget(p, next);
+  if (p.target === m) chainTarget(p, m);
+}
+
+// After the hero's target falls: the nearest creature already in the fight (one on the hero's footing
+// before one on another ledge) becomes the target, and the weapon keeps swinging if it is in reach.
+// A calm creature is never picked up this way; with no fighter left the body stays selected.
+function chainTarget(p, m) {
+  p.autoAttack = false;
+  let next = null, best = 1e9;
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive || u === m) continue;
+    if (!(u.state === 'chase' || u.threat.has(p) || (p.pet && u.threat.has(p.pet)))) continue;
+    const s = Math.abs(u.x - p.x) + (sameLevel(p, u) ? 0 : 400);
+    if (s < best) { best = s; next = u; }
+  }
+  if (!next) return;
+  setTarget(p, next);
+  const a = autoAttackInfo(p);
+  if (!hasFlag(p, 'stealth')) p.autoAttack = a.ranged ? Math.abs(next.x - p.x) <= a.range : inMelee(p, next);
 }

@@ -402,6 +402,140 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (Game.particles.length !== 9 || Game.particles.some((q) => !(q.vx < 0) || q.c !== C.bloodColor(m))) err('particles: a crit throws nine, the other way when struck from the other side');
   Game.particles = []; C.dealDamage(p, m, 20, 'fire', { dot: true });
   if (Game.particles.length) err('particles: a tick throws none');
+
+  // the ability queue: a press in the last 0.35 s of a cooldown or a cast, or during the global cooldown, waits
+  // and fires the moment it can; an earlier one is refused; a waiting press is dropped after 1.1 s or by a stun
+  const step = (h, s) => { for (let i = 0; i < Math.round(s * 60); i++) { h.hp = h.st.maxHp; C.updatePlayer(h, 1 / 60); Game.t += 1 / 60; } };
+  Game.ropes = []; Game.plats = [];
+  p = hero('warrior'); Game.units = []; p.ranks.w_slam = 1; const slam = C.ABIL.w_slam;
+  p.res = 100; p.cds.w_slam = 0.3; C.useAbility(p, slam);
+  if (p.queued !== slam) err('queue: a press 0.3 s before the cooldown ends waits');
+  step(p, 0.4);
+  if (p.queued || !(p.cds.w_slam > 5)) err(`queue: and fires once the cooldown is over (cooldown ${p.cds.w_slam})`);
+  p.cds.w_slam = 0.5; p.gcd = 0; C.useAbility(p, slam);
+  if (p.queued) err('queue: a press 0.5 s before the cooldown ends is refused');
+  p.cds.w_slam = 0; p.gcd = 5; C.useAbility(p, slam);
+  if (p.queued !== slam) err('queue: a press during the global cooldown waits');
+  step(p, 1.0); if (p.queued !== slam) err('queue: it still waits after 1 s');
+  step(p, 0.2); if (p.queued) err('queue: and is dropped after 1.1 s');
+  p.gcd = 5; C.useAbility(p, slam); p.auras.push({ id: 'stun_test', flags: { stun: 1 }, dur: 9, max: 9, el: 0 }); step(p, 1 / 60); p.auras.pop();
+  if (p.queued) err('queue: a stun drops a waiting press');
+  p = hero('mage'); m = mob(p); Game.units = [m]; m.x = p.x + 250; p.target = m; p.facing = 1; p.ranks.m_frost = 1; p.res = p.st.maxRes;
+  C.useAbility(p, C.ABIL.m_fire);
+  if (!p.cast || p.cast.ab.id !== 'm_fire') err('queue: the mage begins a Fireball');
+  C.useAbility(p, C.ABIL.m_frost);
+  if (p.queued) err('queue: a press early in a cast is refused');
+  p.cast.el = p.cast.total - 0.3; p.gcd = 0; C.useAbility(p, C.ABIL.m_frost);
+  if (p.queued !== C.ABIL.m_frost) err('queue: a press in the last 0.35 s of a cast waits');
+  step(p, 0.3 + 2 / 60);
+  if (!p.cast || p.cast.ab.id !== 'm_frost' || p.queued) err('queue: and begins the frame after the cast ends');
+  p.cast = null; p.queued = null;
+
+  // jumping: a press a moment before landing is taken on touching down, one just after walking off an edge
+  // still leaves from it, never a second time in the air; a hard landing puffs dust and squashes the hero
+  const GROUND = C.footY({}), LEDGE = GROUND - C.PLAT_STEP; // (the floor's height: util.js's GROUND)
+  const drop = (h, y, pressAt) => { // from standing still at height y: the frame it lands, and whether it jumped again
+    h.x = 600; h.y = h.gy = y; h.vy = 0; h.air = true; h.jumpBuf = 0; h.coyote = 0; C.Input.left = C.Input.right = false;
+    let landed = -1;
+    for (let i = 0; i < 120; i++) {
+      if (i === pressAt) C.Input.jumpPressed = true;
+      C.updatePlayer(h, 1 / 60);
+      if (landed < 0 && !h.air) landed = i;
+      if (landed >= 0 && i > landed) return { landed, again: h.vy < 0 };
+    }
+    return { landed, again: false };
+  };
+  p = hero('warrior'); Game.units = []; Game.plats = []; Game.particles = [];
+  const fall = drop(p, GROUND - 200, -1);
+  if (fall.landed < 0 || fall.again) err('jump: a fall from 200 lands and stays down');
+  if (!(p.anim.land > 0) || Game.particles.length !== Math.min(10, Math.round(4 + 6 * p.anim.landK))) err(`jump: a hard landing squashes the hero and puffs dust, got ${p.anim.land} and ${Game.particles.length}`);
+  if (!drop(p, GROUND - 200, fall.landed - 6).again) err('jump: a press 0.1 s before landing jumps on touching down');
+  if (drop(p, GROUND - 200, fall.landed - 10).again) err('jump: a press 0.17 s before landing is lost');
+  Game.plats = [{ x1: 300, x2: 500, y: LEDGE }];
+  const walkOff = (pressAfter) => { // walk right off the ledge's end, pressing jump some frames after leaving it
+    p.x = 480; p.y = p.gy = LEDGE; p.vy = 0; p.air = false; p.jumpBuf = 0; p.coyote = 0; C.Input.right = true;
+    let off = -1, jumped = false;
+    for (let i = 0; i < 60; i++) {
+      if (off >= 0 && i === off + pressAfter) C.Input.jumpPressed = true;
+      C.updatePlayer(p, 1 / 60);
+      if (off < 0 && p.air) off = i;
+      if (off >= 0 && i >= off + pressAfter && p.vy < 0) jumped = true;
+    }
+    C.Input.right = false;
+    return jumped;
+  };
+  if (!walkOff(3)) err('jump: a press 0.05 s after walking off an edge still jumps');
+  if (walkOff(9)) err('jump: a press 0.15 s after walking off an edge does not');
+  p.x = 700; p.y = p.gy = GROUND; p.air = false; p.vy = 0; C.Input.jumpPressed = true; C.updatePlayer(p, 1 / 60);
+  { let twice = false; for (let i = 0; i < 60; i++) { if (i === 5 || i === 30) C.Input.jumpPressed = true; const v = p.vy; C.updatePlayer(p, 1 / 60); if (p.air && p.vy < v - 100) twice = true; }
+    if (twice) err('jump: never a second jump in the air'); }
+  // a hop up onto a ledge lands softly: no puff
+  p.x = 400; p.y = p.gy = GROUND; p.air = false; p.vy = 0; p.anim.land = 0; Game.particles = []; C.Input.jumpPressed = true;
+  for (let i = 0; i < 60; i++) C.updatePlayer(p, 1 / 60);
+  if (p.gy !== LEDGE || p.anim.land > 0 || Game.particles.length) err('jump: a hop up onto a ledge lands without a puff');
+  Game.plats = [];
+
+  // after a kill the nearest creature already fighting becomes the target, one on the hero's footing before a
+  // nearer one on a ledge, and the weapon keeps swinging if it is in reach; a calm one is never picked up
+  const kill = (place) => {
+    p = hero('warrior'); Game.units = []; p.facing = 1;
+    const k = mob(p, { hp: 5 }); k.x = p.x + 30; k.state = 'chase'; k.threat.set(p, 1); p.target = k; p.autoAttack = true; // (already fighting: no pack call)
+    const out = {};
+    for (const [name, dx, ledge, fighting] of place) {
+      const u = mob(p); u.x = p.x + dx; if (ledge) u.y = u.gy = LEDGE;
+      if (fighting) { u.state = 'chase'; u.threat.set(p, 1); }
+      out[name] = u;
+    }
+    C.dealDamage(p, k, 100, 'physical', { melee: true });
+    out.k = k; return out;
+  };
+  let u = kill([['up', 20, true, true], ['flat', 60, false, true], ['calm', 10, false, false]]);
+  if (p.target !== u.flat || p.autoAttack !== C.inMelee(p, u.flat) || !p.autoAttack) err('chain: the fighter on the hero\'s footing is taken, and swung at in reach');
+  u = kill([['flat', 300, false, true]]);
+  if (p.target !== u.flat || p.autoAttack) err('chain: a fighter out of reach is taken, the weapon waits');
+  u = kill([['calm', 10, false, false]]);
+  if (p.target !== u.k || p.autoAttack) err('chain: with no fighter left the body stays selected and the weapon stops');
+  u = kill([['up', 20, true, true]]);
+  if (p.target !== u.up) err('chain: a fighter on a ledge is taken when it is the only one');
+  // the target button: fighting on the hero's footing, calm there, fighting on a ledge, calm on a ledge
+  p = hero('warrior'); Game.units = []; p.target = null;
+  { const a = mob(p), b = mob(p), c = mob(p), d = mob(p);
+    a.x = p.x + 20; a.y = a.gy = LEDGE; a.state = 'chase'; b.x = p.x + 300; b.state = 'chase'; c.x = p.x + 100; d.x = p.x + 5; d.y = d.gy = LEDGE;
+    const order = []; for (let i = 0; i < 4; i++) { C.cycleTarget(p); order.push([a, b, c, d].indexOf(p.target)); }
+    if (order.join() !== '1,2,0,3') err(`cycle: fighters here, calm here, fighters up a ledge, calm up there; got ${order.join()}`); }
+}
+
+// sound: every new sound of the plan exists; a play strays a little from its pitch (and only while it
+// plays), pickups in a run climb, fanfares move into the key of the music, and the music dips under them
+{
+  const A = loadGame(['js/audio.js']), { SFX, SOUNDS, TUNES, VARY } = A;
+  for (const k of ['kill', 'land', 'tick', 'ready', 'drop3', 'drop4', 'drop5', 'warn', 'warn_big', 'mat_bone', 'mat_stone', 'mat_slime']) if (typeof SOUNDS[k] !== 'function') err(`audio: no sound '${k}'`);
+  if (Object.values(VARY).some((c) => !(c > 0 && c <= 120))) err('audio: a sound strays 120 cents at most');
+  const ks = (name) => { SFX.session = name ? { T: TUNES[name] } : null; return SFX.keyShift(); };
+  const keys = [null, 'forest', 'meadow', 'swamp', 'savanna', 'beach', 'snow', 'sky'].map(ks).join();
+  if (keys !== '0,0,-500,300,400,-200,200,100') err(`audio: fanfares move to the music's key (none, D dorian, G, C minor, E phrygian dominant, F mixolydian, B minor, F# lydian), got ${keys}`);
+  const made = [];
+  const param = () => ({ value: 0, calls: [], setValueAtTime(v, t) { this.calls.push(['set', v, t]); }, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime(v, t) { this.calls.push(['to', +v.toFixed(4), t]); }, cancelScheduledValues() { this.calls.push(['cancel']); } });
+  const node = (kind) => () => { const n = { kind, connect() {}, disconnect() {}, start() {}, stop() {}, frequency: param(), detune: param(), gain: param(), Q: param(), playbackRate: param() }; made.push(n); return n; };
+  SFX.ctx = { state: 'running', currentTime: 0, sampleRate: 32000, createOscillator: node('osc'), createGain: node('gain'), createBiquadFilter: node('filter'), createBufferSource: node('src'), createBuffer: (c, len) => ({ getChannelData: () => new Float32Array(len) }) };
+  SFX.sfxIn = node('in')(); SFX.musicBus = node('music')(); SFX.amb = node('amb')(); SFX.enabled = true; SFX.musicOn = true; SFX.noiseBuf = {};
+  let clock = 1e6; A.performance = { now: () => clock };
+  const play = (name, r) => { made.length = 0; const was = Math.random; Math.random = () => r; try { SFX.play(name); } finally { Math.random = was; } clock += 300; return made.slice(); };
+  SFX.session = null;
+  let nodes = play('hit', 0.75);
+  if (!nodes.length || nodes.some((n) => (n.kind === 'osc' || n.kind === 'filter') && n.detune.value !== 35) || SFX.det !== 0) err('audio: a hit strays by its share of 70 cents, on every voice, and only while it plays');
+  nodes = play('loot', 0.5); const rung = play('loot', 0.5); clock += 2000; const fresh = play('loot', 0.5);
+  const fmDet = (ns) => ns.filter((n) => n.kind === 'osc').map((n) => n.detune.value);
+  if (fmDet(nodes).some((v) => v !== 0) || fmDet(rung).some((v) => v !== 100) || fmDet(fresh).some((v) => v !== 0)) err('audio: a second pickup in a run is a semitone higher; after a pause it starts over');
+  SFX.session = { T: TUNES.meadow }; SFX.musicBus.gain.calls = []; SFX.amb.gain.calls = [];
+  nodes = play('levelup', 0.5);
+  if (!fmDet(nodes).includes(-500) || !fmDet(nodes).includes(-505)) err('audio: the level-up fanfare plays in G over a tune in G');
+  { const c = SFX.musicBus.gain.calls.filter((x) => x[0] === 'to').map((x) => x.slice(1).join('@')).join(); if (c !== '0.14@0,0.4@1.5') err(`audio: the music dips to a third under the fanfare and is back after 1.5 s, got ${c}`); }
+  SFX.musicOn = false; SFX.musicBus.gain.calls = []; play('questdone', 0.5);
+  if (SFX.musicBus.gain.calls.length) err('audio: with the music off nothing dips');
+  SFX.last = {}; SFX.hitOn({ kind: 'mob', tpl: MOBS.restless_skeleton }, false); SFX.hitOn({ kind: 'mob', tpl: MOBS[Object.keys(MOBS).find((k) => MOBS[k].arch === 'wolf')] }, true);
+  if (!SFX.last.hit || !SFX.last.crit || !SFX.last.mat_bone || SFX.last.mat_stone || SFX.last.mat_slime) err('audio: a blow on a skeleton clacks on bone; one on a wolf is a plain hit');
+  SFX.play('no_such_sound');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

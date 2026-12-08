@@ -476,6 +476,8 @@ const Render = {
     if (p.mounted) ctx.translate(0, -rideLift(p));
     if (Game.freeze > 0 && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; ctx.translate((p.anim.kbDir || 0) * 3.5 * r * r, 0); } // a small flinch from the blow
+    // a hard landing squashes the drawn hero from the feet, at most a tenth (never the painted Ironbark Form)
+    if (p.anim.land > 0 && !p.climb && !p.mounted && p.form !== 'bear') { const e = (p.anim.land / LAND_T) * (p.anim.landK || 1); ctx.scale(1 + 0.1 * e, 1 - 0.1 * e); }
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;

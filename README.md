@@ -86,7 +86,12 @@ points in an ability the hero cannot have learned yet: what improves a late abil
 
 **Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
 with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
-a totem for the Stormcaller, a treant form for the Wildwarden.
+a totem for the Stormcaller, a treant form for the Wildwarden. Blows land with weight: the world
+holds still for an instant on a hit, creatures recoil and flash, and damage numbers stack instead
+of piling up. A tap a moment early (in the last third of a second of a cast or a cooldown) is kept
+and fires as soon as it can, its button ringed in gold; a jump pressed just before landing, or
+just after stepping off a ledge, still counts; and after a kill the hero turns to the nearest
+creature still in the fight (one on its own footing first) and keeps swinging if it is in reach.
 
 **Loot that matters.** Five quality tiers up to legendary - and every legendary is one of a
 kind: seventy-two named pieces, each with its own spread of stats, its own strike of power and
@@ -175,7 +180,9 @@ crashing down on the target, wards and auras around the caster, storms and traps
 The game menu and its settings (sound, music, volume) use a painted interface kit of their own.
 
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
-and town has its own theme.
+and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of
+pickups climbs, your own killing blow rings, and fanfares play in the key of the music, which
+dips under them.
 
 ## The world
 

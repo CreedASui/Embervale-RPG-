@@ -439,6 +439,7 @@ const UI = {
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
       const far = p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
       b.classList.toggle('far', !!far);
+      b.classList.toggle('queued', p.queued === ab); // pressed early: it fires the moment it can
     }
     for (const b of hud.querySelectorAll('#wheel .wh-pot')) {
       const type = b.dataset.pot;
@@ -537,7 +538,7 @@ const UI = {
       b.dataset.drawn = 1; b.dataset.ab = id || '';
       b.classList.toggle('empty', !ab);
       const img = b.querySelector('img');
-      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active'); }
+      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'queued'); }
     }
   },
 

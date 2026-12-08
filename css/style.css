@@ -507,7 +507,7 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-btn img { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; object-fit: cover; }
 .wh-btn .cdm { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; border-radius: 50%; pointer-events: none; }
 .wh-btn .cdt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; font-weight: bold; font-size: 20px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
-.wh-btn .kb { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); font-size: 10px; font-weight: bold; line-height: 13px; padding: 0 4px; border-radius: 7px; color: #ffe9b0; background: rgba(10, 8, 16, 0.8); }
+.wh-btn .kb { position: absolute; z-index: 2; left: 50%; bottom: -5px; transform: translateX(-50%); font-size: 10px; font-weight: bold; line-height: 13px; padding: 0 4px; border-radius: 7px; color: #ffe9b0; background: rgba(10, 8, 16, 0.8); }
 .is-touch .wh-btn .kb { display: none; }
 .wh-btn .plus { display: none; }
 .wh-sk.empty img { display: none; }
@@ -516,6 +516,9 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-btn.nores img { filter: saturate(0.2) brightness(0.55); }
 .wh-btn.far::after { content: ""; position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 50, 40, 0.85); pointer-events: none; }
 .wh-btn.active { filter: drop-shadow(0 0 7px rgba(255, 210, 90, 0.95)); }
+/* pressed a moment early: a pulsing gold ring on the frame until it fires (the red out-of-range ring sits inside it) */
+.wh-btn.queued::before { content: ""; position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; z-index: 1; border-radius: 50%; box-shadow: inset 0 0 0 3px rgba(255, 214, 90, 0.95), 0 0 6px 1px rgba(255, 196, 64, 0.55); animation: whq 0.25s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes whq { from { opacity: 0.55; } to { opacity: 1; } }
 .wh-atk { right: 18px; bottom: 18px; width: 92px; height: 92px; }
 .wh-sk { width: 62px; height: 62px; }
 .wh-sk.s0 { right: 146px; bottom: 17px; }

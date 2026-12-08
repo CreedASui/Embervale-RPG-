@@ -145,7 +145,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   }
   if (o.crit && src && src.kind === 'player' && shakeScale() >= 1) shake(2.5); // a crit's jolt only with the full shake on
   if (src && src.kind === 'player' && !o.dot) {
-    if (school === 'physical') SFX.play(o.crit ? 'crit' : 'hit');
+    if (school === 'physical') SFX.hitOn(tgt, o.crit); // the blow, and the bone, stone or ooze it meets
     else { SFX.play('impact_' + school); if (o.crit) SFX.play('crit_spell'); }
   }
   if (tgt.kind === 'player') SFX.play('hurt');
