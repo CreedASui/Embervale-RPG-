@@ -700,32 +700,27 @@ function levelUp(p) {
   if (p.resType === 'mana') p.res = p.st.maxRes;
   spawnFx('levelup', p.x, p.y, {});
   SFX.play('levelup');
-  const gains = ['str', 'agi', 'sta', 'int', 'spi'].map((k) => (p.st[k] - before[k] > 0 ? `+${p.st[k] - before[k]} ${STAT_NAMES[k]}` : null)).filter(Boolean).join(', ');
-  UI.levelUp(p.level, gains);
+  const gains = {};
+  for (const k of ['str', 'agi', 'sta', 'int', 'spi']) if (p.st[k] - before[k] > 0) gains[k] = p.st[k] - before[k];
+  // what the level brought is told once, in the level-up moment (UI.levelUp); the log keeps the detail
   const fresh = trainerList(p).filter((e) => e.state === 'learn' && e.lvl === p.level);
-  if (fresh.length) {
-    UI.toast(`New training: ${fresh.map((e) => e.cur ? `${e.ab.name} rank ${e.next}` : e.ab.name).join(', ')}`, 'gold');
-    UI.log(`A Class Trainer in any town can now teach you ${fresh.map((e) => e.cur ? `${e.ab.name} (rank ${e.next})` : e.ab.name).join(', ')}.`, 'xp');
-  }
   // quests this level opened, by the place their giver stands in
   const opened = tooLow.filter((q) => {
     if (questStatus(p, q) !== 'available' || !NPCS[q.giver]) return false;
     const sc = SCREENS[NPCS[q.giver].screen], z = sc && ZONES[sc.zone]; // not the other side's home ground
     return !(z && z.faction && z.faction !== RACES[p.race].faction);
   });
+  // the stable's lesson: a hero who rides can now learn to ride faster
+  const swift = typeof SWIFT !== 'undefined' && p.level === SWIFT.lvl && !p.ch.swift && typeof heroMount === 'function' && !!heroMount(p.ch);
+  UI.levelUp(p.level, gains, { hp: p.st.maxHp - before.maxHp, training: fresh.map((e) => e.ab.name), quests: opened.length, swift });
+  if (fresh.length) UI.log(`A Class Trainer in any town can now teach you ${fresh.map((e) => e.cur ? `${e.ab.name} (rank ${e.next})` : e.ab.name).join(', ')}.`, 'xp');
   if (opened.length) {
     const places = {};
     for (const q of opened) { const n = NPCS[q.giver], sc = SCREENS[n.screen]; (places[sc ? sc.name : 'the world'] || (places[sc ? sc.name : 'the world'] = [])).push(q.name); }
-    const names = Object.keys(places);
-    UI.toast(`New quest${opened.length > 1 ? 's' : ''} unlocked at ${names.length > 2 ? names.slice(0, 2).join(', ') + ' and elsewhere' : names.join(' and ')}`, 'quest');
-    for (const k of names) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
+    for (const k of Object.keys(places)) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
   }
-  if (talentsUnspent(p) > 0) { UI.toast('Talent point available (T)', 'gold'); UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp'); }
-  // the stable's lesson: a hero who rides can now learn to ride faster
-  if (typeof SWIFT !== 'undefined' && p.level === SWIFT.lvl && !p.ch.swift && typeof heroMount === 'function' && heroMount(p.ch)) {
-    UI.toast('Swift Riding: a stable master can now teach you to ride faster', 'gold');
-    UI.log(`A stable master in town can now teach you Swift Riding for ${fmtMoney(SWIFT.price)}: your mounts run three-quarters again as fast.`, 'xp');
-  }
+  if (talentsUnspent(p) > 0) UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp');
+  if (swift) UI.log(`A stable master in town can now teach you Swift Riding for ${fmtMoney(SWIFT.price)}: your mounts run three-quarters again as fast.`, 'xp');
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();
 }

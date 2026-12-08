@@ -10,6 +10,41 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 const FLY = { kinds: ['equip', 'bag', 'gem', 'setting', 'recipe'], max: 4, size: 30, arc: 110, ms: 450, bump: 180 };
 // The comfort switches under the sound settings: the Settings key, the label, whether the row is
 // offered here (show) and what follows a change (then).
+// Notices (UI.toast): the tier of each kind (others are 1), how long each tier stays (ms) before its
+// 0.8 s fade, and how many show at once.
+const TOAST = { tier: { level: 3, legendary: 3, epic: 3, gold: 2, rare: 2, gleam: 2, ach: 2, info: 1, quest: 1 }, life: { 1: 2000, 2: 3000, 3: 4200 }, fade: 800, max: 3 };
+// A HUD button fades when the hero or the target covers more than this share of it (UI.updateOcclusion).
+const OCCLUDE = 0.25;
+// How much of rectangle `r` ({ x1, y1, x2, y2 }) the box x1..x2, y1..y2 covers, in square pixels.
+function overlapArea(r, x1, y1, x2, y2) { return Math.max(0, Math.min(r.x2, x2) - Math.max(r.x1, x1)) * Math.max(0, Math.min(r.y2, y2) - Math.max(r.y1, y1)); }
+// How tall a creature or the hero stands as drawn.
+function unitTall(u) { return typeof unitHeight === 'function' ? unitHeight(u) : u.h; }
+// How long the level-up moment shows (ms; style.css #moment.show runs as long).
+const LEVEL_MOMENT = 3800;
+// The stats a level raised, in words: "+3 Strength, +2 Stamina".
+function statGainText(g) { return ['str', 'agi', 'sta', 'int', 'spi'].filter((k) => g && g[k] > 0).map((k) => `+${g[k]} ${STAT_NAMES[k]}`).join(', '); }
+// Levels gained in one run (from one grant of experience) told as one: the last level, the stats and
+// health summed, the training (each ability once) and the new quests added up.
+function mergeDing(d, lvl, gains, info) {
+  d = d || { to: lvl, gains: {}, hp: 0, training: [], quests: 0, swift: false };
+  d.to = Math.max(d.to, lvl);
+  if (gains && typeof gains === 'object') for (const k in gains) d.gains[k] = (d.gains[k] || 0) + gains[k];
+  if (info) {
+    d.hp += info.hp || 0;
+    for (const t of info.training || []) if (!d.training.includes(t)) d.training.push(t);
+    d.quests += info.quests || 0;
+    d.swift = d.swift || !!info.swift;
+  }
+  return d;
+}
+// Where a new notice of `tier` goes among those showing (their tiers, oldest first): null when there is
+// room, the index of the one that gives way (the oldest of the lowest tier), or -1 when the new one is
+// lower than all of them and is not shown.
+function toastRoom(tiers, tier) {
+  if (tiers.length < TOAST.max) return null;
+  const low = Math.min(...tiers);
+  return tier < low ? -1 : tiers.indexOf(low);
+}
 const COMFORT_ROWS = [
   { k: 'shake', label: 'Screen Shake' },
   { k: 'calm', label: 'Reduce Motion', then: () => UI.applyComfort() },
@@ -69,7 +104,7 @@ const UI = {
       if (c && was !== c.id) this.previewAt = Render.titleT || 0; // a flourish of light as the hero steps up
       $('#t-play', el).disabled = !c; $('#t-del', el).disabled = !c;
       $('.t-plate', el).style.visibility = c ? '' : 'hidden';
-      if (!c) { $('.t-detail', el).innerHTML = '<div class="small dim">A side-scrolling fantasy RPG. 8 races, 9 classes, 8 zones, level 1-30.</div>'; return; }
+      if (!c) { $('.t-detail', el).innerHTML = `<div class="small dim">A side-scrolling fantasy RPG. ${RACE_ORDER.length} races, ${CLASS_ORDER.length} classes, ${ZONE_ORDER.length} zones, level 1-${LEVEL_CAP}.</div>`; return; }
       const C = CLASSES[c.cls], R = RACES[c.race], F = FACTIONS[R.faction];
       $('.t-name', el).textContent = c.name; $('.t-name', el).style.color = C.color;
       $('.t-sub', el).innerHTML = `Level ${c.level} ${R.name} ${C.name} <span class="t-dot">◆</span> ${escapeHTML(where(c))}`;
@@ -260,10 +295,12 @@ const UI = {
       <div id="wheel"></div>
       <div id="xpbar"><div class="fill"></div><span></span></div>
       <div id="money"></div>
-      <div id="errors"></div><div id="toasts"></div><div id="banner" class="hidden"></div><div id="emotes"></div>
+      <div id="errors"></div><div id="toasts"></div><div id="banner" class="hidden"></div><div id="moment" class="hidden"></div><div id="emotes"></div>
     </div>`);
     this.root.appendChild(hud);
     this.hud = hud;
+    // a new hero starts with no level-up waiting, the XP bar at its own level and the fades worked out afresh
+    clearTimeout(this._dingT); this._ding = null; this._dingT = 0; this.bannerLockT = 0; this._xpLv = p.level; this._xpRoll = 0; this._bump = null; this.occ = null;
     // menu buttons
     const mb = $('#menubar', hud);
     for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['chron', 'Deeds', 'Y'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
@@ -487,10 +524,19 @@ const UI = {
     const tp = $('#wheel .wh-tp', hud);
     if (tp) { tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
     const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
-    // xp
-    const xb = $('#xpbar', hud);
-    if (p.level >= LEVEL_CAP) setBar(xb, 1, 1, `Level ${LEVEL_CAP} - maximum level`);
+    // xp: a level gained fills the bar to the end, then it starts again from empty (_xpRoll)
+    const xb = $('#xpbar', hud), xf = xb.firstElementChild;
+    if (this._xpLv !== p.level) {
+      if (p.level > (this._xpLv || 0) && this._xpLv) { this._xpRoll = performance.now() + 260; xf.style.width = '100%'; }
+      this._xpLv = p.level;
+    }
+    if (this._xpRoll && performance.now() >= this._xpRoll) { this._xpRoll = 0; xf.style.transition = 'none'; xf.style.width = '0%'; void xf.offsetWidth; xf.style.transition = ''; }
+    if (p.level >= LEVEL_CAP) { setBar(xb, 1, 1, ''); this.capGoal(p); }
+    else if (this._xpRoll) xb.lastElementChild.textContent = `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`;
     else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`);
+    // in a fight the tracker steps back; the buttons over the hero or the target fade (every third frame)
+    hud.classList.toggle('fight', inCombat(p));
+    if ((this.occN = (this.occN || 0) + 1) % 3 === 0) this.updateOcclusion(p);
     // touch interact button
     if (Input.touch) { const it = Game.nearestInteractable(); const ib = $('.tint', this.root); if (ib) { ib.classList.toggle('hidden', !it); if (it) ib.textContent = it.kind === 'npc' ? '💬' : it.kind === 'door' ? '⇥' : '✋'; } }
     // errors fade
@@ -540,6 +586,47 @@ const UI = {
     if (el.dataset.k === key) return;
     el.dataset.k = key;
     el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.aura(a)}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
+  },
+
+  // At the level cap the experience bar's place goes to the next thing to do there (endgameStep): a
+  // pill over the full bar that opens the map on it.
+  capGoal(p) {
+    const g = endgameStep(p), key = g ? g.screen + ':' + g.text : '';
+    let el = this.capEl;
+    if (!el || !el.isConnected) {
+      el = this.capEl = h('<button id="xpgoal" class="hidden"></button>');
+      el.onclick = () => { const g = endgameStep(Game.player); if (!g) return; SFX.play('click'); this.mapGoal = g.screen; this.openWin('map'); };
+      this.hud.appendChild(el);
+    }
+    if (el._k === key) return;
+    el._k = key; el.classList.toggle('hidden', !g);
+    if (g) el.innerHTML = `<b>◆</b> ${escapeHTML(g.text)} <small>· ${escapeHTML(SCREENS[g.screen].name)} ›</small>`;
+  },
+
+  // Buttons over the hero or the target fade (a pressed one stays solid), so the fight shows through:
+  // only those buttons, never the whole wheel. Their places are measured now and then (every 30 calls,
+  // after a resize, UI.occV, and when the tracker is drawn anew); the hero and the target every call.
+  updateOcclusion(p) {
+    const o = this.occ;
+    if (!o || o.v !== this.occV || ++o.n > 30) {
+      const stage = document.getElementById('stage').getBoundingClientRect(), k = stage.width / VW;
+      const els = [...this.hud.querySelectorAll('#wheel .wh-btn:not(.hidden)'), ...this.root.querySelectorAll('.touch .tb:not(.hidden)'), $('#tracker', this.hud)];
+      const items = [];
+      for (const el of els) {
+        const r = el.getBoundingClientRect(), x1 = (r.left - stage.left) / k, y1 = (r.top - stage.top) / k, x2 = (r.right - stage.left) / k, y2 = (r.bottom - stage.top) / k;
+        if (x2 > x1 && y2 > y1) items.push({ el, x1, y1, x2, y2, area: (x2 - x1) * (y2 - y1), on: el.classList.contains('thru') });
+        else el.classList.remove('thru');
+      }
+      if (o) for (const it of o.items) if (!items.some((x) => x.el === it.el)) it.el.classList.remove('thru'); // hidden since: no longer faded
+      this.occ = { v: this.occV, n: 0, items };
+    }
+    // the hero's and the target's boxes on the stage: 24 px either side, from the feet to a little over the head
+    const cx = Render.camX || 0, cy = (Render.camY || 0) - (VH - STAGE_H), t = p.target && p.target.alive && Game.units.includes(p.target) ? p.target : null;
+    const hx = p.x - cx, hy2 = p.y + cy, hy1 = hy2 - unitTall(p) - 10, tx = t ? t.x - cx : 0, ty2 = t ? t.y + cy : 0, ty1 = t ? ty2 - unitTall(t) - 10 : 0;
+    for (const it of this.occ.items) {
+      const hit = overlapArea(it, hx - 24, hy1, hx + 24, hy2) > it.area * OCCLUDE || (!!t && overlapArea(it, tx - 24, ty1, tx + 24, ty2) > it.area * OCCLUDE);
+      if (hit !== it.on) { it.on = hit; it.el.classList.toggle('thru', hit); }
+    }
   },
 
   refreshDirty() {
@@ -603,18 +690,40 @@ const UI = {
     $('.pbar span', el).textContent = next ? `${v - base} / ${next.at - base} to ${next.name}` : 'Highest standing';
   },
 
+  // The quests in the tracker: those ready to hand in first, then those whose work is on this screen
+  // (a creature here they need, or a place to search), then the rest, nearest first. Under each name one
+  // dim line points the way (questStep); a phone shows the three that matter most.
   renderTracker() {
     const p = Game.player;
     const el = $('#tracker', this.hud);
     const ids = Object.keys(p.quests);
-    if (!ids.length) { el.innerHTML = ''; return; }
-    el.innerHTML = ids.slice(0, 6).map((id) => {
+    if (!ids.length) { if (el._html !== '') el.innerHTML = el._html = ''; return; }
+    const cap = Input.touch ? 3 : 6;
+    const html = trackerOrder(p).slice(0, cap).map((id) => {
       const q = QUESTS[id], st = p.quests[id];
       const done = questIsComplete(p, q);
-      const lines = q.obj ? q.obj.map((o, i) => `<div class="tq-o ${st.prog[i] >= o.n ? 'ok' : ''}">- ${escapeHTML(objLabel(o))}: ${st.prog[i]}/${o.n}</div>`).join('') : `<div class="tq-o">- Speak to ${escapeHTML(NPCS[q.to].name)}</div>`;
-      return `<div class="tq ${done ? 'done' : ''}"><div class="tq-n">${escapeHTML(q.name)}${done ? ' (Complete)' : ''}</div>${done && q.obj ? `<div class="tq-o ok">Return to ${escapeHTML(NPCS[questFinisher(q)].name)}</div>` : lines}</div>`;
-    }).join('') + (ids.length > 6 ? `<div class="tq-o dim">+${ids.length - 6} more (L)</div>` : '');
+      const lines = q.obj ? q.obj.map((o, i) => `<div class="tq-o ${st.prog[i] >= o.n ? 'ok' : ''}" data-o="${id}:${i}">- ${escapeHTML(objLabel(o))}: ${st.prog[i]}/${o.n}</div>`).join('') : `<div class="tq-o">- Speak to ${escapeHTML(NPCS[q.to].name)}</div>`;
+      return `<div class="tq ${done ? 'done' : ''}"><div class="tq-n">${escapeHTML(q.name)}${done ? ' (Complete)' : ''}</div>${this.questWay(p, q)}${done && q.obj ? `<div class="tq-o ok">Return to ${escapeHTML(NPCS[questFinisher(q)].name)}</div>` : lines}</div>`;
+    }).join('') + (ids.length > cap ? `<div class="tq-o dim">+${ids.length - cap} more${Input.touch ? '' : ' (L)'}</div>` : '');
+    if (el._html === html) return; // unchanged: no rewrite (a tick's pulse keeps playing)
+    el.innerHTML = el._html = html;
+    const b = this._bump;
+    if (b && performance.now() < b.until) { const o = el.querySelector(`[data-o="${b.key}"]`); if (o) o.classList.add('bump'); }
+    if (this.occ) this.occ.n = 99; // the tracker changed size: the fades measure it again
   },
+  // The way line under a quest's name: ◆ here, or the way to go (← → by the edges, ⤓ into a cave, ⇥ through
+  // another door) and where it leads, with the screens left to cross; ✈ a town to travel to that is nearer.
+  questWay(p, q) {
+    const s = questStep(p, q);
+    if (!s) return '';
+    if (s.how === 'here') return '<div class="tq-w">◆ Here</div>';
+    const to = escapeHTML(SCREENS[s.target].name);
+    if (s.fly) return `<div class="tq-w">✈ ${escapeHTML(SCREENS[s.fly].name)} · ${to}</div>`;
+    const go = s.how === 'left' ? '←' : s.how === 'right' ? '→' : SCREENS[s.door.to].cave ? '⤓' : '⇥';
+    return `<div class="tq-w">${go} ${to}${s.hops > 1 ? ` (${s.hops})` : ''}</div>`;
+  },
+  // An objective just ticked: its tracker line pulses gold as it is drawn again.
+  trackerBump(qid, i) { this._bump = { key: qid + ':' + i, until: performance.now() + 350 }; this.dirty(); },
 
   // ================================================================= feedback
   error(msg) {
@@ -623,14 +732,41 @@ const UI = {
     el.textContent = msg; this.errT = 1.6;
     SFX.play('error');
   },
-  toast(msg, kind) {
+  // A notice under the top of the screen. Its tier (TOAST.tier: 3 a level or a find of note, 2 the gold and
+  // rare ones, 1 the rest) sets how long it stays and which one gives way when a fourth comes; one with a
+  // key (an objective's count) is written over in place while it shows, with a small bump.
+  toast(msg, kind, key) {
     if (!this.hud) return;
-    const el = h(`<div class="toast ${kind || ''}">${escapeHTML(msg)}</div>`);
     const box = $('#toasts', this.hud);
+    if (key) for (const c of box.children) if (c._key === key && !c.classList.contains('fade')) {
+      c.textContent = msg; this.toastLife(c);
+      c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+      return;
+    }
+    const tier = TOAST.tier[kind] || 1;
+    const el = h(`<div class="toast ${kind || ''} t${tier}">${escapeHTML(msg)}</div>`);
+    el._key = key || null;
+    this.pushToast(el, tier);
+  },
+  // Into the list of notices (at most TOAST.max): the oldest of the lowest tier gives way, and a notice
+  // lower than every one showing is not shown at all (the log keeps it). Deeds come through here too.
+  pushToast(el, tier) {
+    const box = $('#toasts', this.hud);
+    for (const c of [...box.children]) if (c.classList.contains('fade')) { clearTimeout(c._fadeT); clearTimeout(c._goneT); c.remove(); } // on their way out already
+    const at = toastRoom([...box.children].map((c) => c._tier), tier);
+    if (at === -1) return null;
+    if (at != null) { const c = box.children[at]; clearTimeout(c._fadeT); clearTimeout(c._goneT); c.remove(); }
+    el._tier = tier;
     box.appendChild(el);
-    while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(() => el.classList.add('fade'), 2600);
-    setTimeout(() => el.remove(), 3400);
+    this.toastLife(el);
+    return el;
+  },
+  // How long a notice stays (by its tier), then its fade; started again when it is written over.
+  toastLife(el) {
+    clearTimeout(el._fadeT); clearTimeout(el._goneT); el.classList.remove('fade');
+    const life = el._life || TOAST.life[el._tier || 1];
+    el._fadeT = setTimeout(() => el.classList.add('fade'), life);
+    el._goneT = setTimeout(() => el.remove(), life + TOAST.fade);
   },
   // Loot goes into the bags where the eye can follow it: the item's icon, in a ring of its quality's
   // colour, arcs from where it was picked up (world x, y), or from the chosen reward in the quest
@@ -696,7 +832,7 @@ const UI = {
     setTimeout(() => line.classList.add('old'), 5000);
     return line;
   },
-  questMsg(msg) { this.toast(msg, 'quest'); },
+  questMsg(msg, key) { this.toast(msg, 'quest', key); },
   yell(msg) { this.emoteLine(msg, 'yell'); },
   emote(msg) { this.emoteLine(msg, 'emote'); },
   emoteLine(msg, kind) {
@@ -707,9 +843,12 @@ const UI = {
     setTimeout(() => el.remove(), 2800);
     this.log(msg, kind);
   },
+  // the map ribbons wait while a level-up moment shows (bannerLockT); the music still follows the map
+  bannerLocked() { return performance.now() < (this.bannerLockT || 0); },
   zoneBanner(z, screenName, changed) {
     const el = this.hud && $('#banner', this.hud);
     if (!el) return;
+    if (this.bannerLocked()) { SFX.setMood(sceneMood(Game.screen)); if (changed) this.log(`Entering ${z.name}.`, 'sys'); return; }
     el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
@@ -719,14 +858,42 @@ const UI = {
   screenBanner(name) {
     SFX.setMood(sceneMood(Game.screen));
     const el = this.hud && $('#banner', this.hud);
-    if (!el) return;
+    if (!el || this.bannerLocked()) return;
     el.innerHTML = `<div class="b-sub big">${escapeHTML(name)}</div>`;
     el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 1600);
   },
-  levelUp(lvl, gains) {
-    this.toast(`Level ${lvl}!`, 'level');
-    this.log(`You have reached level ${lvl}! ${gains}`, 'xp');
+  // A level gained: its log line now, and the level-up moment once every level from one grant of
+  // experience is in (a turn-in that gives two levels shows one moment, for the last of them).
+  levelUp(lvl, gains, info) {
+    this.log(`You have reached level ${lvl}! ${typeof gains === 'string' ? gains : statGainText(gains)}`, 'xp');
+    if (!this.hud) return;
+    this._ding = mergeDing(this._ding, lvl, gains, info);
+    if (!this._dingT) this._dingT = setTimeout(() => { this._dingT = 0; this.showDing(); }, 0);
+  },
+  // The level-up moment: the level on the parchment ribbon over every window, what it raised, and as
+  // pills what it brought (a talent point, training, a ride, new quests). The map's ribbon waits it out.
+  showDing() {
+    const d = this._ding, p = Game.player, el = this.hud && $('#moment', this.hud);
+    this._ding = null;
+    if (!d || !el || !p) return;
+    const sub = [statGainText(d.gains), d.hp > 0 ? `+${d.hp} Health` : ''].filter(Boolean).join(' · ');
+    const pills = [], tp = talentsUnspent(p);
+    if (tp > 0) pills.push(`${tp > 1 ? tp + ' talent points' : 'Talent point'}${Input.touch ? '' : ' (T)'}`);
+    if (d.training.length) pills.push(`Train: ${d.training[0]}${d.training.length > 1 ? ` +${d.training.length - 1}` : ''}`);
+    if (d.swift) pills.push('Swift Riding');
+    if (d.quests) pills.push(`${d.quests} new quest${d.quests > 1 ? 's' : ''}`);
+    el.innerHTML = `<div class="b-zone">Level ${d.to}</div>${sub ? `<div class="b-sub">${escapeHTML(sub)}</div>` : ''}${pills.length ? `<div class="b-pills">${pills.slice(0, 3).map((x) => `<span>${escapeHTML(x)}</span>`).join('')}</div>` : ''}`;
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this.momentT); this.momentT = setTimeout(() => el.classList.add('hidden'), LEVEL_MOMENT);
+    // the map's ribbon gives way, and waits until the moment is over
+    const bn = $('#banner', this.hud);
+    clearTimeout(this.bannerT); bn.classList.add('hidden');
+    this.bannerLockT = performance.now() + LEVEL_MOMENT;
+    // the level ring on the portrait pulses with it
+    const lv = $('#pf .uf-name .lv', this.hud);
+    if (lv) { lv.classList.remove('ding'); void lv.offsetWidth; lv.classList.add('ding'); clearTimeout(this.lvT); this.lvT = setTimeout(() => lv.classList.remove('ding'), 700); }
+    if (typeof haptic === 'function') haptic('confirm');
   },
   // Reduce motion stills the interface's endless pulses (body.calm in style.css; the canvas reads Settings.calm).
   applyComfort() { document.body.classList.toggle('calm', !!Settings.calm); },
@@ -790,6 +957,7 @@ const UI = {
     w.remove(); delete this.wins[name];
     this.hideTip(); this.closeCtx();
     if (name === 'spells') { this.spellFocus = null; this.returnTo = null; }
+    if (name === 'map') this.mapGoal = null;
     if (name === 'npc') { this.npc = null; this.detail = null; if (this.wins.vendor) this.closeWin('vendor'); if (this.wins.stable) this.closeWin('stable'); if (this.wins.train) this.closeWin('train'); if (this.wins.qm) this.closeWin('qm'); }
     if ((name === 'vendor' || name === 'bank' || name === 'qm') && this.wins.bags && this.bagsByVendor) { this.closeWin('bags'); this.bagsByVendor = false; }
     if (name === 'bank' || name === 'vendor') this.dirty();
@@ -1177,20 +1345,27 @@ const UI = {
     const p = Game.player, w = this.wins.map;
     $('.wt', w).textContent = 'Map of Embervale';
     const cur = Game.screen.cave ? caveExit(Game.screen) : Game.screen.id;
+    const mk = mapMarks(p), goal = this.mapGoal;
     const rows = ZONE_ORDER.map((zid) => {
       const z = ZONES[zid];
       const chain = zoneChain(zid);
       const cells = chain.map((id, i) => {
         const s = SCREENS[id];
-        // doors: a cave below (⤓), or a side road (⤷) to the maps listed at the end of the row
+        // doors: a cave below (⤓), or a side road (⤷) to the maps listed at the end of the row; a cave
+        // that holds a quest's work is lit
         const doors = (s.objects || []).filter((o) => o.t === 'door' && SCREENS[o.to] && (SCREENS[o.to].cave || SCREENS[o.to].fish || (SCREENS[o.to].side && !s.side)))
-          .map((o) => (SCREENS[o.to].fish ? '≈ ' : SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name);
+          .map((o) => [(SCREENS[o.to].fish ? '≈ ' : SCREENS[o.to].cave ? '⤓ ' : '⤷ ') + SCREENS[o.to].name, SCREENS[o.to].fish ? 'fishd' : mk.caves.has(o.to) ? 'tgt' : '']);
         const sep = i === 0 ? '' : s.side && !SCREENS[chain[i - 1]].side ? '<b>⤷</b>' : '<b>›</b>';
-        return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''} ${s.fish ? 'fish' : ''}" title="${escapeHTML(s.name)}"><span>${escapeHTML(s.name)}</span>${doors.map((d) => `<em${d[0] === '≈' ? ' class="fishd"' : ''}>${escapeHTML(d)}</em>`).join('')}</div>`;
+        const m = mk.cells[id];
+        const marks = m ? `<i class="mk">${m.obj ? '<u class="mk-o">◆</u>' : ''}${m.turn ? `<u class="mk-q ${m.turn}">?</u>` : ''}${m.avail ? `<u class="mk-q ${m.avail}">!</u>` : ''}</i>` : '';
+        return `${sep}<div class="mc ${id === cur ? 'here' : ''} ${s.safe ? 'town' : ''} ${s.side ? 'side' : ''} ${s.fish ? 'fish' : ''} ${id === goal ? 'goal' : ''}" title="${escapeHTML(s.name)}">${marks}<span>${escapeHTML(s.name)}</span>${doors.map(([d, c]) => `<em${c ? ` class="${c}"` : ''}>${escapeHTML(d)}</em>`).join('')}</div>`;
       }).join('');
       return `<div class="mz ${zid === Game.screen.zone ? 'cur' : ''}"><div class="mz-n" style="color:${conColor(Math.round((z.lvl[0] + z.lvl[1]) / 2), p.level)}">${z.name} <small>${z.lvl[0]}-${z.lvl[1]}</small></div><div class="mz-cells">${cells}</div><div class="small dim">${z.blurb}</div></div>`;
     }).join('');
-    $('.wb', w).innerHTML = `<div class="map">${rows}</div><div class="small dim pad-t">Brightvale and Scorchfield both lead to Greywood Forest. The road from Scorchfield's Canyon Road joins at the Forest Edge.</div>`;
+    $('.wb', w).innerHTML = `<div class="map-key"><span><u class="mk-o">◆</u> your quests' work</span><span><u class="mk-q">!</u> a new quest</span><span><u class="mk-q">?</u> ready to hand in</span></div><div class="map">${rows}</div><div class="small dim pad-t">Brightvale and Scorchfield both lead to Greywood Forest. The road from Scorchfield's Canyon Road joins at the Forest Edge.</div>`;
+    // opened on a place (the endgame pill): it is brought into view, else the hero's own map
+    const at = $(goal ? '.mc.goal' : '.mc.here', w);
+    if (at) at.scrollIntoView({ block: 'center' });
   },
 
   // ---------------------------------------------------------------- menu
@@ -1566,6 +1741,41 @@ function zoneChain(zid) {
   return out;
 }
 
+// The tracker's order: quests ready to hand in, then those whose work is on this screen (it is one of
+// their targets, or a creature they need is about), then the rest, nearest first; ties as taken.
+function trackerOrder(p) {
+  const here = Game.screen && Game.screen.id, rank = {}, hops = {}, ids = Object.keys(p.quests);
+  for (const id of ids) {
+    const q = QUESTS[id], s = questStep(p, q);
+    hops[id] = s ? s.hops : 999;
+    rank[id] = questIsComplete(p, q) ? 0 : (s && s.target === here) || Game.units.some((u) => u.alive && u.kind === 'mob' && questWantsMob(p, q, u.tpl.id)) ? 1 : 2;
+  }
+  return ids.map((id, n) => [id, n]).sort((a, b) => rank[a[0]] - rank[b[0]] || (rank[a[0]] === 2 ? hops[a[0]] - hops[b[0]] : 0) || a[1] - b[1]).map((x) => x[0]);
+}
+
+// The map's marks, by the cell they fall in (a cave's on the map it opens from): ◆ where an active
+// quest's work is (questTargets), ! where a quest can be taken, ? where one is ready to hand in
+// (blue for bounties, as over the givers' heads). { cells: { id: { obj, avail, turn } }, caves: Set }.
+function mapMarks(p) {
+  const cells = {}, caves = new Set(), shown = new Set(ZONE_ORDER.flatMap(zoneChain));
+  const cell = (id) => {
+    let s = SCREENS[id];
+    for (let n = 0; s && !shown.has(s.id) && s.cave && n < 6; n++) { caves.add(s.id); s = SCREENS[caveExit(s)]; }
+    return s && shown.has(s.id) ? cells[s.id] || (cells[s.id] = {}) : null;
+  };
+  for (const q of Object.values(QUESTS)) {
+    const st = questStatus(p, q), blue = q.daily ? 'blue' : 'gold';
+    if (st === 'available' && NPCS[q.giver]) {
+      const z = ZONES[questZone(q)]; // not on the other side's home ground
+      if (z && z.faction && z.faction !== RACES[p.race].faction) continue;
+      const c = cell(NPCS[q.giver].screen); if (c && c.avail !== 'gold') c.avail = blue;
+    }
+    else if (st === 'complete') { const n = NPCS[questFinisher(q)], c = n && cell(n.screen); if (c && c.turn !== 'gold') c.turn = blue; }
+    else if (st === 'active') for (const id of questTargets(p, q)) { const c = cell(id); if (c) c.obj = true; }
+  }
+  return { cells, caves };
+}
+
 function isUpgrade(p, it) {
   if (!it || it.kind !== 'equip' || canEquip(p, it)) return false;
   // the tooltip's verdict uses the same tests: better than what is worn, or (for a hero with two
@@ -1607,7 +1817,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
   const r = questRewards(p, q);
   const st = p.quests[q.id];
   let objHTML = '';
-  if (q.obj) objHTML = q.obj.map((o, i) => `<div class="${st && st.prog[i] >= o.n ? 'ok' : ''}">- ${escapeHTML(objLabel(o))}${st ? `: ${st.prog[i]}/${o.n}` : ` x${o.n}`}</div>`).join('');
+  if (q.obj) objHTML = q.obj.map((o, i) => `<div class="${st && st.prog[i] >= o.n ? 'ok' : ''}">- ${escapeHTML(objLabel(o))}${st ? `: ${st.prog[i]}/${o.n}` : ` x${o.n}`}</div>${st && st.prog[i] >= o.n ? '' : questFoundIn(q, i)}`).join('');
   else objHTML = `<div>- Speak to ${escapeHTML(NPCS[q.to].name)} (${escapeHTML(SCREENS[NPCS[q.to].screen].name)}, ${escapeHTML(ZONES[SCREENS[NPCS[q.to].screen].zone].name)})</div>`;
   const text = mode === 'turnin' ? q.done : q.text;
   const where = !q.obj ? '' : `<div class="small dim">Quest giver: ${escapeHTML(NPCS[q.giver].name)}, ${escapeHTML(SCREENS[NPCS[q.giver].screen].name)}</div>`;
@@ -1620,6 +1830,16 @@ function questDetailHTML(p, q, inLog, mode, choice) {
     <div class="qtext">${escapeHTML(text)}</div>
     ${mode === 'turnin' ? '' : `<div class="ph sm">Objectives</div>${objHTML}${where}`}
     ${rewards}`;
+}
+
+// Where an objective's work is done, for the quest's page: two places at most, those in the quest
+// giver's land first, each land named once ("Found in: Old Road, Wolf Den (Brightvale)").
+function questFoundIn(q, i) {
+  const zone = questZone(q), ids = objTargets(q, i).slice().sort((a, b) => (SCREENS[b].zone === zone) - (SCREENS[a].zone === zone)).slice(0, 2);
+  if (!ids.length) return '';
+  const lands = [];
+  for (const id of ids) { const z = SCREENS[id].zone, g = lands.find((x) => x.z === z); if (g) g.n.push(SCREENS[id].name); else lands.push({ z, n: [SCREENS[id].name] }); }
+  return `<div class="small dim q-where">Found in: ${lands.map((g) => `${escapeHTML(g.n.join(', '))} (${escapeHTML(ZONES[g.z].name)})`).join(', ')}</div>`;
 }
 
 // Quest reward rows: each item's own stats.

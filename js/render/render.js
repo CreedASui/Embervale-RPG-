@@ -114,6 +114,7 @@ const Render = {
     this.canvas.height = Math.round(STAGE_H * this.k);
     this.canvas.style.height = STAGE_H + 'px';
     if (Game.screen) this.prepareScreen(Game.screen, true);
+    if (typeof UI !== 'undefined') UI.occV = (UI.occV || 0) + 1; // the HUD's buttons are measured again for the fades
   },
 
   // A camera cutout or a rounded corner: the world still fills the screen, but the HUD keeps clear of

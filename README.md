@@ -241,6 +241,20 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   still and the shake drops to 40%; it starts on where the device asks for less motion). An ability
   out of range wears a dashed red ring, not a colour alone. On a phone with a camera cutout or
   rounded corners the HUD keeps clear of them while the world still fills the screen.
+- *Always know where to go.* Under every tracked quest a dim line points the way, worked out
+  from the world itself: ◆ here, or ← → to the next screen, ⤓ into a cave, ⇥ through a door,
+  with the place it leads to and how many screens away it is (and ✈ a town you know, when
+  travelling there saves the walk). On a phone the tracker shows the three quests that matter most
+  (ready to hand in, then work on this screen, then the nearest), steps back in a fight, and an
+  objective's line pulses as it ticks. The quest page says where each objective is found. The map
+  marks ◆ where your quests' work is, ! where a quest waits and ? where one is handed in; at
+  level 30 the experience bar's place goes to a pill naming the next thing to do (the Rift, the
+  Heroic Citadel, the Rift's next tier) that opens the map on it. The end of the story is shown once.
+- *One level-up moment.* A level gained shows once, over every window: the level on a parchment
+  ribbon, what it raised, and as pills what it brought (talent points, training, new quests).
+  Notices have tiers: a fallen boss or an epic find stays longest and is never pushed out by an
+  objective's count, which counts on in one line. HUD buttons over the hero or the target fade so
+  the fight shows through them.
 - *Safe saves.* Progress saves on its own, and a copy of the last good save is kept beside it, read
   back if the save itself is ever damaged. A save that fails (storage full or blocked) says so on
   screen, with the time of the last one that held, and keeps trying until one goes through. A hero

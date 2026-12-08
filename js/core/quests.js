@@ -36,6 +36,7 @@ function acceptQuest(p, qid) {
   if (questStatus(p, q) !== 'available') return;
   p.quests[qid] = { prog: (q.obj || []).map(() => 0) };
   questBuild(p, q); // the offer just seen is the one paid out, whatever talents come before then
+  questStepReset();
   UI.log(`Quest accepted: ${q.name}`, 'quest');
   SFX.play('questaccept');
   if (!q.obj) UI.toast(`Deliver to ${NPCS[q.to].name}`, 'info');
@@ -57,7 +58,9 @@ function questProgress(p, matchFn, label) {
       if (!matchFn(o) || st.prog[i] >= o.n) return;
       st.prog[i]++;
       const name = objLabel(o);
-      UI.questMsg(`${name}: ${st.prog[i]}/${o.n}`);
+      // one line per objective: a second tick while it shows counts on in place
+      UI.toast(`${name}: ${st.prog[i]}/${o.n}`, 'quest', 'q:' + qid + ':' + i);
+      UI.trackerBump(qid, i);
       if (questIsComplete(p, q)) { UI.toast(`${q.name} complete! Return to ${NPCS[questFinisher(q)].name}.`, 'gold'); SFX.play('questdone'); }
       UI.dirty();
     });
@@ -95,11 +98,113 @@ function questNeedsGather(p, g) {
 }
 
 function questNeedsMob(p, mobId) {
-  for (const qid in p.quests) {
-    const q = QUESTS[qid], st = p.quests[qid];
-    if ((q.obj || []).some((o, i) => st.prog[i] < o.n && ((o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId)) || (o.t === 'loot' && o.from.includes(mobId))))) return true;
-  }
+  for (const qid in p.quests) if (questWantsMob(p, QUESTS[qid], mobId)) return true;
   return false;
+}
+// Does this one quest still need this creature (to slay it, or for what it drops)?
+function questWantsMob(p, q, mobId) {
+  const st = p.quests[q.id];
+  return !!st && (q.obj || []).some((o, i) => st.prog[i] < o.n && ((o.t === 'kill' && (Array.isArray(o.m) ? o.m.includes(mobId) : o.m === mobId)) || (o.t === 'loot' && o.from.includes(mobId))));
+}
+
+// ----------------------------------------------------------------- the way to a quest
+// Where an objective is done, as screen ids: the screens whose creatures die for it (or drop what
+// it asks for), or that hold the things it asks to gather. Never the Rift's rooms or the Heroic
+// halls. The world does not change, so each objective is worked out once.
+const _objWhere = {};
+function objTargets(q, i) {
+  const k = q.id + ':' + i;
+  if (_objWhere[k]) return _objWhere[k];
+  const o = q.obj[i], mobs = o.t === 'kill' ? [].concat(o.m) : o.t === 'loot' ? o.from : null, out = [];
+  for (const id in SCREENS) {
+    const s = SCREENS[id];
+    if (s.rift || s.heroic) continue;
+    if (mobs ? (s.spawns || []).some(([m]) => mobs.includes(m)) : o.t === 'gather' && (s.objects || []).some((x) => x.t === 'gather' && x.g === o.g)) out.push(id);
+  }
+  return (_objWhere[k] = out);
+}
+// The first objective of a quest the hero has not finished (-1: none left, or no objectives).
+function questOpenObj(p, q) {
+  const st = p.quests[q.id];
+  return st && q.obj ? q.obj.findIndex((o, i) => (st.prog[i] || 0) < o.n) : -1;
+}
+// Where the quest's next step is done: the screens of its first open objective, or, once it is
+// complete (or for a delivery), the screen of the one who takes it in.
+function questTargets(p, q) {
+  const i = questOpenObj(p, q);
+  if (i >= 0) return objTargets(q, i);
+  const n = NPCS[questFinisher(q)];
+  return n && SCREENS[n.screen] ? [n.screen] : [];
+}
+// The ways out of a screen a hero can take: its edges, and its doors (a sealed one once its quest is
+// done). The Rift's rooms and the Heroic halls are no road.
+function questLinks(p, id) {
+  const s = SCREENS[id], out = [], open = (to) => SCREENS[to] && !SCREENS[to].rift && !SCREENS[to].heroic;
+  if (!s) return out;
+  if (s.left && open(s.left)) out.push({ to: s.left, how: 'left' });
+  if (s.right && open(s.right)) out.push({ to: s.right, how: 'right' });
+  for (const o of s.objects || []) if (o.t === 'door' && open(o.to) && (!o.needs || p.done.has(o.needs))) out.push({ to: o.to, how: 'door', door: o });
+  return out;
+}
+// Screens from `from`, walked breadth-first: { id: [steps, the first link taken] }.
+function questReach(p, from) {
+  const seen = { [from]: [0, null] }, q = [from];
+  for (let k = 0; k < q.length; k++) {
+    const c = q[k], [d, first] = seen[c];
+    for (const l of questLinks(p, c)) if (!(l.to in seen)) { seen[l.to] = [d + 1, first || l]; q.push(l.to); }
+  }
+  return seen;
+}
+// The next step on the way to a quest's nearest target from the screen the hero stands on:
+// { target, how: 'here' | 'left' | 'right' | 'door', door, hops, fly } or null (no road, or inside the
+// Rift or the Heroic halls). Of targets equally near, one in the land of the quest's giver comes
+// first. `fly`: a town the hero has found that lies 3 or more screens nearer a far target (5+).
+// Kept per screen, quest, objective and quests done (cleared as the hero moves and takes or hands in quests).
+const STEP = { fly: 5, flyGain: 3 };
+let _steps = {};
+function questStepReset() { _steps = {}; }
+function questStep(p, q) {
+  const sc = typeof Game !== 'undefined' && Game.screen;
+  if (!sc || sc.rift || sc.heroic) return null;
+  const key = `${sc.id}:${q.id}:${questOpenObj(p, q)}:${p.done.size}`;
+  if (key in _steps) return _steps[key];
+  const reach = questReach(p, sc.id), zone = questZone(q);
+  let best = null;
+  for (const t of questTargets(p, q)) {
+    const r = reach[t];
+    if (!r) continue;
+    if (!best || r[0] < best.hops || (r[0] === best.hops && SCREENS[t].zone === zone && SCREENS[best.target].zone !== zone)) best = { target: t, hops: r[0], link: r[1] };
+  }
+  let out = null;
+  if (best) {
+    out = { target: best.target, how: best.link ? best.link.how : 'here', door: best.link ? best.link.door || null : null, hops: best.hops, fly: null };
+    if (best.hops >= STEP.fly) {
+      let near = best.hops - STEP.flyGain + 1;
+      for (const h of p.hubs || []) {
+        if (h === sc.id || !SCREENS[h]) continue;
+        const r = questReach(p, h)[best.target];
+        if (r && r[0] < near) { near = r[0]; out.fly = h; }
+      }
+    }
+  }
+  return (_steps[key] = out);
+}
+
+// At the level cap, the next thing to do: the Rift (its gate on the Rift Terrace), then the Heroic
+// Citadel (its gate in the Frostspire), then the Rift's next tier. { text, screen } or null.
+let _gates = null;
+function endgameStep(p) {
+  if (p.level < LEVEL_CAP) return null;
+  if (!_gates) { // the screens with the Rift's gate and the Heroic gate, found once
+    const gate = (test) => Object.keys(SCREENS).find((id) => !SCREENS[id].rift && (SCREENS[id].objects || []).some((o) => o.t === 'door' && test(o)));
+    _gates = { rift: gate((o) => o.kind === 'riftgate'), heroic: gate((o) => o.heroic) };
+  }
+  const { rift, heroic } = _gates, tier = p.riftTier || 0;
+  if (!rift) return null;
+  if (!tier) return { text: 'Endgame: the Rift', screen: rift };
+  if (!p.ch.heroicUntil && heroic) return { text: 'Endgame: the Heroic Citadel', screen: heroic };
+  const next = typeof riftUnlocked === 'function' ? riftUnlocked(p) : tier + 1;
+  return { text: next > tier ? `Rift tier ${next}` : `The Rift, tier ${tier}`, screen: rift };
 }
 
 // NPC dialog content
@@ -185,6 +290,7 @@ function completeQuest(p, qid, choice) {
   delete p.quests[qid];
   if (q.daily) dailyMark(p.ch, qid);
   else p.done.add(qid);
+  questStepReset();
   // Exactly the one chosen item (a fresh copy, never the offer itself), plus
   // any potions the quest lists. Full bags never block a turn-in: what does
   // not fit lands at the player's feet.

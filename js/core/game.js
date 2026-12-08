@@ -69,6 +69,7 @@ const Game = {
     this.drops = [];
     const sc = SCREENS[id];
     this.screen = sc;
+    questStepReset(); // the quest tracker's ways are worked out afresh from here
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
     this.projectiles = []; this.ground = []; this.waves = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
@@ -600,8 +601,17 @@ function onMobDeath(m, killer) {
   legendKill(p, m);
   if (m.swarm) swarmKill(p);
   if (m.rank === 'boss') { UI.toast(`${m.name} has been defeated!`, 'epic'); shake(10); }
-  if (m.tpl.final && !Game.screen.rift && !Game.screen.heroic) setTimeout0(2.5, () => UI.victory(p));
+  // the end of the story is told once a hero: a later fall of the Eclipse King is a fight like others
+  if (m.tpl.final && !Game.screen.rift && !Game.screen.heroic && !victorySeen(p)) { p.ch.vhalorDown = true; setTimeout0(2.5, () => UI.victory(p)); }
   if (p.target === m) chainTarget(p, m);
+}
+
+// Has this hero seen the end of the story? (p.ch.vhalorDown; a hero from before it was kept who has
+// handed in the last quest has.)
+function victorySeen(p) {
+  if (p.ch.vhalorDown) return true;
+  for (const k in QUESTS) if (QUESTS[k].final && p.done.has(k)) return true;
+  return false;
 }
 
 // After the hero's target falls: the nearest creature already in the fight (one on the hero's footing

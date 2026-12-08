@@ -102,11 +102,8 @@ Object.assign(UI, {
   achToast(a) {
     if (!this.hud) return;
     const el = h(`<div class="toast ach"><img src="${artURL(medalFor(a))}"><div><small>Deed earned · ${a.pts} points</small><b>${escapeHTML(a.name)}</b>${a.title ? `<small>Title: ${escapeHTML(a.title)}</small>` : a.aura ? `<small>${AURAS[a.aura]} unlocked</small>` : ''}</div></div>`);
-    const box = $('#toasts', this.hud);
-    box.appendChild(el);
-    while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(() => el.classList.add('fade'), 4200);
-    setTimeout(() => el.remove(), 5000);
+    el._life = TOAST.life[3]; // a medal stays a little longer than its tier's notices
+    this.pushToast(el, TOAST.tier.ach); // one list with the other notices, so neither pushes the other out unfairly
     this.log(`Deed earned: ${a.name} (+${a.pts} points)`, 'quest');
   },
 

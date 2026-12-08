@@ -539,8 +539,8 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wb::-webkit-scrollbar-thumb, .list::-webkit-scrollbar-thumb, .info::-webkit-scrollbar-thumb, .pf-recs::-webkit-scrollbar-thumb, .char-fx::-webkit-scrollbar-thumb { background: url(../assets/ui/scroll_thumb.webp) center / 100% 100% no-repeat; }
 
 /* zone banner on a parchment ribbon */
-#banner .b-zone, #banner .b-sub.big { display: inline-block; padding: 26px 70px 30px; background: url(../assets/ui/ribbon.webp) center / 100% 100% no-repeat; color: #3a2410; text-shadow: 0 1px 0 rgba(255, 240, 210, 0.6); }
-#banner .b-zone + .b-sub { display: block; }
+#banner .b-zone, #banner .b-sub.big, #moment .b-zone { display: inline-block; padding: 26px 70px 30px; background: url(../assets/ui/ribbon.webp) center / 100% 100% no-repeat; color: #3a2410; text-shadow: 0 1px 0 rgba(255, 240, 210, 0.6); }
+#banner .b-zone + .b-sub, #moment .b-zone + .b-sub { display: block; }
 
 /* the title: the crest plate behind the logo */
 .logo { top: 14px; z-index: 0; }
@@ -1034,6 +1034,62 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 #savefail { position: absolute; right: 8px; top: 104px; width: 300px; padding: 4px 10px 5px; border-radius: 8px; background: rgba(34, 8, 10, 0.9); border: 1px solid #c8402c; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); color: #ffc8b8; font-size: 11px; line-height: 13.5px; text-shadow: 0 1px 2px #000; pointer-events: none; }
 #savefail b { display: block; color: #ff7058; font-size: 12px; line-height: 15px; }
 
+/* ---------------- the way, notices and the level-up moment ----------------
+   Under each tracked quest a dim line points the way (UI.questWay); an objective's line pulses gold as
+   it ticks. In a fight the tracker steps back. */
+.tq-w { font-size: 11px; color: #c8bfa8; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tq-o.bump { animation: tqBump 0.35s ease-out; transform-origin: 0 50%; }
+@keyframes tqBump { 0% { color: #ffd860; transform: scale(1.1); } 100% { transform: none; } }
+#tracker { transition: opacity 0.3s; }
+.hud.fight #tracker { opacity: 0.55; }
+/* a HUD button with the hero or the target under it fades (UI.updateOcclusion); pressed, it is solid again */
+#ui .wh-btn.thru, #ui .tb.thru, .hud #tracker.thru, .hud.fight #tracker.thru { opacity: 0.35; transition: opacity 0.15s; }
+#ui .wh-btn.thru.on, #ui .tb.thru.on { opacity: 1; }
+/* notices come in with a small drop; the weightiest (tier 3) with a little overshoot; one written over bumps */
+.toast { animation: toastIn 0.18s ease-out; }
+.toast.t3 { animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.toast.bump { animation: toastBump 0.18s ease-out; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(0.92); } }
+@keyframes toastBump { from { transform: scale(1.12); } }
+/* the level-up moment (UI.showDing): over every window (they are 20-23), under death and victory (40) */
+#moment { position: absolute; left: 0; right: 0; top: 112px; z-index: 25; text-align: center; pointer-events: none; opacity: 0; }
+.hud:has(#tf:not(.hidden)) #moment { top: 146px; }
+#moment.show { animation: momentIn 3.8s ease forwards; }
+@keyframes momentIn { 0% { opacity: 0; transform: scale(0.6); } 9% { opacity: 1; transform: scale(1.1); } 14% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+#moment .b-zone { font-size: 34px; padding: 22px 62px 25px; }
+#moment .b-sub { margin-top: -1px; font-size: 14px; font-weight: bold; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.b-pills { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.b-pills span { padding: 2px 12px; border-radius: 999px; background: rgba(20, 14, 30, 0.85); border: 1px solid var(--gold); color: #ffe9b0; font-size: 12.5px; font-weight: bold; text-shadow: 0 1px 2px #000; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+/* while it shows, the notices wait under it */
+.hud:has(#moment.show:not(.hidden)) #toasts { top: 252px; }
+.hud:has(#tf:not(.hidden)):has(#moment.show:not(.hidden)) #toasts { top: 286px; }
+#pf .uf-name .lv.ding { animation: lvDing 0.6s ease-out; }
+@keyframes lvDing { 0% { transform: scale(1.5); box-shadow: 0 0 0 2px #ffd860, 0 0 14px 4px rgba(255, 200, 60, 0.9); } 100% { transform: none; box-shadow: 0 0 0 0 rgba(255, 216, 96, 0); } }
+/* the experience bar fills smoothly; at a new level it runs to the end, then starts again */
+#xpbar .fill { transition: width 0.25s ease-out; }
+/* at the level cap the bar's place goes to the next thing to do (UI.capGoal), which opens the map on it */
+#xpgoal { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 21px; padding: 0 14px; border-radius: 999px; background: rgba(20, 14, 30, 0.92); border: 1px solid var(--gold); color: #ffe9b0; font-family: inherit; font-size: 11.5px; font-weight: bold; line-height: 19px; white-space: nowrap; pointer-events: auto; cursor: pointer; box-shadow: 0 0 8px rgba(255, 200, 80, 0.35), 0 2px 4px rgba(0, 0, 0, 0.6); }
+#xpgoal::before { content: ''; position: absolute; inset: -8px -4px; }
+#xpgoal b { color: var(--gold); font-size: 10px; }
+#xpgoal small { color: #c8bfa8; font-weight: normal; font-size: 11px; }
+#xpgoal:active { background: rgba(60, 44, 20, 0.95); }
+/* the map's marks (mapMarks): ◆ a quest's work, ! a new quest, ? one to hand in; a key over the lands */
+.mc { position: relative; }
+.mc .mk { position: absolute; right: -5px; top: -8px; display: flex; gap: 1px; font-style: normal; pointer-events: none; }
+.mc .mk u, .map-key u { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; box-sizing: border-box; border-radius: 50%; background: #1a1220; border: 1px solid rgba(212, 176, 106, 0.85); font-size: 10px; font-weight: bold; line-height: 1; }
+.mk-o { color: #ffd860; }
+.mk-q { color: #ffd23a; }
+.mk-q.blue { color: #6ab8ff; }
+.mc em.tgt { color: #ffd860; }
+.mc em.tgt::before { content: '◆ '; font-size: 8px; }
+.mc.goal { border-color: #ffd860; box-shadow: 0 0 0 1px #ffd860, 0 0 10px rgba(255, 216, 96, 0.8); }
+.map-key { display: flex; justify-content: center; gap: 16px; margin-bottom: 6px; font-size: 11px; color: var(--dim); }
+.map-key span { display: inline-flex; align-items: center; gap: 5px; }
+/* under Reduce Motion the notices, the moment and the ticks still show, without the motion */
+body.calm .toast, body.calm .tq-o.bump, body.calm #pf .uf-name .lv.ding { animation: none; }
+body.calm #moment.show { animation-name: momentFade; }
+@keyframes momentFade { 0% { opacity: 0; } 6% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+
 /* ---------------- safe areas ----------------
    Under a camera cutout or a rounded corner the world still fills the screen, but the HUD keeps
    clear: Render.safeArea reads env(safe-area-inset-*) off this probe and writes the insets, in stage
@@ -1043,6 +1099,6 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 #pf, #pbuffs, #tracker { translate: var(--sa-l, 0px) var(--sa-t, 0px); }
 #menubar, #savefail { translate: calc(0px - var(--sa-r, 0px)) var(--sa-t, 0px); }
 #wheel { translate: calc(0px - var(--sa-r, 0px)) calc(0px - var(--sa-b, 0px)); }
-#xpbar, #money, #log, #castbar { translate: 0 calc(0px - var(--sa-b, 0px)); }
+#xpbar, #xpgoal, #money, #log, #castbar { translate: 0 calc(0px - var(--sa-b, 0px)); }
 #w-bags { translate: calc(0px - var(--sa-r, 0px)) 0; }
 .touch { inset: var(--sa-t, 0px) var(--sa-r, 0px) var(--sa-b, 0px) var(--sa-l, 0px); }

@@ -2029,5 +2029,139 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!/data-c="shake"/.test(sh) || !/data-c="calm"/.test(sh)) err('comfort: the settings offer Screen Shake and Reduce Motion');
 }
 
+// ---------------------------------------------------------------- the phone HUD's guidance
+{
+  const CORE = ['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js'];
+  const Q = loadGame([...CORE, 'js/ui.js']);
+  Q.Input = { left: false, right: false, jumpPressed: false, touch: false };
+  Q.Store.get = (k, f) => f; Q.Store.set = () => true;
+  const { Game, SCREENS: S, QUESTS: QS, NPCS: N } = Q, U = Q.UI;
+  const ch = Q.newCharacter('Way', 'human', 'mage', '#fff', '#000'); ch.level = 30;
+  const p = Q.makePlayer(ch); Game.player = p; Game.units = [];
+  p.done = new Set(Object.keys(QS)); // every sealed door open
+  const at = (id) => { Game.screen = S[id]; Q.questStepReset(); };
+  // every objective is found somewhere in the world (never only in the Rift or the Heroic halls), and
+  // following the tracker's way line from the quest giver's door reaches it, one screen less each step
+  let walked = 0;
+  for (const q of Object.values(QS)) {
+    for (let i = 0; i < (q.obj || []).length; i++) {
+      const ts = Q.objTargets(q, i);
+      if (!ts.length) { err(`way: ${q.id} objective ${i} is found nowhere`); continue; }
+      if (ts.some((id) => S[id].rift || S[id].heroic)) err(`way: ${q.id} objective ${i} points into the Rift or the Heroic halls`);
+      p.quests[q.id] = { prog: q.obj.map((o, k) => (k < i ? o.n : 0)) };
+      let cur = N[q.giver].screen, st;
+      at(cur); st = Q.questStep(p, q);
+      if (!st) { err(`way: no road from ${q.giver}'s ${cur} to ${q.id} objective ${i}`); delete p.quests[q.id]; continue; }
+      for (let n = st.hops; n > 0; n--) {
+        const sc = S[cur], next = st.how === 'left' ? sc.left : st.how === 'right' ? sc.right : st.how === 'door' ? st.door.to : null;
+        if (!next) { err(`way: ${q.id} at ${cur}: a step '${st.how}' leads nowhere`); break; }
+        cur = next; at(cur); const s2 = Q.questStep(p, q);
+        if (!s2 || s2.hops !== n - 1) { err(`way: ${q.id} at ${cur}: one step on should leave ${n - 1}, got ${s2 && s2.hops}`); break; }
+        st = s2;
+      }
+      if (st.how !== 'here' || st.hops !== 0 || !ts.includes(cur)) err(`way: ${q.id} objective ${i} should end on a target, ended at ${cur} (${st.how})`);
+      walked++;
+      delete p.quests[q.id];
+    }
+  }
+  if (walked < 100) err(`way: too few objectives walked (${walked})`);
+  // a quest done with its work points to the one who takes it in; a delivery too
+  const kq = Object.values(QS).find((q) => !q.daily && q.obj && q.obj.length === 1 && q.obj[0].t === 'kill');
+  p.quests[kq.id] = { prog: [kq.obj[0].n] };
+  if (Q.questTargets(p, kq).join() !== N[Q.questFinisher(kq)].screen) err(`way: a complete quest should point to its finisher's screen, got ${Q.questTargets(p, kq)}`);
+  at(N[Q.questFinisher(kq)].screen);
+  if ((Q.questStep(p, kq) || {}).how !== 'here') err('way: at the finisher\'s screen the way line says here');
+  delete p.quests[kq.id];
+  const dq = Object.values(QS).find((q) => !q.obj && q.to);
+  if (dq) { p.quests[dq.id] = { prog: [] }; if (Q.questTargets(p, dq).join() !== N[dq.to].screen) err('way: a delivery points to the one it goes to'); delete p.quests[dq.id]; }
+  // a sealed door stays shut on the way until its quest is done
+  const sealedAt = Object.keys(S).find((id) => (S[id].objects || []).some((o) => o.t === 'door' && o.needs));
+  const sealed = S[sealedAt].objects.find((o) => o.t === 'door' && o.needs);
+  const done0 = p.done; p.done = new Set();
+  if (Q.questLinks(p, sealedAt).some((l) => l.to === sealed.to)) err(`way: the sealed door at ${sealedAt} should be no road before ${sealed.needs}`);
+  p.done = done0;
+  if (!Q.questLinks(p, sealedAt).some((l) => l.to === sealed.to)) err(`way: the door at ${sealedAt} opens once ${sealed.needs} is done`);
+  // the Rift's rooms and the Heroic halls are no road, and inside them there is no way line
+  if (Object.keys(S).some((id) => Q.questLinks(p, id).some((l) => S[l.to].rift || S[l.to].heroic))) err('way: no road leads into the Rift or the Heroic halls');
+  const fq = Object.values(QS).find((q) => !q.daily && q.obj && q.obj.every((o) => o.t === 'kill') && Q.objTargets(q, 0).every((id) => S[id].zone === 'starfall'));
+  p.quests[fq.id] = { prog: fq.obj.map(() => 0) };
+  at('rift1');
+  if (Q.questStep(p, fq) !== null) err('way: inside the Rift the tracker shows no way');
+  // far from a target, a town the hero knows that lies 3+ screens nearer is named (✈); none known, none named
+  const home = N[Object.values(QS).find((q) => q.giver && S[N[q.giver].screen].zone === 'brightvale').giver].screen;
+  p.hubs = new Set([home]); at(home);
+  const far = Q.questStep(p, fq);
+  if (!far || far.hops < 5 || far.fly) err(`way: from Brightvale to Starfall with no town known there should be no ✈: ${JSON.stringify(far && { hops: far.hops, fly: far.fly })}`);
+  p.hubs = new Set(Q.HUBS); at(home);
+  const fly = Q.questStep(p, fq);
+  if (!fly || !fly.fly || !Q.HUBS.includes(fly.fly)) err(`way: with the towns known a far target names one to travel to: ${JSON.stringify(fly && { hops: fly.hops, fly: fly.fly })}`);
+  else { const r = Q.questReach(p, fly.fly)[fly.target]; if (!r || r[0] > fly.hops - 3) err(`way: the town named should be 3+ screens nearer (${r && r[0]} vs ${fly.hops})`); }
+  delete p.quests[fq.id];
+  // the tracker's order: ready to hand in, then work on this screen, then the nearest
+  const zq = Object.values(QS).filter((q) => !q.daily && q.obj && q.obj.length === 1 && q.obj[0].t === 'kill' && S[N[q.giver].screen].zone === 'greywood').slice(0, 3);
+  if (zq.length === 3) {
+    p.quests = {};
+    for (const q of zq) p.quests[q.id] = { prog: [0] };
+    const [a, b, c] = zq;
+    at(Q.objTargets(c, 0)[0]);
+    p.quests[a.id].prog = [a.obj[0].n];
+    const o = Q.trackerOrder(p);
+    if (o[0] !== a.id || o[1] !== c.id) err(`tracker: the quest to hand in first, then the one whose work is here: ${o} (${a.id}, ${c.id})`);
+    p.quests = {};
+  }
+  // notices: where a fourth one goes (the tiers showing, oldest first)
+  const room = [Q.toastRoom([1, 2], 1), Q.toastRoom([1, 2, 3], 1), Q.toastRoom([2, 3, 3], 1), Q.toastRoom([3, 2, 2], 2), Q.toastRoom([3, 3, 3], 3), Q.toastRoom([2, 1, 1], 3)];
+  if (room.join() !== ',0,-1,1,0,1') err(`toasts: room should be none needed, oldest of the lowest, dropped, oldest of the lowest... got ${room.join()}`);
+  if (Q.TOAST.tier.level !== 3 || Q.TOAST.tier.gold !== 2 || (Q.TOAST.tier.quest || 1) !== 1 || !(Q.TOAST.life[3] > Q.TOAST.life[2] && Q.TOAST.life[2] > Q.TOAST.life[1])) err('toasts: the weightier the tier, the longer it stays');
+  // the level-up moment: levels from one grant of experience are told as one
+  let d = Q.mergeDing(null, 11, { str: 2, sta: 1 }, { hp: 20, training: ['Fireball'], quests: 2, swift: false });
+  d = Q.mergeDing(d, 12, { str: 1, int: 3 }, { hp: 22, training: ['Fireball', 'Frost Ring'], quests: 1, swift: true });
+  if (d.to !== 12 || d.gains.str !== 3 || d.gains.int !== 3 || d.hp !== 42 || d.training.join() !== 'Fireball,Frost Ring' || d.quests !== 3 || !d.swift) err(`level-up: merged wrong: ${JSON.stringify(d)}`);
+  if (Q.statGainText({ str: 3, sta: 2 }) !== '+3 Strength, +2 Stamina') err(`level-up: stat line ${Q.statGainText({ str: 3, sta: 2 })}`);
+  const ups = [], toasts = [], lv = U.levelUp, to = U.toast;
+  U.levelUp = (l, g, info) => ups.push([l, g, info]); U.toast = (m) => toasts.push(m);
+  const lp = Q.makePlayer(Object.assign(Q.newCharacter('Ding', 'orc', 'warrior', '#fff', '#000'), { intro: true })); Game.player = lp;
+  Game.screen = S.sf1; Game.texts = [];
+  Q.giveXP(lp, Q.xpToNext(1) + Q.xpToNext(2) + 1);
+  if (ups.length !== 2 || ups[1][0] !== 3 || typeof ups[1][1] !== 'object' || !(ups[1][2].hp > 0) || !Array.isArray(ups[1][2].training)) err(`level-up: two levels tell UI.levelUp twice, with the gains and what they brought: ${JSON.stringify(ups)}`);
+  if (toasts.length) err(`level-up: what a level brings is in the moment, not in toasts: ${toasts}`);
+  U.levelUp = lv; U.toast = to;
+  // ...and UI.levelUp shows one moment for a run of them, once the run is in
+  const shown = [], sd = U.showDing, lg = U.log;
+  U.showDing = function () { shown.push(this._ding); this._ding = null; }; U.log = () => {}; U.hud = {};
+  for (let l = 2; l <= 30; l++) U.levelUp(l, { sta: 1 }, { hp: 10 });
+  await new Promise((r) => setTimeout(r, 5));
+  if (shown.length !== 1 || shown[0].to !== 30 || shown[0].hp !== 290 || shown[0].gains.sta !== 29) err(`level-up: 29 levels at once should show one moment, for level 30: ${JSON.stringify(shown)}`);
+  U.showDing = sd; U.log = lg; U.hud = null; clearTimeout(U._dingT); U._dingT = 0;
+  // at the cap the experience bar points to the endgame: the Rift, then the Heroic gate, then the next tier
+  const eg = Q.makePlayer(Object.assign(Q.newCharacter('End', 'elf', 'priest', '#fff', '#000'), { level: 29 }));
+  const steps = [Q.endgameStep(eg)];
+  eg.level = 30; steps.push(Q.endgameStep(eg));
+  eg.riftTier = 1; steps.push(Q.endgameStep(eg));
+  eg.ch.heroicUntil = Date.now(); steps.push(Q.endgameStep(eg));
+  const riftAt = steps[1] && steps[1].screen, gateAt = steps[2] && steps[2].screen;
+  if (steps[0] !== null) err('endgame: below the cap there is no pointer');
+  if (!riftAt || !(S[riftAt].objects || []).some((o) => o.kind === 'riftgate')) err(`endgame: first the Rift's gate: ${JSON.stringify(steps[1])}`);
+  if (!gateAt || !(S[gateAt].objects || []).some((o) => o.heroic)) err(`endgame: then the Heroic gate: ${JSON.stringify(steps[2])}`);
+  if (!steps[3] || steps[3].screen !== riftAt || !/tier 2/.test(steps[3].text)) err(`endgame: then the Rift's next tier: ${JSON.stringify(steps[3])}`);
+  // the end of the story is shown once a hero, and never again to one who has handed it in
+  const vp = Q.makePlayer(Q.newCharacter('Vic', 'human', 'rogue', '#fff', '#000'));
+  const seen = [Q.victorySeen(vp)]; vp.ch.vhalorDown = true; seen.push(Q.victorySeen(vp));
+  const old = Q.makePlayer(Q.newCharacter('Old', 'human', 'rogue', '#fff', '#000')); old.done.add(Object.keys(QS).find((k) => QS[k].final)); seen.push(Q.victorySeen(old));
+  if (seen.join() !== 'false,true,true') err(`victory: seen once a hero (old saves that handed in the last quest have seen it): ${seen}`);
+  // the map's marks: ◆ where an active quest's work is, ! where a quest waits, ? where one is handed in
+  const mp = Q.makePlayer(Object.assign(Q.newCharacter('Map', 'human', 'mage', '#fff', '#000'), { level: 8 }));
+  Game.player = mp;
+  const wq = Object.values(QS).find((q) => !q.daily && q.obj && q.obj[0].t === 'kill' && Q.questStatus(mp, q) === 'available' && S[N[q.giver].screen].zone === 'brightvale');
+  Q.acceptQuest(mp, wq.id);
+  const cq = Object.values(QS).find((q) => q !== wq && !q.daily && q.obj && Q.questStatus(mp, q) === 'available' && S[N[Q.questFinisher(q)].screen].zone === 'brightvale');
+  mp.quests[cq.id] = { prog: cq.obj.map((o) => o.n) };
+  const mk = Q.mapMarks(mp), cellOf = (id) => (S[id].cave ? Q.caveExit(S[id]) : id);
+  if (!Q.objTargets(wq, 0).some((id) => mk.cells[cellOf(id)] && mk.cells[cellOf(id)].obj)) err(`map: ◆ where ${wq.id}'s work is`);
+  if (!(mk.cells[N[Q.questFinisher(cq)].screen] || {}).turn) err(`map: ? where ${cq.id} is handed in`);
+  if (!Object.values(mk.cells).some((c) => c.avail)) err('map: ! where a quest waits');
+  if (Object.entries(mk.cells).some(([id, c]) => c.avail && S[id].zone === 'scorchfield')) err('map: no ! on the other side\'s home ground');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
