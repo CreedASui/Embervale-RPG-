@@ -371,6 +371,14 @@ const UI = {
     ctx.restore();
   },
 
+  // The chip behind a frame's health bar: its CSS width follows hpChip's trailing value (written only
+  // when it moves by a tenth of a percent).
+  _chipP: {}, _chipT: {},
+  setChip(el, o, hp, max, dt) {
+    const v = Math.round(hpChip(o, hp, max, dt) * 1000);
+    if (o.css !== v) { o.css = v; el.style.setProperty('--chip', v / 10 + '%'); }
+  },
+
   updateHUD(dt = 1 / 60) {
     if (Game.mode !== 'play' || !this.hud) return;
     const p = Game.player, hud = this.hud;
@@ -379,7 +387,13 @@ const UI = {
     $('#pf .lv', hud).textContent = p.level;
     const tb = $('#menubar [data-w="talents"]', hud);
     if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n; fd.classList.toggle('pts', n > 0); } } }
-    setBar($('#pf .hp', hud), p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
+    const hpb = $('#pf .hp', hud);
+    setBar(hpb, p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
+    // the health just lost lingers as a pale chip behind the bar (style.css .bar.hp::before), timed like
+    // the world: it holds through a hit-stop and drains slowly in slow motion
+    const cdt = Render.dt ?? dt;
+    if (this._chipP.of !== p) this._chipP = { of: p };
+    this.setChip(hpb, this._chipP, p.hp, p.st.maxHp, cdt);
     setBar($('#pf .res', hud), p.res, p.st.maxRes, `${Math.floor(p.res)} / ${p.st.maxRes}`);
     const cps = $('#pf .cps', hud);
     if (p.cls === 'rogue' && cps.dataset.n !== String(p.cp)) { cps.dataset.n = p.cp; cps.classList.toggle('full', p.cp >= 5); cps.innerHTML = '<i class="on"></i>'.repeat(p.cp) + '<i></i>'.repeat(5 - p.cp); }
@@ -392,12 +406,15 @@ const UI = {
       nm.style.color = t.kind !== 'mob' || t.tpl.pet ? '' : mobNameColor(t); // yellow: leaves you alone, red: attacks
       const lv = $('.lv', tf); lv.textContent = t.rank === 'boss' ? '☠' : t.level + (t.rank === 'elite' ? '+' : ''); lv.style.color = conColor(t.level, p.level);
       tf.classList.toggle('elite', t.rank !== 'normal');
-      setBar($('.hp', tf), t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');
+      const thb = $('.hp', tf);
+      setBar(thb, t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');
+      if (this._chipT.of !== t) this._chipT = { of: t }; // a new target never shows the last one's chip
+      this.setChip(thb, this._chipT, t.alive ? t.hp : 0, t.st.maxHp, cdt);
       const tc = $('.tcast', tf);
       if (t.cast && t.alive) { tc.classList.remove('hidden'); tc.firstElementChild.style.width = (t.cast.el / t.cast.total) * 100 + '%'; tc.lastElementChild.textContent = t.cast.name || 'Casting'; }
       else tc.classList.add('hidden');
       this.renderAuras($('#tbuffs', hud), t.auras.filter((a) => a.icon), true);
-    } else { tf.classList.add('hidden'); $('#tbuffs', hud).innerHTML = ''; }
+    } else { tf.classList.add('hidden'); $('#tbuffs', hud).innerHTML = ''; if (this._chipT.of) this._chipT = {}; }
     const buffs = p.auras.filter((a) => a.icon);
     if (p.tonic) buffs.push({ id: 'tonic', name: `${p.tonic.name} (${ELIXIRS[p.tonic.eid].text(p.tonic.tier)})`, dur: p.tonic.left, mins: true, icon: ['drop', ELIXIRS[p.tonic.eid].color, '#201810'] });
     if (p.meal) buffs.push({ id: 'meal', name: `Well Fed: ${p.meal.name} (${foodText(p.meal.fid, p.meal.tier, p)})`, dur: p.meal.left, mins: true, icon: ['drop', '#ffb060', '#201810'] });

@@ -28,6 +28,18 @@ function shudder(ctx, u) {
   if (u.air || u.fly) ctx.translate(0, j); else ctx.translate(j, 0);
 }
 
+// The pale chip of health just lost, on nameplates (the frames' chip is in style.css)
+const CHIP_COLOR = '#ffe6a0';
+// The floating texts' font at each pixel size, made once
+const TEXT_FONTS = [];
+function textFont(px) { return TEXT_FONTS[px] || (TEXT_FONTS[px] = `bold ${px}px "Trebuchet MS", sans-serif`); }
+// An n-pointed star around (x, y), its inner points at 45% of r, as the current path
+function starPath(ctx, x, y, r, n) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * TAU - Math.PI / 2, q = i % 2 ? r * 0.45 : r; if (i) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+  ctx.closePath();
+}
+
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
 
@@ -110,9 +122,14 @@ const Render = {
     ctx.setTransform(k, 0, 0, k, 0, (STAGE_H - VH) * k); // a short stage shows the world's lower part
     if (Game.mode !== 'play' || !Game.screen) { this.drawTitleBackdrop(ctx, dt); return; }
     const sc = Game.screen, th = sceneTheme(sc);
-    const sh = Game.shake;
     ctx.save();
-    if (sh > 0) ctx.translate(rand(-sh, sh), rand(-sh, sh) * 0.6);
+    // the shake: a smooth wobble of a few overlaid waves (not a new random spot each frame, which blurs
+    // on a phone), still alive through a hit-stop; plus the kick of the hero's last blow, sideways
+    const K = shakeScale(), sh = Game.shake * K, kick = (Game.kick || 0) * K;
+    if (sh > 0 || kick) {
+      const T = performance.now() / 1000;
+      ctx.translate((Math.sin(T * 47.3) * 0.6 + Math.sin(T * 83.9 + 1.7) * 0.4) * sh + kick, (Math.sin(T * 59.1 + 0.6) * 0.6 + Math.sin(T * 97.7 + 2.9) * 0.4) * sh * 0.6);
+    }
     // wide screens (towns) scroll: the backdrop stretches across the whole width
     const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
     // and the view climbs with the player, so a high ledge is not under the top bars
@@ -152,8 +169,9 @@ const Render = {
     for (const u of plates) { u.plateOff = prev && u.x - prev.x < 92 && Math.abs(u.h - prev.h) < 60 ? (prev.plateOff || 0) + 24 : 0; this.drawPlate(ctx, u); prev = u; }
     // your pet's health, in green, over its head
     for (const u of list) if (u.kind === 'pet' && u.alive && u.st) {
-      const top = u.y - unitHeight(u) - 10, w = 44, k = Math.max(0, u.hp / u.st.maxHp);
+      const top = u.y - unitHeight(u) - 10, w = 44, k = Math.max(0, u.hp / u.st.maxHp), lag = hpChip(u, u.hp, u.st.maxHp, this.dt);
       rr(ctx, u.x - w / 2, top, w, 6, 2); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fill();
+      if (lag > k) { rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * lag, 4, 2); ctx.fillStyle = CHIP_COLOR; ctx.fill(); }
       rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * k, 4, 2); ctx.fillStyle = k < 0.3 ? '#e0a01a' : '#3ad04a'; ctx.fill();
     }
     this.drawTexts(ctx);
@@ -184,7 +202,7 @@ const Render = {
   // The raised view looks over the top of the painted backdrop. The sky goes on there: the
   // backdrop's top mirrored upward, melting into the colour of its upper edge.
   drawSkyAbove(ctx, cam, camY) {
-    const h = Math.ceil(camY - (VH - STAGE_H) + 10); // rows above the backdrop in view, and a little for a screen shake
+    const h = Math.ceil(camY - (VH - STAGE_H) + 14); // rows above the backdrop in view, and a little for a screen shake
     if (h <= 0) return;
     const bg = this.bg;
     ctx.save(); ctx.scale(1, -1);
@@ -584,7 +602,10 @@ const Render = {
     ctx.font = 'bold 11px sans-serif';
     const w = 52;
     rr(ctx, u.x - w / 2, top - 6, w, 6, 2); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fill();
-    rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * (u.hp / u.st.maxHp), 4, 2); ctx.fillStyle = '#e02a1a'; ctx.fill();
+    // the health just lost lingers as a pale chip a moment before it drains away (see hpChip)
+    const k = Math.max(0, u.hp / u.st.maxHp), lag = hpChip(u, u.hp, u.st.maxHp, this.dt);
+    if (lag > k) { rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * lag, 4, 2); ctx.fillStyle = CHIP_COLOR; ctx.fill(); }
+    rr(ctx, u.x - w / 2 + 1, top - 5, (w - 2) * k, 4, 2); ctx.fillStyle = '#e02a1a'; ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(lv, u.x - w / 2 - 10, top + 1); ctx.fillStyle = col; ctx.fillText(lv, u.x - w / 2 - 10, top + 1);
     if (u.rank !== 'normal') { ctx.fillStyle = '#ffd040'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(u.rank === 'boss' ? 'BOSS' : 'ELITE', u.x + w / 2 + 16, top + 1); }
     // mob cast bar
@@ -657,7 +678,10 @@ const Render = {
       const k = f.t / f.life;
       ctx.save();
       switch (f.type) {
-        case 'slash': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 4 * (1 - k) + 1; ctx.beginPath(); ctx.arc(f.x, f.y, 22, -1.2 + k, 0.6 + k); ctx.stroke(); break; }
+        case 'slash': { // a crescent on the far side of the body, the way the blade carries through; as wide as the weapon
+          if (f.dir < 0) { ctx.translate(f.x * 2, 0); ctx.scale(-1, 1); }
+          ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = (4 * (1 - k) + 1) * (f.w || 1); ctx.beginPath(); ctx.arc(f.x, f.y, f.r || 22, -1.2 + k, 0.6 + k); ctx.stroke(); break;
+        }
         case 'impact': case 'burst': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const r1 = 6 + k * 18, r2 = 12 + k * 28; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); ctx.lineTo(f.x + Math.cos(a) * r2, f.y + Math.sin(a) * r2); ctx.stroke(); } break; }
         case 'ring': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), 18 * (0.3 + k * 0.7) + 4, 0, 0, TAU); ctx.stroke(); break; }
         case 'glow': case 'heal': { const c = f.type === 'heal' ? '#80ff80' : f.color || '#ffffff'; const g = ctx.createLinearGradient(0, f.y - 90, 0, f.y); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, 0.45 * (1 - k))); ctx.fillStyle = g; ctx.fillRect(f.x - 26, f.y - 90, 52, 90); break; }
@@ -680,15 +704,23 @@ const Render = {
     ctx.globalAlpha = 1;
   },
 
+  // Floating text: everything else first, then the hero's crits on top. A crit pops large out of a
+  // brief orange starburst; a status word (Dodge, Stunned...) does not pop at all.
   drawTexts(ctx) {
-    ctx.textAlign = 'center';
-    for (const f of Game.texts) {
-      const k = f.t / f.life;
-      const pop = f.t < 0.12 ? 1 + (0.12 - f.t) * 4 : 1;
-      ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-      ctx.font = `bold ${Math.round(15 * f.size * pop)}px "Trebuchet MS", sans-serif`;
-      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+    ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    for (let pass = 0; pass < 2; pass++) {
+      for (const f of Game.texts) {
+        const crit = f.kind === 'crit';
+        if (crit !== (pass === 1)) continue;
+        const k = f.t / f.life;
+        const pop = crit ? (f.t < 0.15 ? 1 + 0.7 * (1 - f.t / 0.15) : 1) : f.kind === 'status' ? 1 : f.t < 0.12 ? 1 + (0.12 - f.t) * 4 : 1;
+        const fade = k > 0.7 ? (1 - k) / 0.3 : 1;
+        if (crit && f.t < 0.25) { ctx.globalAlpha = 0.55 * (1 - f.t / 0.25) * fade; ctx.fillStyle = '#ff9a20'; starPath(ctx, f.x, f.y - 5 * f.size, 18 * f.size * pop, 8); ctx.fill(); }
+        ctx.globalAlpha = fade;
+        ctx.font = textFont(Math.round(15 * f.size * pop));
+        ctx.lineWidth = crit ? 4.5 : 3.5;
+        ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+      }
     }
     ctx.globalAlpha = 1;
   },

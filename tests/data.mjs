@@ -294,6 +294,114 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     const d = k.x - x0;
     if (moves ? !(d > 10 && d < 40 && k.vx === 0 && !k.air) : d !== 0) err(`reaction: a ${set.rank || (set.fly ? 'flying' : 'normal')} creature's body ${moves ? 'is knocked away' : 'stays'} (moved ${d.toFixed(1)})`);
   }
+
+  // the shake: a second jolt adds a third of the smaller one, up to 12; it decays smoothly and is gone in
+  // about half a second; a crit's jolt only with the full shake on (a comfort setting may turn it down)
+  p = hero('warrior'); Game.shake = 0; C.shake(4); C.shake(4);
+  if (!near(Game.shake, 5.4)) err(`shake: two jolts of 4 make 5.4, got ${Game.shake}`);
+  C.shake(12); C.shake(12);
+  if (Game.shake !== 12) err('shake: never above 12');
+  Game.shake = 10; for (let i = 0; i < 12; i++) Game.update(1 / 60);
+  if (!(Game.shake > 2 && Game.shake < 10)) err(`shake: a big jolt is still felt after 0.2 s, got ${Game.shake}`);
+  for (let i = 0; i < 18; i++) Game.update(1 / 60);
+  if (Game.shake !== 0) err(`shake: a big jolt is gone after half a second, got ${Game.shake}`);
+  // the hero's melee blow kicks the view the way it goes, a crit harder, the off hand's stab less; a pet's
+  // blow does not; the kick is gone within a fifth of a second
+  const fixed = (v, fn) => { const was = Math.random; Math.random = () => v; try { return fn(); } finally { Math.random = was; } };
+  p = hero('warrior'); m = mob(p); p.facing = -1; m.x = p.x - 40;
+  fixed(0.99, () => C.meleeStrike(p, m, { mult: 1 }));
+  if (!near(Game.kick, -2.5)) err(`kick: a blow kicks the view 2.5 px the way the hero faces, got ${Game.kick}`);
+  for (let i = 0; i < 12; i++) Game.update(1 / 60);
+  if (Game.kick !== 0) err(`kick: eased back within 0.2 s, got ${Game.kick}`);
+  fixed(0, () => C.meleeStrike(p, m, { auto: true }));
+  if (!near(Game.kick, -4)) err(`kick: a crit kicks 4 px, got ${Game.kick}`);
+  Game.kick = 0; Game.t += 1; fixed(0.99, () => C.meleeStrike(p, m, { auto: true, off: true }));
+  if (!(Math.abs(Game.kick) > 0 && Math.abs(Game.kick) < 2.5)) err(`kick: the off hand's stab kicks less, got ${Game.kick}`);
+  Game.kick = 0; Game.shake = 0;
+  C.dealDamage(p, m, 30, 'physical', { melee: true, crit: true });
+  if (!(Game.shake >= 2.5)) err('shake: the hero\'s crit jolts the view');
+  C.shakeK = () => 0.5; Game.shake = 0; C.dealDamage(p, m, 30, 'physical', { melee: true, crit: true }); delete C.shakeK;
+  if (Game.shake !== 0) err('shake: with the shake turned down, a crit does not jolt');
+  // the slash is as wide as the weapon, thicker on a crit
+  Game.fx = []; fixed(0.99, () => { C.meleeStrike(p, m, { mult: 1 }); p.st.grip = 2; C.meleeStrike(p, m, { mult: 1 }); p.st.grip = 1; });
+  { const [a, b] = Game.fx.filter((f) => f.type === 'slash'); if (!a || !b || a.r !== 22 || b.r !== 30 || a.dir !== -1) err(`slash: a one-hander's is 22 wide, a two-hander's 30, got ${a && a.r}, ${b && b.r}`); }
+
+  // floating text: texts that follow one another on a unit step from the middle to the right and the left;
+  // each new one starts at the bottom of the unit's ladder and pushes the older ones up out of its way, so
+  // in a flurry no two ever sit on one another; ticks and experience keep to the middle; a status word is brief
+  p = hero('warrior'); m = mob(p); Game.texts = []; Game.units = []; // left out of the world: it never stirs
+  const base = (u) => u.y - u.h - 12, dxs = () => Game.texts.filter((f) => f.u === m).map((f) => Math.round((f.x - m.x) / 16)).join();
+  for (let i = 0; i < 5; i++) { C.ftext(m, 'x' + i, '#fff', 1); Game.update(0.2); }
+  if (dxs() !== '0,1,-1,0,1') err(`lanes: middle, right, left in turn, got ${dxs()}`);
+  Game.update(1); Game.texts = []; C.ftext(m, 'a', '#fff', 1); Game.update(0.5); C.ftext(m, 'b', '#fff', 1);
+  if (dxs() !== '1,0' && dxs() !== '0,0') err(`lanes: after a pause the next text starts in the middle again, got ${dxs()}`);
+  { // a long flurry: hits, crits, ticks and status words every few frames, checked every frame
+    Game.texts = []; let worst = 99, n = 0;
+    const kinds = [[null, 1], ['crit', 1.55], ['dot', 0.8], [null, 1], ['status', 0.85], ['dot', 0.8], [null, 1]];
+    for (let fr = 0; fr < 240; fr++) {
+      if (fr % 5 === 0) { const [k, z] = kinds[n++ % kinds.length]; C.ftext(m, String(n), '#fff', z, k); }
+      if (fr % 37 === 0) { C.ftext(m, 'y', '#fff', 1); C.ftext(m, '3', '#fff', 0.8, 'dot'); } // two at once
+      Game.update(1 / 60);
+      for (const f of Game.texts) if (f.u === m && f.prev && !f.prev.gone) worst = Math.min(worst, (f.y - f.prev.y) / ((f.size + f.prev.size) * 7));
+    }
+    if (worst < 0.999) err(`lanes: in a flurry each text keeps clear of the one before it, worst ${worst.toFixed(2)} of the room it needs`);
+  }
+  Game.update(1); Game.texts = [];
+  C.ftext(m, 'a', '#fff', 1); C.ftext(m, '5', '#fff', 0.8, 'dot');
+  { const [a, d] = Game.texts; if (!near(d.y, base(m) + 10) || d.lane !== -1 || !near(a.y, d.y - 1.8 * 7)) err('lanes: a tick starts low in the middle, and pushes the text before it up'); }
+  C.ftext(m, 'Dodge', '#fff', 0.85, 'status');
+  if (Game.texts[2].life !== 0.7) err('lanes: a status word lasts 0.7 s');
+  // what dealDamage, healUnit and rollDodge say, and how
+  Game.texts = []; Game.t += 1; p.hp = p.st.maxHp * 0.5;
+  C.dealDamage(p, m, 20, 'fire', {}); C.dealDamage(p, m, 20, 'fire', { crit: true }); C.dealDamage(p, m, 20, 'shadow', { dot: true });
+  C.dealDamage(m, p, 5, 'fire', {}); C.healUnit(p, p, 30, {}); C.healUnit(p, p, 10, { hot: true });
+  { const k = Game.texts.map((f) => f.kind + ':' + f.size).join(); if (k !== 'null:1,crit:1.55,dot:0.8,in:1,heal:1.05,dot:0.8' && k !== 'null:1,crit:1.55,dot:0.8,in:1,heal:1.3,dot:0.8') err(`text kinds: ${k}`); }
+  // texts rise fast and ease to a stop (a blow to the hero rises less), then hang while they fade
+  { const T = Game.texts, f = T[0], g = T[3], y0 = f.y + f.push, g0 = g.y + g.push; Game.update(0.35); Game.update(0.35);
+    if (!near(y0 - f.y - f.push, 52) || !near(g0 - g.y - g.push, 24)) err(`text motion: 52 px up (24 for the hero's own hurt) in 0.7 s, got ${y0 - f.y - f.push}, ${g0 - g.y - g.push}`);
+    const y1 = f.y; Game.update(0.2); if (f.y !== y1) err('text motion: a text hangs once it has risen'); }
+  // a unit's ladder holds six texts: the top one goes when a seventh comes
+  Game.texts = []; Game.t += 1;
+  for (let i = 0; i < 7; i++) C.ftext(m, 'u' + i, '#fff', 1);
+  if (Game.texts.map((f) => f.text).join() !== 'u1,u2,u3,u4,u5,u6' || Game.texts[0].prev) err('text cap: six to a unit, the oldest goes first');
+  // at most 30 at once: the oldest tick or status word goes first, then the oldest non-crit
+  Game.texts = []; Game.t += 1;
+  const spot = (i) => ({ x: 40 * i, y: C.GROUND, h: 50 });
+  C.ftext(m, '9!', '#fff', 1.55, 'crit'); C.ftext(spot(0), '3', '#fff', 0.8, 'dot');
+  for (let i = 0; i < 29; i++) C.ftext(spot(i + 1), 'n' + i, '#fff', 1);
+  if (Game.texts.length !== 30 || Game.texts.some((f) => f.kind === 'dot') || Game.texts[0].kind !== 'crit') err('text cap: 30 at most, ticks evicted first');
+  C.ftext(spot(40), 'n29', '#fff', 1);
+  if (Game.texts.length !== 30 || Game.texts[0].kind !== 'crit' || Game.texts[1].text !== 'n1') err('text cap: then the oldest that is not a crit');
+  // experience earned in a quick run adds up in one number
+  p = hero('warrior'); Game.texts = []; p.race = 'orc';
+  C.giveXP(p, 10); C.giveXP(p, 15); Game.update(0.6); C.giveXP(p, 7);
+  { const xs = Game.texts.filter((f) => f.kind === 'xp').map((f) => f.text).join('|'); if (xs !== '+25 XP|+7 XP') err(`xp text: a quick run merges, got ${xs}`); }
+
+  // the health chip: holds 0.4 s after a blow (a new blow restarts the wait), then drains to the bar,
+  // never below it; a heal clears it; a hit-stop (dt 0) holds it
+  { const o = {}, M = 1000, chip = (k, dt = 1 / 60) => C.hpChip(o, k * M, M, dt), step = (k, t) => { let v; for (let i = 0; i < Math.round(t * 60); i++) v = chip(k); return v; };
+    chip(1);
+    if (chip(0.6) !== 1) err('chip: a blow leaves the lost share showing');
+    if (step(0.6, 0.3) !== 1) err('chip: it holds through the first 0.3 s');
+    if (step(0.5, 0.3) !== 1) err('chip: a new blow starts the wait again');
+    for (let i = 0; i < 60; i++) chip(0.5, 0);
+    if (o.chipLag !== M) err('chip: a hit-stop holds it');
+    const mid = step(0.5, 0.25);
+    if (!(mid > 0.5 && mid < 0.9)) err(`chip: then it drains, got ${mid}`);
+    if (step(0.5, 0.8) !== 0.5) err('chip: and is gone within a second, never below the bar');
+    chip(0.3); step(0.3, 0.2);
+    if (!(chip(0.31) > 0.49)) err('chip: regeneration below it does not clear it');
+    if (chip(0.9) !== 0.9) err('chip: a heal past it clears it');
+    if (C.hpChip(o, 900, 1200, 1 / 60) !== 0.75) err('chip: more maximum health (gear, a buff) never shows as a blow'); }
+
+  // impact particles: every school's blow throws them, out of the far side of the body; a crit more; ticks none
+  p = hero('mage'); m = mob(p); m.x = p.x + 40; Game.particles = [];
+  C.dealDamage(p, m, 20, 'frost', {});
+  if (Game.particles.length !== 5 || Game.particles.some((q) => q.c !== C.SCHOOL_COLOR.frost || !(q.vx > 0))) err('particles: a frost blow throws five frost sparks away from the caster');
+  Game.particles = []; m.x = p.x - 40; C.dealDamage(p, m, 20, 'physical', { crit: true });
+  if (Game.particles.length !== 9 || Game.particles.some((q) => !(q.vx < 0) || q.c !== C.bloodColor(m))) err('particles: a crit throws nine, the other way when struck from the other side');
+  Game.particles = []; C.dealDamage(p, m, 20, 'fire', { dot: true });
+  if (Game.particles.length) err('particles: a tick throws none');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

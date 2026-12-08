@@ -8,7 +8,7 @@ const RESPAWN = { normal: 32, elite: 90, boss: 150 };
 const Game = {
   mode: 'title', t: 0, player: null, screen: null,
   units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], timers: [],
-  screenState: {}, shake: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
+  screenState: {}, shake: 0, kick: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
   // hit-stop (see hitStop in combat.js): seconds of real time the world stays frozen, the unit that
   // shudders through it, when the last one began (game time), and the slow motion after a boss falls
   freeze: 0, frozenUnit: null, stopT: -9, slowT: 0,
@@ -17,7 +17,7 @@ const Game = {
   start(ch) {
     this.mode = 'play';
     this.t = 0;
-    this.freeze = 0; this.frozenUnit = null; this.stopT = -9; this.slowT = 0;
+    this.freeze = 0; this.frozenUnit = null; this.stopT = -9; this.slowT = 0; this.shake = 0; this.kick = 0;
     this.screenState = {};
     this.swarmT = null; this.swarm = null; this.goblinAt = null;
     this.player = makePlayer(ch);
@@ -58,7 +58,7 @@ const Game = {
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
     this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
-    this.freeze = 0; this.frozenUnit = null; this.slowT = 0;
+    this.freeze = 0; this.frozenUnit = null; this.slowT = 0; this.kick = 0;
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
@@ -143,7 +143,9 @@ const Game = {
     updateLegend(dt);
     updateAngler(dt);
     this.updateFx(dt);
-    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
+    // the shake dies away smoothly (a big one lasts about half a second), the blow's kick in a tenth
+    if (this.shake > 0) this.shake = Math.max(0, this.shake * Math.exp(-5 * dt) - 6 * dt);
+    if (this.kick) { this.kick *= Math.exp(-30 * dt); if (Math.abs(this.kick) < 0.05) this.kick = 0; }
 
     this.saveT += dt;
     if (this.saveT > 20) { this.saveT = 0; this.save(); }
@@ -157,7 +159,18 @@ const Game = {
       if (q.t >= q.life) this.particles.splice(i, 1);
     }
     if (this.particles.length > 500) this.particles.splice(0, this.particles.length - 500);
-    for (let i = this.texts.length - 1; i >= 0; i--) { const f = this.texts[i]; f.t += dt; f.y -= 42 * dt; f.x += f.vx * dt; if (f.t >= f.life) this.texts.splice(i, 1); }
+    // floating text rises fast and eases to a stop, then hangs while it fades (a blow to the hero rises
+    // less); then, newest first, each text pushes the one above it on its unit out of its way (ftPush)
+    const T = this.texts;
+    for (let i = T.length - 1; i >= 0; i--) {
+      const f = T[i];
+      f.t += dt;
+      if (f.t >= f.life) { f.gone = true; T.splice(i, 1); continue; }
+      const k = Math.min(1, f.t / 0.7);
+      f.y = f.y0 - (f.push || 0) - (f.kind === 'in' ? 24 : 52) * (1 - (1 - k) * (1 - k) * (1 - k));
+      f.x += (f.vx || 0) * dt;
+    }
+    for (let i = T.length - 1; i >= 0; i--) ftPush(T[i]);
   },
 
   updateRespawns() {

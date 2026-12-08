@@ -924,6 +924,10 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #pf .bar .fill { left: -1px; transform-origin: 0 50%; transform: scaleX(1.048); }
 #tf .bar.hp { overflow: visible; }
 #tf .bar.hp .fill { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
+/* the chip: health just lost lingers as a pale band behind the fill, then drains (UI.setChip sets --chip) */
+.bar.hp::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--chip, 0%); border-radius: 1px; background: rgba(244, 230, 176, 0.85); pointer-events: none; }
+#pf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.048); }
+#tf .bar.hp::before { left: -1px; transform-origin: 0 50%; transform: scaleX(1.035); }
 /* the target's level sits in the same small ring as ours, at the head of its health bar */
 #tf .uf-name { overflow: visible; justify-content: center; }
 #tf .uf-name .lv { position: absolute; left: -16px; top: 18px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; background: #1a1220; z-index: 2; }

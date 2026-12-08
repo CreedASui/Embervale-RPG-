@@ -40,7 +40,12 @@ function enemiesNear(c, x, r, max, at) {
 }
 
 function setTimeout0(delay, fn) { Game.timers.push({ at: Game.t + delay, fn, ab: AB_CTX }); }
-function shake(amt) { Game.shake = Math.max(Game.shake, amt); }
+// Screen shake (Render.frame turns it into a smooth wobble): a new jolt adds a little of the one
+// still running instead of replacing it, up to a ceiling, and the whole decays smoothly (Game.update).
+const SHAKE_MAX = 12;
+function shake(amt) { const a = Game.shake || 0; Game.shake = Math.min(SHAKE_MAX, Math.max(a, amt) + Math.min(a, amt) * 0.35); }
+// How much of the screen's motion to show: batch settings may turn it down (Screen shake / Reduce motion)
+function shakeScale() { return typeof shakeK === 'function' ? shakeK() : 1; }
 // Hit-stop: the world holds still for a moment on a blow (main.js skips Game.update while
 // Game.freeze runs down in real time, so no timer, cooldown or damage over time moves). A blow
 // freezes only if `gap` seconds of play have passed since the last stop, so a flurry freezes on its
@@ -64,8 +69,8 @@ function levelScale(src, tgt) {
 
 function dealDamage(src, tgt, amt, school, o = {}) {
   if (!tgt || !tgt.alive) return 0;
-  if (tgt.kind === 'mob' && tgt.state === 'evade') { ftext(tgt, 'Evade', '#ffffff'); return 0; }
-  if (hasFlag(tgt, 'immune')) { ftext(tgt, 'Immune', '#ffffff'); return 0; }
+  if (tgt.kind === 'mob' && tgt.state === 'evade') { ftext(tgt, 'Evade', '#ffffff', 0.85, 'status'); return 0; }
+  if (hasFlag(tgt, 'immune')) { ftext(tgt, 'Immune', '#ffffff', 0.85, 'status'); return 0; }
   const raw = amt;
   if (src) {
     amt *= (src.st.dmgMult || 1) * aMod(src, 'dmg');
@@ -87,7 +92,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   for (const a of tgt.auras) {
     if (a.absorb > 0 && amt > 0) { const take = Math.min(a.absorb, amt); a.absorb -= take; amt -= take; absorbed += take; if (a.absorb <= 0) a.dur = 0; }
   }
-  if (amt <= 0) { ftext(tgt, 'Absorb', '#ffffff'); return 0; }
+  if (amt <= 0) { ftext(tgt, 'Absorb', '#ffffff', 0.85, 'status'); return 0; }
   if (tgt.kind === 'player' && tgt.T) amt = talentOnHurt(tgt, src, amt, o);
 
   tgt.hp -= amt;
@@ -122,7 +127,8 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   else if (tgt.kind === 'pet') col = '#ff9070';
   else if (school !== 'physical') col = SCHOOL_COLOR[school] || '#ffffff';
   else if (src && src.kind === 'pet') col = '#d0d0d0';
-  ftext(tgt, (o.crit ? '' : '') + amt + (o.crit ? '!' : ''), o.crit ? '#ffe040' : col, o.crit ? 1.45 : o.dot ? 0.85 : 1);
+  // a tick sits lower and smaller; a blow to the hero rises less; the hero's crit bursts on top
+  ftext(tgt, amt + (o.crit ? '!' : ''), o.crit ? '#ffe040' : col, o.crit ? 1.55 : o.dot ? 0.8 : 1, o.dot ? 'dot' : tgt.kind === 'player' ? 'in' : o.crit ? 'crit' : null);
   // the hero's own blows hold the world still for a moment
   if (src && src.kind === 'player' && tgt !== src && !o.dot && !TICK_HIT) {
     const a = src.anim; // the freeze shows the weapon where it meets the body
@@ -137,13 +143,14 @@ function dealDamage(src, tgt, amt, school, o = {}) {
     hitStop(0.06, tgt, 0.12, true); shake(4);
     if (typeof haptic === 'function') haptic('heavy');
   }
-  if (o.crit && src && src.kind === 'player') shake(2.5);
+  if (o.crit && src && src.kind === 'player' && shakeScale() >= 1) shake(2.5); // a crit's jolt only with the full shake on
   if (src && src.kind === 'player' && !o.dot) {
     if (school === 'physical') SFX.play(o.crit ? 'crit' : 'hit');
     else { SFX.play('impact_' + school); if (o.crit) SFX.play('crit_spell'); }
   }
   if (tgt.kind === 'player') SFX.play('hurt');
-  if (school === 'physical' && !o.dot) burstParticles(tgt.x, tgt.y - tgt.h * 0.5, tgt.kind === 'mob' ? bloodColor(tgt) : '#c03030', 5);
+  // the blow throws sparks of its school (blood for a weapon) out of the far side of the body; a crit twice as many
+  if (!o.dot) burstParticles(tgt.x, tgt.y - tgt.h * 0.5, school === 'physical' ? (tgt.kind === 'mob' ? bloodColor(tgt) : '#c03030') : SCHOOL_COLOR[school] || '#ffffff', o.crit ? 9 : 5, an.kbDir);
 
   if (tgt.hp <= 0) killUnit(tgt, src);
   else if (tgt.kind === 'player' && tgt.T) quietHit(() => talentAfterHurt(tgt, src, o)); // its returned blows do not freeze
@@ -161,7 +168,7 @@ function bloodColor(u) {
 
 function rollDodge(src, tgt) {
   const d = (tgt.st.dodge || 0) + aAdd(tgt, 'dodge') - 0.01 * Math.max(0, (src.level || 1) - (tgt.level || 1));
-  if (Math.random() < d) { ftext(tgt, 'Dodge', '#ffffff'); SFX.play('whiff'); return true; }
+  if (Math.random() < d) { ftext(tgt, 'Dodge', '#ffffff', 0.85, 'status'); SFX.play('whiff'); return true; }
   return false;
 }
 
@@ -178,7 +185,10 @@ function meleeStrike(c, t, o = {}) {
   const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
   const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto, off: o.off });
   if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')));
-  spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing });
+  // the view kicks the way the hero's blow goes (Game.update eases it back): harder on a crit, less for the off hand's stab
+  if (c.kind === 'player' && done > 0) Game.kick = c.facing * (crit ? 4 : 2.5) * (o.off ? 0.6 : 1);
+  // the slash is as wide as the weapon: a two-hander's sweep, a one-hander's, the off hand's short stab
+  spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing, r: o.off ? 18 : st.grip > 1 ? 30 : 22, w: crit ? 1.5 : 1 });
   return done;
 }
 
@@ -212,7 +222,7 @@ function healUnit(c, t, amt, o = {}) {
   }
   const before = t.hp;
   t.hp = Math.min(t.st.maxHp, t.hp + amt);
-  ftext(t, '+' + amt + (crit ? '!' : ''), '#40ff60', crit ? 1.3 : o.hot ? 0.85 : 1.05);
+  ftext(t, '+' + amt + (crit ? '!' : ''), '#40ff60', crit ? 1.3 : o.hot ? 0.8 : 1.05, o.hot ? 'dot' : 'heal'); // a heal over time ticks low and small, like damage over time
   if (!o.hot) { spawnFx('heal', t.x, t.y, {}); SFX.play('heal'); }
   return t.hp - before;
 }
@@ -240,7 +250,7 @@ function addAura(t, def, src) {
   if (a.ab === undefined) a.ab = AB_CTX;
   if (src && src.kind === 'player' && src.T) talentAuraHook(t, a, src);
   if (isBoss && a.flags) {
-    if (a.flags.fear) { ftext(t, 'Immune', '#ffffff'); return null; }
+    if (a.flags.fear) { ftext(t, 'Immune', '#ffffff', 0.85, 'status'); return null; }
     if (a.flags.stun || a.flags.root) { a.dur *= 0.5; a.max = a.dur; }
   }
   if (isBoss && a.mods && a.mods.speed) a.mods.speed = Math.max(a.mods.speed, 0.75);
@@ -249,9 +259,9 @@ function addAura(t, def, src) {
   if (i >= 0) t.auras.splice(i, 1);
   t.auras.push(a);
   if (a.flags && (a.flags.stun || a.flags.fear)) { interruptUnit(t, true); if (t.kind === 'mob') t.tele = null; }
-  if (a.flags && a.flags.stun) ftext(t, 'Stunned', '#ffd040', 0.9);
-  if (a.flags && a.flags.fear) ftext(t, 'Feared', '#c080ff', 0.9);
-  if (a.flags && a.flags.root) ftext(t, 'Rooted', '#80d0ff', 0.9);
+  if (a.flags && a.flags.stun) ftext(t, 'Stunned', '#ffd040', 0.85, 'status');
+  if (a.flags && a.flags.fear) ftext(t, 'Feared', '#c080ff', 0.85, 'status');
+  if (a.flags && a.flags.root) ftext(t, 'Rooted', '#80d0ff', 0.85, 'status');
   if (src && src.kind !== 'mob' && t.kind === 'mob' && a.debuff) { enterCombat(t); if (t.state === 'idle') aggroMob(t, ownerOf(src)); }
   if (src && src.kind === 'player' && src.T) talentAfterAura(t, a, src);
   return a;
@@ -286,7 +296,7 @@ function updateAuras(u, dt) {
 function interruptUnit(u, silent) {
   if (u.cast) {
     u.cast = null;
-    if (!silent) ftext(u, 'Interrupted', '#ffffff', 0.9);
+    if (!silent) ftext(u, 'Interrupted', '#ffffff', 0.85, 'status');
     if (u.kind === 'mob') u.castLock = 1.5;
   }
 }
@@ -380,11 +390,65 @@ function spawnFx(type, x, y, o = {}) {
   if (type === 'heal' || type === 'levelup' || type === 'glow') for (let k = 0; k < (type === 'levelup' ? 40 : 12); k++) Game.particles.push({ x: x + rand(-18, 18), y: y - rand(0, 60), vx: rand(-15, 15), vy: rand(-90, -30), life: rand(0.5, 1.1), t: 0, c: type === 'levelup' ? '#ffe060' : o.color || '#80ff80', s: rand(2, 3.5) });
 }
 
-function burstParticles(x, y, c, n) {
-  for (let k = 0; k < n; k++) Game.particles.push({ x, y, vx: rand(-120, 120), vy: rand(-180, -30), g: 600, life: rand(0.3, 0.6), t: 0, c, s: rand(1.5, 3) });
+// The chip of a health bar: the health lost in the last blows lingers CHIP_HOLD seconds (a new blow
+// starts the wait again), then drains towards the bar, quickly at first and easing in (never slower
+// than CHIP_MIN_RATE of the bar a second). A heal or regeneration past it clears it at once. It is kept
+// in points of health, so a change of maximum health (gear, a buff) never shows as a blow. o keeps the
+// state (a unit, or the HUD's own record); dt is the drawn frame's time, 0 through a hit-stop, so the
+// chip holds while the world does. Returns where the chip ends, as a share of the bar.
+const CHIP_HOLD = 0.4, CHIP_RATE = 7, CHIP_MIN_RATE = 0.12;
+function hpChip(o, hp, max, dt) {
+  hp = Math.max(0, hp);
+  if (o.chipLag == null || hp >= o.chipLag) { o.chipLag = hp; o.chipHold = 0; }
+  else if (hp < (o.chipHp ?? hp)) o.chipHold = CHIP_HOLD;
+  o.chipHp = hp;
+  if (o.chipLag > hp && (o.chipHold -= dt) <= 0) o.chipLag = Math.max(hp, o.chipLag - Math.max(CHIP_MIN_RATE * max * dt, (o.chipLag - hp) * (1 - Math.exp(-CHIP_RATE * dt))));
+  return max > 0 ? Math.min(1, o.chipLag / max) : 0;
 }
 
-function ftext(u, text, color, size) {
-  const x = u.x + rand(-10, 10), y = u.y - u.h - 12;
-  Game.texts.push({ x, y, text: String(text), color: color || '#fff', size: size || 1, t: 0, life: 1.1, vx: rand(-14, 14) });
+// A spray of particles; dir (-1 or 1) throws them all one way, as a blow carries through.
+function burstParticles(x, y, c, n, dir) {
+  for (let k = 0; k < n; k++) Game.particles.push({ x, y, vx: dir ? dir * rand(40, 220) : rand(-120, 120), vy: rand(-180, -30), g: 600, life: rand(0.3, 0.6), t: 0, c, s: rand(1.5, 3) });
+}
+
+// Floating text over a unit. kind: 'crit' (bursts, drawn on top), 'in' (a blow to the hero: rises
+// less), 'dot' (a tick: smaller and lower), 'status' (Dodge, Stunned...: brief, no pop), 'heal', 'xp'
+// (higher than the rest; giveXP merges a quick run of them), or none. Every text rises and eases to a
+// stop (Game.updateFx). The texts over one unit form a ladder: a new one starts at the bottom and
+// pushes the older ones up out of its way (ftPush), so a flurry never piles numbers on one another;
+// and texts that follow each other within FT_LANE_GAP step from the middle to the right and to the
+// left, so the ladder zigzags. Ticks and experience keep to the middle. A ladder holds FT_UNIT_MAX
+// (the top one goes when a new one comes), and there are at most FT_MAX texts at once.
+const FT_LANE_GAP = 0.45, FT_LANE_X = [0, 16, -16], FT_SPACE = 7, FT_UNIT_MAX = 6, FT_MAX = 30;
+function ftext(u, text, color, size, kind) {
+  const T = Game.texts;
+  // the newest text over this unit (the new one goes under it), the newest that took a lane, and the oldest
+  let prev = null, lp = null, n = 0, top = -1;
+  for (let i = T.length - 1; i >= 0; i--) { const g = T[i]; if (g.u !== u) continue; if (!prev) prev = g; if (!lp && g.lane >= 0) lp = g; n++; top = i; }
+  if (n >= FT_UNIT_MAX) { T[top].gone = true; T.splice(top, 1); }
+  const lane = kind === 'dot' || kind === 'xp' ? -1 : lp && lp.t < FT_LANE_GAP ? (lp.lane + 1) % FT_LANE_X.length : 0;
+  // from the top of the body as it is drawn (a painted creature's own height; the headless tools have no sprites)
+  const head = u.y - (typeof unitHeight === 'function' && u.tpl ? unitHeight(u) : u.h) - (u.fly && u.alive ? 26 : 0);
+  const x = u.x + (lane > 0 ? FT_LANE_X[lane] : 0) + rand(-3, 3);
+  const y = head - 12 + (kind === 'dot' ? 10 : 0) - (kind === 'xp' ? 22 : 0);
+  const f = { x, y, y0: y, push: 0, u, prev, lane, kind: kind || null, text: String(text), color: color || '#fff', size: size || 1, t: 0, life: kind === 'status' ? 0.7 : 1.1, vx: rand(-4, 4), n: 0 };
+  T.push(f);
+  for (let a = f; a && ftPush(a); a = a.prev); // make room at once (a hit-stop may hold the world now)
+  if (T.length > FT_MAX) { // the oldest tick or status word goes first, then the oldest that is not a crit
+    let i = T.findIndex((g) => g.kind === 'dot' || g.kind === 'status');
+    if (i < 0) i = T.findIndex((g) => g.kind !== 'crit');
+    T[Math.max(0, i)].gone = true; T.splice(Math.max(0, i), 1);
+  }
+  return f;
+}
+// Keeps the text above f clear of it, pushing it up if f has come too close (a younger text rises
+// faster, so it catches up with the one before it). True if it moved it.
+function ftPush(f) {
+  const g = f.prev;
+  if (!g) return false;
+  if (g.gone) { f.prev = null; return false; }
+  const top = f.y - (f.size + g.size) * FT_SPACE;
+  if (g.y <= top) return false;
+  g.push += g.y - top; g.y = top;
+  return true;
 }

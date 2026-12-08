@@ -629,7 +629,9 @@ function giveXP(p, amt, why) {
   if (p.level >= LEVEL_CAP || amt <= 0) return;
   if (p.race === 'human') amt = Math.round(amt * 1.05);
   p.xp += amt;
-  ftext(p, `+${amt} XP`, '#c080ff', 0.9);
+  // a quick run of experience (a pack falling to one blast) adds up in one rising number
+  const f = Game.texts.find((g) => g.kind === 'xp' && g.t < 0.5);
+  if (f) { f.n += amt; f.text = `+${f.n} XP`; } else ftext(p, `+${amt} XP`, '#c080ff', 0.9, 'xp').n = amt;
   if (why) UI.log(`${why}: +${amt} experience.`, 'xp');
   while (p.level < LEVEL_CAP && p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level);
