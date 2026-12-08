@@ -248,7 +248,7 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .recap .rc { padding: 2px 0; line-height: 15px; }
 .recap .rc-n { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recap .rc-n b { color: #ffd8a0; }
-.recap .rc-a { color: #ff7060; font-weight: bold; }
+.recap .rc-a { color: #ff7060; font-weight: bold; margin-right: 2px; }
 .recap .rc-h { font-size: 11px; color: var(--dim); font-style: italic; }
 #w-victory { left: 50%; top: 50px; transform: translateX(-50%); width: 560px; z-index: 40; }
 #w-intro { left: 50%; top: 50px; transform: translateX(-50%); width: 600px; z-index: 40; max-height: 450px; }
@@ -605,8 +605,13 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 #tf { top: 50px; transform: translateX(-50%); }
 #tbuffs { top: 104px; }
 .hud:has(#tf:not(.hidden)) #zone .sn, .hud:has(#tf:not(.hidden)) #zone .strip, .hud:has(#tf:not(.hidden)) #zone .rep { display: none; }
-.hud:has(#tf:not(.hidden)) #errors { top: 132px; }
 .hud:has(#tf:not(.hidden)) #banner { top: 146px; }
+/* with a target up, a foe's yells and warnings hang under its frame and its auras, never over its bars
+   or its cast: the newest line only (the log keeps them all), and errors under it */
+.hud:has(#tf:not(.hidden)) #emotes { top: 128px; }
+.hud:has(#tf:not(.hidden)):has(#tbuffs > *) #emotes { top: 146px; }
+.hud:has(#tf:not(.hidden)) #emotes .em:not(:last-child) { display: none; }
+.hud:has(#tf:not(.hidden)) #errors { top: 162px; }
 /* the open menu would cover the centred map name on a phone: there it folds out as two short rows in the corner */
 @media (max-width: 1180px) {
   #menubar:not(.shut), .is-touch #menubar:not(.shut) { display: grid; grid-template-columns: repeat(5, auto) auto; justify-content: end; }

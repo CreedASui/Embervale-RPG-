@@ -103,7 +103,7 @@ function aggroMob(m, who) {
   if (m.state !== 'chase') {
     m.state = 'chase';
     if (m.tpl.neutral || m.rank !== 'normal') SFX.play('aggro');
-    if (m.guardMax) teachGuard();
+    if (m.guardMax) teachGuard(1.2);
     // the pack answers from its own footing only; so does a mixed camp (a band) gathered at one fire
     if (m.tpl.social || m.tpl.band) {
       for (const o of Game.units) {
@@ -118,12 +118,17 @@ function aggroMob(m, who) {
 }
 
 // The first guarded foe a hero meets teaches the rule, once: crowd control wears the gold bar, and a
-// grey cast bar cannot be broken (step out of it instead).
-function teachGuard() {
+// grey cast bar cannot be broken (step out of it instead). It is taught as the hero walks in on one
+// (game.js enterScreen), before the fight, in one short line while the plates are still far off; the
+// whole rule goes to the log. A pull with no such moment (aggroMob) teaches it then.
+function teachGuard(delay) {
   const p = Game.player;
   if (!p || !p.ch || p.ch.guardTaught) return;
   p.ch.guardTaught = 1;
-  setTimeout0(1.2, () => { UI.toast('Stuns and snares wear down a boss\'s gold guard bar. Break it to stagger the boss.', 'info'); UI.toast('Orange casts can be stopped. Grey: move.', 'info'); });
+  setTimeout0(delay || 0, () => {
+    UI.toast('Stuns and interrupts wear down the gold guard. Grey casts: move!', 'info');
+    UI.log('A gold guard bar: stuns, snares and interrupts wear it down, and a broken guard staggers the foe. Grey casts cannot be stopped: move.', 'sys');
+  });
 }
 
 function mobTarget(m) {
@@ -352,6 +357,8 @@ function updateMob(m, dt) {
 
   // spell cast in progress
   if (m.cast) {
+    // held fast as it winds up a charge: the rush never comes (a root holds even a guarded foe in place)
+    if (m.cast.kind === 'charge' && rooted) { m.cast = null; m.recoverT = Game.t + 0.6; return; }
     m.cast.el += dt;
     if (m.cast.el >= m.cast.total) {
       const c = m.cast; m.cast = null;

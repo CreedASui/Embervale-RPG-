@@ -216,6 +216,8 @@ function addAura(t, def, src) {
   a.src = src; a.el = 0; a.tickT = 0; a.max = def.dur;
   if (a.ab === undefined) a.ab = AB_CTX;
   if (src && src.kind === 'player' && src.T) talentAuraHook(t, a, src);
+  // a Warded creature's ward, while it gathers, is broken by a stun or a fear, guarded or not
+  if (t.wardT > 0 && a.flags && (a.flags.stun || a.flags.fear)) { t.wardT = 0; ftext(t, 'Ward broken', '#ffd040', 1); }
   // A guarded foe (a boss) is not stunned, feared or slowed out of its moves: crowd control wears its
   // guard down instead, and a broken guard staggers it (guardHit). A stagger itself passes through.
   if (t.guardMax && !a.stagger) {

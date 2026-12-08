@@ -72,6 +72,7 @@ const Game = {
     if (p.pet && p.pet.alive) { p.pet.x = clamp(p.x - p.facing * 40, 16, WORLD_W - 16); p.pet.y = GROUND; p.pet.gy = GROUND; p.pet.vy = 0; p.pet.air = false; p.pet.auras = p.pet.auras.filter((a) => !a.debuff); this.units.push(p.pet); }
     else if (p.pet && !p.pet.alive) p.pet = null;
     resetEvents(); maybeGoblin(sc); legendEnter(sc);
+    if (this.units.some((u) => u.guardMax && u.alive)) teachGuard(2.4); // a guarded foe here: its rule, once, before the fight (after the banner)
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {

@@ -184,12 +184,12 @@ for (const z in RARES) {
 // harm, also given by the death recap.
 const AFFIXES = {
   smoldering: { name: 'Smoldering', cat: 'off', every: 2.5, hint: 'Keep off its burning trail' },
-  stormcalled: { name: 'Stormcalled', cat: 'off', every: 11, hint: 'Move after the first strike' },
-  frostbound: { name: 'Frostbound', cat: 'ctl', every: 10, hint: 'Step between the frost rings' },
+  stormcalled: { name: 'Stormcalled', cat: 'off', every: 11, hint: 'Keep moving while the strikes fall' },
+  frostbound: { name: 'Hoarfrost', cat: 'ctl', every: 10, hint: 'Step between the frost rings' },
   warded: { name: 'Warded', cat: 'def', every: 15 },
   bloodthirsty: { name: 'Bloodthirsty', cat: 'def' },
   swift: { name: 'Swift', cat: 'off' },
-  packleader: { name: 'Packleader', cat: 'def' },
+  packleader: { name: 'Kincaller', cat: 'def' },
 };
 // never together: a ward and a thirst make a wall; frost rings that root you under a falling storm
 const AFFIX_BAN = [['warded', 'bloodthirsty'], ['frostbound', 'stormcalled']];

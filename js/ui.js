@@ -1261,7 +1261,9 @@ const UI = {
     const said = new Set();
     const rows = deathRecap(p, Game.t).map((r) => {
       const h = r.hint && !said.has(r.hint) ? (said.add(r.hint), r.hint) : '';
-      return `<div class="rc"><div class="rc-n"><b>${escapeHTML(r.what)}</b> · ${escapeHTML(r.who)} · <span class="rc-a">${Math.round(r.sum)}</span></div>${h ? `<div class="rc-h">${escapeHTML(h)}</div>` : ''}</div>`;
+      // the sum first, so a long name can never push it out of sight; a titled foe goes by its name alone
+      const who = String(r.who).split(', ')[0];
+      return `<div class="rc"><div class="rc-n"><span class="rc-a">${Math.round(r.sum)}</span> <b>${escapeHTML(r.what)}</b> · ${escapeHTML(who)}</div>${h ? `<div class="rc-h">${escapeHTML(h)}</div>` : ''}</div>`;
     }).join('');
     const hub = escapeHTML(SCREENS[p.lastHub].name), rise = lairEntrance(Game.screen);
     $('.wb', el).innerHTML = `${rows ? `<div class="recap">${rows}</div>` : ''}<div class="pad center small">${rise ? `Rise at this lair's door or return to <b>${hub}</b>, with half health.` : `Your spirit lingers... You will return to <b>${hub}</b> with half health.`} Nothing is lost.</div>

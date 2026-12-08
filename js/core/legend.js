@@ -310,7 +310,7 @@ function giveAffixes(m, list) {
   if (list.includes('bloodthirsty')) m.thirst = 0.25;
   return m;
 }
-// What a Packleader calls: lesser copies of its own kind (a rare's, of the creature it is drawn from),
+// What a Kincaller (packleader) calls: lesser copies of its own kind (a rare's, of the creature it is drawn from),
 // dressed for the room as it is.
 function affixPack(m, t) {
   const id = m.tpl.rare && RARES[m.tpl.rare] ? RARES[m.tpl.rare].base : m.tpl.id, n0 = Game.units.length;
@@ -319,7 +319,7 @@ function affixPack(m, t) {
     a.st.maxHp = Math.round(a.st.maxHp * (m.dressHp || 1)); a.hp = a.st.maxHp;
     a.st.hitMin = Math.max(1, Math.round(a.st.hitMin * (m.dressDmg || 1))); a.st.hitMax = Math.max(2, Math.round(a.st.hitMax * (m.dressDmg || 1)));
   }
-  UI.emote(`${m.name} calls its pack!`); SFX.play('roar');
+  UI.emote(`${m.name} calls its kin!`); SFX.play('roar');
 }
 // A creature's affixes at work, every frame of a fight. Timers run on; a move waits while the creature
 // is busy with its own wind-up, and the two ground attacks take a danger token like any special.
@@ -347,8 +347,8 @@ function updateAffixes(m, t, dt) {
       T[k] = AFFIXES[k].every;
       SFX.play('warn');
       if (k === 'stormcalled') {
-        // three strikes, each where the hero then stands: move after each
-        tellWarning(m, { t: k }, `${m.name} calls down the storm! Move after the first strike!`);
+        // three strikes, each where the hero then stands: keep moving until the last has fallen
+        tellWarning(m, { t: k }, `${m.name} calls down the storm! Keep moving: each strike falls where you stand!`);
         for (let i = 0; i < 3; i++) setTimeout0(i * 0.7, () => {
           if (!m.alive || !p.alive) return;
           addHazard({ x: clamp(p.x, 24, WORLD_W - 24), y: footY(p), r: 45, arm: 1.0, burst: true, fall: true, dmg: Math.max(1, Math.round(p.st.maxHp * 0.08)),

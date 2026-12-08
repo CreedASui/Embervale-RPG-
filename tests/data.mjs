@@ -215,6 +215,10 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   run(DT, m); p.y = E.footY(p) - 80; run(0.85, m);
   const st = stunOf(m, 'Stumbled');
   if (!st || st.max !== 1) err('charge: a boss that charges into nothing should stumble for 1 s, got ' + (st && st.max));
+  // a creature rooted as it winds up its charge is held in place: no rush, no blow
+  p = fresh(); m = mob('mudjaw', 500, 'charge');
+  run(DT, m); E.addAura(m, { id: 'root', name: 'Frost Nova', dur: 4, flags: { root: 1 }, debuff: 1 }, p); run(0.8, m);
+  if (m.cast || Math.abs(m.x - 500) > 1 || p.hp !== p.st.maxHp || stunOf(p)) err('charge: a root during the wind-up should hold the creature in place, x ' + Math.round(m.x));
   // a bash: a short wind-up; a step back and it finds nothing
   p = fresh(); m = mob('blackscale', 235, 'bash');
   run(DT, m);
@@ -473,6 +477,10 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (E.hasFlag(m, 'immune')) err('warded: for 3 s only');
   m.affT.warded = 0; run(DT, m); E.addAura(m, { id: 'stun', name: 'S', dur: 1, flags: { stun: 1 }, debuff: 1 }, p); run(1.2, m);
   if (E.hasFlag(m, 'immune') || m.wardT) err('warded: a stun as it gathers should break the ward');
+  // ... on a guarded champion too: the stun wears its guard instead of landing, and breaks the ward all the same
+  p = fresh(); m = fight('timber_wolf', 240, ['warded']); E.setGuard(m, 60); m.affT.warded = 0;
+  run(DT, m); E.addAura(m, { id: 'stun', name: 'S', dur: 1, flags: { stun: 1 }, debuff: 1 }, p); run(1.0, m);
+  if (E.hasFlag(m, 'immune') || m.wardT || m.guard !== 30) err('warded: a stun on a guarded champion should break its gathering ward (guard ' + m.guard + ')');
   // Packleader: once a fight it calls two lesser copies of its kind, which crumble when it falls
   p = fresh(); m = fight('timber_wolf', 420, ['packleader']); m.affT.packleader = 0;
   run(0.2, m); run(0.2, m);
@@ -561,6 +569,26 @@ for (const [id, m] of Object.entries(MOBS)) {
     || rec[1].what !== 'Rift fire' || rec[1].hint !== 'Step off the glowing ring' || rec[2].what !== 'Attack' || rec[2].hint) err('recap: ' + JSON.stringify(rec));
   for (let i = 0; i < 20; i++) E.dealDamage(m, p, 1, 'physical', {});
   if (p.hurtLog.length !== 10) err('recap: the hurt log keeps the last ten');
+  // two moves of one foe stay two rows, each with its own hint: Zephyra's shockwave and the rain after it
+  const z = E.makeMob('zephyra', 20, 400, null), zw = z.tpl.phases[0].add[0];
+  if (zw.name === zw.rain.name) err('zephyra: the shockwave and its rain need names of their own');
+  p.hurtLog = [];
+  E.dealDamage(z, p, 300, 'nature', { what: zw.name, kind: 'wave' }); E.dealDamage(z, p, 200, 'nature', { what: zw.rain.name, kind: 'rain' });
+  E.dealDamage(z, p, 90, 'nature', { what: 'Gust', kind: 'wave' }); E.dealDamage(z, p, 60, 'nature', { what: 'Gust', kind: 'rain' });
+  const zr = E.deathRecap(p, Game.t), hintOf = (w, k) => (zr.find((r) => r.what === w && r.kind === k) || {}).hint;
+  if (zr.length !== 4 || hintOf(zw.name, 'wave') !== 'Jump the shockwave' || hintOf(zw.rain.name, 'rain') !== 'Move between the falling rings'
+    || hintOf('Gust', 'wave') !== 'Jump the shockwave' || hintOf('Gust', 'rain') !== 'Move between the falling rings') err('recap: a foe\'s two moves should stay apart, got ' + JSON.stringify(zr));
+  // an affix's gold name is not a word from a creature's or a quest's name (a gold 'X' over 'X Skeleton' reads as one name)
+  for (const k in E.AFFIXES) {
+    const n = E.AFFIXES[k].name;
+    for (const id in MOBS) if (MOBS[id].name && MOBS[id].name.includes(n)) err(`affix ${k}: '${n}' is also in the creature name '${MOBS[id].name}'`);
+    for (const id in QUESTS) if (QUESTS[id].name.includes(n)) err(`affix ${k}: '${n}' is also in the quest name '${QUESTS[id].name}'`);
+  }
+  // the guard's rule is taught once, as the hero walks in on a guarded foe, before the fight
+  delete p.ch.guardTaught; Game.transition = null; Game.enterScreen('gw5', 100);
+  if (p.ch.guardTaught) err('guard tip: no guarded foe on gw5, nothing to teach');
+  Game.enterScreen('gw5c', 100);
+  if (!p.ch.guardTaught || !Game.timers.some((tm) => tm.at > Game.t + 2)) err('guard tip: entering a boss\'s lair should teach the guard (after the banner)');
   const ent = E.lairEntrance(SCREENS.oc3), here = E.lairEntrance(SCREENS.gw5c);
   if (!ent || ent.id !== 'oc1' || ent.x !== 110 || !here || here.id !== 'gw5c' || E.lairEntrance(SCREENS.rift2) || E.lairEntrance(SCREENS.gw5)) err('rise: the way in is oc1 from oc3, the lair itself for gw5c, none in the Rift or the open');
   p.alive = false; p.hp = 0; Game.transition = null; Game.player.ch.screen = 'gw5c';

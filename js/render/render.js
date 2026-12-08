@@ -450,11 +450,19 @@ const Render = {
       if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
 
       // the danger marks pulse; under reduced motion they hold steady (the fill-in still counts down)
-      const ta = typeof Settings !== 'undefined' && Settings.calm ? 0.9 : 0.6 + 0.4 * Math.sin(Game.t * 14);
+      const calm = typeof Settings !== 'undefined' && Settings.calm, ta = calm ? 0.9 : 0.6 + 0.4 * Math.sin(Game.t * 14);
       if (u.tele && u.tele.shape === 'rect') { // a sweep: the whole front of it, filling outward, too tall to jump
         const tl = u.tele, k = 1 - tl.t / tl.total, x0 = tl.x, x1 = tl.x + tl.dir * tl.len, lo = Math.min(x0, x1), w = Math.abs(x1 - x0);
-        const g = ctx.createLinearGradient(0, u.y - 130, 0, u.y); g.addColorStop(0, 'rgba(220,30,20,0)'); g.addColorStop(1, `rgba(220,30,20,${0.08 + 0.14 * k})`);
+        // the column above the floor mark says it hits at body height (no jump clears it): a red wash,
+        // streaks running the way the blow will go, and a pulsing far edge where it ends
+        const g = ctx.createLinearGradient(0, u.y - 130, 0, u.y); g.addColorStop(0, 'rgba(220,30,20,0.02)'); g.addColorStop(1, `rgba(220,30,20,${0.18 + 0.22 * k})`);
         ctx.fillStyle = g; ctx.fillRect(lo, u.y - 130, w, 130);
+        ctx.fillStyle = `rgba(255,60,40,${0.16 + 0.2 * k})`;
+        for (let i = 0; i < 3; i++) { // three streaks at body height, each sliding out from the creature
+          const f = calm ? 0.2 + i * 0.3 : (Game.t * 1.6 + i * 0.37) % 1, sw = w * 0.34, sx = tl.dir > 0 ? x0 + (w - sw) * f : x0 - sw - (w - sw) * f;
+          ctx.fillRect(sx, u.y - 108 + i * 30, sw, 3);
+        }
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x1, u.y - 126); ctx.lineTo(x1, u.y - 10); ctx.stroke();
         rr(ctx, lo, u.y - 14, w, 28, 12); ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.fill();
         ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
         const fw = w * k; rr(ctx, tl.dir > 0 ? x0 : x0 - fw, u.y - 14, fw, 28, 12); ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.fill();

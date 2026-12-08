@@ -702,9 +702,9 @@ function deathRecap(p, now) {
   const by = {}, out = [];
   for (const e of p.hurtLog || []) {
     if (e.t < now - 6) continue;
-    const k = e.who + '|' + e.what;
-    const r = by[k] || (by[k] = out[out.push({ who: e.who, what: e.what, kind: null, sum: 0 }) - 1]);
-    r.sum += e.amt; if (e.kind) r.kind = e.kind;
+    const k = e.who + '|' + e.what + '|' + (e.kind || ''); // two moves of one name stay apart, each with its own hint
+    const r = by[k] || (by[k] = out[out.push({ who: e.who, what: e.what, kind: e.kind || null, sum: 0 }) - 1]);
+    r.sum += e.amt;
   }
   out.sort((a, b) => b.sum - a.sum);
   for (const r of out) r.hint = DEATH_HINT[r.kind] || (typeof AFFIXES !== 'undefined' && AFFIXES[r.kind] && AFFIXES[r.kind].hint) || '';

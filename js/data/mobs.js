@@ -83,7 +83,7 @@ const MOBS = {
     look: { headType: 'ghoul', skin: '#6a9a9a', hat: '#2a2a2a', beard: true, hair: '#2a3a3a', gear: { chest: '#5a1a1a', legs: '#2a2a3a', hands: '#2a2a2a', feet: '#1a1a1a', weapon: { sub: 'sword', color: '#d0c080' } } },
     ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12 }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Captain Bramm bellows for the guns to be run out!', cdMul: 0.9,
-      add: [{ t: 'sweep', sig: 1, name: 'Broadside', cd: 12, tell: 1.3, len: 280, mult: 2, color: '#d8e8f0' }] }],
+      add: [{ t: 'sweep', sig: 1, name: 'Cannonade', cd: 12, tell: 1.3, len: 280, mult: 2, color: '#d8e8f0' }] }],
   },
 
   // ---------------- Duskfen Swamp (12-15) ----------------
@@ -187,7 +187,7 @@ const MOBS = {
     ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Thunderclap', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Zephyra beats her wings, and a storm front rolls across the sky!', cdMul: 0.9,
       add: [{ t: 'wave', sig: 1, name: 'Storm Front', cd: 14, tell: 1.0, mult: 1.4, color: '#c0d8ff',
-        rain: { name: 'Storm Front', n: 3, arm: 1.2, school: 'nature', color: '#80c0ff' } }] }],
+        rain: { name: 'Lightning Rain', n: 3, arm: 1.2, school: 'nature', color: '#80c0ff' } }] }],
   },
   vhalor: {
     name: 'Vhalor, the Eclipse King', arch: 'humanoid', rank: 'boss', size: 1.8, lootPrefix: "Vhalor's", final: 1,
