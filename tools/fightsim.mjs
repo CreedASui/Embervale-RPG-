@@ -43,13 +43,20 @@ function setup(cls, L, mobId, mobL) {
   return { p, m };
 }
 
+// A charge about to land with the hero in its lane: the moment to jump.
+function inLane(u, p) {
+  const c = u.cast;
+  return !!c && c.kind === 'charge' && c.total - c.el < 0.35 && p.x >= Math.min(c.x0, c.x1) - 30 && p.x <= Math.max(c.x0, c.x1) + 30;
+}
+
 function botTurn(p, m) {
   p.target = m;
-  // dodge like a player: jump telegraphed slams, step out of novas
+  // dodge like a player: jump telegraphed slams and charges, step out of novas (bashes are taken)
   G.Input.left = G.Input.right = false;
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
-    if (u.tele && u.tele.t < 0.4 && p.y >= G.GROUND) G.Input.jumpPressed = true;
+    if (u.tele && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true; // (G.GROUND is not exposed by loadGame: it shares a const line)
+    if (inLane(u, p) && !p.air) G.Input.jumpPressed = true;
     if (u.cast && u.cast.kind === 'nova' && Math.abs(u.x - p.x) < u.cast.ab.r + 20) { if (u.x > p.x) G.Input.left = true; else G.Input.right = true; return; }
   }
   // casters kite a rooted or slowed enemy: step back before casting again
@@ -186,7 +193,7 @@ for (const cls of CLASS_ORDER) {
   }
   brow.push(r);
 }
-console.log('\nBoss fights at quest level with 3 potions (bot does not dodge telegraphs):');
+console.log('\nBoss fights at quest level with 3 potions (the bot jumps slams and charges, steps out of novas, takes bashes):');
 console.table(brow);
 if (fails.length) console.log('\nProblems:\n  ' + fails.join('\n  '));
 if (process.argv.includes('--check') && fails.length) process.exit(1);

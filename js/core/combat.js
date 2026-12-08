@@ -211,15 +211,27 @@ function addAura(t, def, src) {
   if (src && src.kind === 'player' && src.T) talentAuraHook(t, a, src);
   if (isBoss && a.flags) {
     if (a.flags.fear) { ftext(t, 'Immune', '#ffffff'); return null; }
-    if (a.flags.stun || a.flags.root) { a.dur *= 0.5; a.max = a.dur; }
+    if ((a.flags.stun || a.flags.root) && !a.stagger) { a.dur *= 0.5; a.max = a.dur; } // a stagger keeps its full opening
   }
   if (isBoss && a.mods && a.mods.speed) a.mods.speed = Math.max(a.mods.speed, 0.75);
   if (t.kind === 'player' && a.debuff) raceAuraHook(t, a);
+  // the hero is never chain-stunned: after a stun, two seconds of freedom before the next can land
+  if (t.kind === 'player' && a.flags && a.flags.stun) {
+    if (Game.t < (t.stunDR || 0)) { ftext(t, 'Immune', '#ffffff', 0.9, 'status'); return null; }
+    t.stunDR = Game.t + a.dur + 2;
+    if (typeof haptic === 'function') haptic('heavy');
+  }
+  // nor rooted again and again: a second root within 15 s holds half as long, a third does not take
+  if (t.kind === 'player' && a.flags && a.flags.root && a.debuff) {
+    if (Game.t >= (t.rootDRT || 0)) { t.rootDRT = Game.t + 15; t.rootDRN = 1; }
+    else if (++t.rootDRN === 2) { a.dur *= 0.5; a.max = a.dur; }
+    else { ftext(t, 'Immune', '#ffffff', 0.9, 'status'); return null; }
+  }
   const i = t.auras.findIndex((x) => x.id === a.id && (x.src === src || a.flags));
   if (i >= 0) t.auras.splice(i, 1);
   t.auras.push(a);
   if (a.flags && (a.flags.stun || a.flags.fear)) { interruptUnit(t, true); if (t.kind === 'mob') t.tele = null; }
-  if (a.flags && a.flags.stun) ftext(t, 'Stunned', '#ffd040', 0.9);
+  if (a.flags && a.flags.stun && !a.stagger) ftext(t, 'Stunned', '#ffd040', 0.9); // a stagger names itself
   if (a.flags && a.flags.fear) ftext(t, 'Feared', '#c080ff', 0.9);
   if (a.flags && a.flags.root) ftext(t, 'Rooted', '#80d0ff', 0.9);
   if (src && src.kind !== 'mob' && t.kind === 'mob' && a.debuff) { enterCombat(t); if (t.state === 'idle') aggroMob(t, ownerOf(src)); }

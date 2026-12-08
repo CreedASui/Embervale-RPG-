@@ -147,6 +147,71 @@ function mobHit(m, t, mult) {
   return done;
 }
 
+// A creature kind's warning is posted in the chat its first few times, enough to teach it, then the
+// red marks speak for themselves.
+const TAUGHT = {};
+function tellWarning(m, a, line) {
+  const k = m.tpl.id + a.t;
+  if ((TAUGHT[k] = (TAUGHT[k] || 0) + 1) <= 3) UI.emote(line);
+}
+
+// Danger tokens: only so many creatures wind up a special at once (two in a deep Rift or the Heroic
+// halls), so a pack's red marks come one after another instead of all together. A boss keeps a token
+// of its own, and the help it summons holds back while it winds up.
+const DANGER_FREE = ['bolt', 'heal'];
+function dangerBusy(m) {
+  let n = 0;
+  for (const u of Game.units) if (u !== m && u.kind === 'mob' && u.alive && u.rank !== 'boss' && (u.tele || (u.cast && !DANGER_FREE.includes(u.cast.kind)) || (u.recoverT || 0) > Game.t)) n++;
+  return n;
+}
+function dangerCap() { return (Game.rift && Game.rift.tier >= 8) || (Game.screen && Game.screen.heroic) ? 2 : 1; }
+function mustWait(m) {
+  if (m.rank === 'boss') return false;
+  if (m.summoned && Game.units.some((u) => u.kind === 'mob' && u.alive && u.rank === 'boss' && (u.tele || (u.cast && u.cast.kind !== 'bolt')))) return true;
+  return dangerBusy(m) >= dangerCap();
+}
+// A creature does not pin its foe and then drop a telegraph on it: a jump or a step out needs free
+// feet. While its own root or stun holds on its target (or its web is still in flight), its big moves wait.
+function lockedIn(m, t) {
+  for (const a of t.auras) if (a.src === m && a.flags && (a.flags.root || a.flags.stun)) return true;
+  for (const pr of Game.projectiles) if (pr.src === m && pr.kind === 'web') return true;
+  return false;
+}
+// The whole walkway a point stands on: its ledge and any that abut it at the same height (as footOf).
+function ledgeSpan(x, y) {
+  const p = platUnder(x, y);
+  if (!p) return null;
+  let a = p.x1, b = p.x2;
+  for (let again = true; again;) { again = false; for (const q of platsNow()) if (q.y === p.y && q.x1 <= b + 8 && q.x2 >= a - 8 && (q.x1 < a || q.x2 > b)) { a = Math.min(a, q.x1); b = Math.max(b, q.x2); again = true; } }
+  return [a, b];
+}
+
+// Weaker copies called to a master's side. They answer to it (add.summoner) and fall with it.
+function summonAdds(m, mobId, n, t) {
+  for (let i = 0; i < n; i++) {
+    const add = makeMob(mobId, Math.max(1, m.level - 1), clamp(m.x + (i % 2 ? 90 : -90) + rand(-20, 20), 40, WORLD_W - 40), null);
+    // summoned minions are weaker than the real thing
+    add.summoned = true; add.summoner = m; add.state = 'chase'; add.threat.set(t, 5);
+    add.st.maxHp = Math.round(add.st.maxHp * 0.45); add.hp = add.st.maxHp;
+    add.st.hitMin = Math.max(1, Math.round(add.st.hitMin * 0.5)); add.st.hitMax = Math.max(2, Math.round(add.st.hitMax * 0.5));
+    add.size *= 0.9; add.w *= 0.9; add.h *= 0.9;
+    Game.units.push(add); spawnFx('summon', add.x, add.y, { color: '#a080ff' });
+  }
+}
+// When a master falls, its summoned help crumbles to dust: no experience, no loot, nothing left to
+// finish the hero after the real fight is won.
+function dismissSummons(m) {
+  let n = 0;
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive || u.summoner !== m) continue;
+    u.alive = false; u.hp = 0; u.cast = null; u.tele = null; u.auras = []; u.deadT = 0; u.dissolve = true; u.threat.clear();
+    for (let k = 0; k < 12; k++) Game.particles.push({ x: u.x + rand(-0.4, 0.4) * u.w, y: u.y - rand(0.1, 0.9) * u.h, vx: rand(-18, 18), vy: rand(-70, -25), life: rand(0.6, 1.0), t: 0, c: k % 2 ? '#d8d0e8' : '#9a8ab8', s: rand(2.2, 3.8) });
+    n++;
+  }
+  if (n) setTimeout0(0.5, () => UI.toast(`${m.name}'s servants crumble.`, 'info'));
+  return n;
+}
+
 function updateMob(m, dt) {
   m.anim.t += dt;
   if (m.anim.atk >= 0) { m.anim.atk += dt * 4; if (m.anim.atk > 1) m.anim.atk = -1; }
@@ -202,7 +267,7 @@ function updateMob(m, dt) {
   enterCombat(m);
   if (t.kind === 'player') enterCombat(t);
   const d = Math.abs(t.x - m.x);
-  m.facing = sign(t.x - m.x) || m.facing;
+  m.facing = m.cast && m.cast.kind === 'charge' ? sign(m.cast.x1 - m.cast.x0) || m.facing : sign(t.x - m.x) || m.facing; // a charge is aimed when it winds up
 
   // Leave its footing and it gives up. Once a creature has met you on a ledge (or the floor), stepping
   // onto another one, or climbing away up or down a rope, ends the chase after a moment. A jump does
@@ -230,6 +295,7 @@ function updateMob(m, dt) {
         if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
         mobHit(m, e, ab.mult);
       }
+      m.swing = Math.max(m.swing, 1.0); m.recoverT = Game.t + 0.6; // the opening after a big blow
     }
     return;
   }
@@ -251,15 +317,7 @@ function updateMob(m, dt) {
       for (const th of a.at) if (hpf <= th && !m.used['s' + th]) {
         m.used['s' + th] = 1;
         UI.yell(`${m.name} calls for help!`);
-        for (let i = 0; i < a.n; i++) {
-          const add = makeMob(a.mob, Math.max(1, m.level - 1), clamp(m.x + (i % 2 ? 90 : -90) + rand(-20, 20), 40, WORLD_W - 40), null);
-          // summoned minions are weaker than the real thing
-          add.summoned = true; add.state = 'chase'; add.threat.set(t, 5);
-          add.st.maxHp = Math.round(add.st.maxHp * 0.45); add.hp = add.st.maxHp;
-          add.st.hitMin = Math.max(1, Math.round(add.st.hitMin * 0.5)); add.st.hitMax = Math.max(2, Math.round(add.st.hitMax * 0.5));
-          add.size *= 0.9; add.w *= 0.9; add.h *= 0.9;
-          Game.units.push(add); spawnFx('summon', add.x, add.y, { color: '#a080ff' });
-        }
+        summonAdds(m, a.mob, a.n, t);
       }
     }
     if (a.t === 'enrage' && hpf <= a.hp && !m.enraged) {
@@ -278,29 +336,48 @@ function updateMob(m, dt) {
   // specials
   if (m.tpl.ab && m.castLock <= 0) for (const a of m.tpl.ab) {
     if (m.abT[a.t] > 0) continue;
-    if (a.t === 'charge' && d > 160 && d < 420 && !rooted) {
-      m.abT[a.t] = a.cd; dashTo(m, t); mobHit(m, t, 1.2); addAura(t, { id: 'stun', name: 'Charged', dur: 1, flags: { stun: 1 }, debuff: 1 }, m); return;
+    if (a.t === 'charge' && d > 160 && d < 420 && !rooted && (m.fly || sharesFooting(m, t))) {
+      if (lockedIn(m, t)) continue;
+      if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
+      // a red lane from the creature to a little past its foe, kept to its own ledge: jump it or leave it
+      const dir = sign(t.x - m.x) || m.facing, y = m.fly ? footY(t) : footY(m), span = m.fly ? null : ledgeSpan(m.x, y);
+      const x1 = span ? clamp(t.x + dir * 40, span[0] + 12, span[1] - 12) : clamp(t.x + dir * 40, 16, WORLD_W - 16);
+      m.abT[a.t] = a.cd; m.cast = { kind: 'charge', ab: a, el: 0, total: m.rank === 'boss' ? 0.8 : 0.65, name: a.name || 'Charge', x0: m.x, x1, y };
+      SFX.play('warn');
+      return;
     }
     if (a.t === 'bash' && inMelee(m, t)) {
-      m.abT[a.t] = a.cd; if (mobHit(m, t, 0.6)) addAura(t, { id: 'stun', name: a.name || 'Bash', dur: a.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m); return;
+      if (lockedIn(m, t)) continue;
+      if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
+      m.abT[a.t] = a.cd; m.cast = { kind: 'bash', ab: a, el: 0, total: m.rank === 'boss' ? 0.6 : 0.45, name: a.name || 'Bash' };
+      SFX.play('warn');
+      return;
     }
     if (a.t === 'stomp' && d < 360) {
+      if (lockedIn(m, t)) continue;
+      if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
       // a red circle marks where it will land, under the player: step out or jump
       const w = m.rank === 'boss' ? 1.5 : 1.1;
       m.abT[a.t] = a.cd; m.tele = { ab: a, t: w, total: w, x: t.x };
-      UI.emote(`${m.name} prepares ${a.name || 'a slam'}! Get out of the red circle!`);
+      SFX.play('warn');
+      tellWarning(m, a, `${m.name} prepares ${a.name || 'a slam'}! Get out of the red circle!`);
       return;
     }
     if (a.t === 'nova' && d < a.r + 120) {
+      if (lockedIn(m, t)) continue;
+      if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
       m.abT[a.t] = a.cd; m.cast = { kind: 'nova', ab: a, el: 0, total: a.cast || 2, name: a.name };
-      UI.emote(`${m.name} begins to cast ${a.name}! Get away!`);
+      SFX.play(m.rank === 'boss' ? 'warn_big' : 'warn');
+      tellWarning(m, a, `${m.name} begins to cast ${a.name}! Get away!`);
       return;
     }
     if (a.t === 'heal' && hpf < 0.5) {
       m.abT[a.t] = a.cd; m.cast = { kind: 'heal', ab: a, el: 0, total: a.cast || 2, name: 'Heal' }; return;
     }
     if (a.t === 'web' && d < 320 && d > 50) {
-      m.abT[a.t] = a.cd; fireProjectile(m, t, 'web', (tt) => addAura(tt, { id: 'root', name: a.name || 'Web', dur: a.dur, flags: { root: 1 }, debuff: 1, icon: ['web', '#e0e0e0', '#404040'] }, m)); return;
+      if (mustWait(m)) { m.abT[a.t] = rand(0.5, 1.5); continue; }
+      m.abT[a.t] = a.cd; m.recoverT = Game.t + 0.6;
+      fireProjectile(m, t, 'web', (tt) => addAura(tt, { id: 'root', name: a.name || 'Web', dur: a.dur, flags: { root: 1 }, debuff: 1, icon: ['web', '#e0e0e0', '#404040'] }, m)); return;
     }
   }
 
@@ -338,6 +415,25 @@ function finishMobCast(m, c, t) {
     shake(9); SFX.play('nova');
     spawnFx('ring', m.x, m.y - 20, { color: SCHOOL_COLOR[c.ab.school] || '#ffffff', r: c.ab.r });
     for (const e of enemiesNear(m, m.x, c.ab.r)) dealDamage(m, e, rand(m.st.hitMin, m.st.hitMax) * c.ab.mult * aMod(m, 'dmg'), c.ab.school, {});
+    m.swing = Math.max(m.swing, 1.0); m.recoverT = Game.t + 0.6;
+  } else if (c.kind === 'charge') {
+    // it rushes down its lane: whoever stands in it is struck, a jump clears it, and a charge that meets
+    // nobody leaves the creature stumbling, open to a counter
+    spawnFx('dash', m.x, m.y, { tx: c.x1 });
+    m.x = c.x1; m.y = c.y; m.gy = c.y; m.vy = 0; if (!m.fly) m.air = false;
+    SFX.play('charge'); m.anim.atk = 0; m.anim.wind = 0.5;
+    let struck = false;
+    for (const e of enemiesNear(m, (c.x0 + c.x1) / 2, Math.abs(c.x1 - c.x0) / 2, 0, c.y)) {
+      if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
+      if (mobHit(m, e, 1.5)) { struck = true; if (e.kind === 'player') addAura(e, { id: 'stun', name: 'Charged', dur: 1, flags: { stun: 1 }, debuff: 1 }, m); }
+    }
+    if (!struck) { ftext(m, 'Stumbles', '#ffd040', 1); addAura(m, { id: 'stun', name: 'Stumbled', dur: m.rank === 'boss' ? 1 : 1.5, flags: { stun: 1 }, stagger: 1 }, m); }
+    m.swing = Math.max(m.swing, 1.0); m.recoverT = Game.t + 0.6;
+  } else if (c.kind === 'bash') {
+    // a step back while its bar fills and the blow finds nothing
+    if (!inMelee(m, t)) ftext(t, 'Miss', '#ffffff');
+    else if (mobHit(m, t, 0.6)) addAura(t, { id: 'stun', name: c.ab.name || 'Bash', dur: c.ab.dur, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#a08060', '#302010'] }, m);
+    m.recoverT = Game.t + 0.6;
   } else if (c.kind === 'heal') {
     healUnit(m, m, m.st.maxHp * c.ab.mult);
   }

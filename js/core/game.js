@@ -124,8 +124,8 @@ const Game = {
       else if (u.kind === 'pet') updatePet(u, dt);
       else if (u.kind === 'totem') updateTotem(u, dt);
     }
-    // remove gone units: old corpses, expired totems, dead pets
-    this.units = this.units.filter((u) => !(u.gone || (u.kind === 'mob' && !u.alive && u.deadT > 12) || (u.kind === 'pet' && !u.alive && u.deadT > 6)));
+    // remove gone units: old corpses, crumbled servants, expired totems, dead pets
+    this.units = this.units.filter((u) => !(u.gone || (u.kind === 'mob' && !u.alive && u.deadT > (u.dissolve ? 0.8 : 12)) || (u.kind === 'pet' && !u.alive && u.deadT > 6)));
     if (p.target && !this.units.includes(p.target)) p.target = null;
 
     updateProjectiles(dt);
@@ -429,6 +429,7 @@ function onMobDeath(m, killer) {
   if (kp && kp.alive) talentOnKill(kp);
   if (m.spawnIdx != null) Game.screenState[Game.screen.id].dead[m.spawnIdx] = Game.t + RESPAWN[m.rank] * (m.rank === 'normal' ? rand(0.85, 1.15) : 1);
   legendMobDeath(m);
+  dismissSummons(m); // its summoned help falls with it
   if (!credit || !p.alive) return;
   p.kills++;
   const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1));

@@ -84,8 +84,12 @@ a four-slot skill wheel and three talent trees. Every tree has two deeper rows t
 reshape how it plays, and some single-point talents teach a whole new spell. A row never asks for
 points in an ability the hero cannot have learned yet: what improves a late ability sits in a late row.
 
-**Action combat.** Melee swings, ranged shots and cast bars; bosses telegraph their big attacks
-with glowing circles and slams you can dodge or jump over. Pets for hunters and necromancers,
+**Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
+on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
+so you can jump, step out or step back, and every big blow leaves an opening: a charge that meets
+nobody leaves its creature stumbling. Only one creature of a pack winds up a special at a time, a
+stun or a root never chains on the hero, no creature drops its slam on a hero its own root holds,
+and a boss's summoned servants crumble when it falls. Pets for hunters and necromancers,
 a totem for the Stormcaller, a treant form for the Wildwarden.
 
 **Loot that matters.** Five quality tiers up to legendary - and every legendary is one of a

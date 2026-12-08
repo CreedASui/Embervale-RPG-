@@ -20,6 +20,15 @@ function backdropTopColor(bg) {
     return `${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)}`;
   } catch (e) { return null; }
 }
+// A charge's lane on the ground as a path: 24 high, rounded at the creature's end and pointed at the
+// far end, len long from x0 in direction dir (the fill-in draws the same shape shorter).
+function chargeLane(ctx, x0, y, dir, len) {
+  const h = 12, tip = Math.min(14, len), body = Math.max(0, len - tip), x1 = x0 + dir * body;
+  ctx.beginPath();
+  ctx.moveTo(x0, y - h); ctx.lineTo(x1, y - h); ctx.lineTo(x1 + dir * tip, y); ctx.lineTo(x1, y + h); ctx.lineTo(x0, y + h);
+  ctx.arc(x0, y, h, Math.PI / 2, -Math.PI / 2, dir < 0); // the round end wraps behind the creature
+  ctx.closePath();
+}
 
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
@@ -388,7 +397,8 @@ const Render = {
   // ------------------------------------------------------------ units
   poseFor(u) {
     const ranged = u.kind === 'player' ? autoAttackInfo(u).ranged : !!(u.tpl && u.tpl.ranged);
-    let cast = !!u.cast && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
+    const rush = u.kind === 'mob' && u.cast && (u.cast.kind === 'charge' || u.cast.kind === 'bash'); // a body wind-up, not a spell: no raised hand
+    let cast = !!u.cast && !rush && (!u.cast.gather || !!u.cast.recall); // the town portal is channelled like a spell
     // gathering: mining swings a pick, herbs are cut with the sickle, quest finds are picked up
     const job = u.kind === 'player' && u.fish ? 'fish' : u.kind === 'player' && u.cast && u.cast.gather && u.cast.obj ? (u.cast.obj.t !== 'node' ? 'pick' : u.cast.obj.kind === 'ore' ? 'mine' : 'herb') : null;
     let castColor = '#ffffff';
@@ -404,7 +414,7 @@ const Render = {
     ctx.save();
     ctx.translate(u.x, u.y);
     let alpha = 1;
-    if (!u.alive) alpha = clamp(1 - (u.deadT - 9) / 3, 0, 1);
+    if (!u.alive) alpha = u.dissolve ? clamp(1 - u.deadT / 0.8, 0, 1) : clamp(1 - (u.deadT - 9) / 3, 0, 1); // a master's servants crumble at once
     ctx.globalAlpha = alpha;
     if (u.kind === 'totem') { shadowAt(ctx, 20 * US); ctx.scale(US, US); drawTotemUnit(ctx, u); ctx.restore(); return; }
     shadowAt(ctx, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * (u.fly ? 0.6 : 1));
@@ -413,8 +423,9 @@ const Render = {
     ctx.scale(u.facing * (sprite ? 1 : US), sprite ? 1 : US);
     // creatures with a death animation fall down in it; the rest tip over
     const deathAnim = sprite && (MobSprites.anim[u.tpl.id] || {}).death;
-    if (!u.alive && !deathAnim) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
+    if (!u.alive && !deathAnim && !u.dissolve) { ctx.rotate(-Math.PI / 2 * Math.min(1, u.deadT * 3)); ctx.translate(-u.h * 0.1, 0); }
     if (u.anim.hurt > 0) ctx.filter = 'brightness(1.8)';
+    if (u.dissolve) ctx.filter = 'grayscale(0.8) brightness(1.5)'; // ashen as it crumbles
     if (u.kind === 'mob' && u.rank === 'boss' && u.alive) { const g = ctx.createRadialGradient(0, -u.h * 0.5, 0, 0, -u.h * 0.5, u.h); g.addColorStop(0, 'rgba(255,60,40,0.18)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -u.h * 0.5, u.h, 0, TAU); ctx.fill(); }
     if (hasFlag(u, 'root')) { ellipse(ctx, 0, -4, Math.min(u.w, u.tpl && MobSprites.has(u.tpl.id) ? spriteShadowW(u.tpl, u.dh) : Infinity) * 0.55, 8, 'rgba(160,220,255,0.6)'); }
     if (sprite) drawMobSprite(ctx, u, this.poseFor(u)); else drawCreature(ctx, u, this.poseFor(u));
@@ -423,11 +434,25 @@ const Render = {
     // status effects
     if (u.alive) {
       if (hasFlag(u, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, u.x + Math.cos(a) * 12, u.y - unitHeight(u) - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
+      // the danger marks pulse; under reduced motion they hold steady (the fill-in still counts down)
+      const ta = typeof Settings !== 'undefined' && Settings.calm ? 0.9 : 0.6 + 0.4 * Math.sin(Game.t * 14);
       if (u.tele) { // the danger zone: a full red circle that fills in as the blow comes
         const k = 1 - u.tele.t / u.tele.total, x = u.tele.x != null ? u.tele.x : u.x, r = u.tele.ab.r;
         ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.beginPath(); ctx.ellipse(x, u.y, r, 22, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = `rgba(255,50,30,${0.6 + 0.4 * Math.sin(Game.t * 14)})`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.beginPath(); ctx.ellipse(x, u.y, r * k, 22 * k, 0, 0, TAU); ctx.fill();
+      }
+      if (u.cast && u.cast.kind === 'charge') { // the charge: a red lane to where it will stop, filling from the creature
+        const c = u.cast, k = clamp(c.el / c.total, 0, 1), dir = sign(c.x1 - c.x0) || u.facing, len = Math.abs(c.x1 - c.x0);
+        chargeLane(ctx, c.x0, c.y, dir, len); ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+        chargeLane(ctx, c.x0, c.y, dir, len * k); ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.fill();
+      }
+      if (u.cast && u.cast.kind === 'bash') { // the bash: its reach, filling as the blow comes
+        const k = clamp(u.cast.el / u.cast.total, 0, 1), r = reach(u, Game.player), ry = Math.min(22, r * 0.4);
+        ctx.fillStyle = 'rgba(220,30,20,0.18)'; ctx.beginPath(); ctx.ellipse(u.x, u.y, r, ry, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = `rgba(255,50,30,${ta})`; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = `rgba(255,40,20,${0.25 + k * 0.3})`; ctx.beginPath(); ctx.ellipse(u.x, u.y, r * k, ry * k, 0, 0, TAU); ctx.fill();
       }
       if (u.cast && u.cast.kind === 'nova') { const k = u.cast.el / u.cast.total; ctx.strokeStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.7); ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.ellipse(u.x, u.y, u.cast.ab.r, 18, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = rgba(SCHOOL_COLOR[u.cast.ab.school] || '#ffffff', 0.1 + k * 0.2); ctx.fill(); }
     }

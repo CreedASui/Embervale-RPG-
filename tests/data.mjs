@@ -183,5 +183,87 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (Object.values(SCREENS).some((s) => !s.side && (s.spawns || []).some(([k]) => k === id))) err(`${id}: rich creature off the side maps`);
 }
 
+// encounters, on the real engine: a charge and a bash wind up before they land and leave an opening;
+// only one creature (two in a deep Rift or the Heroic halls) winds up a special at a time; the hero
+// cannot be chain-stunned or kept rooted; a creature does not drop a telegraph on a foe it holds pinned;
+// summoned help crumbles, worth nothing, when its master falls
+{
+  const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  E.Input = { left: false, right: false, jumpPressed: false }; E.Store.get = (k, f) => f; E.Store.set = () => true;
+  const { Game } = E, DT = 1 / 30;
+  const fresh = () => {
+    Object.assign(Game, { mode: 'play', t: 0, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], rift: null });
+    Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
+    const ch = newChar(); const p = E.makePlayer(ch); Game.player = p; p.x = 200; p.st.dodge = 0; return p;
+  };
+  const newChar = () => { const ch = E.newCharacter('Test', 'human', 'warrior', '#fff', '#000'); ch.level = 20; delete ch.ranks; delete ch.slots; return ch; };
+  const mob = (id, x, ready) => { const m = E.makeMob(id, 20, x, null); Game.units.push(m); E.aggroMob(m, Game.player); for (const k in m.abT) m.abT[k] = k === ready ? 0 : 99; return m; };
+  const run = (secs, ...ms) => { for (let t = 0; t < secs - 1e-9; t += DT) { Game.t += DT; for (const m of ms) E.updateMob(m, DT); } };
+  const stunOf = (u, name) => u.auras.find((a) => a.flags && a.flags.stun && (!name || a.name === name));
+  // a charge: a lane to 40 past its foe, then a jump clears it and the creature stumbles
+  let p = fresh(), m = mob('mudjaw', 500, 'charge');
+  run(DT, m);
+  if (!(m.cast && m.cast.kind === 'charge' && m.cast.x1 === 160 && m.cast.total === 0.65)) err('charge: no wind-up lane ' + JSON.stringify(m.cast && { k: m.cast.kind, x1: m.cast.x1 }));
+  p.y = E.footY(p) - 80; run(0.7, m); p.y = E.footY(p);
+  if (p.hp !== p.st.maxHp || m.x !== 160 || !stunOf(m, 'Stumbled') || m.swing < 0.9) err('charge: a jumped charge should miss and leave the creature stumbling');
+  // standing in the lane: struck and stunned, and no stumble
+  p = fresh(); m = mob('mudjaw', 500, 'charge');
+  run(0.75, m);
+  if (!(p.hp < p.st.maxHp) || !stunOf(p, 'Charged') || stunOf(m)) err('charge: a hero in the lane should be struck and stunned');
+  // a boss's stumble keeps its full second (a stagger is not halved)
+  p = fresh(); m = mob('sizzrak', 520, 'charge');
+  run(DT, m); p.y = E.footY(p) - 80; run(0.85, m);
+  const st = stunOf(m, 'Stumbled');
+  if (!st || st.max !== 1) err('charge: a boss that charges into nothing should stumble for 1 s, got ' + (st && st.max));
+  // a bash: a short wind-up; a step back and it finds nothing
+  p = fresh(); m = mob('blackscale', 235, 'bash');
+  run(DT, m);
+  if (!(m.cast && m.cast.kind === 'bash' && m.cast.total === 0.45)) err('bash: no wind-up');
+  p.x = 420; run(0.5, m);
+  if (stunOf(p) || p.hp !== p.st.maxHp) err('bash: stepping back should avoid it');
+  p = fresh(); m = mob('blackscale', 235, 'bash');
+  run(0.5, m);
+  if (!stunOf(p, 'Bash')) err('bash: a hero in reach should be stunned');
+  // danger tokens: the second creature waits while the first winds up, unless the room allows two
+  p = fresh();
+  const g1 = mob('citadel_guard', 300, 'stomp'), g2 = mob('citadel_guard', 330, 'stomp');
+  run(DT, g1, g2);
+  if (!g1.tele || g2.tele || !(g2.abT.stomp >= 0.4 && g2.abT.stomp <= 1.5)) err('danger tokens: a second slam should wait its turn');
+  Game.screen.heroic = true; g2.abT.stomp = 0; run(DT, g2);
+  if (!g2.tele) err('danger tokens: the Heroic halls allow two at once');
+  Game.screen.heroic = false; g1.tele = null; g2.tele = null; g1.recoverT = Game.t + 0.6;
+  if (!E.mustWait(g2)) err('danger tokens: a creature recovering from a special still holds the token');
+  g1.recoverT = 0;
+  const boss = mob('malgrath', 600);
+  g2.summoned = true; boss.tele = { ab: { r: 100 }, t: 1, total: 1, x: 200 };
+  if (!E.mustWait(g2) || E.mustWait(boss)) err('danger tokens: summoned help waits while its boss winds up; a boss never waits');
+  // stuns: a second within two seconds of the first one's end does not take
+  p = fresh();
+  const src = mob('mudjaw', 600);
+  const stun = () => E.addAura(p, { id: 'stun', name: 'S', dur: 1, flags: { stun: 1 }, debuff: 1 }, src);
+  if (!stun() || stun()) err('stun limit: a second stun at once should not take');
+  Game.t = 3.05; if (!stun()) err('stun limit: a stun after the window should take');
+  // roots: the second within 15 s holds half as long, the third does not take
+  const root = () => E.addAura(p, { id: 'root', name: 'R', dur: 3, flags: { root: 1 }, debuff: 1 }, src);
+  Game.t = 10; const r1 = root(); Game.t = 14; const r2 = root(); Game.t = 18; const r3 = root(); Game.t = 25.5; const r4 = root();
+  if (!r1 || r1.dur !== 3 || !r2 || r2.dur !== 1.5 || r3 || !r4 || r4.dur !== 3) err('root limit: expected 3 s, 1.5 s, none, then 3 s again');
+  // no telegraph on a foe its own root holds (or its web is still flying at)
+  p = fresh(); m = mob('malgrath', 420, 'stomp');
+  E.addAura(p, { id: 'root', name: 'Grave Chill', dur: 3, flags: { root: 1 }, debuff: 1 }, m);
+  run(DT, m);
+  if (m.tele) err('root lock: a boss should not slam a foe its own root holds');
+  p.auras = []; Game.projectiles.push({ src: m, tgt: p, kind: 'web', x: 400, y: 300, t: 0 });
+  run(DT, m);
+  if (m.tele) err('root lock: nor while its web is in flight');
+  Game.projectiles = []; run(DT, m);
+  if (!m.tele) err('root lock: once its foe is free, the slam comes');
+  // servants fall with their master: no kills, no experience for them
+  p = fresh(); m = mob('malgrath', 420);
+  E.summonAdds(m, 'frost_skeleton', 2, p);
+  const adds = Game.units.filter((u) => u.summoner === m), kills = p.kills;
+  E.killUnit(m, p);
+  if (adds.length !== 2 || adds.some((u) => u.alive || !u.dissolve) || p.kills !== kills + 1) err('servants: summoned help should crumble with its master, worth nothing');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

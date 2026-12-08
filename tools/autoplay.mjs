@@ -157,6 +157,9 @@ function fight(m) {
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
     if (u.tele && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true;
+    // a charge about to land with the hero in its lane is jumped (a bash is taken)
+    const c = u.cast;
+    if (c && c.kind === 'charge' && c.total - c.el < 0.35 && !p.air && p.x >= Math.min(c.x0, c.x1) - 30 && p.x <= Math.max(c.x0, c.x1) + 30) G.Input.jumpPressed = true;
     if (u.cast && u.cast.kind === 'nova' && Math.abs(u.x - p.x) < u.cast.ab.r + 20) { stop(); if (u.x > p.x && p.x > 30) G.Input.left = true; else G.Input.right = true; return; }
   }
   if (p.hp / p.st.maxHp < 0.35 && p.potionCd <= 0) G.usePotion(p, 'hp');
