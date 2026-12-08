@@ -8,8 +8,6 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 // Loot flying into the bags: the kinds that fly (any quest reward but materials and junk does too),
 // how many at once, the icon's size, the height of its arc, the flight's and the button's bump's ms.
 const FLY = { kinds: ['equip', 'bag', 'gem', 'setting', 'recipe'], max: 4, size: 30, arc: 110, ms: 450, bump: 180 };
-// The comfort switches under the sound settings: the Settings key, the label, whether the row is
-// offered here (show) and what follows a change (then).
 // Notices (UI.toast): the tier of each kind (others are 1), how long each tier stays (ms) before its
 // 0.8 s fade, and how many show at once.
 const TOAST = { tier: { level: 3, legendary: 3, epic: 3, gold: 2, rare: 2, gleam: 2, ach: 2, info: 1, quest: 1 }, life: { 1: 2000, 2: 3000, 3: 4200 }, fade: 800, max: 3 };
@@ -21,6 +19,24 @@ function overlapArea(r, x1, y1, x2, y2) { return Math.max(0, Math.min(r.x2, x2) 
 function unitTall(u) { return typeof unitHeight === 'function' ? unitHeight(u) : u.h; }
 // How long the level-up moment shows (ms; style.css #moment.show runs as long).
 const LEVEL_MOMENT = 3800;
+// Refusals (UI.error): the same message again within `same` ms only ticks; the buzzer at most once per `buzz` ms.
+const ERR = { same: 1500, buzz: 1500 };
+// How a refusal sounds, from what came before (st: the last message, when, and the last buzzer):
+// 'again' the same one mashed (its words stay, a tick), 'tick' a new one too soon after the buzzer, 'buzz'.
+function errorCue(st, msg, now) {
+  const again = msg === st.msg && now - st.at < ERR.same;
+  st.msg = msg; st.at = now;
+  if (again) return 'again';
+  if (now - st.buzz < ERR.buzz) return 'tick';
+  st.buzz = now;
+  return 'buzz';
+}
+// A cooldown just over: an ability whose full cooldown is `ring` s or more pings a gold ring from its
+// button for `ms`; one of `bell` s or more rings a soft bell too.
+const READY = { ring: 4, bell: 15, ms: 400 };
+// What a wheel button does as its own cooldown goes from `before` to `now` seconds left (of `full`):
+// 0 nothing, 1 the ring, 2 the ring and the bell.
+function readyPing(before, now, full) { return before > 0 && now <= 0 ? (full >= READY.bell ? 2 : full >= READY.ring ? 1 : 0) : 0; }
 // The stats a level raised, in words: "+3 Strength, +2 Stamina".
 function statGainText(g) { return ['str', 'agi', 'sta', 'int', 'spi'].filter((k) => g && g[k] > 0).map((k) => `+${g[k]} ${STAT_NAMES[k]}`).join(', '); }
 // Levels gained in one run (from one grant of experience) told as one: the last level, the stats and
@@ -45,9 +61,14 @@ function toastRoom(tiers, tier) {
   const low = Math.min(...tiers);
   return tier < low ? -1 : tiers.indexOf(low);
 }
+// The comfort switches under the sound settings: the Settings key, the label, whether the row is
+// offered here (show) and what follows a change (then). Vibration shows where something can vibrate (the
+// app, or a touch browser that can), Large Controls on a touch screen.
 const COMFORT_ROWS = [
   { k: 'shake', label: 'Screen Shake' },
   { k: 'calm', label: 'Reduce Motion', then: () => UI.applyComfort() },
+  { k: 'haptics', label: 'Vibration', show: () => IS_APP || (Input.touch && typeof navigator !== 'undefined' && !!navigator.vibrate), then: () => { if (Settings.haptics) haptic('confirm'); } },
+  { k: 'bigCtl', label: 'Large Controls', show: () => Input.touch, then: () => Render.resize() },
 ];
 const UI = {
   root: null, wins: {}, isDirty: true, preview: null, sel: null, npc: null, detail: null, choice: null,
@@ -295,12 +316,13 @@ const UI = {
       <div id="wheel"></div>
       <div id="xpbar"><div class="fill"></div><span></span></div>
       <div id="money"></div>
-      <div id="errors"></div><div id="toasts"></div><div id="banner" class="hidden"></div><div id="moment" class="hidden"></div><div id="emotes"></div>
+      <div id="errors"></div><div id="toasts"></div><div id="banner" class="hidden"></div><div id="moment" class="hidden"></div><div id="emotes"></div><div id="coach"></div>
     </div>`);
     this.root.appendChild(hud);
     this.hud = hud;
     // a new hero starts with no level-up waiting, the XP bar at its own level and the fades worked out afresh
     clearTimeout(this._dingT); this._ding = null; this._dingT = 0; this.bannerLockT = 0; this._xpLv = p.level; this._xpRoll = 0; this._bump = null; this.occ = null;
+    this._coach = null; // a tip showing went with the old HUD; those waiting wait for their own hero (coachNext)
     // menu buttons
     const mb = $('#menubar', hud);
     for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['chron', 'Deeds', 'Y'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
@@ -316,8 +338,9 @@ const UI = {
     // skill wheel, bottom right: a big attack button, the four abilities chosen
     // in the Spells window around it, and the potions. Buttons fire on press.
     const wheel = $('#wheel', hud);
+    // a press is felt as a tap under the thumb, or as a refusal when it ends in an error (errN counts them)
     const press = (el, fn) => {
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Game.paused) return; SFX.unlock(); el.classList.add('on'); fn(); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Game.paused) return; SFX.unlock(); el.classList.add('on'); const n = this.errN; fn(); haptic(this.errN !== n ? 'reject' : 'tap'); });
       for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => el.classList.remove('on'));
     };
     const atk = h(`<div class="wh-btn wh-atk" data-act="attack" data-tip="attack"><img src="${Icons.attack(p)}"><span class="kb" data-kb="attack">R</span></div>`);
@@ -375,9 +398,10 @@ const UI = {
   buildTouch() {
     if (!Input.touch) return;
     this.root.classList.add('is-touch');
+    // the buttons sit in a box the size of the wheel's, in the same corner, so Large Controls grows both alike
     const t = h(`<div class="touch">
-      <div class="stick idle"><div class="knob"></div></div><div class="tb tj" data-k="jump">▲</div>
-      <div class="tb tint hidden" data-k="interact">E</div><div class="tb ttgt" data-k="target">◎</div>
+      <div class="stick idle"><div class="knob"></div></div>
+      <div class="tbtns"><div class="tb tj" data-k="jump">▲</div><div class="tb tint hidden" data-k="interact">E</div><div class="tb ttgt" data-k="target">◎</div></div>
     </div>`);
     this.root.appendChild(t);
     const set = (k, v) => {
@@ -389,11 +413,13 @@ const UI = {
       const k = b.dataset.k;
       const down = (e) => {
         e.preventDefault(); if (Game.paused) return; SFX.unlock(); b.classList.add('on');
+        const n = this.errN; // a press that ends in an error feels refused under the thumb
         if (k === 'left' || k === 'right') set(k, true);
         else if (k === 'jump') { if (!this.blocking()) Input.jumpPressed = true; }
         else if (k === 'attack') startAttack(Game.player);
         else if (k === 'interact') Game.interact();
         else if (k === 'target') cycleTarget(Game.player);
+        haptic(this.errN !== n ? 'reject' : 'tap');
       };
       const up = (e) => { e.preventDefault(); b.classList.remove('on'); if (k === 'left' || k === 'right') set(k, false); };
       b.addEventListener('touchstart', down, { passive: false });
@@ -500,10 +526,18 @@ const UI = {
       if (m.dataset.sweep !== String(v)) { m.dataset.sweep = v; m.style.background = v > 0 ? `conic-gradient(rgba(8,5,14,0.74) ${v}%, transparent 0)` : 'none'; }
       const t = b.querySelector('.cdt'); if (t && t.textContent !== String(txt)) t.textContent = txt;
     };
+    const tnow = performance.now();
     for (const b of hud.querySelectorAll('#wheel .wh-sk')) {
       const ab = ABIL[b.dataset.ab];
       if (!ab) continue;
       const own = p.cds[ab.id] || 0, cd = Math.max(own, ab.offGcd ? 0 : p.gcd);
+      // a long cooldown that just ran out pings (readyPing): a gold ring off the button's face, a bell for the longest
+      if (b._ab === ab.id && b._cd > 0 && own <= 0 && p.alive) {
+        const k = readyPing(b._cd, own, playerCd(p, ab));
+        if (k) { b.classList.add('ready'); b._readyT = tnow + READY.ms; if (k > 1) SFX.play('ready'); }
+      }
+      b._ab = ab.id; b._cd = own;
+      if (b._readyT && tnow >= b._readyT) { b._readyT = 0; b.classList.remove('ready'); }
       sweep(b, cd > 0 ? cd / (own > 0 ? playerCd(p, ab) : 1) : 0, own >= 1 ? Math.ceil(own) : '');
       // lit while an aura makes its next cast instant (Squall Line, Static Build-up, Kindled Faith...)
       const inst = ab.cast ? instantAura(p, ab) : null;
@@ -522,7 +556,8 @@ const UI = {
       sweep(b, p.potionCd > 0 ? p.potionCd / POTION_CD : 0, '');
     }
     const tp = $('#wheel .wh-tp', hud);
-    if (tp) { tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
+    // the way home cannot be taken in a fight: its button steps aside until the fight is over
+    if (tp) { tp.classList.toggle('hidden', inCombat(p) && !(p.cast && p.cast.recall)); tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
     const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
     // xp: a level gained fills the bar to the end, then it starts again from empty (_xpRoll)
     const xb = $('#xpbar', hud), xf = xb.firstElementChild;
@@ -539,6 +574,7 @@ const UI = {
     if ((this.occN = (this.occN || 0) + 1) % 3 === 0) this.updateOcclusion(p);
     // touch interact button
     if (Input.touch) { const it = Game.nearestInteractable(); const ib = $('.tint', this.root); if (ib) { ib.classList.toggle('hidden', !it); if (it) ib.textContent = it.kind === 'npc' ? '💬' : it.kind === 'door' ? '⇥' : '✋'; } }
+    if (this.coachTick) this.coachTick(dt);
     // errors fade
     if (this.errT > 0) { this.errT -= dt; if (this.errT <= 0) $('#errors', hud).textContent = ''; } // in real time, so a message stays as long on any screen
     if (this.isDirty) { this.isDirty = false; this.refreshDirty(); }
@@ -661,7 +697,7 @@ const UI = {
       b.dataset.drawn = 1; b.dataset.ab = id || '';
       b.classList.toggle('empty', !ab);
       const img = b.querySelector('img');
-      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'queued', 'proc'); }
+      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'queued', 'proc', 'ready'); b._ab = null; }
     }
   },
 
@@ -710,6 +746,7 @@ const UI = {
     const b = this._bump;
     if (b && performance.now() < b.until) { const o = el.querySelector(`[data-o="${b.key}"]`); if (o) o.classList.add('bump'); }
     if (this.occ) this.occ.n = 99; // the tracker changed size: the fades measure it again
+    if (this._coach && this._coach.at === 'tracker') this.coachGlow(); // a coach tip about it glows on the new line
   },
   // The way line under a quest's name: ◆ here, or the way to go (← → by the edges, ⤓ into a cave, ⇥ through
   // another door) and where it leads, with the screens left to cross; ✈ a town to travel to that is nearer.
@@ -726,11 +763,46 @@ const UI = {
   trackerBump(qid, i) { this._bump = { key: qid + ':' + i, until: performance.now() + 350 }; this.dirty(); },
 
   // ================================================================= feedback
-  error(msg) {
+  // A refusal: red words at the top, and the thing it is about shakes once where the thumb is (anchor:
+  // 'ab:<id>' a wheel button, 'slot:<i>' an empty one, 'pot:hp'/'pot:mp', 'recall', 'mount', 'bags' the
+  // bags button, 'res' the resource bar, 'target' the target frame). Mashing the same refused press only
+  // ticks and shakes again; the buzzer sounds at most once per ERR.buzz ms (errorCue). errN counts them,
+  // so a press can tell it was refused (a 'reject' haptic).
+  error(msg, anchor) {
+    this.errN = (this.errN || 0) + 1;
     if (!this.hud) return;
+    const cue = errorCue(this._err || (this._err = { msg: null, at: -1e9, buzz: -1e9 }), msg, performance.now());
+    this.nope(anchor);
     const el = $('#errors', this.hud);
-    el.textContent = msg; this.errT = 1.6;
-    SFX.play('error');
+    this.errT = 1.6;
+    if (cue === 'again' && el.textContent === msg) return SFX.play('tick');
+    el.textContent = msg;
+    SFX.play(cue === 'buzz' ? 'error' : 'tick');
+  },
+  // The anchor of a refusal gives one small shake (the translate property, so nothing is laid out again);
+  // the resource bar flushes red instead.
+  nope(anchor) {
+    const el = this.anchorEl(anchor);
+    if (!el) return;
+    const cls = anchor === 'res' ? 'nope-res' : 'nope';
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el._nopeT); el._nopeT = setTimeout(() => el.classList.remove(cls), 450);
+  },
+  // The HUD piece an anchor names (refusals and coach tips), or null when it is not showing.
+  anchorEl(a) {
+    if (!a || !this.hud) return null;
+    const shown = (el) => (el && !el.classList.contains('hidden') ? el : null);
+    if (a.startsWith('ab:')) { for (const b of this.hud.querySelectorAll('#wheel .wh-sk')) if (b.dataset.ab === a.slice(3)) return b; return null; }
+    if (a.startsWith('slot:')) return $(`#wheel .wh-sk.s${+a.slice(5) || 0}`, this.hud);
+    if (a.startsWith('pot:')) return $(`#wheel .wh-pot[data-pot="${a === 'pot:mp' ? 'mp' : 'hp'}"]`, this.hud);
+    if (a === 'recall') return shown($('#wheel .wh-tp', this.hud));
+    if (a === 'mount') return shown($('#wheel .wh-mnt', this.hud));
+    if (a === 'res') return $('#pf .bar.res', this.hud);
+    if (a === 'target') return shown($('#tf', this.hud));
+    if (a === 'bags') { const mb = $('#menubar', this.hud); return mb && (mb.classList.contains('shut') ? $('.mb-fold', mb) : $('[data-w="bags"]', mb)); }
+    if (a === 'tracker') return $('#tracker .tq-w', this.hud) || $('#tracker .tq', this.hud);
+    if (a === 'stick') return $('.touch .stick', this.root);
+    return null;
   },
   // A notice under the top of the screen. Its tier (TOAST.tier: 3 a level or a find of note, 2 the gold and
   // rare ones, 1 the rest) sets how long it stays and which one gives way when a fourth comes; one with a
@@ -1403,9 +1475,9 @@ const UI = {
   // and music, a volume slider, then the comfort switches (COMFORT_ROWS, kept in Settings).
   settingsHTML() {
     const comfort = COMFORT_ROWS.filter((r) => !r.show || r.show()).map((r) => `<div class="gm-row"><span>${r.label}</span><button class="gm-sw" data-c="${r.k}"></button></div>`).join('');
-    return `<div class="gm-row"><span>Sound Effects</span><button class="gm-sw" data-k="sfx"></button></div>
+    return `<div class="gm-sound"><div class="gm-row"><span>Sound Effects</span><button class="gm-sw" data-k="sfx"></button></div>
       <div class="gm-row"><span>Music</span><button class="gm-sw" data-k="mus"></button></div>
-      <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div>
+      <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div></div>
       <div class="gm-comfort">${comfort}</div>`;
   },
   bindSettings(el) {
@@ -1718,11 +1790,14 @@ const UI = {
     const keys = Input.touch
       ? `<div>Drag on the left half of the screen to move (drag up to jump, down to drop from a ledge). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
       : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>S / ↓</b> drop from a ledge · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
+    // the welcome says only what the first minute needs; the rest is told as it comes (UI.coach) and
+    // kept here, under Controls & Help in the menu
+    const quests = '<p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. A yellow <b class="gold-t">?</b> means a quest is ready to hand in.</p>';
     $('.wb', el).innerHTML = `<div class="pad">
-      ${helpOnly ? '' : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>
-      <p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. The Class Trainer in every town (a <b class="gold-t">✦</b> over their head when you have something to learn) teaches new abilities and stronger ranks for gold. A yellow <b class="gold-t">?</b> means a quest is ready to hand in. Walk off the edge of the screen to travel, and look for cave entrances.</p>`}
+      ${helpOnly ? `${quests}<p>The Class Trainer in every town (a <b class="gold-t">✦</b> over their head when you have something to learn) teaches new abilities and stronger ranks for gold. Walk off the edge of the screen to travel, and look for cave entrances.</p>`
+        : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>${quests}`}
       ${keys}
-      <p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: jump up from underneath, and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p></div>
+      ${helpOnly ? '<p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: jump up from underneath, and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p>' : ''}</div>
       <div class="row"><button class="btn gold" id="i-ok">${helpOnly ? 'Close' : 'Begin'}</button></div>`;
     $('#i-ok', el).onclick = () => this.closeWin('intro');
   },

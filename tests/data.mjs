@@ -2163,5 +2163,107 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (Object.entries(mk.cells).some(([id, c]) => c.avail && S[id].zone === 'scorchfield')) err('map: no ! on the other side\'s home ground');
 }
 
+// ---------------------------------------------------------------- the thumb: haptics, refusals, Large Controls, coach tips
+{
+  // haptics are sparing (each kind keeps its own gap), off with the Vibration switch, the app's own
+  // first, and in a browser never a buzz for a plain press
+  const H = loadGame();
+  let T = 1e6; const D0 = H.Date;
+  H.Date = class extends D0 { static now() { return T; } };
+  const nat = []; H.window.EmbervaleNative = { haptic: (k) => nat.push(k) };
+  H.Settings.haptics = true;
+  const hr = [H.haptic('tap'), H.haptic('tap')]; T += 79; hr.push(H.haptic('tap')); T += 2;
+  hr.push(H.haptic('tap'), H.haptic('reject'), H.haptic('confirm')); T += 300;
+  hr.push(H.haptic('confirm')); T += 101;
+  hr.push(H.haptic('confirm'), H.haptic('boom'));
+  if (hr.join() !== 'true,false,false,true,true,true,false,true,false' || nat.join() !== 'tap,tap,reject,confirm,confirm') err(`haptics: each kind keeps its own gap (tap 80 ms, confirm 400 ms), no unknown kinds: ${hr} / ${nat}`);
+  H.Settings.haptics = false; T += 1000;
+  if (H.haptic('heavy') || nat.length !== 5) err('haptics: the Vibration switch turns them all off');
+  H.Settings.haptics = true; delete H.window.EmbervaleNative; T += 1000;
+  const vib = []; H.navigator = { vibrate: (ms) => vib.push(ms) };
+  const web = [H.haptic('tap'), H.haptic('reject'), H.haptic('heavy')];
+  if (web.join() !== 'false,true,true' || vib.join() !== '12,25') err(`haptics: a browser buzzes for a refusal and a heavy blow, never for a plain press: ${web} / ${vib}`);
+  H.Date = D0; delete H.navigator;
+  if (!H.COMFORT.haptics || H.COMFORT.bigCtl) err('comfort: Vibration starts on, Large Controls off');
+  // Large Controls: 1.1 to 1.2 times, more on a small screen; off, the controls keep their size
+  const ks = [H.ctlScale(1, false), H.ctlScale(0.5, false), H.ctlScale(1, true), H.ctlScale(0.8, true), H.ctlScale(0.4, true)];
+  if (ks[0] !== 1 || ks[1] !== 1 || ks[2] !== 1.1 || !(ks[3] > 1.1 && ks[3] < 1.2) || ks[4] !== 1.2) err(`comfort: Large Controls scale ${ks}`);
+
+  const CORE = ['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js'];
+  const Q = loadGame([...CORE, 'js/ui.js', 'js/ui_intro.js']);
+  Q.Input = { left: false, right: false, jumpPressed: false, touch: false };
+  Q.Store.get = (k, f) => f; Q.Store.set = () => true;
+  const { Game } = Q, U = Q.UI;
+  // a refusal: its words once, a mash of it only ticks, and the buzzer at most once in 1.5 s
+  const st = { msg: null, at: -1e9, buzz: -1e9 };
+  const cues = [['A', 0], ['A', 500], ['B', 800], ['B', 2000], ['B', 3600], ['A', 3700], ['A', 5300]].map(([m, t]) => Q.errorCue(st, m, t));
+  if (cues.join() !== 'buzz,again,tick,again,buzz,tick,buzz') err(`refusals: mashed ones tick, the buzzer waits 1.5 s: ${cues}`);
+  U.hud = null; const n0 = U.errN || 0; U.error('No'); U.error('No');
+  if (U.errN !== n0 + 2) err('refusals: every refusal is counted (a press that was refused buzzes, not taps)');
+  // a cooldown just over: a ring from 4 s, a bell too from 15 s, only as it reaches 0
+  const pings = [Q.readyPing(0.3, 0, 20), Q.readyPing(0.3, 0, 8), Q.readyPing(0.3, 0, 2), Q.readyPing(0, 0, 20), Q.readyPing(1, 0.5, 20)];
+  if (pings.join() !== '2,1,0,0,0' || Q.READY.ring !== 4 || Q.READY.bell !== 15) err(`ready: ring from 4 s, bell from 15 s, as the cooldown ends: ${pings}`);
+  // the settings: Vibration where a phone can, Large Controls on a touch screen only
+  const opts = () => (U.settingsHTML().match(/data-c="(\w+)"/g) || []).map((s) => s.slice(8, -1));
+  const desk = opts(); Q.Input.touch = true; Q.navigator = { vibrate() {} }; const phone = opts(); Q.Input.touch = false; delete Q.navigator;
+  if (desk.includes('bigCtl') || desk.includes('haptics') || !phone.includes('bigCtl') || !phone.includes('haptics')) err(`comfort: Vibration and Large Controls on a phone only: ${desk} / ${phone}`);
+
+  // coach tips: a new hero gets them, one who played before the coach came does not; each once
+  const ch = Q.newCharacter('Coach', 'human', 'mage', '#fff', '#000');
+  if (ch.taught.tip !== 1 || !Q.coachDue(ch, 'quest')) err('coach: a new hero gets the tips');
+  const vet = Object.assign(Q.newCharacter('Vet', 'human', 'rogue', '#fff', '#000'), { intro: true }); delete vet.taught;
+  Q.coachStart(vet);
+  const vet2 = Object.assign(Q.newCharacter('Vet2', 'human', 'rogue', '#fff', '#000'), { intro: true, taught: { wolfstun: 1 } }); delete vet2.taught.tip;
+  Q.coachStart(vet2);
+  const mid = Object.assign(Q.newCharacter('Mid', 'human', 'rogue', '#fff', '#000'), { intro: false, taught: {} }); Q.coachStart(mid);
+  if (Q.coachDue(vet, 'quest') || Q.coachDue(vet2, 'quest') || vet2.taught.wolfstun !== 1 || !Q.coachDue(mid, 'quest')) err('coach: a hero from an old save who has played gets no tips (the danger warnings kept); one on the welcome does');
+  // every tip is one short line, for a phone and for a keyboard, and there are few kinds
+  const ids = Object.keys(Q.COACH);
+  if (ids.length > Q.COACH_MAX) err(`coach: at most ${Q.COACH_MAX} kinds of tip, there are ${ids.length}`);
+  for (const id of ids) for (const t of [true, false]) { const s = Q.coachText(id, t); if (!s || s.length > 64) err(`coach: ${id} (${t ? 'touch' : 'keys'}) should be one short line: ${s}`); }
+  if (Q.coachText('potion', true) === Q.coachText('potion', false) || Q.coachText('rope', true) === Q.coachText('rope', false)) err('coach: the potion and rope tips name the key on a keyboard');
+  // one at a time, in turn; a tip that cannot wait cuts in; each shows once a hero, for COACH_LIFE ms of play
+  const pool = {};
+  const fake = () => { const cls = new Set(); return { textContent: '', offsetWidth: 0, dataset: {}, cls, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) }, querySelector: (s) => pool[s] || (pool[s] = fake()), querySelectorAll: () => [] }; };
+  U.hud = fake(); U.root = fake(); U.storyOn = false; U._coach = null; U._coachQ = [];
+  const pill = U.hud.querySelector('#coach'), tq = U.hud.querySelector('#tracker .tq-w');
+  const p = Q.makePlayer(ch); Game.player = p; Game.paused = false;
+  const seen = [], tick = (s) => { U.coachTick(s); const c = U._coach; if (c && seen[seen.length - 1] !== c.id) seen.push(c.id); };
+  if (!U.coach('quest') || U.coach('quest')) err('coach: a tip waits once in the queue');
+  tick(0.016);
+  if (pill.textContent !== Q.coachText('quest', false) || !pill.cls.has('show') || !tq.cls.has('coached') || !ch.taught['tip:quest']) err('coach: the quest tip shows, its tracker glows, and it is marked as seen');
+  U.coach('rope'); U.coach('gear');
+  tick(4);
+  U.coach('potion'); // cannot wait: the quest tip has had 4 s, so it is not shown again
+  if ((U._coach || {}).id !== 'potion') err('coach: low health cuts in at once');
+  Game.paused = true; tick(10); Game.paused = false;
+  if ((U._coach || {}).id !== 'potion') err('coach: a tip waits out the pause');
+  for (let i = 0; i < 40; i++) tick(0.5);
+  if (seen.join() !== 'quest,potion,rope,gear' || U._coach || pill.cls.has('show') || tq.cls.has('coached')) err(`coach: one at a time, in turn, then gone: ${seen}`);
+  U.coach('gear'); U.coach('quest');
+  if (U._coachQ.length) err('coach: a tip is shown once a hero');
+  // one cut short at its start comes back after the urgent one
+  const ch2 = Q.newCharacter('Two', 'orc', 'warrior', '#fff', '#000'); Game.player = Q.makePlayer(ch2); seen.length = 0;
+  U.coach('mark'); tick(0.016); tick(1); U.coach('potion'); for (let i = 0; i < 40; i++) tick(0.5);
+  if (seen.join() !== 'mark,potion,mark') err(`coach: a tip cut short at its start shows again after: ${seen}`);
+  // a tip waiting for one hero is not shown to the next
+  seen.length = 0; Game.player = Q.makePlayer(Q.newCharacter('Three', 'elf', 'priest', '#fff', '#000'));
+  U.coach('rope'); Game.player = Q.makePlayer(Q.newCharacter('Four', 'elf', 'priest', '#fff', '#000'));
+  for (let i = 0; i < 4; i++) tick(0.5);
+  if (seen.length) err(`coach: a tip waiting for another hero is dropped: ${seen}`);
+  Game.player = Q.makePlayer(vet);
+  if (U.coach('quest')) err('coach: a veteran gets none');
+  // the low-health tip needs a healing potion the hero can drink
+  const pp = Q.makePlayer(Q.newCharacter('Pots', 'human', 'warrior', '#fff', '#000'));
+  const hpId = Object.keys(Q.POTIONS).find((k) => Q.POTIONS[k].type === 'hp' && Q.POTIONS[k].req <= 1), mpId = Object.keys(Q.POTIONS).find((k) => Q.POTIONS[k].type === 'mp');
+  const hiId = Object.keys(Q.POTIONS).find((k) => Q.POTIONS[k].type === 'hp' && Q.POTIONS[k].req > 1);
+  pp.bags = pp.bags.map(() => null); const hasPot = [Q.hasHpPotion(pp)];
+  pp.bags[2] = Q.makePotion(mpId); hasPot.push(Q.hasHpPotion(pp));
+  pp.bags[3] = Q.makePotion(hiId); hasPot.push(Q.hasHpPotion(pp));
+  pp.bags[4] = Q.makePotion(hpId); hasPot.push(Q.hasHpPotion(pp));
+  if (hasPot.join() !== 'false,false,false,true') err(`coach: a healing potion to drink (not mana, not above the level): ${hasPot}`);
+  U.hud = null; U.root = null;
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

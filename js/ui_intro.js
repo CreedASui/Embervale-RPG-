@@ -15,7 +15,76 @@ function storyScenes(p) {
   ];
 }
 
+// The coach's tips (UI.coach): one line each, shown the first time its moment comes, one at a time, for
+// COACH_LIFE ms of play, at most COACH_MAX kinds in all. `at` names the HUD piece that glows while it shows
+// (UI.anchorEl); `now` marks one that cannot wait its turn. Keys follow the key bindings.
+const COACH_LIFE = 5000, COACH_MAX = 8;
+const keyOr = (a, d) => (typeof Keys !== 'undefined' && Keys.first(a)) || d;
+// every key bound to an action: "W or ↑"
+const keysOr = (a, d) => (typeof Keys !== 'undefined' && (Keys.binds[a] || []).filter(Boolean).map((k) => Keys.label(k)).join(' or ')) || d;
+const COACH = {
+  quest: { text: 'Your quest is tracked at the left: its line points the way', at: 'tracker' },
+  mark: { text: 'Creatures marked ◆ are the ones your quests need' },
+  gear: { touch: 'Better gear: open Bags and tap it to wear it', desk: () => `Better gear: open Bags (${keyOr('bags', 'B')}) and right-click it to wear it`, at: 'bags' },
+  potion: { touch: 'Low health: tap the potion button', desk: () => `Low health: press ${keyOr('hp', '7')} for a potion`, at: 'pot:hp', now: true },
+  rope: { touch: 'Hold the stick up at a rope to climb', desk: () => `Hold ${keysOr('up', 'W')} at a rope to climb`, at: 'stick' },
+};
+function coachText(id, touch) {
+  const c = COACH[id];
+  const t = touch ? c.touch || c.text : c.desk || c.text;
+  return typeof t === 'function' ? t() : t;
+}
+
 Object.assign(UI, {
+  // A coach tip, the first time its moment comes for this hero (coachDue): queued behind the one showing,
+  // or (one that cannot wait) shown at once, the one it cuts short coming back after it if it had only
+  // just begun. Each waits out the pause, the story and the welcome.
+  coach(id) {
+    const p = Game.player, tip = COACH[id];
+    if (!p || !tip || !coachDue(p.ch, id)) return false;
+    const q = this._coachQ || (this._coachQ = []), c = this._coach;
+    if ((c && c.id === id) || q.some((x) => x.id === id && x.ch === p.ch)) return false;
+    if (!tip.now) { q.push({ id, ch: p.ch }); return true; }
+    q.unshift({ id, ch: p.ch });
+    if (c) { if (COACH_LIFE - c.left < 2000) q.splice(1, 0, { id: c.id, ch: c.ch }); this.coachEnd(); }
+    this.coachNext();
+    return true;
+  },
+  // The next tip waiting for this hero, once the world runs (counted down in updateHUD: coachTick).
+  coachNext() {
+    const p = Game.player, q = this._coachQ, el = this.hud && $('#coach', this.hud);
+    if (this._coach || !q || !q.length || !p || !el || Game.paused || this.storyOn) return;
+    let n;
+    while ((n = q.shift()) && n.ch !== p.ch); // tips left over from another hero are dropped
+    if (!n) return;
+    coachMark(p.ch, n.id);
+    el.textContent = coachText(n.id, Input.touch);
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    this._coach = { id: n.id, ch: n.ch, left: COACH_LIFE, at: COACH[n.id].at, el: null };
+    this.coachGlow();
+  },
+  coachTick(dt) {
+    const c = this._coach;
+    if (!c) { if (this._coachQ && this._coachQ.length) this.coachNext(); return; }
+    if (!Game.paused && (c.left -= dt * 1000) <= 0) this.coachEnd();
+  },
+  // the HUD piece the tip is about glows while it shows (found again if it was drawn anew)
+  coachGlow() {
+    const c = this._coach;
+    if (!c || !c.at) return;
+    const a = this.anchorEl(c.at);
+    if (a === c.el) return;
+    if (c.el) c.el.classList.remove('coached');
+    c.el = a;
+    if (a) a.classList.add('coached');
+  },
+  coachEnd() {
+    const c = this._coach, el = this.hud && $('#coach', this.hud);
+    this._coach = null;
+    if (c && c.el) c.el.classList.remove('coached');
+    if (el) el.classList.remove('show');
+  },
+
   story(p, done) {
     const scenes = storyScenes(p).filter(([[k, id]]) => (k === 'town' ? TOWN_IMAGES : BG_IMAGES)[id]);
     if (!scenes.length) return done();

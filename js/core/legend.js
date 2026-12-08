@@ -157,7 +157,7 @@ function unsocket(p, t) {
   const it = itemAt(p, t);
   const gems = it && it.sockets ? it.sockets.filter(Boolean) : [];
   if (!gems.length) return false;
-  if (freeSlots(p) < gems.length) { UI.error('Not enough room in your bags for the gems'); return false; }
+  if (freeSlots(p) < gems.length) { UI.error('Not enough room in your bags for the gems', 'bags'); return false; }
   for (const g of gems) addItem(p, makeGem(g.stat, g.tier, 1));
   it.sockets = it.sockets.map(() => null);
   if (t.where === 'eq') recalcPlayer(p, false);
@@ -199,7 +199,7 @@ function quarterBuy(p, zone, e) {
     UI.toast(`${e.name} unlocked for all your heroes`, 'gold');
   } else {
     const it = e.make(p);
-    if (!addItem(p, it)) return UI.error('Inventory is full');
+    if (!addItem(p, it)) return UI.error('Inventory is full', 'bags');
     if (e.once) (p.ch.bought = p.ch.bought || {})[zone + ':' + e.id] = 1;
   }
   p.money -= e.price;
@@ -215,7 +215,7 @@ function giveShards(p, n, quiet) {
 function shardBuy(p, e) {
   if ((p.shards || 0) < e.price) return UI.error('Not enough Rift Shards');
   const it = e.make(p);
-  if (!addItem(p, it)) return UI.error('Inventory is full');
+  if (!addItem(p, it)) return UI.error('Inventory is full', 'bags');
   p.shards -= e.price;
   UI.log(`You receive: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>`, 'loot', true);
   SFX.play('coin'); UI.dirty(); Game.save();

@@ -40,6 +40,7 @@ const Game = {
     if (this.player.petAlive && (this.player.cls === 'hunter' || this.player.cls === 'warlock') && this.player.level >= 3) summonPet(this.player, this.player.cls === 'hunter' ? 'wolf' : 'skeleton');
     UI.enterWorld(this.player);
     if (ch.handsNote) { UI.log(`${this.player.equip.weapon && this.player.equip.weapon.sub === 'staff' ? 'A staff needs both hands now' : 'Your weapon needs both hands'}: your ${escapeHTML(ch.handsNote)} is in your bags. A one-handed weapon leaves a hand free for it.`, 'sys', true); delete ch.handsNote; }
+    coachStart(ch); // a hero who has played before gets no coach tips
     if (!ch.intro) { ch.intro = true; const p = this.player; if (UI.story) UI.story(p, () => UI.intro(p)); else UI.intro(p); } // the opening story, then the welcome
   },
 
@@ -94,6 +95,11 @@ const Game = {
     else if (p.pet && !p.pet.alive) p.pet = null;
     resetEvents(); maybeGoblin(sc); legendEnter(sc);
     if (this.units.some((u) => u.guardMax && u.alive)) teachGuard(2.4); // a guarded foe here: its rule, once, before the fight (after the banner)
+    // the first creatures a quest needs, and the first ropes: the coach says how to tell them, and how to climb
+    if (UI.coach) {
+      if (coachDue(p.ch, 'mark') && this.units.some((u) => u.kind === 'mob' && u.alive && questNeedsMob(p, u.tpl.id))) UI.coach('mark');
+      if (this.ropes.length && coachDue(p.ch, 'rope')) UI.coach('rope');
+    }
     // bookkeeping
     p.ch.screen = id;
     if (HUBS.includes(id)) {
@@ -457,9 +463,11 @@ function collectDrop(p, d, silent) {
     return true;
   }
   if (d.item) {
-    if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground'); d.full = true; return false; }
+    if (!addItem(p, d.item)) { if (!d.full && !silent) UI.error('Inventory is full: it stays on the ground', 'bags'); d.full = true; return false; }
     d.full = false;
     if (!silent) { SFX.play('loot'); UI.flyIcon(d.item, d.x, d.y); } // into the bags, where the eye can follow it
+    // the first piece better than what is worn: the coach says how to put it on
+    if (!silent && d.item.kind === 'equip' && coachDue(p.ch, 'gear') && (d.up || (typeof isUpgrade === 'function' && isUpgrade(p, d.item))) && UI.coach) UI.coach('gear');
     logLoot(d.item);
     if (d.item.q >= 3) UI.toast(`${QUALITY[d.item.q].name} item: ${d.item.name}!`, d.item.q >= 5 ? 'legendary' : d.item.q >= 4 ? 'epic' : 'rare');
     if (d.item.q >= 5 && !silent) SFX.play('levelup');

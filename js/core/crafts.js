@@ -176,7 +176,7 @@ function bankWithdraw(p, k) {
   if (!addItem(p, copy)) {
     // a stack may have gone in partly
     if (it.stack && copy.count < it.count) { it.count = copy.count; Game.save(); Bank.save(slots); UI.dirty(); }
-    UI.error('Inventory is full');
+    UI.error('Inventory is full', 'bags');
     return false;
   }
   slots[k] = null;
@@ -384,11 +384,11 @@ function craftResult(p, r, tier, forCls) {
 function craft(p, r, tier, forCls) {
   const err = craftBlock(p, r, tier);
   if (err) { UI.error(err); return null; }
-  if (!freeSlots(p)) { UI.error('Inventory is full'); return null; }
+  if (!freeSlots(p)) { UI.error('Inventory is full', 'bags'); return null; }
   const mats = recipeMats(r, tier);
   for (const [id, n] of mats) takeMat(p, id, n);
   const it = craftResult(p, r, tier, forCls || p.cls);
-  if (!addItem(p, it)) { UI.error('Inventory is full'); return null; }
+  if (!addItem(p, it)) { UI.error('Inventory is full', 'bags'); return null; }
   UI.log(`You create: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
   if (it.q >= 3 && it.kind !== 'gem' && it.kind !== 'setting') UI.toast(`${QUALITY[it.q].name} craft: ${it.name}!`, it.q >= 4 ? 'epic' : 'rare');
   legendCraft(p, r, it);

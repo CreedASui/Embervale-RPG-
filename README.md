@@ -255,6 +255,22 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   Notices have tiers: a fallen boss or an epic find stays longest and is never pushed out by an
   objective's count, which counts on in one line. HUD buttons over the hero or the target fade so
   the fight shows through them.
+- *Made for the thumb.* The touch buttons meet a physical size: jump, the potions, the portal and
+  the interact and target buttons are bigger and spaced so that none touches another, a window's
+  close button and the small buttons take a wider tap, and the portal and mount buttons step aside
+  in a fight, where neither can be used. Large Controls (a phone setting) makes the skill wheel and
+  the touch buttons a tenth to a fifth bigger, more on a small screen. A refused press shakes the
+  button that was pressed (the resource bar flushes red when it runs short), mashing it only
+  ticks, and the buzzer sounds at most once in 1.5 seconds. A cooldown of 4 seconds or more pings
+  a gold ring from its button as it ends, with a soft bell from 15 seconds. Vibration (in the app,
+  or in a phone browser that can) gives a light tap for a press, a firmer one for a refused press,
+  a heavy one for a big blow or a stun on the hero, and a confirm for a quest handed in, a level or
+  a fallen boss; the app uses the phone's own touch feedback and needs no vibrate permission.
+- *Tips at the moment.* The welcome is short (the quest marks and the keys); the rest stays under
+  Controls & Help in the menu. A new hero gets one-line tips the first time each thing comes up:
+  the first quest (its tracker glows), creatures a quest needs, a better piece of gear, low health
+  in a fight with a potion at hand (its button glows), a rope to climb. One shows at a time, for
+  five seconds of play, each once; heroes who played before the tips came get none.
 - *Safe saves.* Progress saves on its own, and a copy of the last good save is kept beside it, read
   back if the save itself is ever damaged. A save that fails (storage full or blocked) says so on
   screen, with the time of the last one that held, and keeps trying until one goes through. A hero
@@ -333,7 +349,7 @@ runs its prey down. Gear still counts, since the pet strikes with its master's p
 | Target | Click a creature, `Tab` for the next | Tap a creature, or the target button |
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |
 | Potions | `7` `8` | Potion buttons |
-| Town portal (back to the zone's village, out of combat) | `9` | Portal button beside the potions |
+| Town portal (back to the zone's village, out of combat) | `9` | Portal button beside the potions (hidden in a fight) |
 | Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` talents, `O` crafts, `Y` deeds, `M` map, `Esc` menu | Top bar |
 
 ---

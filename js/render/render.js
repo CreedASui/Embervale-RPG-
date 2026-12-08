@@ -108,6 +108,10 @@ const Render = {
     stage.style.transform = `translate(${(vw - VW * s) / 2}px, ${(vh - STAGE_H * s) / 2}px) scale(${s})`;
     this.scale = s;
     this.safeArea(stage, vw, vh, s);
+    // Large Controls (a touch screen only): the skill wheel (0.84 at rest) and the touch buttons grow by --tk
+    const touch = (typeof Input !== 'undefined' && Input.touch) || 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const tk = ctlScale(s, touch && typeof Settings !== 'undefined' && Settings.bigCtl);
+    stage.style.setProperty('--tk', tk.toFixed(3)); stage.style.setProperty('--wk', (0.84 * tk).toFixed(3));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.k = clamp(s * dpr, 0.75, 2.5);
     this.canvas.width = Math.round(VW * this.k);

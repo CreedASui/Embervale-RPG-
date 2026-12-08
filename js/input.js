@@ -78,7 +78,7 @@ const Input = {
       case 's1': case 's2': case 's3': case 's4': { // the skill wheel's buttons
         e.preventDefault();
         const id = p.slots[+act[1] - 1];
-        if (id) useAbility(p, ABIL[id]); else UI.error(`Nothing on that button: choose abilities in Spells (${Keys.first('spells')})`);
+        if (id) useAbility(p, ABIL[id]); else UI.error(`Nothing on that button: choose abilities in Spells (${Keys.first('spells')})`, 'slot:' + (+act[1] - 1));
         break;
       }
       case 'up': case 'jump': if (!UI.blocking()) this.jumpPressed = true; e.preventDefault(); break;

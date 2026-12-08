@@ -8,10 +8,12 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -71,9 +73,10 @@ public class MainActivity extends Activity {
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setHapticFeedbackEnabled(false);
+        web.setHapticFeedbackEnabled(false); // long-presses stay silent; the game asks for its own (Haptics)
         web.setLongClickable(false);
         web.setOnLongClickListener(v -> true); // no text-selection popups mid-fight
+        web.addJavascriptInterface(new Haptics(web), "EmbervaleNative");
 
         setContentView(web);
         hideSystemBars();
@@ -198,6 +201,27 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (web != null) web.destroy();
         super.onDestroy();
+    }
+
+    /**
+     * The game's haptics (util.js haptic): the view's own feedback constants, which need no vibrate
+     * permission and follow the phone's own touch-feedback setting. A press is a key tap, a refused
+     * press a reject, a quest handed in or a level a confirm, and a heavy blow a long press.
+     */
+    public static final class Haptics {
+        private final View view;
+        Haptics(View view) { this.view = view; }
+
+        @JavascriptInterface
+        public void haptic(String kind) {
+            view.post(() -> {
+                int c = HapticFeedbackConstants.KEYBOARD_TAP;
+                if ("confirm".equals(kind)) c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.CONTEXT_CLICK;
+                else if ("reject".equals(kind)) c = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS;
+                else if ("heavy".equals(kind)) c = HapticFeedbackConstants.LONG_PRESS;
+                view.performHapticFeedback(c, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+            });
+        }
     }
 
     /** Version label added to the user agent so the game can tell it runs in the app. */

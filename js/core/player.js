@@ -12,9 +12,17 @@ function newCharacter(name, race, cls, skin, hair, hairStyle, body) {
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false, era: 2,
-    ranks: { [first]: 1 }, rankV: 2, slots: [first, null, null, null],
+    ranks: { [first]: 1 }, rankV: 2, slots: [first, null, null, null], taught: { tip: 1 },
   };
 }
+
+// Coach tips (UI.coach): one-line hints, each shown the first time its moment comes. They are kept in
+// ch.taught beside the danger warnings: 'tip' is 1 for a hero who gets them (one made since they came)
+// and 0 for one who had already played before (set on its first start since: it needs no tips), and
+// 'tip:<id>' marks one shown.
+function coachStart(ch) { const T = ch.taught || (ch.taught = {}); if (T.tip == null) T.tip = ch.intro ? 0 : 1; }
+function coachDue(ch, id) { const T = ch && ch.taught; return !!(T && T.tip && !T['tip:' + id]); }
+function coachMark(ch, id) { (ch.taught || (ch.taught = {}))['tip:' + id] = 1; }
 
 // The world was stretched from 20 to 25 levels when the cap rose to 30: an older
 // character moves to the level its zone now has, keeping its place in the story.
@@ -148,9 +156,9 @@ function runQueue(p) {
 
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
-  if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`);
-  if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned');
-  if (hasFlag(p, 'fear')) return UI.error('You are terrified');
+  if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`, 'ab:' + ab.id);
+  if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned', 'ab:' + ab.id);
+  if (hasFlag(p, 'fear')) return UI.error('You are terrified', 'ab:' + ab.id);
   // A press near the end of a cast, a cooldown or the global cooldown is kept (queueAbility) and fires the
   // moment it can; one made earlier is refused as before. A gathering or the portal never queues anything.
   if (p.cast) {
@@ -163,8 +171,8 @@ function useAbility(p, ab) {
   if (!ab.offGcd && p.gcd > 0) return queueAbility(p, ab);
   const inst = instantAura(p, ab); // a cast it makes instant and free goes off even with too little left
   const cost = inst && inst.free ? 0 : playerCost(p, ab);
-  if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
-  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Vanishing Act is not ready yet' : 'Cannot do that while in combat');
+  if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`, 'res');
+  if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Vanishing Act is not ready yet' : 'Cannot do that while in combat', 'ab:' + ab.id);
 
   let t = p;
   const needsEnemy = ab.target !== 'self' && abilityRange(ab) !== 0;
@@ -178,12 +186,12 @@ function useAbility(p, ab) {
       if (near) { t = near; setTarget(p, t); }
     }
     if (!t) { t = autoTarget(p, abilityRange(ab) === 'melee' ? 140 : abilityRange(ab)); if (t) setTarget(p, t); }
-    if (!t) return UI.error('No target');
+    if (!t) return UI.error('No target', 'ab:' + ab.id);
     const err = checkRange(p, ab, t);
-    if (err) return UI.error(err);
+    if (err) return UI.error(err, 'ab:' + ab.id);
     p.facing = sign(t.x - p.x) || p.facing;
   }
-  if (ab.can) { const err = ab.can(p, t); if (err) return UI.error(err); }
+  if (ab.can) { const err = ab.can(p, t); if (err) return UI.error(err, 'ab:' + ab.id); }
   if (p.form && !ab.toggle && !ab.inForm) setForm(p, null); // Ancient Maul is the form's own blow
 
   if (ab.cast) {
@@ -241,16 +249,16 @@ function updateCast(p, dt) {
     if (c.el >= c.total) { p.cast = null; if (c.recall) finishRecall(p, c.recall); else finishGather(p, c.obj); }
     return;
   }
-  if (c.t !== p && !c.t.alive) { p.cast = null; UI.error('Target died'); return; }
+  if (c.t !== p && !c.t.alive) { p.cast = null; UI.error('Target died', 'target'); return; }
   c.el += dt;
   if (c.el >= c.total) {
     p.cast = null;
     if (c.t !== p) {
       const err = checkRange(p, Object.assign({}, c.ab, { range: c.ab.range === 'melee' ? 'melee' : (c.ab.range || 0) * 1.1 }), c.t);
-      if (err) return UI.error(err);
+      if (err) return UI.error(err, 'target');
     }
     const cost = playerCost(p, c.ab);
-    if (p.res < cost) return UI.error(`Not enough ${resName(p)}`);
+    if (p.res < cost) return UI.error(`Not enough ${resName(p)}`, 'res');
     executeAbility(p, c.ab, c.t);
   }
 }
@@ -264,10 +272,10 @@ function recallHub(p) {
 function startRecall(p) {
   if (!p.alive || Game.transition || UI.blocking()) return;
   if (p.cast && p.cast.recall) return;
-  if (inCombat(p)) return UI.error('Cannot do that while in combat');
-  if (p.air || p.climb) return UI.error('Cannot do that right now');
+  if (inCombat(p)) return UI.error('Cannot do that while in combat', 'recall');
+  if (p.air || p.climb) return UI.error('Cannot do that right now', 'recall');
   const hub = recallHub(p);
-  if (Game.screen.id === hub) return UI.error('You are already in ' + SCREENS[hub].name);
+  if (Game.screen.id === hub) return UI.error('You are already in ' + SCREENS[hub].name, 'recall');
   p.cast = { gather: true, recall: hub, el: 0, total: 2.5, name: 'Returning to ' + SCREENS[hub].name + '...' };
   SFX.play('gather');
 }
@@ -508,18 +516,25 @@ function updatePlayer(p, dt) {
   updateAutoAttack(p, dt);
   updateRegen(p, dt);
   if (p.target && !p.target.alive && p.target.deadT > 0.6) { p.target = null; p.autoAttack = false; }
+  // low in a fight with a potion to hand, the first time: the coach points at the potion button
+  if (p.hp < p.st.maxHp * 0.35 && coachDue(p.ch, 'potion') && p.potionCd <= 0 && inCombat(p) && hasHpPotion(p) && UI.coach) UI.coach('potion');
+}
+// A healing potion in the bags this hero can drink (a plain loop: it is asked every frame while low).
+function hasHpPotion(p) {
+  for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && it.kind === 'potion' && POTIONS[it.pid].type === 'hp' && POTIONS[it.pid].req <= p.level) return true; }
+  return false;
 }
 
 // ----------------------------------------------------------------- potions
 function usePotion(p, type) {
   if (!p.alive) return;
-  if (p.potionCd > 0) return UI.error('Potions are not ready yet');
+  if (p.potionCd > 0) return UI.error('Potions are not ready yet', 'pot:' + type);
   if (type === 'mp' && p.resType !== 'mana') return UI.error('You do not use mana');
   let best = -1, bestAmt = -1;
   p.bags.forEach((it, i) => {
     if (it && it.kind === 'potion' && POTIONS[it.pid].type === type && POTIONS[it.pid].req <= p.level && POTIONS[it.pid].amount > bestAmt) { best = i; bestAmt = POTIONS[it.pid].amount; }
   });
-  if (best < 0) return UI.error(`No ${type === 'hp' ? 'healing' : 'mana'} potions: town merchants sell them`);
+  if (best < 0) return UI.error(`No ${type === 'hp' ? 'healing' : 'mana'} potions: town merchants sell them`, 'pot:' + type);
   useItem(p, best);
 }
 
@@ -529,7 +544,7 @@ function useItem(p, i) {
   if (it.kind === 'potion') {
     const pd = POTIONS[it.pid];
     if (pd.req > p.level) return UI.error(`Requires level ${pd.req}`);
-    if (p.potionCd > 0) return UI.error('Potions are not ready yet');
+    if (p.potionCd > 0) return UI.error('Potions are not ready yet', 'pot:' + pd.type);
     if (pd.type === 'mp' && p.resType !== 'mana') return UI.error('You do not use mana');
     if (pd.type === 'hp') healUnit(p, p, pd.amount, {});
     else { p.res = Math.min(p.st.maxRes, p.res + pd.amount); ftext(p, '+' + pd.amount, '#60a0ff', 1); spawnFx('glow', p.x, p.y, { color: '#60a0ff' }); }
@@ -584,7 +599,7 @@ function equipItem(p, i) {
   // a two-handed weapon needs both hands: the off-hand item goes back to the bags
   if (isTwoHand(it) && p.equip.offhand) {
     const free = p.bags.findIndex((b, j) => !b && j !== i);
-    if (free < 0 && p.equip.weapon) return UI.error('No room in your bags for your off-hand item');
+    if (free < 0 && p.equip.weapon) return UI.error('No room in your bags for your off-hand item', 'bags');
     p.bags[free >= 0 ? free : i] = p.equip.offhand; p.equip.offhand = null;
     if (free < 0) { p.equip.weapon = it; recalcPlayer(p, false); SFX.play('equip'); UI.dirty(); Game.save(); return; }
   }
@@ -615,7 +630,7 @@ function unequipItem(p, slot) {
   const it = p.equip[slot];
   if (!it) return;
   const i = p.bags.indexOf(null);
-  if (i < 0) return UI.error('Inventory is full');
+  if (i < 0) return UI.error('Inventory is full', 'bags');
   p.bags[i] = it; p.equip[slot] = null;
   recalcPlayer(p, false);
   SFX.play('equip');
@@ -656,7 +671,7 @@ function buyItem(p, entry) {
     UI.log(pid === 'fishing' ? 'You can now fish. Every land has a quiet fishing spot off one of its roads: look for the fish sign.' : `You can now use ${PROFS[pid].name}. Look for ${pid === 'mining' ? 'ore veins' : 'herbs'} out in the wild.`, 'sys', true);
   } else {
     delete it.buy;
-    if (!addItem(p, it)) return UI.error('Inventory is full');
+    if (!addItem(p, it)) return UI.error('Inventory is full', 'bags');
   }
   p.money -= price;
   SFX.play('coin');
@@ -719,7 +734,7 @@ function levelUp(p) {
     for (const q of opened) { const n = NPCS[q.giver], sc = SCREENS[n.screen]; (places[sc ? sc.name : 'the world'] || (places[sc ? sc.name : 'the world'] = [])).push(q.name); }
     for (const k of Object.keys(places)) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
   }
-  if (talentsUnspent(p) > 0) UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. Press T or tap Talents to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp');
+  if (talentsUnspent(p) > 0) UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. ${typeof Input !== 'undefined' && Input.touch ? 'Tap Talents' : `Press ${typeof Keys !== 'undefined' ? Keys.first('talents') || 'T' : 'T'}`} to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp');
   if (swift) UI.log(`A stable master in town can now teach you Swift Riding for ${fmtMoney(SWIFT.price)}: your mounts run three-quarters again as fast.`, 'xp');
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();

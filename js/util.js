@@ -153,6 +153,29 @@ function saveSettings() {
 }
 // How much of the screen's shake and kick to show: none with Screen shake off, 40% under Reduce motion.
 function shakeK() { return !Settings.shake ? 0 : Settings.calm ? 0.4 : 1; }
+// Large Controls on a touch screen: the skill wheel and the touch buttons grow until an ability button
+// is about 50 device pixels across (0.95 / s, s the stage's scale), by a tenth at least and a fifth at most.
+function ctlScale(s, on) { return on ? clamp(0.95 / s, 1.1, 1.2) : 1; }
+
+// ---------- haptics ----------
+// A short touch under the thumb, kept for what matters: a press of the wheel or a touch button (tap), a
+// press refused (reject), a quest handed in, a level or a boss down (confirm), and a heavy blow or a stun
+// on the hero (heavy); never auto swings or ticks. Each kind plays at most once per HAPTIC_GAP ms. The
+// Android app plays the view's own haptic constants (EmbervaleNative, no vibrate permission needed); a
+// browser that can vibrate gives a short pulse for all but the tap. Vibration in the settings turns it off.
+const HAPTIC_GAP = { tap: 80, reject: 250, confirm: 400, heavy: 400 }, _hapT = {};
+function haptic(kind) {
+  if (!Settings.haptics || !HAPTIC_GAP[kind]) return false;
+  const now = Date.now();
+  if (now - (_hapT[kind] || 0) < HAPTIC_GAP[kind]) return false;
+  _hapT[kind] = now;
+  try {
+    const N = typeof window !== 'undefined' && window.EmbervaleNative;
+    if (N && N.haptic) { N.haptic(kind); return true; }
+    if (kind !== 'tap' && typeof navigator !== 'undefined' && navigator.vibrate) { navigator.vibrate(kind === 'heavy' ? 25 : 12); return true; }
+  } catch (e) { /* ignore */ }
+  return false;
+}
 // [1, 2, ..., n]
 function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
 

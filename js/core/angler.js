@@ -87,7 +87,7 @@ function landCatch(p, f) {
   const s = fishSpot(), c = f.c, C = Chron.get();
   const give = (it) => {
     if (addItem(p, it)) UI.log(`You catch: <span style="color:${QUALITY[it.q].color}">[${escapeHTML(it.name)}]</span>${it.count > 1 ? ' x' + it.count : ''}`, 'loot', true);
-    else { UI.error('Inventory is full'); dropAt({ x: p.x - 30, y: GROUND, h: 40 }, { item: it }); }
+    else { UI.error('Inventory is full', 'bags'); dropAt({ x: p.x - 30, y: GROUND, h: 40 }, { item: it }); }
   };
   let show;
   if (c.kind === 'fish') {
@@ -255,7 +255,7 @@ function toggleMount(p) {
   if (p.mounted) return dismount(p);
   if (Game.transition || UI.blocking()) return;
   const err = mountBlock(p);
-  if (err) return UI.error(err);
+  if (err) return UI.error(err, 'mount');
   p.mounted = heroMount(p.ch); p.cast = null; p.fish = null; p.autoAttack = false;
   spawnFx('summon', p.x, p.y, { color: '#e8dcc0' });
   SFX.play('summon');

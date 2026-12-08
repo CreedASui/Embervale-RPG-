@@ -156,6 +156,17 @@ await pp.waitForTimeout(300);
 await pp.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('sf2', 120); });
 await pp.waitForTimeout(400);
 await pp.screenshot({ path: path.join(OUT, 'p2-hud.png') });
+const checks = {};
+// the touch targets: none within 3 css px of another (as the circles they are), jump and the skill wheel
+// at least 44 css px on this 844-px phone, and Large Controls makes every one of them bigger
+const targets = () => pp.evaluate(() => [...document.querySelectorAll('.touch .tb, #wheel .wh-btn:not(.hidden)')].map((e) => { const r = e.getBoundingClientRect(); return { k: e.className, x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width }; }));
+const t0 = await targets();
+checks.touchTargetsApart = t0.length >= 9 && t0.every((a, i) => t0.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.y - b.y) - (a.d + b.d) / 2 >= 3));
+checks.touchTargetsBig = t0.filter((t) => /\b(tj|wh-sk|wh-atk)\b/.test(t.k)).every((t) => t.d >= 44);
+await pp.evaluate(() => { Settings.bigCtl = true; Render.resize(); });
+const t1 = await targets();
+checks.largeControls = t1.length === t0.length && t1.every((t, i) => t.d >= t0[i].d * 1.09) && t1.every((a, i) => t1.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.y - b.y) - (a.d + b.d) / 2 >= 3));
+await pp.evaluate(() => { Settings.bigCtl = false; Render.resize(); });
 // Real taps on the HUD. Playwright refuses to tap an element that something else
 // covers, so these fail if an overlay ever swallows touches again.
 const mob = await pp.evaluate(() => {
@@ -165,7 +176,6 @@ const mob = await pp.evaluate(() => {
 });
 await pp.touchscreen.tap(mob.x, mob.y);
 await pp.waitForTimeout(150);
-const checks = {};
 checks.tapTargetsCreature = await pp.evaluate((id) => window.__game.Game.player.target?.id === id, mob.id);
 await pp.tap('#wheel .wh-sk[data-ab="h_quick"]');
 await pp.waitForTimeout(150);

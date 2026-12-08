@@ -586,11 +586,11 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wh-sk.s1 { right: 133px; bottom: 88px; }
 .wh-sk.s2 { right: 79px; bottom: 137px; }
 .wh-sk.s3 { right: 7px; bottom: 144px; }
-.wh-pot { width: 42px; height: 42px; }
-.wh-pot.hp { right: 227px; bottom: 26px; }
-.wh-pot.mp { right: 275px; bottom: 26px; }
-.wh-tp { width: 42px; height: 42px; right: 275px; bottom: 26px; }
-.wh-tp.far-l { right: 323px; }
+.wh-pot { width: 50px; height: 50px; }
+.wh-pot.hp { right: 222px; bottom: 22px; }
+.wh-pot.mp { right: 278px; bottom: 22px; }
+.wh-tp { width: 50px; height: 50px; right: 278px; bottom: 22px; }
+.wh-tp.far-l { right: 334px; }
 .wh-pot .cnt { position: absolute; right: -3px; top: -4px; font-size: 11px; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 /* the touch-only buttons sit on an outer ring of the wheel */
 .tj { right: 149px; bottom: 198px; width: 54px; height: 54px; font-size: 20px; }
@@ -695,11 +695,11 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #log, .is-touch #log { left: 50%; transform: translateX(-50%); bottom: 40px; width: 440px; text-align: center; font-size: 11px; }
 /* target debuffs just under its health bar, from the left */
 #tbuffs { left: calc(50% - 112px); top: 120px; width: 240px; transform: none; justify-content: flex-start; }
-/* a smaller skill wheel */
-#wheel { transform: scale(0.84); transform-origin: 100% 100%; }
-.tj { right: 125px; bottom: 166px; width: 48px; height: 48px; }
-.tint { right: 191px; bottom: 88px; width: 52px; height: 52px; }
-.ttgt { right: 20px; bottom: 198px; width: 42px; height: 42px; }
+/* a smaller skill wheel (Large Controls grows it, and the touch buttons, by --tk: Render.resize) */
+#wheel { transform: scale(0.84); transform: scale(var(--wk, 0.84)); transform-origin: 100% 100%; }
+.tj { right: 120px; bottom: 162px; width: 58px; height: 58px; font-size: 22px; }
+.tint { right: 189px; bottom: 86px; width: 56px; height: 56px; }
+.ttgt { right: 16px; bottom: 196px; width: 50px; height: 50px; }
 .ll.old { opacity: 0; transition: opacity 1.5s; }
 .blue-t { color: #4aa8ff; }
 
@@ -897,7 +897,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .ch-fishes, .ch-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
 .ch-fish .ch-pic { height: 44px; } .ch-fish .ch-pic img { max-height: 44px; max-width: 86%; }
 .ch-col { cursor: pointer; } .ch-col.r0 { cursor: default; } .ch-col .small { white-space: normal; line-height: 1.2; }
-.wh-mnt { width: 42px; height: 42px; bottom: 26px; }
+.wh-mnt { width: 50px; height: 50px; bottom: 22px; }
 .wh-mnt.lit { filter: drop-shadow(0 0 6px #ffd66e) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55)); }
 .ch-fish img, .fs-fish img { background: none !important; }
 .ch-fish.r0 img { filter: brightness(0) opacity(0.55); }
@@ -1027,6 +1027,13 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 #ui:has(> #w-menu) #zone, #ui:has(> #w-menu) #tf, #ui:has(> #w-menu) #tbuffs, #ui:has(> #w-menu) #lstat { visibility: hidden; }
 /* the comfort switches sit under the sound settings, set off by a faint rule */
 .gm-comfort { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(212, 176, 106, 0.22); }
+/* in the game menu the settings stand in two columns, sound beside comfort, so four switches keep the
+   window no taller than the hero's card (its banner stays on the screen) */
+#w-menu.gm { width: 850px; }
+#w-menu.gm .gm-set { width: 392px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-content: start; }
+#w-menu.gm .gm-sh { grid-column: 1 / -1; }
+#w-menu.gm .gm-comfort { margin-top: 0; padding: 0 0 0 12px; border-top: none; border-left: 1px solid rgba(212, 176, 106, 0.22); }
+#w-menu.gm .gm-slider { margin: 0 2px 0 8px; }
 
 /* ---------------- saving ----------------
    A save that did not reach the store (or a hero taken over by another tab): one red notice under
@@ -1090,6 +1097,49 @@ body.calm .toast, body.calm .tq-o.bump, body.calm #pf .uf-name .lv.ding { animat
 body.calm #moment.show { animation-name: momentFade; }
 @keyframes momentFade { 0% { opacity: 0; } 6% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 
+/* ---------------- touch targets ----------------
+   A floor on how small a thing under the thumb gets: the touch buttons ride in a box the wheel's size in
+   the same corner (Large Controls grows both by --tk); a window's close button and the small buttons
+   reach further than they are drawn, and the Spells window's slot buttons are larger. */
+.tbtns { position: absolute; right: 0; bottom: 0; width: 330px; height: 320px; pointer-events: none; transform: scale(var(--tk, 1)); transform-origin: 100% 100%; }
+.is-touch .x { position: relative; }
+.is-touch .x::before { content: ''; position: absolute; inset: -8px; }
+.is-touch #w-menu.gm .x::before { display: none; } /* already large */
+.sw-btns { grid-template-columns: repeat(2, 34px); gap: 6px; }
+.sw-b { width: 34px; height: 34px; font-size: 13px; }
+.is-touch .btn.sm { min-height: 34px; }
+
+/* ---------------- refusals at the thumb, cooldowns ready ----------------
+   A refused press shakes what it was about once (UI.nope: the translate property, so the button keeps its
+   place and its press scale); the resource bar flushes red instead; under Reduce Motion it glows red. */
+@keyframes nope { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+.nope { animation: nope 0.25s; }
+#pf .bar.res.nope-res { animation: resNope 0.4s ease-out; }
+@keyframes resNope { 25% { box-shadow: inset 0 0 0 2px rgba(255, 70, 50, 0.95), 0 0 8px 1px rgba(255, 40, 20, 0.75); } }
+body.calm .nope { animation: nopeCalm 0.3s; }
+@keyframes nopeCalm { 30% { filter: drop-shadow(0 0 5px rgba(255, 60, 40, 0.95)); } }
+/* a long cooldown just ran out: a gold ring rises off the button's face once (UI.updateHUD, readyPing); it is
+   drawn on the sweep's disc, clear of the queued (::before) and range (::after) rings */
+.wh-btn.ready .cdm { animation: readyRing 0.4s ease-out forwards; }
+@keyframes readyRing { from { transform: scale(0.9); opacity: 0.9; box-shadow: 0 0 0 3px #ffe9a0, 0 0 12px #ffd060; } to { transform: scale(1.25); opacity: 0; box-shadow: 0 0 0 3px #ffe9a0, 0 0 12px #ffd060; } }
+body.calm .wh-btn.ready .cdm { animation-name: readyFade; }
+@keyframes readyFade { from { opacity: 0.9; box-shadow: 0 0 0 3px #ffe9a0, 0 0 12px #ffd060; } to { opacity: 0; box-shadow: 0 0 0 3px #ffe9a0, 0 0 12px #ffd060; } }
+
+/* ---------------- the coach ----------------
+   A one-line tip the first time something happens (UI.coach): a pill centred over the messages, and the
+   piece it is about glowing while it shows. */
+#coach { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 6; max-width: 600px; padding: 3px 16px 4px; border-radius: 999px; background: rgba(20, 14, 30, 0.9); border: 1px solid var(--gold); box-shadow: 0 0 12px rgba(255, 210, 90, 0.4), 0 2px 6px rgba(0, 0, 0, 0.6); color: #ffe9b0; font-size: 13px; font-weight: bold; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+#coach.show { opacity: 1; animation: coachIn 0.3s ease-out; }
+@keyframes coachIn { from { translate: 0 8px; } }
+.hud:has(#castbar:not(.hidden)) #coach { bottom: 108px; }
+.coached { animation: coachGlow 0.9s ease-in-out infinite alternate; }
+.coached.nope { animation: nope 0.25s, coachGlow 0.9s ease-in-out infinite alternate; }
+@keyframes coachGlow { from { filter: drop-shadow(0 0 2px rgba(255, 216, 96, 0.5)); } to { filter: drop-shadow(0 0 8px rgba(255, 216, 96, 1)) drop-shadow(0 0 2px rgba(255, 240, 180, 0.9)); } }
+.tq-w.coached { color: #ffe08a; }
+.stick.coached { opacity: 0.85; }
+body.calm .coached, body.calm #coach.show { animation: none; }
+body.calm .coached { filter: drop-shadow(0 0 6px rgba(255, 216, 96, 1)); }
+
 /* ---------------- safe areas ----------------
    Under a camera cutout or a rounded corner the world still fills the screen, but the HUD keeps
    clear: Render.safeArea reads env(safe-area-inset-*) off this probe and writes the insets, in stage
@@ -1099,6 +1149,6 @@ body.calm #moment.show { animation-name: momentFade; }
 #pf, #pbuffs, #tracker { translate: var(--sa-l, 0px) var(--sa-t, 0px); }
 #menubar, #savefail { translate: calc(0px - var(--sa-r, 0px)) var(--sa-t, 0px); }
 #wheel { translate: calc(0px - var(--sa-r, 0px)) calc(0px - var(--sa-b, 0px)); }
-#xpbar, #xpgoal, #money, #log, #castbar { translate: 0 calc(0px - var(--sa-b, 0px)); }
+#xpbar, #xpgoal, #money, #log, #castbar, #coach { translate: 0 calc(0px - var(--sa-b, 0px)); }
 #w-bags { translate: calc(0px - var(--sa-r, 0px)) 0; }
 .touch { inset: var(--sa-t, 0px) var(--sa-r, 0px) var(--sa-b, 0px) var(--sa-l, 0px); }

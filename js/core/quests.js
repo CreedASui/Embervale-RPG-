@@ -40,6 +40,7 @@ function acceptQuest(p, qid) {
   UI.log(`Quest accepted: ${q.name}`, 'quest');
   SFX.play('questaccept');
   if (!q.obj) UI.toast(`Deliver to ${NPCS[q.to].name}`, 'info');
+  if (UI.coach) UI.coach('quest'); // the first one: the tracker and its way line
   UI.dirty();
   Game.save();
 }
@@ -310,6 +311,7 @@ function completeQuest(p, qid, choice) {
   giveXP(p, r.xp, null);
   legendQuest(p, q);
   UI.toast(`Quest complete: ${q.name}  (+${r.xp} XP)`, 'gold');
+  if (typeof haptic === 'function') haptic('confirm');
   UI.dirty();
   Game.save();
   return true;

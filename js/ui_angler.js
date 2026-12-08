@@ -115,14 +115,15 @@ Object.assign(UI, {
 
   // ---------------------------------------------------------------- the mount button on the wheel
   anglerWheel(wheel, press, p) {
-    const b = h(`<div class="wh-btn wh-mnt hidden" style="right:${p.resType === 'mana' ? 371 : 323}px" title="Mount (X)"><img src="${artURL('saddle')}"><span class="kb" data-kb="mount">X</span></div>`);
+    const b = h(`<div class="wh-btn wh-mnt hidden" style="right:${p.resType === 'mana' ? 390 : 334}px" title="Mount (X)"><img src="${artURL('saddle')}"><span class="kb" data-kb="mount">X</span></div>`);
     press(b, () => toggleMount(Game.player));
     wheel.appendChild(b);
   },
   anglerHUD() {
     const b = this.hud && $('.wh-mnt', this.hud);
     if (!b) return;
-    const p = Game.player, show = !!heroMount(p.ch);
+    // a mount is no use in a fight (it cannot be taken there): the button steps aside until it is over
+    const p = Game.player, show = !!heroMount(p.ch) && (!inCombat(p) || !!p.mounted);
     b.classList.toggle('hidden', !show);
     b.classList.toggle('lit', !!p.mounted);
   },
