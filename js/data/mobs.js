@@ -28,6 +28,8 @@ const MOBS = {
     name: 'Gnawbone the Rat King', arch: 'humanoid', rank: 'boss', size: 1.45, lootPrefix: "Gnawbone's",
     look: { headType: 'rat', h: 0.9, w: 1.2, skin: '#7a6a5a', tail: 'rat', crown: '#e0c040', gear: { chest: '#6a2a2a', legs: '#3a2a20', weapon: { sub: 'mace', color: '#c0a060' } } },
     ab: [{ t: 'stomp', name: 'Tail Sweep', cd: 9, r: 110, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'ratkin_digger', n: 1 }],
+    phases: [{ at: 0.5, yell: 'Gnawbone shrieks, and the tunnel roof starts to give way!', cdMul: 0.9,
+      add: [{ t: 'rain', sig: 1, name: 'Burrow Collapse', cd: 13, n: 3, arm: 1.2, school: 'nature', color: '#c8a070' }] }],
   },
 
   // ---------------- Scorchfield (1-5) ----------------
@@ -40,7 +42,9 @@ const MOBS = {
   sizzrak: {
     name: 'Warchief Sizzrak', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Sizzrak's",
     look: { headType: 'lizard', skin: '#b08a40', tail: 'lizard', helm: '#a02020', gear: { chest: '#8a2020', legs: '#5a3a20', hands: '#3a2a10', weapon: { sub: 'axe', color: '#d0d0d0' } } },
-    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Sand Slam', cd: 8, r: 105, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'sandscale_raider', n: 1 }, { t: 'enrage', hp: 0.25 }],
+    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Sand Slam', cd: 8, r: 105, mult: 1.6 }, { t: 'summon', at: [0.6, 0.3], mob: 'sandscale_raider', n: 1 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Warchief Sizzrak strikes the ground, and the sand begins to ripple!', cdMul: 0.9,
+      add: [{ t: 'wave', sig: 1, name: 'Sand Ripple', cd: 12, tell: 1.2, mult: 1.4, color: '#e8c878' }] }],
   },
 
   // ---------------- Greywood Forest (5-9) ----------------
@@ -57,6 +61,8 @@ const MOBS = {
     look: { headType: 'skull', skin: '#d8d4c0', bones: 1, hood: '#2a1a3a', robe: 1, glowEyes: '#a060ff', gear: { chest: '#2a1a3a', legs: '#2a1a3a', weapon: { sub: 'staff', color: '#3a3a3a', color2: '#a060ff' } } },
     ranged: { school: 'shadow', proj: 'shadow', range: 320 },
     ab: [{ t: 'stomp', name: 'Grave Burst', cd: 10, r: 105, mult: 1.6 }, { t: 'nova', name: 'Grave Pulse', cd: 12, r: 170, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'summon', at: [0.7, 0.4], mob: 'restless_skeleton', n: 1 }],
+    phases: [{ at: 0.5, yell: 'Morvane draws a pale circle about himself, and the dead stir beyond it!', cdMul: 0.9,
+      add: [{ t: 'eye', sig: 1, name: 'Circle of the Dead', cd: 15, cast: 2.4, r: 100, mult: 2, school: 'shadow' }] }],
   },
 
   // ---------------- Saltmarsh Coast (9-12) ----------------
@@ -73,7 +79,9 @@ const MOBS = {
   bramm: {
     name: 'Captain Bramm the Drowned', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Bramm's",
     look: { headType: 'ghoul', skin: '#6a9a9a', hat: '#2a2a2a', beard: true, hair: '#2a3a3a', gear: { chest: '#5a1a1a', legs: '#2a2a3a', hands: '#2a2a2a', feet: '#1a1a1a', weapon: { sub: 'sword', color: '#d0c080' } } },
-    ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12 }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.2 }],
+    ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12 }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Captain Bramm bellows for the guns to be run out!', cdMul: 0.9,
+      add: [{ t: 'sweep', sig: 1, name: 'Broadside', cd: 12, tell: 1.3, len: 280, mult: 2, color: '#d8e8f0' }] }],
   },
 
   // ---------------- Duskfen Swamp (12-15) ----------------
@@ -85,7 +93,9 @@ const MOBS = {
   blackscale: { name: 'Blackscale Warrior', foe: 1, arch: 'humanoid', look: { headType: 'lizard', skin: '#3a4a3a', tail: 'lizard', helm: '#5a5a5a', gear: { chest: '#4a4a4a', legs: '#2a2a2a', weapon: { sub: 'sword', color: '#c0c0c0' }, offhand: { sub: 'shield', color: '#4a3a2a' } } }, social: 1, money: 1, ab: [{ t: 'bash', cd: 12, dur: 1.5 }] },
   hydrax: {
     name: 'Hydrax the Fen Wyrm', arch: 'drake', rank: 'boss', col: '#4a7a3a', col2: '#2a4a1a', size: 1.55, lootPrefix: "Hydrax's",
-    ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14 }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.25 }],
+    ab: [{ t: 'stomp', name: 'Tail Crash', cd: 9, r: 115, mult: 1.7 }, { t: 'nova', name: 'Venom Breath', cd: 11, r: 165, mult: 1.9, cast: 2, school: 'nature' }, { t: 'charge', cd: 14 }, { t: 'poison', chance: 0.3, mult: 0.6, dur: 9 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Hydrax rears up, venom streaming from its jaws!', cdMul: 0.9,
+      add: [{ t: 'sweep', sig: 1, name: 'Venom Spray', cd: 12, tell: 1.3, len: 280, mult: 2, school: 'nature', color: '#a0e060' }] }],
   },
 
   // ---------------- Cinderpeak Foothills (15-18) ----------------
@@ -99,7 +109,9 @@ const MOBS = {
   ignaroth: {
     name: 'Ignaroth the Molten', arch: 'elemental', kind: 'magma', rank: 'boss', col: '#4a2a20', col2: '#ff7020', size: 1.7, lootPrefix: "Ignaroth's",
     ranged: { school: 'fire', proj: 'fire', range: 320 },
-    ab: [{ t: 'nova', name: 'Eruption', cd: 12, r: 175, mult: 2.0, cast: 2.2, school: 'fire' }, { t: 'stomp', name: 'Magma Slam', cd: 9, r: 110, mult: 1.5 }, { t: 'summon', at: [0.65, 0.35], mob: 'cinder_imp', n: 2 }, { t: 'enrage', hp: 0.2 }],
+    ab: [{ t: 'nova', name: 'Eruption', cd: 12, r: 175, mult: 2.0, cast: 2.2, school: 'fire' }, { t: 'stomp', name: 'Magma Slam', cd: 9, r: 110, mult: 1.5 }, { t: 'summon', at: [0.65, 0.35], mob: 'cinder_imp', n: 2 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Ignaroth splits open, and the sky above the peak glows red!', cdMul: 0.9,
+      add: [{ t: 'rain', sig: 1, name: 'Meteor Shower', cd: 15, n: 5, arm: 1.2, pct: 0.1, school: 'fire', color: '#ff7a28' }] }],
   },
 
   // ---------------- Thunderfern Basin (18-24) ----------------
@@ -118,7 +130,9 @@ const MOBS = {
   tyrannox: {
     name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
     ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14 },
-      { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.25 }],
+      { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Tyrannox stamps twice, and the whole basin shakes!', cdMul: 0.9,
+      add: [{ t: 'wave', sig: 1, name: 'Twin Tremor', cd: 13, tell: 1.0, mult: 1.4, count: 2, gap: 0.6, color: '#a8d8ff' }] }],
   },
 
   // ---------------- Frostspire Heights (18-20) ----------------
@@ -135,13 +149,19 @@ const MOBS = {
   vexa: {
     name: 'Commander Vexa', arch: 'humanoid', rank: 'boss', size: 1.3, lootPrefix: "Vexa's",
     look: { skin: '#d0a890', hair: '#e0e0e8', helm: '#202028', visor: '#ff3030', gear: { chest: '#2a1a2a', legs: '#1a1a22', hands: '#1a1a22', feet: '#1a1a22', weapon: { sub: 'sword', color: '#c03030' }, offhand: { sub: 'shield', color: '#2a1a2a' } } },
-    ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Whirlwind', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.3 }],
+    ab: [{ t: 'charge', cd: 9 }, { t: 'bash', cd: 11, dur: 2 }, { t: 'stomp', name: 'Whirlwind', cd: 10, r: 120, mult: 1.5 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Commander Vexa raises her blade high: no more drills!', cdMul: 0.9,
+      add: [{ t: 'sweep', sig: 1, name: 'Blade Arc', cd: 11, tell: 1.3, len: 280, mult: 2, color: '#ff9080' }] }],
   },
   malgrath: {
     name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's",
     look: { headType: 'skull', skin: '#c8d0d8', bones: 1, crown: '#6a8aff', glowEyes: '#60a0ff', robe: 1, gear: { chest: '#141a2a', legs: '#141a2a', hands: '#2a3a5a', weapon: { sub: 'staff', color: '#2a2a3a', color2: '#60a0ff' } } },
     ranged: { school: 'frost', proj: 'frost', range: 340 }, hpMul: 1.0,
-    ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.2 }],
+    ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.66, yell: 'Malgrath calls the winter of the grave about him!', cdMul: 0.9,
+      add: [{ t: 'eye', sig: 1, name: 'Soul Gale', cd: 15, cast: 2.4, r: 100, mult: 2, school: 'frost' }] },
+    { at: 0.33, yell: 'Malgrath shatters his dead, and their bones rain down!', cdMul: 0.9,
+      add: [{ t: 'rain', sig: 1, name: 'Bone Hail', cd: 13, n: 4, arm: 1.2, school: 'frost', color: '#d0e0f8' }] }],
   },
 
   // ---------------- companions ----------------
@@ -162,14 +182,22 @@ const MOBS = {
     ab: [{ t: 'bash', cd: 13, dur: 1.5, name: 'Crescent Bash' }], social: 1, money: 1 },
   zephyra: {
     name: 'Zephyra, Storm Matriarch', arch: 'drake', rank: 'boss', size: 1.7, hpMul: 1.3, col: '#8a96a8', col2: '#e0e8f0', lootPrefix: "Zephyra's",
-    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Thunderclap', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.25 }],
+    ab: [{ t: 'charge', cd: 10 }, { t: 'stomp', name: 'Thunderclap', cd: 9, r: 130, mult: 1.6 }, { t: 'nova', name: 'Tempest', cd: 14, r: 180, mult: 1.8, cast: 2.2, school: 'nature' }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.5, yell: 'Zephyra beats her wings, and a storm front rolls across the sky!', cdMul: 0.9,
+      add: [{ t: 'wave', sig: 1, name: 'Storm Front', cd: 14, tell: 1.0, mult: 1.4, color: '#c0d8ff',
+        rain: { name: 'Storm Front', n: 3, arm: 1.2, school: 'nature', color: '#80c0ff' } }] }],
   },
   vhalor: {
     name: 'Vhalor, the Eclipse King', arch: 'humanoid', rank: 'boss', size: 1.8, lootPrefix: "Vhalor's", final: 1,
     look: { skin: '#b0a8a0', helm: '#101018', visor: '#ffc040', crown: '#ffc040', gear: { chest: '#14141c', legs: '#101014', hands: '#101014', feet: '#101014', weapon: { sub: 'sword', color: '#ffd060' } } },
     hpMul: 1.1,
     ab: [{ t: 'stomp', name: 'Starfall', cd: 8, r: 125, mult: 1.9 }, { t: 'nova', name: 'Total Eclipse', cd: 12, r: 190, mult: 2.1, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 14, dur: 3, name: 'Umbral Chains' },
-      { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15 }, { t: 'enrage', hp: 0.2 }],
+      { t: 'summon', at: [0.65, 0.35], mob: 'eclipse_knight', n: 2 }, { t: 'charge', cd: 15 }, { t: 'enrage', hp: 0.15 }],
+    phases: [{ at: 0.66, yell: "Vhalor's blade drinks the light: the eclipse begins!", cdMul: 0.9,
+      add: [{ t: 'sweep', sig: 1, name: 'Crescent Cleave', cd: 12, tell: 1.3, len: 280, mult: 2, school: 'shadow', color: '#ffd060' }] },
+    { at: 0.33, yell: 'Vhalor tears the stars from the sky!', cdMul: 0.9,
+      add: [{ t: 'eye', sig: 1, name: 'Heart of the Eclipse', cd: 16, cast: 2.4, r: 100, mult: 2, school: 'shadow' },
+        { t: 'rain', sig: 1, name: 'Falling Stars', cd: 14, n: 4, arm: 1.2, school: 'arcane', color: '#ffd878' }] }],
   },
   // ---- side roads: two more kinds in every zone (js/data/world.js, SIDE_ROADS)
   vale_hornet: { name: 'Vale Hornet', arch: 'bat', col: '#e0a020', col2: '#2a2018', size: 1.15, fly: 1, social: 1, ab: [{ t: 'poison', chance: 0.25, mult: 0.6, dur: 8, name: 'Sting' }], junk: ['Hornet Wing', 'junk'] },

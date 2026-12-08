@@ -50,21 +50,30 @@ function drawLegendObject(ctx, o) {
   }
 }
 
-// Rift fire on the floor and corpses about to burst: a warning first, then the harm.
+// Rift fire on the floor, corpses about to burst, a boss's rain: a warning first, then the harm.
 function drawHazards(ctx) {
   const hs = Game.hazards;
   if (!hs || !hs.length) return;
+  const calm = typeof Settings !== 'undefined' && Settings.calm;
   for (const h of hs) {
     const k = clamp(h.t / h.arm, 0, 1);
     if (h.burst || h.t < h.arm) {
       // the warning: a ring that fills as the moment comes
-      const col = h.burst ? '190,120,255' : '255,120,90';
+      const col = h.color || (h.burst ? '#be78ff' : '#ff785a');
       ctx.save();
       ctx.translate(h.x, h.y); ctx.scale(1, 0.3);
-      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = `rgba(${col},0.14)`; ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 0, h.r * k, 0, TAU); ctx.fillStyle = `rgba(${col},${0.22 + 0.2 * k})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = `rgba(${col},${0.5 + Math.sin(Game.t * 14) * 0.3})`; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.fillStyle = rgba(col, 0.14); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, h.r * k, 0, TAU); ctx.fillStyle = rgba(col, 0.22 + 0.2 * k); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, h.r, 0, TAU); ctx.lineWidth = 5; ctx.strokeStyle = rgba(col, calm ? 0.8 : 0.5 + Math.sin(Game.t * 14) * 0.3); ctx.stroke();
       ctx.restore();
+      // a boss's rain: something drops out of the sky onto the ring in its last moments
+      const f = h.fall ? (h.t - (h.arm - 0.45)) / 0.45 : -1;
+      if (f > 0 && f < 1) {
+        const y = h.y - 300 * (1 - f) * (1 - f) - 6;
+        ctx.strokeStyle = rgba(col, 0.45); ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(h.x - 12, y - 54); ctx.lineTo(h.x, y); ctx.stroke(); ctx.lineCap = 'butt';
+        circle(ctx, h.x, y, 12, rgba(col, 0.3)); circle(ctx, h.x, y, 8, col); circle(ctx, h.x - 2.5, y - 2.5, 3.5, 'rgba(255,255,255,0.8)');
+      }
       continue;
     }
     const left = h.arm + h.dur - h.t, a = Math.min(1, left / 0.6, (h.t - h.arm) / 0.25);

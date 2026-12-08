@@ -265,5 +265,133 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (adds.length !== 2 || adds.some((u) => u.alive || !u.dissolve) || p.kills !== kills + 1) err('servants: summoned help should crumble with its master, worth nothing');
 }
 
+// bosses: phases with one signature move each, enrage at 15%; a guard bar that crowd control wears
+// down instead of breaking their moves, and a stagger when it breaks
+const SIGS = ['wave', 'rain', 'sweep', 'eye'];
+for (const [id, m] of Object.entries(MOBS)) {
+  if (m.rank !== 'boss' || m.pet) continue;
+  const ph = m.phases || [];
+  if (!ph.length) err(`${id}: a boss without phases`);
+  if ((id === 'malgrath' || id === 'vhalor') ? ph.map((x) => x.at).join() !== '0.66,0.33' : ph.length !== 1 || ph[0].at !== 0.5) err(`${id}: phase thresholds ${ph.map((x) => x.at).join()}`);
+  for (const x of ph) {
+    if (!x.yell || !(x.cdMul > 0 && x.cdMul <= 1) || !(x.add || []).length) err(`${id}: a phase needs a yell, a cdMul in (0, 1] and a move`);
+    for (const a of x.add || []) if (!a.sig || !SIGS.includes(a.t) || !a.name || !(a.cd > 0) || (m.ab || []).some((b) => b.t === a.t)) err(`${id}: bad signature move ${JSON.stringify(a)}`);
+  }
+  const en = (m.ab || []).find((a) => a.t === 'enrage');
+  if (en && en.hp !== 0.15) err(`${id}: a boss's enrage comes at 15%, not ${en.hp}`);
+}
+{
+  const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  E.Input = { left: false, right: false, jumpPressed: false }; E.Store.get = (k, f) => f; E.Store.set = () => true;
+  const { Game } = E, DT = 1 / 30;
+  const fresh = () => {
+    Object.assign(Game, { mode: 'play', t: 0, units: [], projectiles: [], ground: [], waves: [], hazards: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], rift: null });
+    Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
+    const ch = E.newCharacter('Test', 'human', 'warrior', '#fff', '#000'); ch.level = 20; delete ch.ranks; delete ch.slots;
+    const p = E.makePlayer(ch); Game.player = p; p.x = 200; p.st.dodge = 0; p.st.maxHp = p.hp = 1e6; return p;
+  };
+  const boss = (id, x) => { const m = E.makeMob(id, 20, x, null); Game.units.push(m); E.aggroMob(m, Game.player); for (const k in m.abT) m.abT[k] = 99; return m; };
+  // the whole world ticks (timers, shockwaves, rings) but only the creatures given act
+  const run = (secs, ...ms) => {
+    for (let t = 0; t < secs - 1e-9; t += DT) {
+      Game.t += DT; for (const m of ms) E.updateMob(m, DT);
+      E.updateWaves(DT); E.updateHazards(DT);
+      for (let i = Game.timers.length - 1; i >= 0; i--) if (Game.timers[i].at <= Game.t) { const tm = Game.timers[i]; Game.timers.splice(i, 1); tm.fn(); }
+    }
+  };
+  const hits = [], dd = E.dealDamage;
+  E.dealDamage = function (s, t, a, sc, o) { if (o && o.kind) hits.push(o.kind + ':' + (t && t.kind)); return dd(s, t, a, sc, o); };
+  const sig = (m, t) => m.tpl.phases.flatMap((x) => x.add).find((a) => a.t === t);
+
+  // the guard: a stun, a fear, a root, a slow and an interrupt wear it down instead of taking hold
+  let p = fresh(), b = boss('sizzrak', 520);
+  if (b.guard !== 100 || b.guardMax !== 100) err('guard: a boss starts with a full guard of 100');
+  if (E.addAura(b, { id: 'stun', name: 'Stunned', dur: 2, flags: { stun: 1 }, debuff: 1 }, null) || b.guard !== 60 || E.hasFlag(b, 'stun')) err('guard: a 2 s stun should take 40 guard and not stun, guard ' + b.guard);
+  E.addAura(b, { id: 'slow_x', name: 'Chilled', dur: 4, debuff: 1, mods: { speed: 0.5 } }, null);
+  E.addAura(b, { id: 'slow_x', name: 'Chilled', dur: 4, debuff: 1, mods: { speed: 0.5 } }, null);
+  if (b.guard !== 50) err('guard: a slow wears 10 once, not again at each refresh, guard ' + b.guard);
+  const rt = E.addAura(b, { id: 'root', name: 'Snared', dur: 4, debuff: 1, flags: { root: 1 } }, null);
+  if (b.guard !== 40 || !rt || rt.dur !== 2) err('guard: a root wears 10 and holds half as long');
+  b.guard = 100; b.cast = { kind: 'nova', ab: { r: 100, school: 'fire' }, el: 0.5, total: 2, name: 'Test' };
+  E.interruptUnit(b);
+  if (!b.cast || b.guard !== 60) err('guard: an interrupt should take 40 guard and not break a guarded cast');
+  // at nothing: Staggered (its cast broken, a full 3 s stun, a quarter more damage taken), the guard back stronger
+  b.guard = 5; b.cast = { kind: 'nova', ab: { r: 100, school: 'fire' }, el: 0.5, total: 2, name: 'Test' };
+  E.addAura(b, { id: 'fear', name: 'Feared', dur: 3, flags: { fear: 1 }, debuff: 1 }, null);
+  const stg = b.auras.find((a) => a.name === 'Staggered' && a.flags && a.flags.stun);
+  if (!stg || stg.max !== 3 || b.cast || E.aMod(b, 'taken') !== 1.25 || b.guardMax !== 125 || b.guard !== 125) err('guard: a broken guard should stagger for 3 s (not halved), with the guard back at 125');
+  const g0 = b.guard; E.dealDamage(p, b, 10, 'physical', { crit: true });
+  if (b.guard !== g0 - 3) err('guard: a crit from the hero should take 3 guard');
+  // an evaded boss is put back whole: guard, moves, timers and rage
+  b.auras = []; b.hp = b.st.maxHp * 0.1; b.used['p0.5'] = 1; b.ab.push(sig(b, 'wave')); b.cdMul = 0.9; b.x = b.home;
+  E.addAura(b, { id: 'enrage', name: 'Enraged', dur: 999, mods: { dmg: 1.5 } }, b);
+  E.evadeMob(b); run(DT, b);
+  if (b.state !== 'idle' || b.guard !== 100 || b.guardMax !== 100 || b.ab.length !== MOBS.sizzrak.ab.length || b.cdMul !== 1 || b.auras.some((a) => a.id === 'enrage')) err('evade: a boss back home should have its guard, moves, timers and rage reset');
+
+  // a phase: past 50% it shifts untouchable for 1.8 s and takes up its signature move, timers quickened
+  p = fresh(); b = boss('gnawbone', 420);
+  b.hp = b.st.maxHp * 0.49; run(DT, b);
+  if (!b.used['p0.5'] || !E.hasFlag(b, 'immune') || !b.ab.some((a) => a.t === 'rain') || b.abT.rain !== 1.5 || b.cdMul !== 0.9) err('phase: no shift at 50%');
+  if (E.dealDamage(p, b, 50, 'physical', {}) !== 0) err('phase: a shifting boss should be untouchable');
+  run(1.9, b);
+  if (E.hasFlag(b, 'immune') || b.phaseT > 0) err('phase: the shift should end after 1.8 s');
+  // RAIN: a short cast, then rings drop one after another about the hero, each bursting after its tell
+  for (const k in b.abT) b.abT[k] = 99; b.abT.rain = 0; b.x = 420; p.x = 200; b.cast = null; Game.hazards = []; Game.timers = [];
+  run(DT, b);
+  if (!(b.cast && b.cast.kind === 'rain' && b.cast.name === 'Burrow Collapse')) err('rain: no cast');
+  if (b.abT.rain < 11 || b.abT.rain > 11.8) err('rain: its timer should run at the boss cdMul, got ' + b.abT.rain);
+  hits.length = 0; run(1.4, b);
+  const hz = Game.hazards.filter((h) => h.kind === 'rain');
+  if (hz.length !== 3 || hz.some((h) => h.school !== 'nature' || h.color !== '#c8a070' || h.arm !== 1.2 || !h.burst)) err('rain: three rings, in its own school and colour, expected ' + hz.length);
+  run(1.2, b);
+  if (!hits.includes('rain:player')) err('rain: the ring dropped where the hero stood should hit it');
+  E.sigRain(b, sig(b, 'rain')); run(0.7, b);
+  const pending = Game.hazards.length; b.alive = false; run(DT, b); b.alive = true;
+  if (!pending || Game.hazards.length) err('rain: a fallen boss\'s rings should fade, not finish the hero');
+  Game.timers = [];
+  // a ring that freezes (an affix's): a hit roots for its time
+  E.addHazard({ x: p.x, y: E.footY(p), r: 40, arm: 0.1, burst: true, dmg: 5, root: 1.5, school: 'frost', color: '#a0e0ff' });
+  p.auras = []; run(0.2, b);
+  const fz = p.auras.find((a) => a.name === 'Frozen' && a.flags && a.flags.root);
+  if (!fz || fz.dur > 1.5 || fz.dur < 1.2) err('hazard: a freezing ring should root the hero');
+
+  // SHOCKWAVE: a crest runs out both ways along the floor; it strikes a hero on the ground once, a jump clears it
+  p = fresh(); b = boss('sizzrak', 420); b.hp = b.st.maxHp * 0.4; b.used['p0.5'] = 1; p.x = 260;
+  E.startSig(b, sig(b, 'wave'));
+  if (!(b.tele && b.tele.shape === 'wave' && b.tele.total === 1.2)) err('wave: no 1.2 s tell');
+  hits.length = 0; run(1.25, b);
+  if (Game.waves.length !== 2 || Game.waves[0].dir === Game.waves[1].dir) err('wave: two crests, running both ways');
+  run(1.0, b);
+  if (hits.filter((h) => h === 'wave:player').length !== 1) err('wave: a hero on the ground should be struck once, got ' + hits.join());
+  Game.waves = []; E.startSig(b, sig(b, 'wave')); hits.length = 0;
+  run(1.25, b); p.y = E.footY(p) - 80; run(0.6, b); p.y = E.footY(p);
+  if (hits.includes('wave:player')) err('wave: a jump should clear the crest');
+  // SWEEP: the whole front of it, aimed when it winds up; behind it is safe, a jump is not
+  p = fresh(); b = boss('bramm', 420); p.x = 330; b.facing = -1;
+  E.startSig(b, sig(b, 'sweep'));
+  if (!(b.tele && b.tele.shape === 'rect' && b.tele.dir === -1 && b.tele.len === 280)) err('sweep: no aimed tell');
+  hits.length = 0; p.y = E.footY(p) - 80; run(1.35, b); p.y = E.footY(p);
+  if (!hits.includes('sweep:player')) err('sweep: a hero in front should be struck, even in the air');
+  b.facing = -1; E.startSig(b, sig(b, 'sweep')); p.x = 470; hits.length = 0;
+  run(0.4, b);
+  if (b.facing !== -1) err('sweep: it should not turn to follow the hero');
+  run(1.0, b);
+  if (hits.includes('sweep:player')) err('sweep: behind it should be safe');
+  // EYE: everything beyond the pale circle at its feet is struck; in close is safe
+  p = fresh(); b = boss('morvane', 520); p.x = 200;
+  E.startSig(b, sig(b, 'eye'));
+  if (!(b.cast && b.cast.kind === 'eye' && b.cast.total === 2.4)) err('eye: no 2.4 s cast');
+  hits.length = 0; run(2.45, b);
+  if (!hits.includes('eye:player')) err('eye: a hero far off should be struck');
+  p.x = 460; E.startSig(b, sig(b, 'eye')); hits.length = 0; run(2.45, b);
+  if (hits.includes('eye:player')) err('eye: a hero in close should be safe');
+  // no signature on a hero its own root holds
+  p = fresh(); b = boss('malgrath', 420); b.hp = b.st.maxHp * 0.6; b.used['p0.66'] = 1; b.ab.push(sig(b, 'eye')); b.abT.eye = 0;
+  E.addAura(p, { id: 'root', name: 'Grave Chill', dur: 3, flags: { root: 1 }, debuff: 1 }, b);
+  run(DT, b);
+  if (b.cast && b.cast.kind === 'eye') err('eye: a boss should not start a signature on a hero its root holds');
+  E.dealDamage = dd;
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

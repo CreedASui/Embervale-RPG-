@@ -31,7 +31,7 @@ function gearUp(p, L) {
 function setup(cls, L, mobId, mobL) {
   const ch = newCharacter('Bot', cls === 'mage' || cls === 'warlock' ? 'gnome' : 'human', cls, '#fff', '#000');
   ch.level = L; delete ch.ranks; delete ch.slots; // fully trained for its level (the save migration's rule)
-  Game.mode = 'play'; Game.t = 0; Game.units = []; Game.projectiles = []; Game.ground = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = [];
+  Game.mode = 'play'; Game.t = 0; Game.units = []; Game.projectiles = []; Game.ground = []; Game.waves = []; Game.hazards = []; Game.timers = []; Game.drops = []; Game.fx = []; Game.particles = []; Game.texts = [];
   Game.screen = { id: 'sim', zone: 'greywood' }; Game.screenState = { sim: { dead: {}, gathered: {} } };
   const p = makePlayer(ch); Game.player = p;
   if (TAL !== 'none') G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[cls] : +TAL);
@@ -49,13 +49,31 @@ function inLane(u, p) {
   return !!c && c.kind === 'charge' && c.total - c.el < 0.35 && p.x >= Math.min(c.x0, c.x1) - 30 && p.x <= Math.max(c.x0, c.x1) + 30;
 }
 
+// A boss's signature moves, met as a player meets them: jump a shockwave about to arrive, run in under
+// an eye, go round behind a sweep, step out of a ring about to burst. True when it is moving.
+function sigDodge(p) {
+  const go = (dir) => { if (dir < 0) G.Input.left = true; else G.Input.right = true; return true; };
+  for (const w of Game.waves || []) if (!p.air && Math.abs(w.x - p.x) < 60 && (p.x - w.x) * w.dir > -4 && G.levelWith(p, w.y)) G.Input.jumpPressed = true;
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive) continue;
+    if (u.cast && u.cast.kind === 'eye' && Math.abs(u.x - p.x) > 80) return go(u.x - p.x);
+    if (u.tele && u.tele.shape === 'rect' && (p.x - u.tele.x) * u.tele.dir > -36) return go(-u.tele.dir);
+  }
+  for (const h of Game.hazards || []) if (h.burst && h.t < h.arm && Math.abs(p.x - h.x) < h.r + 10) {
+    const d = p.x < h.x ? -1 : 1;
+    return go(p.x + d * 80 < 30 || p.x + d * 80 > G.VW - 30 ? -d : d);
+  }
+  return false;
+}
+
 function botTurn(p, m) {
   p.target = m;
   // dodge like a player: jump telegraphed slams and charges, step out of novas (bashes are taken)
   G.Input.left = G.Input.right = false;
+  if (sigDodge(p)) return;
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
-    if (u.tele && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true; // (G.GROUND is not exposed by loadGame: it shares a const line)
+    if (u.tele && !u.tele.shape && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true; // (G.GROUND is not exposed by loadGame: it shares a const line)
     if (inLane(u, p) && !p.air) G.Input.jumpPressed = true;
     if (u.cast && u.cast.kind === 'nova' && Math.abs(u.x - p.x) < u.cast.ab.r + 20) { if (u.x > p.x) G.Input.left = true; else G.Input.right = true; return; }
   }
@@ -193,7 +211,7 @@ for (const cls of CLASS_ORDER) {
   }
   brow.push(r);
 }
-console.log('\nBoss fights at quest level with 3 potions (the bot jumps slams and charges, steps out of novas, takes bashes):');
+console.log('\nBoss fights at quest level with 3 potions (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):');
 console.table(brow);
 if (fails.length) console.log('\nProblems:\n  ' + fails.join('\n  '));
 if (process.argv.includes('--check') && fails.length) process.exit(1);

@@ -234,7 +234,7 @@ const UI = {
     const hud = h(`<div class="hud">
       <div class="uframe" id="pf"><canvas class="portrait" width="64" height="64"></canvas><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div>
         <div class="bar hp"><div class="fill"></div><span></span></div><div class="bar res ${p.resType}"><div class="fill"></div><span></span></div><div class="cps"></div></div></div>
-      <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
+      <div class="uframe target hidden" id="tf"><div class="uf-body"><div class="uf-name"><span class="nm"></span><span class="lv"></span></div><div class="bar hp"><div class="fill"></div><span></span></div><div class="tguard hidden"><div class="fill"></div></div><div class="tcast hidden"><div class="fill"></div><span></span></div></div></div>
       <div class="buffs" id="pbuffs"></div><div class="buffs" id="tbuffs"></div>
       <div id="zone"><div class="zn"></div><div class="sn"></div><div class="strip"></div><div class="rep hidden"><div class="rt"></div><div class="pbar ch-bar"><div></div><span></span></div></div></div><div id="lstat" class="hidden"></div>
       <div id="menubar"></div>
@@ -393,7 +393,12 @@ const UI = {
       const lv = $('.lv', tf); lv.textContent = t.rank === 'boss' ? '☠' : t.level + (t.rank === 'elite' ? '+' : ''); lv.style.color = conColor(t.level, p.level);
       tf.classList.toggle('elite', t.rank !== 'normal');
       setBar($('.hp', tf), t.hp, t.st.maxHp, t.alive ? `${Math.ceil(t.hp)} / ${t.st.maxHp}` : 'Dead');
+      // a guarded foe (a boss): its gold guard bar, and its casts grey, for they cannot be stopped
+      const tg = $('.tguard', tf), guarded = !!(t.guardMax && t.alive);
+      tg.classList.toggle('hidden', !guarded);
+      if (guarded) tg.firstElementChild.style.width = clamp(t.guard / t.guardMax, 0, 1) * 100 + '%';
       const tc = $('.tcast', tf);
+      tc.classList.toggle('guarded', guarded);
       if (t.cast && t.alive) { tc.classList.remove('hidden'); tc.firstElementChild.style.width = (t.cast.el / t.cast.total) * 100 + '%'; tc.lastElementChild.textContent = t.cast.name || 'Casting'; }
       else tc.classList.add('hidden');
       this.renderAuras($('#tbuffs', hud), t.auras.filter((a) => a.icon), true);

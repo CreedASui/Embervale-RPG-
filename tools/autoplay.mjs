@@ -151,12 +151,30 @@ function approach(m) {
   if ((p.x > up.x1 + 8 && p.x < up.x2 - 8) || Math.abs(gx - p.x) < 6) G.Input.jumpPressed = true;
   else if (gx > p.x) G.Input.right = true; else G.Input.left = true;
 }
+// A boss's signature moves, met as a player meets them: jump a shockwave about to arrive, run in under
+// an eye, go round behind a sweep, step out of a ring about to burst. True when it is moving.
+function sigDodge() {
+  const go = (dir) => { stop(); if (dir < 0) G.Input.left = true; else G.Input.right = true; return true; };
+  for (const w of Game.waves || []) if (!p.air && Math.abs(w.x - p.x) < 60 && (p.x - w.x) * w.dir > -4 && G.levelWith(p, w.y)) G.Input.jumpPressed = true;
+  for (const u of Game.units) {
+    if (u.kind !== 'mob' || !u.alive) continue;
+    if (u.cast && u.cast.kind === 'eye' && Math.abs(u.x - p.x) > 80) return go(u.x - p.x);
+    if (u.tele && u.tele.shape === 'rect' && (p.x - u.tele.x) * u.tele.dir > -36) return go(-u.tele.dir);
+  }
+  const W = Game.screen.w || G.VW;
+  for (const h of Game.hazards || []) if (h.burst && h.t < h.arm && Math.abs(p.x - h.x) < h.r + 10) {
+    const d = p.x < h.x ? -1 : 1;
+    return go(p.x + d * 80 < 30 || p.x + d * 80 > W - 30 ? -d : d);
+  }
+  return false;
+}
 function fight(m) {
   G.setTarget(p, m);
   // dodge like a player
+  if (sigDodge()) return;
   for (const u of Game.units) {
     if (u.kind !== 'mob' || !u.alive) continue;
-    if (u.tele && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true;
+    if (u.tele && !u.tele.shape && u.tele.t < 0.4 && !p.air) G.Input.jumpPressed = true;
     // a charge about to land with the hero in its lane is jumped (a bash is taken)
     const c = u.cast;
     if (c && c.kind === 'charge' && c.total - c.el < 0.35 && !p.air && p.x >= Math.min(c.x0, c.x1) - 30 && p.x <= Math.max(c.x0, c.x1) + 30) G.Input.jumpPressed = true;

@@ -7,7 +7,7 @@ const RESPAWN = { normal: 32, elite: 90, boss: 150 };
 
 const Game = {
   mode: 'title', t: 0, player: null, screen: null,
-  units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], timers: [],
+  units: [], npcs: [], objects: [], projectiles: [], fx: [], particles: [], texts: [], drops: [], ground: [], waves: [], timers: [],
   screenState: {}, shake: 0, transition: null, zoneId: null, saveT: 0, playT: 0, paused: false,
 
   // ------------------------------------------------------------- lifecycle
@@ -30,7 +30,7 @@ const Game = {
     this.save();
     this.mode = 'title';
     this.player = null;
-    this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = [];
+    this.units = []; this.npcs = []; this.drops = []; this.projectiles = []; this.fx = []; this.particles = []; this.texts = []; this.ground = []; this.waves = [];
   },
 
   // ------------------------------------------------------------- screens
@@ -52,7 +52,7 @@ const Game = {
     this.screen = sc;
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen
-    this.projectiles = []; this.ground = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
+    this.projectiles = []; this.ground = []; this.waves = []; this.fx = []; this.texts = []; this.particles = []; this.timers = [];
     const ss = this.screenState[id] || (this.screenState[id] = { dead: {}, gathered: {} });
     if (ss.drops) { this.drops = ss.drops; ss.drops = null; }
     // creatures
@@ -130,6 +130,7 @@ const Game = {
 
     updateProjectiles(dt);
     updateGround(dt);
+    updateWaves(dt);
     for (let i = this.timers.length - 1; i >= 0; i--) if (this.timers[i].at <= this.t) { const tm = this.timers[i]; this.timers.splice(i, 1); withAbCtx(tm.ab || null, tm.fn); }
     this.updateDrops(dt);
     this.updateRespawns();

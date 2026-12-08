@@ -339,25 +339,34 @@ function legendBannerSub() {
 }
 
 // ----------------------------------------------------------------- hazards
-// Things on the floor that hurt the hero: Rift fire, a volatile corpse about to burst.
+// Things on the floor that hurt the hero: Rift fire, a volatile corpse about to burst, a boss's rain.
+// h: { x, y, r, arm, dmg, burst | dur + tick, school?, color?, root? (seconds frozen on a hit),
+// fall? (something drops from above as it arms), src? (a creature: its rings fade when it falls),
+// who?, what?, kind? (named in the hero's hurt log) }.
 function addHazard(h) { (Game.hazards = Game.hazards || []).push(Object.assign({ t: 0, tickT: 0 }, h)); }
 function hazardHits(h, p) { return p.alive && Math.abs(p.x - h.x) <= h.r && Math.abs(footY(p) - h.y) < 44 && !(p.air && p.y < h.y - 46); }
+function hazardHurt(h, p, dot) {
+  dealDamage(null, p, h.dmg, h.school || (h.burst ? 'shadow' : 'fire'), { dot, who: h.who || 'The Rift', what: h.what || (h.burst ? 'Volatile burst' : 'Rift fire'), kind: h.kind || 'hazard' });
+  if (h.root && p.alive) addAura(p, { id: 'root', name: 'Frozen', dur: h.root, flags: { root: 1 }, debuff: 1, icon: ['frost', '#a0e0ff', '#103050'] });
+}
 function updateHazards(dt) {
   const p = Game.player, hs = Game.hazards;
   if (!hs || !hs.length) return;
   for (let i = hs.length - 1; i >= 0; i--) {
     const h = hs[i];
+    if (h.src && !h.src.alive) { hs.splice(i, 1); continue; } // nothing of a fallen boss's lingers to finish the hero
     h.t += dt;
     if (h.t < h.arm) continue;
     if (h.burst) {
-      spawnFx('nova', h.x, h.y - 30, { color: '#b070ff', r: h.r });
-      burstParticles(h.x, h.y - 30, '#b070ff', 22); shake(4); SFX.play('impact_shadow');
-      if (hazardHits(h, p)) dealDamage(null, p, h.dmg, 'shadow', {});
+      const col = h.color || '#b070ff';
+      spawnFx('nova', h.x, h.y - 30, { color: col, r: h.r });
+      burstParticles(h.x, h.y - 30, col, h.fall ? 12 : 22); shake(4); SFX.play('impact_' + (h.school || 'shadow'));
+      if (hazardHits(h, p)) hazardHurt(h, p, false);
       hs.splice(i, 1);
       continue;
     }
     h.tickT += dt;
-    if (h.tickT >= h.tick) { h.tickT -= h.tick; if (hazardHits(h, p)) dealDamage(null, p, h.dmg, 'fire', { dot: true }); }
+    if (h.tickT >= h.tick) { h.tickT -= h.tick; if (hazardHits(h, p)) hazardHurt(h, p, true); }
     if (h.t >= h.arm + h.dur) hs.splice(i, 1);
   }
 }

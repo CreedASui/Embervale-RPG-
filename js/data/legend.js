@@ -199,7 +199,9 @@ const GLEAM_NAMES = {
 // Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls.
 MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 2, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
   ab: [{ t: 'stomp', name: 'Starquake', cd: 9, r: 150, mult: 1.7 }, { t: 'nova', name: 'Void Breath', cd: 14, r: 210, mult: 2.1, cast: 2.4, school: 'shadow' },
-    { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.2 }] };
+    { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.15 }],
+  phases: [{ at: 0.5, yell: 'Voidmaw howls, and the stars it swallowed come crashing down!', cdMul: 0.9,
+    add: [{ t: 'rain', sig: 1, name: 'Void Hail', cd: 14, n: 4, arm: 1.2, school: 'shadow', color: '#b080ff' }] }] };
 SCREENS.sr8c = { id: 'sr8c', zone: 'starfall', name: "Star-Eater's Crater", theme: 'astral', bg: 'rift', cave: 1, noNodes: 1, spawns: [['voidmaw', [660], [30, 30]]],
   objects: [{ t: 'door', x: 50, to: 'sr8', tx: 790, label: "Comet's Wake", kind: 'exit' }] };
 (SCREENS.sr8.objects = SCREENS.sr8.objects || []).push({ t: 'door', x: 790, to: 'sr8c', tx: 90, label: "Star-Eater's Crater", kind: 'rift', free: 1 });

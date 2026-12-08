@@ -110,6 +110,12 @@ input[type="text"], #c-name { font: inherit; font-size: 16px; width: 100%; paddi
 .tcast { position: relative; height: 11px; background: #1a1410; border: 1px solid #000; border-radius: 3px; overflow: hidden; }
 .tcast .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffd060, #d08a10); }
 .tcast span { position: absolute; inset: 0; text-align: center; font-size: 9.5px; line-height: 10px; text-shadow: 0 1px 2px #000; }
+/* a guarded foe's casts cannot be stopped: grey, with a white rim (orange ones can) */
+.tcast.guarded { border-color: rgba(255, 255, 255, 0.9); }
+.tcast.guarded .fill { background: linear-gradient(#c4c9d0, #8a9098); }
+/* its gold guard bar, under its health: crowd control wears it down, and at nothing it staggers */
+.tguard { position: relative; height: 4px; margin: -2px 4px 0 5px; background: rgba(0, 0, 0, 0.75); border-radius: 2px; overflow: hidden; flex: none; }
+.tguard .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe890, #e0a820); transition: width 0.12s; }
 .buffs { position: absolute; display: flex; gap: 3px; flex-wrap: wrap; }
 #pbuffs { left: 74px; top: 82px; width: 180px; }
 #tbuffs { left: 258px; top: 82px; width: 200px; }

@@ -80,6 +80,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
 
   tgt.hp -= amt;
   tgt.anim.hurt = 0.18;
+  if (tgt.guardMax && o.crit && src && isPlayerSide(src) && tgt.hp > 0) guardHit(tgt, 3); // a telling blow rocks a guard a little
   enterCombat(tgt); if (src) enterCombat(src);
 
   // threat & aggro
@@ -209,6 +210,13 @@ function addAura(t, def, src) {
   a.src = src; a.el = 0; a.tickT = 0; a.max = def.dur;
   if (a.ab === undefined) a.ab = AB_CTX;
   if (src && src.kind === 'player' && src.T) talentAuraHook(t, a, src);
+  // A guarded foe (a boss) is not stunned, feared or slowed out of its moves: crowd control wears its
+  // guard down instead, and a broken guard staggers it (guardHit). A stagger itself passes through.
+  if (t.guardMax && !a.stagger) {
+    if (a.flags && (a.flags.stun || a.flags.fear)) { guardHit(t, Math.min(40, Math.round(20 + 10 * a.dur))); return null; }
+    // a root (kept, halved below) and a slow wear it once per kind every few seconds, not at every refresh
+    if ((a.flags && a.flags.root) || (a.mods && a.mods.speed < 1)) guardWear(t, a, 10);
+  }
   if (isBoss && a.flags) {
     if (a.flags.fear) { ftext(t, 'Immune', '#ffffff'); return null; }
     if ((a.flags.stun || a.flags.root) && !a.stagger) { a.dur *= 0.5; a.max = a.dur; } // a stagger keeps its full opening
@@ -266,11 +274,39 @@ function updateAuras(u, dt) {
 }
 
 function interruptUnit(u, silent) {
+  // a guarded foe's casts are not broken by a kick or a snap: they wear its guard (a stagger, silent, does break them)
+  if (u.guardMax && !silent) { if (u.cast) guardHit(u, 40); return; }
   if (u.cast) {
     u.cast = null;
     if (!silent) ftext(u, 'Interrupted', '#ffffff', 0.9);
     if (u.kind === 'mob') u.castLock = 1.5;
   }
+}
+
+// ----------------------------------------------------------------- guard
+// A boss (and a Rift champion) carries a gold guard bar under its health. Stuns, fears, roots, slows,
+// interrupts and telling blows wear it down; at nothing it is Staggered: its move is broken, it stands
+// dazed for 3 s and takes a quarter more damage for 4 s, and the guard comes back a little stronger.
+function setGuard(m, n) { m.guard = m.guardMax = m.guard0 = n; }
+function guardHit(m, n) {
+  if (!m.guardMax || !m.alive || m.state === 'evade' || hasFlag(m, 'immune')) return;
+  m.guard -= n;
+  if (n >= 10) ftext(m, `Guard -${n}`, '#ffd040', 0.85);
+  if (m.guard > 0) return;
+  m.cast = null; m.tele = null; m.castLock = 1.5;
+  addAura(m, { id: 'stun', name: 'Staggered', dur: 3, flags: { stun: 1 }, stagger: 1 }, null);
+  addAura(m, { id: 'staggered', name: 'Staggered', dur: 4, mods: { taken: 1.25 }, icon: ['burst', '#ffd040', '#3a2800'] }, null);
+  ftext(m, 'Staggered!', '#ffd040', 1.4); shake(5); SFX.play('slam');
+  spawnFx('ring', m.x, m.y - m.h * 0.5, { color: '#ffd040', r: 70 });
+  m.guardMax += 25; m.guard = m.guardMax;
+}
+// A root or a slow wears the guard once per kind (its name) in 8 s: a frost bolt's chill at every
+// cast, or a root a ground effect lays each tick, must not keep a boss staggered.
+function guardWear(m, a, n) {
+  const T = m.guardT || (m.guardT = {}), k = a.name || a.id;
+  if (Game.t < (T[k] || -1)) return;
+  T[k] = Game.t + 8;
+  guardHit(m, n);
 }
 
 function addCombo(c, n) { c.cp = Math.min(5, (c.cp || 0) + n); }

@@ -89,8 +89,14 @@ on the ground (a red circle for a slam, a red lane for a charge, a red ring at i
 so you can jump, step out or step back, and every big blow leaves an opening: a charge that meets
 nobody leaves its creature stumbling. Only one creature of a pack winds up a special at a time, a
 stun or a root never chains on the hero, no creature drops its slam on a hero its own root holds,
-and a boss's summoned servants crumble when it falls. Pets for hunters and necromancers,
-a totem for the Stormcaller, a treant form for the Wildwarden.
+and a boss's summoned servants crumble when it falls. Bosses carry a gold guard bar under their
+health: stuns, fears, roots, snares, interrupts and critical blows wear it down instead of breaking
+their moves, and a broken guard staggers the boss for a few seconds. An orange cast bar can be
+stopped; a grey one cannot, so move. At half health (at two thirds and one third for Malgrath and
+Vhalor) a boss shifts, untouchable for a moment, and fights on with a signature move of its own: a
+shockwave along the floor to jump, rings falling about you to step between, a sweep across its
+front to get behind, or a storm with a calm eye at its feet to run into. Pets for hunters and
+necromancers, a totem for the Stormcaller, a treant form for the Wildwarden.
 
 **Loot that matters.** Five quality tiers up to legendary - and every legendary is one of a
 kind: seventy-two named pieces, each with its own spread of stats, its own strike of power and
