@@ -99,6 +99,11 @@ Spell Power), painted item art (sixteen more one-handed looks arrived with dual 
 that shows on your character piece by piece: better helms gain plumes, then horns, wings or
 feathers; pauldrons grow and sprout spikes or fins; breastplates are engraved and set with
 glowing stones; and a rare or better chest piece comes with a cape for every class.
+What creatures drop rises with the land: plain pieces only in the first lands, uncommon ones up to
+the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
+rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
+90 apart), cut for the slot where you are weakest. Potions are a find rather than a wage: the town
+merchants and alchemists keep you supplied.
 
 **More to do.** 120+ quests (kill, collect, gather, delivery and bosses), daily bounties with
 double experience, bags and a shared bank (one tab of 30 slots,
@@ -153,9 +158,11 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   half-hour buff. The Chronicle has a fish page with counts and record weights.
 - *Companions and mounts.* Thirteen small companions drop from rare creatures, bosses, the
   world boss, Rift caches and fishing, and follow whichever hero you call them with. Five
-  mounts (two from stable masters at level 10, one for Rift Shards, one from Voidmaw, and a
+  mounts (two from stable masters for 25 gold at level 10, one for Rift Shards, one from Voidmaw, and a
   Fernclaw Runner raised from the egg in a Thunderfern Basin quest) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
+  Swift Riding, a hero's own lesson from a stable master at level 25 for 75 gold, makes every
+  mount run three-quarters again as fast.
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
   can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.
@@ -266,7 +273,9 @@ node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures and every boss
                              (TALENTS=0|1|2 picks a tree; DPS=class,level, PETS=class,level and MANA=class,level measure one class)
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
-                             (--tree 0|1|2 plays one talent tree with its own skills and weapons)
+                             (--tree 0|1|2 plays one talent tree with its own skills and weapons; it ends with
+                             a LOOT and ECONOMY ledger: upgrades when they fell, dry spells, gold by source and
+                             sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html
 ```
 

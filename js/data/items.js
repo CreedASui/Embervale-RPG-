@@ -458,11 +458,13 @@ function pickWeighted(rng, weights) {
 
 function itemReq(ilvl) { return Math.max(1, ilvl - 1); }
 
+// Merchants pay this share of a piece of gear's worth (selling gear was most of a hero's income).
+const VENDOR_GEAR = 0.75;
 function itemPrice(it) {
   if (it.kind === 'potion') return Math.floor((POTIONS[it.pid] || { price: 10 }).price / 4);
   if (it.kind === 'junk' || it.kind === 'mat' || it.kind === 'bag' || it.kind === 'elixir' || it.kind === 'tool' || it.kind === 'gem' || it.kind === 'setting' || it.kind === 'recipe' || it.kind === 'food' || it.kind === 'bait') return it.price || 1;
   const q = QUALITY[it.q || 1];
-  return Math.round((Math.pow(it.ilvl || 1, 1.6) * 8 + 10) * q.price * (it.slot === 'weapon' ? 1.3 : 1));
+  return Math.max(1, Math.round((Math.pow(it.ilvl || 1, 1.6) * 8 + 10) * q.price * (it.slot === 'weapon' ? 1.3 : 1) * VENDOR_GEAR));
 }
 
 // Generate a piece of equipment.
@@ -812,6 +814,25 @@ function gearTree(p) {
   if (!p || !p.talents || typeof treePoints !== 'function') return null;
   const n = treePoints(p), top = Math.max(n[0], n[1], n[2]);
   return top > 0 ? (TREE_GEAR[p.cls] || [])[n.indexOf(top)] || null : null;
+}
+
+// The slot a bad-luck rare find is aimed at: an empty slot first, otherwise the one whose piece
+// is worth least beside a plain uncommon piece of that slot at the hero's level (so an old piece
+// counts as weak, and a ring is not held to a chest piece's numbers). Rings fill either finger;
+// the off hand counts only for a class that holds something there beside a one-handed weapon.
+function weakestSlot(p) {
+  const cls = CLASSES[p.cls], two = isTwoHand(p.equip.weapon);
+  let best = null, low = Infinity;
+  for (const s of EQUIP_SLOTS) {
+    const slot = s === 'ring2' ? 'ring' : s;
+    if (slot === 'offhand' && (!cls.offhand || two)) continue;
+    const it = p.equip[s];
+    if (!it) return slot;
+    const ref = genEquip({ ilvl: p.level, q: 2, cls: p.cls, slot, sub: slot === 'weapon' ? it.sub : undefined, rng: makeRng('weakest:' + p.cls + ':' + slot + ':' + p.level), noSide: true });
+    const v = itemScore(p, it) / Math.max(1, itemScore(p, ref));
+    if (v < low) { low = v; best = slot; }
+  }
+  return best;
 }
 
 // Rough value of an item, used for auto-picking vendor junk and "upgrade" arrows: for a hero (by the

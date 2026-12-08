@@ -300,6 +300,7 @@ function gleamKill(p, m) {
   if (ss && ss.gleam) delete ss.gleam[m.spawnIdx];
   const L = m.level;
   dropAt(m, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < GLEAM.epic ? 4 : 3, cls: p.cls }) });
+  p.ch.lootDry = 0; // a rare find: the dry spell is over
   dropAt(m, { money: Math.round(randi(L * 3 + 2, L * 7 + 6) * 6) });
   UI.toast(`✦ ${m.name} has been felled!${first ? ' A new gleam for the bestiary.' : ''}`, 'gleam'); shake(5);
 }
@@ -439,6 +440,7 @@ function legendKill(p, m) {
     (Game.rareT || (Game.rareT = {}))[tpl.rare] = Game.t + RARE.gap;
     const L = m.level;
     dropAt(at, { item: genEquip({ ilvl: L + 1, req: Math.min(LEVEL_CAP, L), q: Math.random() < 0.35 ? 4 : 3, cls: p.cls, prefix: tpl.lootPrefix }) });
+    p.ch.lootDry = 0;
     dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), ZONE_TIER[tpl.rare], 1) });
     UI.toast(`${m.name} has been slain!`, 'epic'); shake(6);
   }

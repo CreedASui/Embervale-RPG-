@@ -191,7 +191,7 @@ function updateCritter(p, dt) {
     c.x += d * Math.min(1, dt * 7); if (far > 2) c.facing = Math.sign(d); c.vx = 0;
     return;
   }
-  const speed = far > 14 || c.vx ? Math.min(p.st.speed * (p.mounted ? MOUNT_SPEED : 1) * 1.08, far * 5) : 0;
+  const speed = far > 14 || c.vx ? Math.min(p.st.speed * (p.mounted ? mountSpeed(p) : 1) * 1.08, far * 5) : 0;
   c.vx = far > 3 && speed ? Math.sign(d) * speed : 0;
   if (c.vx) { c.x += c.vx * dt; c.facing = Math.sign(c.vx); c.anim.walk += Math.abs(c.vx) * dt * 0.055; } else c.facing = p.x >= c.x ? 1 : -1;
 }
@@ -224,6 +224,20 @@ function buyMount(p, id) {
   } else return;
   SFX.play('coin');
   grantMount(p, id);
+  Game.save();
+}
+// Swift Riding, bought once per hero from a stable master: every mount runs faster for them.
+function buySwift(p) {
+  if (p.ch.swift) return UI.error('You already ride swiftly');
+  if (!heroMount(p.ch)) return UI.error('Buy a mount first');
+  if (p.level < SWIFT.lvl) return UI.error(`Requires level ${SWIFT.lvl}`);
+  if (p.money < SWIFT.price) return UI.error('You cannot afford that');
+  p.money -= SWIFT.price;
+  p.ch.swift = 1;
+  SFX.play('levelup');
+  UI.toast('Swift Riding: your mounts now run three-quarters again as fast', 'epic');
+  UI.log(`You learned Swift Riding: every mount you ride runs three-quarters again as fast. It is ${escapeHTML(p.name)}'s own skill.`, 'loot', true);
+  UI.dirty();
   Game.save();
 }
 function rideBanned(sc) { return !!(sc.cave || sc.rift || sc.trial || sc.fish || sc.zone === 'citadel'); }

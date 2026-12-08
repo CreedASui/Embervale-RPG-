@@ -152,7 +152,9 @@ await wait(300);
 await shot('an13-stable');
 // the stable's list: a face, a name and a price for each mount, and a Buy button
 await page.click('[data-mt]'); await wait(300);
-R.mountShop = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-shop .mt-row')]; return r.length === 2 && r.every((x) => /url\(/.test(x.querySelector('.mt-face i').style.backgroundImage) && x.querySelector('[data-buy]')); });
+R.mountShop = await page.evaluate(() => { const r = [...document.querySelectorAll('.mt-shop .mt-row:not(.mt-swift)')]; return r.length === 2 && r.every((x) => /url\(/.test(x.querySelector('.mt-face i').style.backgroundImage) && x.querySelector('[data-buy]')); });
+// and Swift Riding, the hero's own lesson, below them
+R.swiftRow = await page.evaluate(() => { const r = document.querySelector('.mt-shop .mt-swift'); return !!r && !!r.querySelector('[data-swift]') && /Swift Riding/.test(r.textContent) && /url\(/.test(r.querySelector('.mt-face i').style.backgroundImage); });
 await shot('an13b-mount-shop');
 await page.evaluate(() => document.querySelector('.mt-shop').remove());
 R.mountBuy = await page.evaluate(() => { const p = window.__game.Game.player; UI.closeAll(); const m = p.money; buyMount(p, 'courser'); return ownMount('courser') && p.money === m - MOUNTS.courser.price && heroMount(p.ch) === 'courser'; });
@@ -160,6 +162,11 @@ await go('bv1', 300);
 R.mounted = await page.evaluate(() => { const p = window.__game.Game.player; toggleMount(p); return p.mounted === 'courser'; });
 await page.keyboard.down('d'); await wait(700);
 R.fast = await page.evaluate(() => { const p = window.__game.Game.player; return Math.abs(p.vx) > p.st.speed * 1.4; });
+// Swift Riding: bought once by this hero at level 25, every mount runs faster
+R.swift = await page.evaluate(() => { const p = window.__game.Game.player, L = p.level; p.level = SWIFT.lvl; p.money += SWIFT.price; const m = p.money; buySwift(p); const ok = p.ch.swift === 1 && p.money === m - SWIFT.price && mountSpeed(p) === SWIFT.speed; p.level = L; return ok; });
+await wait(400);
+R.swiftFast = await page.evaluate(() => { const p = window.__game.Game.player; return Math.abs(p.vx) > p.st.speed * 1.7; });
+await page.evaluate(() => { window.__game.Game.player.ch.swift = 0; });
 await shot('an14-riding');
 await page.keyboard.up('d'); await wait(200);
 await shot('an15-mounted-idle');

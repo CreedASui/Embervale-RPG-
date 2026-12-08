@@ -879,6 +879,8 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .mt-row.on .mt-txt b { color: #ffd66e; }
 .mt-tag { flex: none; font-size: 10.5px; padding: 2px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.35); color: #c9b98f; }
 .mt-row.on .mt-tag { color: #ffd66e; } .mt-row.lock .mt-tag { color: #8a8478; }
+.mt-head { display: flex; align-items: center; gap: 8px; margin: 3px 2px -2px; font-size: 10.5px; color: #c9b98f; }
+.mt-head::after { content: ''; flex: 1; height: 1px; background: rgba(255, 210, 120, 0.22); }
 
 /* the opening story: drifting backdrops with a few written lines */
 .story { position: absolute; inset: 0; z-index: 90; pointer-events: auto; background: #000; overflow: hidden; cursor: pointer; opacity: 1; transition: opacity 0.6s; }

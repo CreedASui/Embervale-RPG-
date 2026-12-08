@@ -2,7 +2,10 @@
 // screens, takes and hands in quests, fights, loots, gathers and equips upgrades,
 // from level 1 until Malgrath falls. Proves every quest can be completed and
 // reports the level reached in each zone.
-// Run: node tools/autoplay.mjs [--race human] [--class warrior] [--quiet]
+// Run: node tools/autoplay.mjs [--race human] [--class warrior] [--quiet] [--check] [--shop] [--bands]
+// The end of a run prints a LOOT and ECONOMY ledger: drops by rank and quality, how many were
+// upgrades when they fell, dry spells, rare-find gaps, gold by source and sink, and potions.
+// --shop buys a mount at 10 and Swift Riding at 25; --bands fails a run whose ledger is out of band.
 import { loadGame } from './load.mjs';
 
 const args = process.argv.slice(2);
@@ -28,6 +31,82 @@ G.dealDamage = function (src, tgt, amt, school, o) {
   if (tgt && tgt.kind === 'player' && d > 0) { recent.push({ t: Game.t, src: src ? src.name + ' L' + src.level : '?', d, school }); if (recent.length > 40) recent.shift(); }
   return d;
 };
+// ------------------------------------------------------------ loot and gold ledger
+// One ledger for every drop and every coin: what fell (by rank and quality), whether it was an
+// upgrade the moment it fell, how long the hero went without one, where the gold came from and
+// where it went. Printed as LOOT and ECONOMY at the end.
+const SHOP = args.includes('--shop'); // model a player's big purchases: a mount at 10, Swift Riding at 25
+const LED = {};
+const led = (k, v) => { if (v) LED[k] = (LED[k] || 0) + v; };
+const POT = { drop: 0, quest: 0, drunk: 0, bought: 0 };
+const LOOT = { drops: {}, n: {}, up: {}, bandN: {}, bandUp: {}, tl: 0, tlDead: 0, since: 0, rareGaps: [], quest: {}, perLvl: {}, eqGaps: [], lastEq: 0, lastEqL: 1, worst: '', uqDup: 0, setDup: 0 };
+// the time since the last piece put on, and the levels the longest such stretch ran over
+const eqGap = () => { const g = Game.t - LOOT.lastEq; if (g > Math.max(0, ...LOOT.eqGaps)) LOOT.worst = `L${LOOT.lastEqL}-${Game.player.level}`; LOOT.eqGaps.push(g); };
+const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+const rareFound = () => { LOOT.rareGaps.push(LOOT.since); LOOT.since = 0; };
+const _roll = G.rollLoot;
+G.rollLoot = function (m, p) {
+  const out = _roll(m, p);
+  if (m.summoned || m.echo) return out; // their gear never reaches the ground
+  let rare = false;
+  for (const d of out) {
+    const it = d.item;
+    if (!it) continue;
+    if (it.kind === 'potion') { POT.drop += it.count || 1; continue; }
+    if (it.kind !== 'equip') continue;
+    bump(LOOT.drops, m.rank + ':' + it.q);
+    const up = !G.canEquip(p, it) && G.itemScore(p, it) > G.wornScore(p, it) + 0.01;
+    const b = Math.floor((m.level - 1) / 4) * 4 + 1, band = `L${b}-${b + 3}`;
+    bump(LOOT.n, it.q); bump(LOOT.bandN, band);
+    if (up) { bump(LOOT.up, it.q); bump(LOOT.bandUp, band); }
+    for (const k in it.fx || {}) if (k.startsWith('tl_')) { LOOT.tl++; if (!G.talentRank(p, k.slice(3))) LOOT.tlDead++; }
+    if (it.q >= 3) rare = true;
+  }
+  // the kills between rare finds: ordinary creatures that still give experience (grey ones do not count)
+  if (m.rank === 'normal' && !m.tpl.hoard && G.xpLevelMult(m.level, p.level) > 0) LOOT.since++;
+  if (rare) rareFound();
+  return out;
+};
+const _gleam = G.gleamKill;
+G.gleamKill = function (p, m) { const r = _gleam(p, m); rareFound(); return r; };
+const _collect = G.collectDrop;
+G.collectDrop = function (p, d, silent) {
+  const it = d.item, owned = it && it.kind === 'equip' ? [...Object.values(p.equip), ...p.bags].filter((o) => o && o.kind === 'equip') : [];
+  const uqDup = !!(it && it.uq && owned.some((o) => o.uq === it.uq && o.ilvl >= it.ilvl));
+  const setDup = !!(it && it.set && owned.some((o) => o.set === it.set && o.slot === it.slot));
+  const ok = _collect(p, d, silent);
+  if (ok && d.money) led('coin', d.money);
+  if (ok && it) { if (uqDup) LOOT.uqDup++; if (setDup) LOOT.setDup++; }
+  return ok;
+};
+const _complete = G.completeQuest;
+G.completeQuest = function (p, qid, choice) {
+  const q = QUESTS[qid], r = G.questRewards(p, q), m0 = p.money;
+  const ok = _complete(p, qid, choice);
+  if (ok) {
+    led(q.daily ? 'bounty' : 'quest', p.money - m0);
+    const it = r.items[choice];
+    if (it) bump(LOOT.quest, it.q + (r.finer ? '+' : ''));
+    for (const [, n] of r.potions) POT.quest += n;
+  }
+  return ok;
+};
+const _use = G.useItem;
+G.useItem = function (p, i) {
+  const it = p.bags[i], n = it && it.kind === 'potion' ? it.count : 0;
+  const r = _use(p, i);
+  if (n && (p.bags[i] !== it || it.count < n)) POT.drunk++;
+  return r;
+};
+for (const k of ['equipItem', 'equipOffhand']) {
+  const f = G[k];
+  G[k] = function (p, i) {
+    const it = p.bags[i], r = f(p, i);
+    if (it && p.bags[i] !== it) { bump(LOOT.perLvl, p.level); eqGap(); LOOT.lastEq = Game.t; LOOT.lastEqL = p.level; }
+    return r;
+  };
+}
+
 const ch = G.newCharacter('Bot', RACE, CLS, '#ccc', '#333');
 Game.start(ch);
 const p = Game.player;
@@ -203,7 +282,7 @@ function tidyBags() {
     const it = p.bags[i], cur = p.equip.offhand, blade = spec.hands === 'dual' && !(cur && cur.slot === 'weapon'); // a dual-wielding tree takes any blade over a shield
     if (it && !G.canOffhandWeapon(p, it) && (blade || G.offhandScore(p, it) > G.offhandScore(p, cur) + 0.01)) { G.equipOffhand(p, i); stats.upgrades++; }
   }
-  if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { p.money += G.itemPrice(it) * (it.count || 1); p.bags[i] = null; } }
+  if (G.freeSlots(p) < 3) for (let i = 0; i < p.bags.length; i++) { const it = p.bags[i]; if (it && (it.kind === 'junk' || it.kind === 'equip' || it.kind === 'mat' || it.kind === 'bag')) { const v = G.itemPrice(it) * (it.count || 1); p.money += v; led('sell_' + it.kind + (it.kind === 'equip' ? it.q : ''), v); p.bags[i] = null; } }
 }
 
 // ------------------------------------------------------------ quest planning
@@ -297,7 +376,25 @@ while (Game.t < MAX_HOURS * 3600) {
   // in town, buy whatever training the purse allows (as a player visiting the trainer would)
   if (Game.screen && Game.screen.safe && trainedAt !== p.level + ':' + Game.screen.id) {
     trainedAt = p.level + ':' + Game.screen.id;
-    for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); stats.trained = (stats.trained || 0) + e.price; log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
+    for (let e; (e = G.trainerList(p).find((x) => x.state === 'learn' && p.money >= x.price));) { G.trainAbility(p, e.ab.id); stats.trained = (stats.trained || 0) + e.price; led('train', -e.price); log(`trained ${e.ab.name} rank ${e.next} for ${G.fmtMoney(e.price)}`); }
+    // and tops up on potions at the town's merchant: five of the strongest it sells (mana too, for a caster)
+    const v = (Game.screen.npcs || []).map((id) => NPCS[id]).find((n) => n && n.vendor);
+    if (v) for (const type of p.resType === 'mana' ? ['hp', 'mp'] : ['hp']) {
+      const e = v.vendor.filter((x) => G.POTIONS[x] && G.POTIONS[x].type === type && G.POTIONS[x].req <= p.level).sort((a, b) => G.POTIONS[b].amount - G.POTIONS[a].amount)[0];
+      if (!e) continue;
+      const have = () => p.bags.reduce((n, it) => n + (it && it.kind === 'potion' && it.pid === e ? it.count : 0), 0);
+      while (have() < 5 && p.money >= G.POTIONS[e].price && G.freeSlots(p) > 0) {
+        const m0 = p.money; G.buyItem(p, e);
+        if (p.money === m0) break;
+        led('shop', p.money - m0); POT.bought++;
+      }
+    }
+  }
+  // --shop: a mount from a stable master once it can be paid for, and Swift Riding at its level
+  if (SHOP && Game.screen && Game.screen.safe) {
+    const c = G.MOUNTS.courser;
+    if (!G.ownMount('courser') && p.level >= c.lvl && p.money >= c.price) { const m0 = p.money; G.buyMount(p, 'courser'); led('mount', p.money - m0); if (p.money < m0) log(`bought a ${c.name} for ${G.fmtMoney(m0 - p.money)}`); }
+    if (typeof G.buySwift === 'function' && !p.ch.swift && p.level >= G.SWIFT.lvl && G.heroMount(p.ch) && p.money >= G.SWIFT.price) { const m0 = p.money; G.buySwift(p); led('swift', p.money - m0); if (p.money < m0) log(`learned Swift Riding for ${G.fmtMoney(m0 - p.money)}`); }
   }
   if (p.done.has('sr_vhalor')) break;
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
@@ -315,7 +412,7 @@ while (Game.t < MAX_HOURS * 3600) {
   }
   // zone tracking
   const z = zoneOf();
-  if (z !== curZone && !SCREENS[Game.screen.id].cave) { curZone = z; zoneLog.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arriveLvl: +(p.level + (p.xp / (G.xpToNext(p.level) || 1))).toFixed(2), time: fmtT(Game.t) }); log('== entered', ZONES[z].name); }
+  if (z !== curZone && !SCREENS[Game.screen.id].cave) { curZone = z; zoneLog.push({ zone: ZONES[z].name, range: ZONES[z].lvl.join('-'), arriveLvl: +(p.level + (p.xp / (G.xpToNext(p.level) || 1))).toFixed(2), time: fmtT(Game.t), purse: G.fmtMoney(p.money) }); log('== entered', ZONES[z].name); }
 
   const foes = attackers();
   stats.tFight = (stats.tFight || 0) + (foes.length ? dt : 0); stats.tRest = (stats.tRest || 0) + (!foes.length && resting ? dt : 0);
@@ -405,4 +502,44 @@ if (dealt.pet) console.log(`pet: dealt ${Math.round((dealt.pet / (dealt.pet + de
 if (stats.aside) console.log(`aside: ${stats.aside} times a quest was left for later after five deaths`);
 if (stats.diedAt) console.log('deaths by map:', Object.entries(stats.diedAt).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + ' ' + n).join(', '));
 console.table(zoneLog);
+
+// ------------------------------------------------------------ the ledger
+const at = (a, f) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
+const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+const QN = ['grey', 'white', 'green', 'rare', 'epic', 'legendary'];
+const nDrops = sum(LOOT.n), nUp = sum(LOOT.up);
+eqGap(); // the stretch since the last upgrade counts too
+const thin = [];
+for (let L = 6; L <= Math.min(p.level, G.LEVEL_CAP); L++) if ((LOOT.perLvl[L] || 0) < 2) thin.push(L);
+const dryMax = Math.max(...LOOT.eqGaps), rareP99 = at(LOOT.rareGaps, 0.99);
+console.log(`\nLOOT drops by rank:quality: ${Object.entries(LOOT.drops).sort().map(([k, n]) => k + ' ' + n).join(', ')}`);
+console.log(`LOOT upgrade the moment it fell: ${pc(nUp, nDrops)} of ${nDrops} (${Object.keys(LOOT.n).map((k) => `${QN[k]} ${pc(LOOT.up[k] || 0, LOOT.n[k])} of ${LOOT.n[k]}`).join(', ')})`);
+console.log(`LOOT by creature level: ${Object.keys(LOOT.bandN).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).map((k) => `${k} ${pc(LOOT.bandUp[k] || 0, LOOT.bandN[k])} of ${LOOT.bandN[k]}`).join(', ')}`);
+console.log(`LOOT talent effects on dropped gear: ${LOOT.tl}, ${pc(LOOT.tlDead, LOOT.tl)} for talents the finder had not learned`);
+console.log(`LOOT pieces put on: ${sum(LOOT.perLvl)}; per level ${Object.entries(LOOT.perLvl).map(([L, n]) => L + ':' + n).join(' ')}; time between them median ${fmtT(at(LOOT.eqGaps, 0.5))}, p90 ${fmtT(at(LOOT.eqGaps, 0.9))}, max ${fmtT(dryMax)} (${LOOT.worst})`);
+console.log(`LOOT rare finds: ${LOOT.rareGaps.length}; ordinary kills between them median ${at(LOOT.rareGaps, 0.5)}, p90 ${at(LOOT.rareGaps, 0.9)}, p99 ${rareP99}, max ${at(LOOT.rareGaps, 1)}`);
+console.log(`LOOT quest rewards taken: ${Object.entries(LOOT.quest).map(([k, n]) => QN[parseInt(k)] + (k.endsWith('+') ? ' (finer)' : '') + ' ' + n).join(', ') || 'none'}; duplicates picked up: ${LOOT.uqDup} legendary, ${LOOT.setDup} set`);
+const money = (v) => G.fmtMoney(Math.abs(v));
+const faucets = Object.entries(LED).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), sinks = Object.entries(LED).filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]);
+const earned = faucets.reduce((a, [, v]) => a + v, 0);
+console.log(`ECONOMY faucets ${faucets.map(([k, v]) => `${k} ${money(v)} (${pc(v, earned)})`).join(', ')}`);
+console.log(`ECONOMY sinks ${sinks.map(([k, v]) => `${k} ${money(v)}`).join(', ') || 'none'}; purse ${G.fmtMoney(p.money)}`);
+const potLeft = p.bags.reduce((n, it) => n + (it && it.kind === 'potion' ? it.count : 0), 0);
+console.log(`POTIONS dropped ${POT.drop}, from quests ${POT.quest}, bought ${POT.bought}, drunk ${POT.drunk}, left ${potLeft}`);
+// the bands a run should land in: drops that matter, no long dry spells, and a purse that ends
+// with something left after a mount and Swift Riding (paid for with --shop, or reckoned here).
+// --bands makes a run outside them fail (the loot targets are the whole loot plan's, not met by
+// every step of it, so --check alone asks only that the game is won).
+const lootBad = [];
+if (nDrops && nUp / nDrops < 0.25) lootBad.push(`only ${pc(nUp, nDrops)} of drops were upgrades (want 25% or more)`);
+if (thin.length) lootBad.push(`fewer than 2 upgrades at level ${thin.join(', ')}`);
+if (dryMax > 45 * 60) lootBad.push(`${fmtT(dryMax)} without an upgrade (want at most 45 min)`);
+if (rareP99 > 200) lootBad.push(`p99 of ${rareP99} kills between rare finds (want at most 200)`);
+const owed = SHOP ? 0 : G.MOUNTS.courser.price + (G.SWIFT && p.level >= G.SWIFT.lvl ? G.SWIFT.price : 0);
+const spent = p.money - owed;
+const ecoBad = spent < 200000 || spent > 800000;
+if (lootBad.length) console.log(`LOOT OUT OF BAND: ${lootBad.join('; ')}`);
+if (ecoBad) console.log(`ECONOMY OUT OF BAND: ${spent < 0 ? '-' : ''}${money(spent)} left after a mount${G.SWIFT ? ' and Swift Riding' : ''}${SHOP ? '' : ' (reckoned)'} (want 20g to 80g)`);
 if (args.includes('--check') && !won) process.exit(1);
+if (args.includes('--bands') && (lootBad.length || ecoBad)) process.exit(2);

@@ -403,7 +403,7 @@ function updatePlayer(p, dt) {
   if (!stunned && !feared && !Game.transition && !UI.blocking()) dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
   if (feared) dir = p.facing;
   if (rooted || stunned) dir = 0;
-  const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? MOUNT_SPEED : 1);
+  const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? mountSpeed(p) : 1);
   // Ropes: hold Up at one (or Down at its top) to take hold, climb with Up and Down, and step off at
   // either end; Left or Right lets go, Jump leaps off.
   if (!p.climb && !stunned && !rooted && !feared && !Game.transition && !UI.blocking()) {

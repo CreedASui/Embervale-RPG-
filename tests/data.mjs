@@ -183,5 +183,68 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   if (Object.values(SCREENS).some((s) => !s.side && (s.spawns || []).some(([k]) => k === id))) err(`${id}: rich creature off the side maps`);
 }
 
+// loot and economy, with the whole engine loaded: the quality floor rises with level, a dry spell
+// ends in a sure rare find aimed at the hero's weakest slot (grey creatures neither count nor get
+// help), potions are a find, merchants pay less for gear, and Swift Riding is each hero's own
+{
+  const C = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  const rnd = Math.random, tpl = { id: 'test' };
+  try {
+    const count = (L, n) => { const by = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) for (const q of C.gearDropQualities('normal', L, tpl)) by[q]++; return by; };
+    const late = count(22, 6000), mid = count(12, 6000), early = count(3, 6000);
+    if (late[0] + late[1] + late[2]) err(`level 22 creatures dropped pieces below rare: ${late}`);
+    if (late[3] + late[4] < 60 || late[3] + late[4] > 200) err(`level 22 rare finds off one in 50: ${late}`);
+    if (mid[0] + mid[1] || mid[2] < 250 || mid[2] > 600) err(`level 12 creatures should drop only greens below rare, about one kill in 14: ${mid}`);
+    if (!early[0] || !early[1] || !early[2]) err(`level 3 creatures should still drop grey, white and green: ${early}`);
+    if (C.gearDropQualities('elite', 18, tpl).some((q) => q < 3) || C.gearDropQualities('boss', 20, { id: 'b' }).some((q) => q < 3)) err('elites and bosses from level 18 drop rare or better');
+    const ch = C.newCharacter('T', 'human', 'warrior', '#fff', '#000'); ch.level = 20;
+    const p = C.makePlayer(ch); C.Game.player = p;
+    Math.random = () => 0.99; // never lucky: only the guarantee brings a find
+    let first = -1;
+    for (let i = 1; i <= 100 && first < 0; i++) { const out = C.gearDropQualities('normal', 20, tpl, p); if (out.length) first = out.forced && out[0] === 3 ? i : -2; }
+    if (first !== 90) err(`a dry spell at level 20 should end in a sure rare find on kill 90, got ${first}`);
+    p.ch.lootDry = 5; p.level = 30; C.gearDropQualities('normal', 20, tpl, p);
+    if (p.ch.lootDry !== 5) err('a grey creature counted toward a rare find');
+    p.level = 20; p.ch.lootDry = 89;
+    const m = { tpl: C.MOBS[Object.keys(C.MOBS).find((k) => !C.MOBS[k].rank && C.MOBS[k].money)], level: 20, rank: 'normal' };
+    const drop = C.rollLoot(m, p).find((d) => d.item && d.item.kind === 'equip');
+    if (!drop || drop.item.q !== 3 || drop.item.slot !== 'head' || p.ch.lootDry !== 0) err(`the sure find should be a rare for the empty head slot and end the dry spell: ${drop && drop.item.q} ${drop && drop.item.slot} dry ${p.ch.lootDry}`);
+    p.ch.lootDry = 89; C.rollLoot(Object.assign({}, m, { summoned: true }), p);
+    if (p.ch.lootDry !== 89) err('a summoned add counted toward a rare find');
+    Math.random = rnd;
+    // the weakest slot: an empty one first, else the piece worth least beside a fresh green of its slot
+    for (const s of C.EQUIP_SLOTS) p.equip[s] = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? 'sword' : undefined, rng: C.makeRng('w' + s) });
+    p.equip.hands = C.genEquip({ ilvl: 6, q: 2, cls: 'warrior', slot: 'hands', rng: C.makeRng('old') });
+    if (C.weakestSlot(p) !== 'hands') err(`weakest slot should be the old gloves, got ${C.weakestSlot(p)}`);
+    p.equip.hands = p.equip.chest; p.equip.ring2 = C.genEquip({ ilvl: 5, q: 1, cls: 'warrior', slot: 'ring', rng: C.makeRng('old2') });
+    if (C.weakestSlot(p) !== 'ring') err(`a weak second ring should send the find to a ring, got ${C.weakestSlot(p)}`);
+    p.equip.offhand = null;
+    if (C.weakestSlot(p) !== 'offhand') err('an empty shield hand is the weakest slot');
+    p.equip.weapon = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'weapon', sub: 'greatsword', rng: C.makeRng('2h') });
+    if (C.weakestSlot(p) === 'offhand') err('with a two-hander the off hand is no slot to aim at');
+    // potions: one ordinary kill in about 65
+    let pots = 0;
+    for (let i = 0; i < 6000; i++) if (C.rollLoot(Object.assign({}, m, { level: 8 }), Object.assign(p, { level: 8 })).some((d) => d.item && d.item.kind === 'potion')) pots++;
+    if (pots < 50 || pots > 140) err(`potions from ordinary creatures should be about 1.5%, got ${pots} in 6000`);
+    // merchants pay three-quarters of a piece's worth for gear; potions and goods keep their price
+    const it = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'chest', rng: C.makeRng('price') });
+    if (C.itemPrice(it) !== Math.round((Math.pow(20, 1.6) * 8 + 10) * 5 * C.VENDOR_GEAR) || C.VENDOR_GEAR !== 0.75) err(`gear sells for ${C.itemPrice(it)}`);
+    if (C.itemPrice(C.makePotion('hp3', 1)) !== Math.floor(C.POTIONS.hp3.price / 4)) err('potion sale price changed');
+    if (C.MOUNTS.courser.price !== 250000 || C.MOUNTS.wolf.price !== 250000 || !/25 gold/.test(C.MOUNTS.courser.how)) err('the stable sells its mounts for 25 gold');
+    // Swift Riding: level 25, 75 gold and a mount; once per hero, and it lifts the mount's pace
+    if (C.mountSpeed(p) !== C.MOUNT_SPEED || C.mountSpeed(null) !== C.MOUNT_SPEED) err('without Swift Riding a mount runs half again as fast');
+    p.level = 25; p.money = C.SWIFT.price + 5;
+    C.buySwift(p);
+    if (p.ch.swift || p.money !== C.SWIFT.price + 5) err('Swift Riding sold without a mount');
+    C.Chron.get().mounts.courser = 1; p.level = 24; C.buySwift(p);
+    if (p.ch.swift) err('Swift Riding sold below level 25');
+    p.level = 25; p.money = C.SWIFT.price - 1; C.buySwift(p);
+    if (p.ch.swift) err('Swift Riding sold on credit');
+    p.money = C.SWIFT.price + 5; C.buySwift(p); C.buySwift(p);
+    if (p.ch.swift !== 1 || p.money !== 5 || C.mountSpeed(p) !== 1.75) err(`Swift Riding: swift ${p.ch.swift}, money left ${p.money}, speed ${C.mountSpeed(p)}`);
+    if (C.mountSpeed({ ch: {} }) !== C.MOUNT_SPEED) err('Swift Riding belongs to one hero, not the account');
+  } finally { Math.random = rnd; }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

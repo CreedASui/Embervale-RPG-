@@ -360,25 +360,43 @@ function collectDrop(p, d, silent) {
 // Gear qualities a kill drops (0 poor .. 5 legendary). Bosses drop rare gear
 // early and epic, then legendary, later on; elites always drop something, and
 // ordinary creatures now and then drop a rare, epic or (late) legendary find.
-function gearDropQualities(rank, L, tpl) {
+// The floor rises with level: white and grey pieces only in the first lands, greens
+// up to the Cinderpeak, and from there on only the rare finds, twice as often.
+// With a hero given (`p`), a dry spell raises the chance of a rare find until one
+// is certain (p.ch.lootDry counts the kills since the last one; grey creatures do
+// not count and get no help); the list is then marked `forced`.
+const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, start: 0.7, sure: 1.8 };
+function gearDropQualities(rank, L, tpl, p) {
   const r = Math.random;
   if (rank === 'boss') {
     // epics are a prize, not a wage: a zone boss usually drops rare gear, the last ones epic
     if (tpl.final) return [5, r() < 0.4 ? 5 : 4];
     if (L >= 24) return [r() < 0.12 ? 5 : r() < 0.6 ? 4 : 3, 3];
-    if (L >= 17) return [r() < 0.04 ? 5 : r() < 0.4 ? 4 : 3, r() < 0.5 ? 3 : 2];
+    if (L >= 17) return [r() < 0.04 ? 5 : r() < 0.4 ? 4 : 3, 3];
     if (L >= 11) return [r() < 0.25 ? 4 : 3, r() < 0.5 ? 3 : 2];
     return [r() < 0.06 ? 4 : 3, 2];
   }
   if (rank === 'elite') {
     const x = r();
-    return [L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.05 ? 4 : x < 0.35 ? 3 : 2];
+    return [L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.05 ? 4 : x < 0.35 || L >= RARE_FIND.lateLvl ? 3 : 2];
   }
   const out = [];
-  if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2);
-  else if (r() < 0.03) out.push(0);
-  // the rare find: about one kill in 100, an epic one in 1,200
-  if (r() < 0.01) { const x = r(); out.push(L >= 20 && x < 0.01 ? 5 : L >= 10 && x < 0.08 ? 4 : 3); }
+  if (L <= 5) { if (r() < 0.08) out.push(r() < 0.3 ? 1 : 2); else if (r() < 0.03) out.push(0); }
+  else if (L < RARE_FIND.lateLvl) { if (r() < 0.07) out.push(2); }
+  // the rare find: about one kill in 100 (one in 50 late), never more than 180 (90) apart;
+  // an epic about one kill in 1,250 at any level, and from level 20 a legendary one in 10,000
+  const late = L >= RARE_FIND.lateLvl, F = late ? RARE_FIND.late : RARE_FIND.early;
+  let chance = F, forced = false;
+  if (p && p.ch && xpLevelMult(L, p.level) > 0) {
+    const d = (p.ch.lootDry = (p.ch.lootDry || 0) + 1), s = RARE_FIND.start / F, e = RARE_FIND.sure / F;
+    chance = d >= e ? 1 : d <= s ? 0.6 * F : 0.6 * F + 0.03 * F * (d - s);
+    forced = d >= e;
+  }
+  if (r() < chance) {
+    const x = r();
+    out.push(L >= 20 && x < (late ? 0.005 : 0.01) ? 5 : L >= 10 && x < (late ? 0.04 : 0.08) ? 4 : 3);
+    if (forced) out.forced = true;
+  }
   return out;
 }
 
@@ -401,18 +419,23 @@ function rollLoot(m, p) {
   if (tpl.junk && Math.random() < 0.55) out.push({ item: makeJunk(tpl.junk[0], L * 4 + 3, tpl.junk[1]) });
   if (beast && rank === 'normal' && Math.random() < 0.2) out.push({ money: randi(L, L * 3 + 2) });
   const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
-  for (const q of gearDropQualities(rank, L, tpl)) {
+  // a summoned add or an echo drops no gear: it neither counts toward a rare find nor ends a dry spell
+  const real = !m.summoned && !m.echo, qs = gearDropQualities(rank, L, tpl, real ? p : null);
+  for (const q of qs) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
     const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
-    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), notUq: out.map((d) => d.item && d.item.uq).filter(Boolean), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    // a find that ends a long dry spell comes for the slot where the hero is weakest
+    out.push({ item: genEquip({ ilvl: L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0), req, q, cls: own ? p.cls : clsFor(), slot: qs.forced && q >= 3 ? weakestSlot(p) : undefined, notUq: out.map((d) => d.item && d.item.uq).filter(Boolean), prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
   }
+  if (real && p.ch && out.some((d) => d.item && d.item.q >= 3)) p.ch.lootDry = 0;
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore
   // and treants herbs; bosses drop a pile
   const mt = tierForLevel(L), mat = matDropType(tpl);
   if (mat && Math.random() < (rank === 'normal' ? MAT_DROP[mat] : 1)) out.push({ item: makeMat(mat + mt, rank === 'boss' ? randi(3, 5) : rank === 'elite' ? randi(2, 3) : randi(1, 2)) });
   // bags: the size grows with the zone
   if (Math.random() < (rank === 'boss' ? 0.25 : rank === 'elite' ? 0.1 : 0.02)) out.push({ item: makeBag(Math.min(8, zoneBagSize(mt) + (Math.random() < 0.15 ? 1 : 0))) });
-  if (Math.random() < (rank === 'normal' ? 0.05 : 0.5)) {
+  // potions are a find, not a wage: merchants and alchemists keep a hero supplied
+  if (Math.random() < (rank === 'normal' ? 0.015 : 0.3)) {
     const tier = L >= 28 && rank !== 'normal' ? 6 : L >= 25 ? 5 : L >= 19 ? 4 : L >= 13 ? 3 : L >= 7 ? 2 : 1;
     out.push({ item: makePotion((p.resType === 'mana' && Math.random() < 0.5 ? 'mp' : 'hp') + tier, 1) });
   }
