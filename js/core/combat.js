@@ -145,7 +145,7 @@ function meleeStrike(c, t, o = {}) {
   if (rollDodge(c, t)) return 0;
   let dmg = o.off ? (rand(st.owmin, st.owmax) + (st.ap / 14) * st.owspd) * DUAL_OFF_MULT * (1 + tal(c, 'offDmg')) : rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd * (st.grip || 1);
   dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
-  const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || Math.random() < st.crit + talentCrit(c);
+  const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || pinnedBy(t, c) || Math.random() < st.crit + talentCrit(c);
   const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto });
   if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')));
   spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing });
@@ -189,8 +189,11 @@ function healUnit(c, t, amt, o = {}) {
 
 function killUnit(u, killer) {
   if (!u.alive) return;
+  // Locust Queen: a Plague Swarm leaps on from the creature it fed on
+  const sw = u.kind === 'mob' ? u.auras.find((a) => a.id === 'swarm' && a.src && tal(a.src, 'wl_swarmm')) : null;
   u.alive = false; u.hp = 0; u.cast = null; u.deadT = 0;
   u.auras = [];
+  if (sw && sw.src.alive) swarmLeap(sw.src, u);
   if (u.kind === 'player') return onPlayerDeath(u, killer);
   if (u.kind === 'pet') { UI.log(`Your ${u.name} has died.`, 'bad'); if (Game.player) Game.player.petAlive = false; return; }
   if (u.kind === 'mob') onMobDeath(u, killer);
@@ -271,6 +274,17 @@ function dashTo(c, t) {
   c.x = tx; c.facing = -side;
   if (!c.fly) { c.y = footY(t); c.gy = c.y; c.vy = 0; c.air = false; } // lands on the target's footing
   SFX.play('charge');
+}
+
+// Move a unit sideways by dx (a shove, a pull, a leap back), never off the map nor off the
+// ledge it stands on, and never off a rope: one that is climbing stays put.
+function shoveX(u, dx) {
+  if (u.climb || !dx) return;
+  let lo = 20, hi = WORLD_W - 20;
+  const pl = !u.air && !u.fly && footY(u) < GROUND ? platUnder(u.x, footY(u)) : null;
+  if (pl) { lo = Math.max(lo, pl.x1 + 12); hi = Math.min(hi, pl.x2 - 12); }
+  // a unit already nearer the lip than that is not pushed back the other way
+  u.x = dx < 0 ? Math.max(u.x + dx, Math.min(lo, u.x)) : Math.min(u.x + dx, Math.max(hi, u.x));
 }
 
 function blinkUnit(c, d) {

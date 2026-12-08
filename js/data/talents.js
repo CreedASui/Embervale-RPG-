@@ -24,7 +24,10 @@
 //   cost_<id> cd_<id> (seconds) cast_<id> (seconds) dur_<id> (seconds) crit_<id>
 //   petDmg petHp ............................... companion damage/health
 //   bear thorns charges ........................ class specials
-// Capstones set a flag key (value 1, or a fraction) that combat code checks.
+// Capstones set a flag key (value 1, or a fraction) that combat code checks, and so do the
+// early hooks (seethe staticN kindle dawnAns steady splinter pinned: js/core/talents.js).
+// `noGear` keeps gear from raising a talent (gearTalents, talentBonus): its key counts steps
+// or charges, so an old tl_<id> roll goes inert instead of breaking them.
 // `abs` lists the abilities a talent works through when no fx key names them
 // (a capstone's flag, an absorb that only one spell makes), so the talent window
 // can say when one of them is not on the skill wheel (talentTargets).
@@ -43,7 +46,7 @@ const TALENTS = {
       { id: 'w_exec', name: 'Executioner', row: 3, max: 1, icon: ['skull', '#ff4020', '#200000'], fx: { exec: 1 }, abs: ['w_finish'], cap: 1, desc: () => 'Finishing Blow can be used on enemies below 35% health, and refunds 20 Rage when it kills.' },
     ] },
     { id: 'fury', name: 'Berserker', icon: ['burst', '#e04020', '#300800'], desc: 'Rage, speed and relentless offence.', talents: [
-      { id: 'w_fury', name: 'Seething', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { str: 0.04 }, desc: (r) => `+${4 * r}% Strength.` },
+      { id: 'w_fury', name: 'Seething', row: 0, max: 3, icon: ['fist', '#e05030', '#300800'], fx: { seethe: 0.04 }, noGear: 1, desc: (r) => `While your Rage is at 60 or more, you attack ${4 * r}% faster.` },
       { id: 'w_wrath', name: 'Quick Temper', row: 0, max: 3, icon: ['blood', '#ff6040', '#401000'], fx: { rage: 0.12 }, desc: (r) => `You generate ${12 * r}% more Rage.` },
       { id: 'w_clap', name: 'Quakefist', row: 1, max: 3, icon: ['hammer', '#6080d0', '#101830'], fx: { dmg_w_slam: 0.15, cd_w_slam: 1 }, desc: (r) => `Thunder Slam deals ${15 * r}% more damage and its cooldown is ${r} sec shorter.` },
       { id: 'w_intercept', name: 'Long Leap', row: 1, max: 2, icon: ['boot', '#d09030', '#402010'], fx: { cd_w_charge: 4 }, desc: (r) => `Skyward Leap cooldown reduced by ${4 * r} sec.` },
@@ -64,7 +67,7 @@ const TALENTS = {
 
   paladin: [
     { id: 'holy', name: 'Sunrise', icon: ['holy', '#ffe080', '#605020'], desc: 'Healing light and holy power.', talents: [
-      { id: 'p_intel', name: "Dawn's Answer", row: 0, max: 3, icon: ['star', '#ffe080', '#504010'], fx: { int: 0.05 }, desc: (r) => `+${5 * r}% Intellect.` },
+      { id: 'p_intel', name: "Dawn's Answer", row: 0, max: 3, icon: ['star', '#ffe080', '#504010'], fx: { dawnAns: 0.2 }, noGear: 1, abs: ['p_heal', 'p_strike'], desc: (r) => `After a Mending Dawn, your next Sunbrand Strike within 8 sec deals ${20 * r}% more damage.` },
       { id: 'p_gentle', name: 'Warm Light', row: 0, max: 3, icon: ['cross', '#ffe060', '#604010'], fx: { heal: 0.1, cast_p_heal: 0.2 }, desc: (r) => `Your heals are ${10 * r}% stronger and Mending Dawn casts ${(0.2 * r).toFixed(1)} sec faster.` },
       { id: 'p_illum', name: 'First Light', row: 1, max: 3, icon: ['sun', '#ffe0a0', '#605030'], fx: { cost: 0.08 }, desc: (r) => `Your abilities cost ${8 * r}% less mana.` },
       { id: 'p_power', name: "Sun's Edge", row: 1, max: 2, icon: ['holy', '#fff0c0', '#806020'], fx: { scrit: 0.03, crit: 0.02 }, desc: (r) => `+${3 * r}% spell critical chance and +${2 * r}% critical strike chance.` },
@@ -103,7 +106,7 @@ const TALENTS = {
       { id: 'h_bond', name: 'Kindred Blood', row: 3, max: 1, icon: ['heart', '#80ff80', '#104010'], fx: { spiritBond: 1 }, cap: 1, desc: () => 'You and your wolf regenerate 1.5% of maximum health every second, even in combat. Your wolf\'s bites heal you for 15% of their damage.' },
     ] },
     { id: 'mark', name: 'Marksman', icon: ['arrow', '#c0a040', '#302000'], desc: 'Every arrow finds its mark.', talents: [
-      { id: 'h_lethal', name: 'Steady Draw', row: 0, max: 3, icon: ['arrow', '#e0c060', '#403000'], fx: { crit: 0.02 }, desc: (r) => `+${2 * r}% critical strike chance.` },
+      { id: 'h_lethal', name: 'Steady Draw', row: 0, max: 3, icon: ['arrow', '#e0c060', '#403000'], fx: { steady: 0.3 }, noGear: 1, abs: ['h_quick'], desc: (r) => `Every auto shot that lands takes ${(0.3 * r).toFixed(1)} sec off Quick Shot's cooldown.` },
       { id: 'h_mortal', name: 'Barbed Arrows', row: 0, max: 3, icon: ['arrow', '#ff8040', '#401000'], fx: { dmg_h_quick: 0.15, cd_h_quick: 0.7 }, desc: (r) => `Quick Shot deals ${15 * r}% more damage and its cooldown is ${(0.7 * r).toFixed(1)} sec shorter.` },
       { id: 'h_effic', name: 'Light Quiver', row: 1, max: 3, icon: ['drop', '#60a0ff', '#102040'], fx: { cost: 0.07, regen: 0.08 }, desc: (r) => `Your abilities cost ${7 * r}% less mana and mana regenerates ${8 * r}% faster.` },
       { id: 'h_trueshot', name: 'True Flight', row: 1, max: 2, icon: ['arrow', '#ffe080', '#403000'], fx: { auto: 0.06, crit: 0.01 }, desc: (r) => `Auto shots deal ${6 * r}% more damage and +${r}% critical strike chance.` },
@@ -118,7 +121,7 @@ const TALENTS = {
       { id: 'h_entrap', name: 'Tangling Cords', row: 1, max: 2, icon: ['web', '#a0a0c0', '#202030'], fx: { dur_h_hobble: 1.5, cd_h_hobble: 2, taken: 0.06 }, desc: (r) => `Bola Shot lasts ${(1.5 * r).toFixed(1)} sec longer, its cooldown is ${2 * r} sec shorter and you take ${6 * r}% less damage.` },
       { id: 'h_savage', name: 'Brutal Aim', row: 2, max: 2, icon: ['arrow', '#ff8040', '#401000'], fx: { crit_h_quick: 0.05, dmg_h_hobble: 0.25 }, desc: (r) => `Quick Shot has +${5 * r}% critical chance and Bola Shot deals ${25 * r}% more damage.` },
       { id: 'h_resource', name: 'Field Craft', row: 2, max: 2, icon: ['drop', '#80c060', '#103010'], fx: { cost: 0.05, regen: 0.06, dmg: 0.035 }, desc: (r) => `Abilities cost ${5 * r}% less mana, mana regenerates ${6 * r}% faster and +${(3.5 * r).toFixed(1)}% damage.` },
-      { id: 'h_instinct', name: 'Hunter\'s Instinct', row: 3, max: 1, icon: ['eye', '#c0ff80', '#204010'], fx: { dodge: 0.08, cd_h_focus: 30, speed: 0.05 }, cap: 1, desc: () => '+8% dodge, +5% movement speed and Falconsight has half the cooldown.' },
+      { id: 'h_instinct', name: 'Hunter\'s Instinct', row: 3, max: 1, icon: ['eye', '#c0ff80', '#204010'], fx: { snareBola: 1, speed: 0.05 }, noGear: 1, abs: ['h_hobble'], cap: 1, desc: () => 'A Bola Shot that lands also throws a Blazing Snare under its target, at most once every 10 sec, and you move 5% faster.' },
     ] },
   ],
 
@@ -144,7 +147,7 @@ const TALENTS = {
     { id: 'sub', name: 'Shadow', icon: ['moon', '#7060c0', '#100820'], desc: 'Strike from the dark, vanish again.', talents: [
       { id: 'r_elus', name: 'Slip Away', row: 0, max: 3, icon: ['moon', '#8070d0', '#100820'], fx: { cd_r_shroud: 2, speed: 0.03, dodge: 0.01 }, desc: (r) => `Smoke Veil cooldown reduced by ${2 * r} sec, you move ${3 * r}% faster and dodge ${r}% more.` },
       { id: 'r_opp', name: 'Open Seam', row: 0, max: 3, icon: ['dagger', '#a090e0', '#201040'], fx: { dmg_r_gouge: 0.08, crit: 0.015, dmg: 0.03 }, desc: (r) => `Gouging Strike deals ${8 * r}% more damage, +${(1.5 * r).toFixed(1)}% critical strike chance and +${3 * r}% damage.` },
-      { id: 'r_knee', name: 'Pinned Prey', row: 1, max: 3, icon: ['fist', '#c09060', '#301000'], fx: { dur_r_knee: 0.4, cd_r_knee: 1 }, desc: (r) => `Pinning Shuriken stuns ${(0.4 * r).toFixed(1)} sec longer and its cooldown is ${r} sec shorter.` },
+      { id: 'r_knee', name: 'Pinned Prey', row: 1, max: 3, icon: ['fist', '#c09060', '#301000'], fx: { pinned: 0.1 }, noGear: 1, abs: ['r_knee', 'r_gouge'], desc: (r) => `Pinning Shuriken marks its target for 6 sec: your next Gouging Strike on it is a critical hit and deals ${10 * r}% more damage.` },
       { id: 'r_nerves', name: 'Numb to Pain', row: 1, max: 2, icon: ['shield', '#8080a0', '#101020'], fx: { taken: 0.08 }, desc: (r) => `You take ${8 * r}% less damage.` },
       { id: 'r_prep', name: 'Spare Stars', row: 2, max: 2, icon: ['wind', '#9080e0', '#100820'], fx: { cd_r_knee: 1.5, crit: 0.01 }, desc: (r) => `Pinning Shuriken cooldown reduced by ${(1.5 * r).toFixed(1)} sec and +${r}% critical strike chance.` },
       { id: 'r_deceive', name: 'Smoke and Mirrors', row: 2, max: 2, icon: ['moon', '#b0a0ff', '#201040'], fx: { crit: 0.015, speed: 0.03, dmg: 0.035 }, desc: (r) => `+${(1.5 * r).toFixed(1)}% critical strike chance, +${(3.5 * r).toFixed(1)}% damage and you move ${3 * r}% faster.` },
@@ -163,7 +166,7 @@ const TALENTS = {
       { id: 'pr_tap', name: 'Harvest of Faith', row: 3, max: 1, icon: ['heart', '#c0c0ff', '#202060'], fx: { spiritTap: 1, cd_pr_ward: 12 }, cap: 1, desc: () => 'Each enemy you kill restores 15% of your health and mana, and Ward of Faith has no cooldown.' },
     ] },
     { id: 'holyp', name: 'Lightbearer', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
-      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
+      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Holy Bolt that lands makes your next Mend instant.` },
       { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2 }, desc: (r) => `Holy Bolt casts ${(0.2 * r).toFixed(1)} sec faster.` },
       { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08 }, desc: (r) => `Holy damage +${8 * r}%.` },
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
@@ -184,7 +187,7 @@ const TALENTS = {
 
   shaman: [
     { id: 'ele', name: 'Thunderhead', icon: ['bolt', '#80c0ff', '#102040'], desc: 'Lightning and thunder.', talents: [
-      { id: 's_conc', name: 'Static Build-up', row: 0, max: 3, icon: ['bolt', '#a0d0ff', '#102040'], fx: { dmg_s_bolt: 0.08, dmg_s_jolt: 0.08 }, desc: (r) => `Lightning Bolt and Gale Snap deal ${8 * r}% more damage.` },
+      { id: 's_conc', name: 'Static Build-up', row: 0, max: 3, icon: ['bolt', '#a0d0ff', '#102040'], fx: { staticN: 1 }, noGear: 1, abs: ['s_bolt'], desc: (r) => `Every ${Math.max(3, 6 - r)} Nature hits that are not Lightning Bolts make your next Lightning Bolt instant and free of mana.` },
       { id: 's_thunder', name: "Thunder's Voice", row: 0, max: 3, icon: ['bolt', '#ffffff', '#304060'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
       { id: 's_mastery', name: 'Thunder Mastery', row: 1, max: 3, icon: ['bolt', '#c0e0ff', '#203060'], fx: { cast_s_bolt: 0.2, dmg_s_bolt: 0.04 }, desc: (r) => `Lightning Bolt casts ${(0.2 * r).toFixed(1)} sec faster and deals ${4 * r}% more damage.` },
       { id: 's_reach', name: 'Pylon Reach', row: 1, max: 2, icon: ['swirl', '#80d0ff', '#102040'], fx: { dmg_s_totem: 0.15, scrit: 0.01 }, desc: (r) => `Storm Pylon deals ${15 * r}% more damage and +${r}% spell critical chance.` },
@@ -262,7 +265,7 @@ const TALENTS = {
       { id: 'wl_link', name: 'Marrow Ward', row: 3, max: 1, icon: ['blood', '#ff4060', '#300010'], fx: { soulLink: 1, dmg: 0.05 }, cap: 1, desc: () => '25% of the damage you take is taken by your skeleton instead, and you deal 5% more damage.' },
     ] },
     { id: 'destro', name: 'Deathcaller', icon: ['meteor', '#ff4000', '#200000'], desc: 'Bone and shadow, as hard as it gets.', talents: [
-      { id: 'wl_bane', name: 'Marrow Splinters', row: 0, max: 3, icon: ['skull', '#a060ff', '#200040'], fx: { cast_wl_bolt: 0.2 }, desc: (r) => `Bone Lance casts ${(0.2 * r).toFixed(1)} sec faster.` },
+      { id: 'wl_bane', name: 'Marrow Splinters', row: 0, max: 3, icon: ['skull', '#a060ff', '#200040'], fx: { splinter: 0.2 }, noGear: 1, abs: ['wl_bolt'], desc: (r) => `Bone Lance bursts into splinters as it lands: every enemy in a line behind its target takes ${20 * r}% of its damage.` },
       { id: 'wl_devast', name: 'Deathly Focus', row: 0, max: 3, icon: ['burst', '#ff6040', '#300800'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
       { id: 'wl_ember', name: 'Bone Dust', row: 1, max: 3, icon: ['flame', '#ff6020', '#400800'], fx: { dmg_wl_bolt: 0.06, crit_wl_bolt: 0.02 }, desc: (r) => `Bone Lance deals ${6 * r}% more damage and has +${2 * r}% critical chance.` },
       { id: 'wl_mastery', name: 'Grave Mastery', row: 1, max: 2, icon: ['skull', '#8040c0', '#200830'], fx: { dmg_shadow: 0.06 }, desc: (r) => `Shadow damage +${6 * r}%.` },

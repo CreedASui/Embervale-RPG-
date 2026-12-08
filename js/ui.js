@@ -423,7 +423,10 @@ const UI = {
       if (!ab) continue;
       const own = p.cds[ab.id] || 0, cd = Math.max(own, ab.offGcd ? 0 : p.gcd);
       sweep(b, cd > 0 ? cd / (own > 0 ? playerCd(p, ab) : 1) : 0, own >= 1 ? Math.ceil(own) : '');
-      b.classList.toggle('nores', p.res < playerCost(p, ab) && !(ab.toggle && p.form));
+      // lit while an aura makes its next cast instant (Squall Line, Static Build-up, Kindled Faith...)
+      const inst = ab.cast ? instantAura(p, ab) : null;
+      b.classList.toggle('proc', !!inst);
+      b.classList.toggle('nores', p.res < (inst && inst.free ? 0 : playerCost(p, ab)) && !(ab.toggle && p.form));
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
       const far = p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
       b.classList.toggle('far', !!far);
@@ -490,7 +493,7 @@ const UI = {
     const key = auras.map((a) => a.id + (a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : 'x')).join(',');
     if (el.dataset.k === key) return;
     el.dataset.k = key;
-    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.get(a.icon[0], a.icon[1], a.icon[2])}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
+    el.innerHTML = auras.map((a) => `<div class="aura ${a.debuff ? 'debuff' : ''}" title="${escapeHTML(a.name)}"><img src="${Icons.aura(a)}"><span>${a.dur < 100 ? Math.ceil(a.dur) : a.mins ? Math.ceil(a.dur / 60) + 'm' : ''}</span></div>`).join('');
   },
 
   refreshDirty() {
@@ -525,7 +528,7 @@ const UI = {
       b.dataset.drawn = 1; b.dataset.ab = id || '';
       b.classList.toggle('empty', !ab);
       const img = b.querySelector('img');
-      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active'); }
+      if (ab) { img.src = Icons.ability(ab); b.dataset.tip = 'ab:' + ab.id; } else { img.removeAttribute('src'); delete b.dataset.tip; b.classList.remove('nores', 'far', 'active', 'proc'); }
     }
   },
 

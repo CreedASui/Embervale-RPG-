@@ -140,7 +140,8 @@ function useAbility(p, ab) {
   if (p.cast) { if (p.cast.ab === ab) return; return UI.error('You are busy'); }
   if ((p.cds[ab.id] || 0) > 0) return UI.error('That ability is not ready yet');
   if (!ab.offGcd && p.gcd > 0) { p.queued = ab; return; }
-  const cost = playerCost(p, ab);
+  const inst = instantAura(p, ab); // a cast it makes instant and free goes off even with too little left
+  const cost = inst && inst.free ? 0 : playerCost(p, ab);
   if (p.res < cost && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`);
   if (ab.outOfCombat && inCombat(p) && !(ab.id === 'r_shroud' && tal(p, 'ambush') && Game.t >= (p.vanishReady || 0))) return UI.error(ab.id === 'r_shroud' && tal(p, 'ambush') ? 'Vanishing Act is not ready yet' : 'Cannot do that while in combat');
 
@@ -165,12 +166,11 @@ function useAbility(p, ab) {
   if (p.form && !ab.toggle && !ab.inForm) setForm(p, null); // Ancient Maul is the form's own blow
 
   if (ab.cast) {
-    const inst = instantAura(p, ab);
     if (inst) {
-      removeAura(p, inst.id);
+      if (!inst.keep) removeAura(p, inst.id); // a window (Squall Line) lasts its time out
       if (inst.id === 'pom') p.pomReady = Game.t + 20;
       if (!ab.offGcd) p.gcd = 1;
-      executeAbility(p, ab, t);
+      executeAbility(p, ab, t, !!inst.free);
       return;
     }
     p.cast = { ab, t, el: 0, total: playerCast(p, ab) / (aMod(p, 'haste') * raceHaste(p)) };
@@ -181,8 +181,8 @@ function useAbility(p, ab) {
   executeAbility(p, ab, t);
 }
 
-function executeAbility(p, ab, t) {
-  const cost = ab.toggle && p.form ? 0 : playerCost(p, ab);
+function executeAbility(p, ab, t, free) {
+  const cost = free || (ab.toggle && p.form) ? 0 : playerCost(p, ab);
   const cp0 = p.cp || 0;
   p.finisherCp = ab.finisher ? cp0 : 0;
   const ok = withAbCtx(ab.id, () => ab.run(p, t));
@@ -394,6 +394,7 @@ function updatePlayer(p, dt) {
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
   if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
+  if (p.seetheAura || tal(p, 'seethe')) updateSeething(p);
   if (p.queued && p.gcd <= 0) { const q = p.queued; p.queued = null; useAbility(p, q); }
 
   const I = Input;

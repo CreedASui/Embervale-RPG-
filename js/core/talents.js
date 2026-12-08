@@ -35,9 +35,11 @@ function talentOwner(u) {
 function talentPoints(p) { return Math.max(0, p.level - 1); }
 function talentRank(p, id) { return (p.talents && p.talents[id]) || 0; }
 // Ranks that gear adds to a learned talent, past its maximum if need be (up to TALENT_OVER).
+// A talent marked noGear counts steps or charges rather than a plain amount: gear rolled
+// for it before its rework is inert (gearTalents rolls it no more).
 function talentBonus(p, id) {
   const t = TALENT_BY_ID[id];
-  if (!t || t.max < 2 || !talentRank(p, id)) return 0;
+  if (!t || t.max < 2 || t.noGear || !talentRank(p, id)) return 0;
   let n = 0;
   for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx['tl_' + id]) n += it.fx['tl_' + id]; }
   return Math.min(TALENT_OVER, n);
@@ -199,6 +201,7 @@ function applyTalents(p) {
   for (const id of Object.keys(p.talents)) if (!TALENT_BY_ID[id] || TALENT_BY_ID[id].cls !== p.cls) delete p.talents[id];
   const why = talentsInvalidWhy(p);
   if (why) { p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why; }
+  p.staticN = 0; p.kindleN = 0; // the counts toward Static Build-up and Kindled Faith start over
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);
   if (p.pet && p.pet.alive) { const pct = p.pet.hp / p.pet.st.maxHp; p.pet.st = petStats(p, p.pet.petKind); p.pet.hp = Math.max(1, Math.round(p.pet.st.maxHp * pct)); }
@@ -290,10 +293,19 @@ function cutBy(p, key, base) { const g = gearFx(p, key); return tal(p, key) - g 
 function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - cutBy(p, 'cd_' + ab.id, ab.cd)) : 0; }
 function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - cutBy(p, 'cast_' + ab.id, ab.cast)) : 0; }
 
-// An aura that makes the next cast of these abilities instant ('*' = any).
+// An aura that makes the next cast of these abilities instant: a.instant is an ability id,
+// a list of them or '*' (any). One that stays for its whole duration (a.keep, a window) is
+// used before one a cast would spend; a.free also makes the cast cost nothing.
 function instantAura(p, ab) {
   if (!ab.cast) return null;
-  return p.auras.find((a) => a.instant && (a.instant === '*' || a.instant === ab.id)) || null;
+  let hit = null;
+  for (const a of p.auras) {
+    const i = a.instant;
+    if (!i || !(i === '*' || i === ab.id || (Array.isArray(i) && i.includes(ab.id)))) continue;
+    if (a.keep) return a;
+    if (!hit) hit = a;
+  }
+  return hit;
 }
 
 // Damage multiplier from the attacker's talents.
@@ -313,6 +325,8 @@ function talentDamageMult(op, src, tgt, school, o) {
     else if (tgt.auras.some((a) => a.debuff && a.mods && a.mods.speed < 1)) m += 0.25;
   }
   if (T.sealFate && src.finisherCp >= 5) m += 0.2;
+  if (T.dawnAns && ab === 'p_strike' && src === op && hasAuraId(op, 'dawnans')) m += T.dawnAns; // Dawn's Answer
+  if (T.pinned && pinnedBy(tgt, src)) m += T.pinned; // Pinned Prey
   if (typeof beastBonus === 'function') m += beastBonus(tgt); // the bestiary: creatures you know well
   // a pet master fights through the pet: while it lives, the master's own blows give way (the pet trees' first talents)
   if (T.lead && src.kind === 'player' && op.pet && op.pet.alive) m *= 1 - Math.min(0.85, T.lead);
@@ -320,6 +334,77 @@ function talentDamageMult(op, src, tgt, school, o) {
 }
 
 function talentCrit(c) { return c.kind === 'player' && AB_CTX ? tal(c, 'crit_' + AB_CTX) : 0; }
+
+function hasAuraId(u, id) { for (const a of u.auras) if (a.id === id) return true; return false; }
+// Pinned Prey: a creature this rogue's Pinning Shuriken has marked takes its next Gouging
+// Strike as a critical hit (meleeStrike), with more damage (talentDamageMult).
+function pinnedBy(t, c) {
+  if (AB_CTX !== 'r_gouge' || !t || !tal(c, 'pinned')) return false;
+  for (const a of t.auras) if (a.id === 'pinned' && a.src === c) return true;
+  return false;
+}
+
+// Static Build-up: Nature hits other than Lightning Bolt (and its echoes, damage over time,
+// gear procs and relics) build charges; enough of them make the next Lightning Bolt instant and
+// free. No charge builds while one waits or while Squall Line already makes bolts instant.
+function staticCharge(op, o) {
+  if (o.dot || o.echo || o.proc || o.relic || AB_CTX === 's_bolt' || hasAuraId(op, 'static_up') || hasAuraId(op, 'stormeye')) return;
+  op.staticN = (op.staticN || 0) + 1;
+  if (op.staticN < Math.max(3, 6 - op.T.staticN)) return;
+  op.staticN = 0;
+  addAura(op, { id: 'static_up', name: 'Static Build-up', dur: 10, instant: 's_bolt', free: 1, desc: 'Your next Lightning Bolt is instant and costs no mana.', icon: ['bolt', '#80c0ff', '#102040'] }, op);
+  ftext(op, 'Static Build-up!', '#a0d0ff', 0.9);
+}
+
+// Kindled Faith: every few Holy Bolts that land make the next Mend instant. The count goes
+// on while one waits, so a Mend saved for later stays ready.
+function kindleCharge(op) {
+  op.kindleN = (op.kindleN || 0) + 1;
+  if (op.kindleN < Math.max(2, 5 - op.T.kindle)) return;
+  op.kindleN = 0;
+  addAura(op, { id: 'kindle_up', name: 'Kindled Faith', dur: 10, instant: 'pr_mend', desc: 'Your next Mend is instant.', icon: ['heart', '#ffe0a0', '#804020'] }, op);
+}
+
+// Marrow Splinters: a Bone Lance bursts into splinters that strike every enemy behind its
+// target, on its footing, within 300 px.
+function splinterBehind(op, tgt, amt) {
+  const dir = Math.sign(tgt.x - op.x) || op.facing, hit = [];
+  for (const e of Game.units) {
+    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e)) continue;
+    const d = (e.x - tgt.x) * dir;
+    if (d > 0 && d <= 300) hit.push(e);
+  }
+  for (const e of hit) {
+    spawnFx('drain', tgt.x, tgt.y - tgt.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: SCHOOL_COLOR.shadow });
+    dealDamage(op, e, amt, 'shadow', { splinter: true });
+  }
+}
+
+// Locust Queen: when a creature carrying the necromancer's Plague Swarm dies (killUnit),
+// the swarm leaps to up to two enemies near it that carry none, at full strength.
+function swarmLeap(c, dead) {
+  let n = 0;
+  withAbCtx('wl_swarm', () => {
+    for (const e of enemiesNear(c, dead.x, 160, 0, dead)) {
+      if (n >= 2) break;
+      if (e === dead || e.kind !== 'mob' || hasAuraId(e, 'swarm')) continue;
+      addAura(e, makeSwarmAura(c), c);
+      spawnFx('drain', dead.x, dead.y - dead.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: '#a0d040' });
+      if (typeof spellFxCast === 'function') spellFxCast(c, ABIL.wl_swarm, e);
+      n++;
+    }
+  });
+}
+
+// Seething: a Warrior's attacks quicken while its Rage is at SEETHE_RAGE or more (updatePlayer).
+const SEETHE_RAGE = 60;
+function updateSeething(p) {
+  const v = tal(p, 'seethe'), want = v > 0 && p.resType === 'rage' && p.res >= SEETHE_RAGE;
+  const a = p.seetheAura && p.auras.includes(p.seetheAura) ? p.seetheAura : null;
+  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 600, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
+  else if (a && !want) { removeAura(p, 'seethe'); p.seetheAura = null; }
+  else if (a) { a.mods.haste = 1 + v; a.dur = 600; }
+}
 
 // After a hit landed: leech, procs and capstones.
 function talentAfterHit(src, tgt, amt, raw, school, o) {
@@ -332,6 +417,14 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     if (T.swiftmend && AB_CTX === 'd_tempest') healUnit(op, op, amt * 0.2, { hot: true });
     if (T.primal && op.form === 'bear' && o.crit) healUnit(op, op, op.st.maxHp * 0.05, { hot: true });
     if (T.sealFate && AB_CTX === 'r_gouge' && o.crit) addCombo(op, 1);
+    if (T.r_cutsm && AB_CTX === 'r_cuts' && o.crit && !o.echo && !o.proc) addCombo(op, 1); // Thousand Cuts
+    if (T.staticN && school === 'nature') staticCharge(op, o);
+    if (T.kindle && AB_CTX === 'pr_bolt' && !o.dot && !o.nova && !o.echo && !o.proc && !o.relic) kindleCharge(op);
+    // Steady Draw: every auto shot that lands takes time off Quick Shot's cooldown
+    if (T.steady && o.auto && op.cds.h_quick > 0) op.cds.h_quick = Math.max(0, op.cds.h_quick - T.steady);
+    if (T.splinter && AB_CTX === 'wl_bolt' && !o.dot && !o.splinter && !o.echo && !o.proc && !o.relic) splinterBehind(op, tgt, raw * T.splinter);
+    // Hunter's Instinct: a Bola Shot that lands throws a Blazing Snare under its target, once every 10 sec
+    if (T.snareBola && AB_CTX === 'h_hobble' && !o.dot && !o.relic && Game.t >= (op.snareReady || 0)) { op.snareReady = Game.t + 10; withAbCtx('h_trap', () => ABIL.h_trap.run(op, tgt)); }
     if (T.ignite && school === 'fire' && o.crit && !o.dot && tgt.alive) {
       addAura(tgt, { id: 'ignite', name: 'Smolder', ab: 'ignite', dur: 4, tick: 2, debuff: 1, school: 'fire', perTick: (amt * 0.5) / 2, icon: ['flame', '#ffe040', '#602000'] }, op);
     }
@@ -354,7 +447,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
-    if (!o.dot && !o.proc && !o.echo && !o.nova && amt > 0) gearProcs(op, tgt, T);
+    if (!o.dot && !o.proc && !o.echo && !o.nova && !o.splinter && amt > 0) gearProcs(op, tgt, T);
   } else if (src.kind === 'pet' && amt > 0) {
     if (T.spiritBond) healUnit(op, op, amt * 0.15, { hot: true });
     // Swift Recall, Swift Raising: the pet's blows give its master mana back

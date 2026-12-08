@@ -382,7 +382,7 @@ const TALENT_OVER = 5;
 // Talents gear may add a rank to: the ones with ranks to scale (not one-point spells or masteries).
 function gearTalents(cls) {
   const out = [];
-  for (const tr of (typeof TALENTS !== 'undefined' && TALENTS[cls]) || []) for (const t of tr.talents) if (t.max >= 2 && !t.spell && !t.mastery && !t.cap) out.push(t.id);
+  for (const tr of (typeof TALENTS !== 'undefined' && TALENTS[cls]) || []) for (const t of tr.talents) if (t.max >= 2 && !t.spell && !t.mastery && !t.cap && !t.noGear) out.push(t.id);
   return out;
 }
 
@@ -430,7 +430,7 @@ function gearFxLines(fx) {
     if (k === 'regen') { out.push(`+${pct(v)} mana regeneration.`); continue; }
     if (k === 'haste') { out.push(`+${pct(v)} attack speed.`); continue; }
     if (k === 'heal') { out.push(`+${pct(v)} healing done.`); continue; }
-    if (k.startsWith('tl_')) { const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)]; if (t) out.push(`+${v} to ${t.name} (talent, once learned; may pass its maximum).`); continue; }
+    if (k.startsWith('tl_')) { const t = typeof TALENT_BY_ID !== 'undefined' && TALENT_BY_ID[k.slice(3)]; if (t) out.push(t.noGear ? `${t.name} (talent): gear no longer raises it.` : `+${v} to ${t.name} (talent, once learned; may pass its maximum).`); continue; }
     const rl = typeof relicFxLine === 'function' ? relicFxLine(k, v) : null;
     if (rl) { out.push(rl); continue; }
     const m = k.match(/^([a-z]+)_(.+)$/);

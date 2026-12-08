@@ -9,7 +9,13 @@
 //
 // Talent spells (ab.talent) have a single rank, are not sold by trainers, and
 // scale with the caster's level. Masteries are checked inside the spell with
-// tal(c, key); the 2-rank talents use the usual p.T keys.
+// tal(c, key) or in the talent hooks of js/core/talents.js; each changes what its
+// spell does, not only its numbers. The 2-rank talents use the usual p.T keys.
+
+// Plague Swarm's locusts on one creature; Locust Queen sets them on new hosts (swarmLeap).
+function makeSwarmAura(c) {
+  return { id: 'swarm', name: 'Plague Swarm', ab: 'wl_swarm', dur: 9, tick: 3, debuff: 1, school: 'shadow', perTick: (18 + 6 * rl(c) + c.st.sp * 0.6) / 3, icon: ['eye', '#80c040', '#102000'] };
+}
 
 const DEEP = {
   warrior: [
@@ -74,16 +80,26 @@ const DEEP = {
       mastery: { id: 'p_wallm', name: 'Unbroken Dawn', icon: ['shield', '#fff8d0', '#806020'], fx: { p_wallm: 1, cd_p_dawnwall: 8 }, desc: () => 'Inside Dawnwall you take 40% less damage, and its cooldown is 8 sec shorter.' } },
     { tree: 'ret', spell: {
       id: 'p_noon', name: 'Judgment of Noon', icon: ['sun', '#ffb020', '#602000'], cost: mc(22, 5), cd: 10, range: 320, school: 'holy',
-      desc: (c) => `Call a pillar of noon sun down on the target: ${R(22 + 8 * rl(c) + c.st.sp * 0.7)} Holy damage and a 1 sec stun.${tal(c, 'p_noonm') ? ' Enemies near it take half.' : ''}`,
+      desc: (c) => `Call a pillar of noon sun down on the target: ${R(22 + 8 * rl(c) + c.st.sp * 0.7)} Holy damage and a 1 sec stun.${tal(c, 'p_noonm') ? ' Enemies near it are dragged to its side and stunned too.' : ''}`,
       run: (c, t) => {
-        const base = 22 + 8 * rl(c) + c.st.sp * 0.7;
-        spellDamage(c, t, base, 'holy', { canCrit: true });
-        addAura(t, { id: 'stun', name: 'Judged', dur: 1, flags: { stun: 1 }, debuff: 1, icon: ['sun', '#ffb020', '#602000'] }, c);
-        if (tal(c, 'p_noonm')) for (const e of enemiesNear(c, t.x, 100, 0, t)) if (e !== t) spellDamage(c, e, base * 0.5, 'holy');
+        const judged = { id: 'stun', name: 'Judged', dur: 1, flags: { stun: 1 }, debuff: 1, icon: ['sun', '#ffb020', '#602000'] };
+        spellDamage(c, t, 22 + 8 * rl(c) + c.st.sp * 0.7, 'holy', { canCrit: true });
+        addAura(t, judged, c);
+        // Midday Verdict: the light drags the enemies near the target to its side (bosses stand fast)
+        if (tal(c, 'p_noonm')) {
+          spawnFx('ring', t.x, t.y - 20, { color: SCHOOL_COLOR.holy, r: 160 });
+          for (const e of enemiesNear(c, t.x, 160, 0, t)) {
+            if (e === t || e.rank === 'boss') continue;
+            const x0 = e.x;
+            shoveX(e, t.x + (e.x < t.x ? -20 : 20) - e.x);
+            if (Math.abs(e.x - x0) > 4) spawnFx('dash', x0, e.y, { tx: e.x });
+            addAura(e, judged, c);
+          }
+        }
         shake(5); return true;
       } },
       passive: { id: 'p_zenith', name: 'Zenith Strikes', max: 2, icon: ['holy', '#ffc040', '#603010'], fx: { crit: 0.02, dmg_holy: 0.05, cd_p_zeal: 15 }, desc: (r) => `+${2 * r}% critical strike chance, Holy damage +${5 * r}% and High Noon cooldown is reduced by ${15 * r} sec.` },
-      mastery: { id: 'p_noonm', name: 'Midday Verdict', icon: ['sun', '#ffe060', '#803010'], fx: { p_noonm: 1, dmg_p_noon: 0.15 }, desc: () => 'Judgment of Noon deals 15% more damage and half its damage to enemies near the target.' } },
+      mastery: { id: 'p_noonm', name: 'Midday Verdict', icon: ['sun', '#ffe060', '#803010'], fx: { p_noonm: 1 }, desc: () => 'Judgment of Noon drags every enemy near its target to the target\'s side and stuns them for 1 sec too. Bosses stand fast.' } },
   ],
 
   hunter: [
@@ -99,18 +115,21 @@ const DEEP = {
       mastery: { id: 'h_packm', name: 'Spirit Frenzy', icon: ['wolf', '#a0fff0', '#104040'], fx: { h_packm: 1, cd_h_pack: 3 }, desc: () => 'Spirit Pack also frenzies your wolf (+30% damage for 8 sec), and its cooldown is 3 sec shorter.' } },
     { tree: 'mark', spell: {
       id: 'h_gale', name: 'Piercing Gale', icon: ['arrow', '#80e0ff', '#103040'], cost: mc(16, 4), cd: 9, range: 460, school: 'physical',
-      desc: (c) => `Loose an arrow wrapped in a gale that pierces every enemy in a line for ranged damage plus ${R(10 + 3.5 * rl(c))}.${tal(c, 'h_galem') ? ' Enemies hit are slowed by 40% for 4 sec.' : ''}`,
+      desc: (c) => `Loose an arrow wrapped in a gale that pierces every enemy in a line for ranged damage plus ${R(10 + 3.5 * rl(c))}.${tal(c, 'h_galem') ? ' The gale throws back every enemy it hits and carries you a long step away.' : ''}`,
       run: (c, t) => {
+        const x0 = c.x, dir = c.facing, gale = tal(c, 'h_galem'); // the line runs from where the arrow was loosed
         fireProjectile(c, t, 'arrow', () => {
-          for (const e of Game.units) if (e.alive && isHostile(c, e) && (e.x - c.x) * c.facing > -10 && Math.abs(e.x - c.x) <= 470 && sameLevel(c, e)) {
+          for (const e of Game.units) if (e.alive && isHostile(c, e) && (e.x - x0) * dir > -10 && Math.abs(e.x - x0) <= 470 && sameLevel(c, e)) {
             rangedStrike(c, e, { bonus: 10 + 3.5 * rl(c) });
-            if (tal(c, 'h_galem')) addAura(e, { id: 'slow_gale', name: 'Gale-torn', dur: 4, debuff: 1, mods: { speed: 0.6 }, icon: ['arrow', '#80e0ff', '#103040'] }, c);
+            if (gale && e.alive && e.rank !== 'boss') shoveX(e, dir * 60); // Gale Mastery
           }
         });
+        // Gale Mastery: the bow's recoil carries the hunter back, never off a ledge or a rope
+        if (gale) { shoveX(c, -dir * 80); if (Math.abs(c.x - x0) > 4) spawnFx('dash', x0, c.y, { tx: c.x }); }
         return true;
       } },
       passive: { id: 'h_eagle', name: 'Skyward Gaze', max: 2, icon: ['eye', '#f0d070', '#403010'], fx: { crit: 0.03, agi: 0.03, cd_h_focus: 10 }, desc: (r) => `+${3 * r}% critical strike chance, +${3 * r}% Agility and Falconsight cooldown is reduced by ${10 * r} sec.` },
-      mastery: { id: 'h_galem', name: 'Gale Mastery', icon: ['arrow', '#c0f8ff', '#104050'], fx: { h_galem: 1, dmg_h_gale: 0.2 }, desc: () => 'Piercing Gale deals 20% more damage and slows every enemy it hits by 40% for 4 sec.' } },
+      mastery: { id: 'h_galem', name: 'Gale Mastery', icon: ['arrow', '#c0f8ff', '#104050'], fx: { h_galem: 1 }, desc: () => 'Piercing Gale throws every enemy it hits back a few steps and carries you a long step away from them: room to keep shooting. Bosses stand fast, and nobody is thrown off a ledge.' } },
     { tree: 'surv', spell: {
       id: 'h_trap', name: 'Blazing Snare', icon: ['burst', '#ff8030', '#401000'], cost: mc(15, 3), cd: 15, range: 380, school: 'fire',
       desc: (c) => `Throw a fire trap under the target: it roots enemies there for 2 sec and burns for ${R(5 + 2 * rl(c) + c.st.rap * 0.08)} Fire damage every second for 5 sec.`,
@@ -141,14 +160,13 @@ const DEEP = {
       mastery: { id: 'r_viperm', name: 'Serpent Coil', icon: ['drop', '#c0ff80', '#204010'], fx: { r_viperm: 1 }, desc: () => "Viper's Kiss poison deals 50% more, and it has a 50% chance to leave you a combo point." } },
     { tree: 'combat', spell: {
       id: 'r_cuts', name: 'Hundred Cuts', icon: ['dagger', '#e0e0f0', '#303040'], cost: 45, cd: 10, range: 'melee', school: 'physical',
-      desc: (c) => `A blur of steel: 5 quick strikes for ${tal(c, 'r_cutsm') ? 55 : 45}% weapon damage each. Awards 2 combo points.`,
+      desc: (c) => `A blur of steel: 5 quick strikes for 45% weapon damage each. Awards 2 combo points${tal(c, 'r_cutsm') ? ', and 1 more for every strike that lands a critical hit' : ''}.`,
       run: (c, t) => {
-        const m = tal(c, 'r_cutsm') ? 0.55 : 0.45;
-        for (let i = 0; i < 5; i++) setTimeout0(i * 0.1, () => meleeStrike(c, t, { mult: m }));
+        for (let i = 0; i < 5; i++) setTimeout0(i * 0.1, () => meleeStrike(c, t, { mult: 0.45 })); // Thousand Cuts: talentAfterHit
         addCombo(c, 2); return true;
       } },
       passive: { id: 'r_flow', name: 'Blade Flow', max: 2, icon: ['swirl', '#d0d0e0', '#202030'], fx: { haste: 0.05, energy: 0.05 }, desc: (r) => `+${5 * r}% attack speed and ${5 * r}% faster Energy.` },
-      mastery: { id: 'r_cutsm', name: 'Thousand Cuts', icon: ['dagger', '#ffffff', '#404050'], fx: { r_cutsm: 1, cd_r_cuts: 3 }, desc: () => 'Hundred Cuts strikes for 55% weapon damage each and its cooldown is 3 sec shorter.' } },
+      mastery: { id: 'r_cutsm', name: 'Thousand Cuts', icon: ['dagger', '#ffffff', '#404050'], fx: { r_cutsm: 1 }, desc: () => 'Every Hundred Cuts strike that lands a critical hit awards an extra combo point.' } },
     { tree: 'sub', spell: {
       id: 'r_fang', name: 'Shadow Fang', icon: ['moon', '#9060e0', '#200840'], cost: 30, cd: 12, range: 300, school: 'shadow',
       desc: (c) => `Step through the shadows behind the target and bite: weapon damage plus ${R(10 + 3 * rl(c))}, always a critical strike. Awards 2 combo points.`,
@@ -204,13 +222,15 @@ const DEEP = {
   shaman: [
     { tree: 'ele', spell: {
       id: 's_thunderhead', name: 'Thunderhead', icon: ['bolt', '#a0c0ff', '#102040'], cost: mc(26, 5), cd: 14, range: 380, school: 'nature',
-      desc: (c) => `Call a storm cloud over the target: lightning strikes enemies under it every second for 4 sec, ${R(7 + 2.8 * rl(c) + c.st.sp * 0.3)} Nature damage each.`,
+      desc: (c) => `Call a storm cloud over the target: lightning strikes enemies under it every second for 4 sec, ${R(7 + 2.8 * rl(c) + c.st.sp * 0.3)} Nature damage each.${tal(c, 'ss_headm') ? ' While it rumbles, Lightning Bolt and Skyfall Chain cast instantly and cost no mana.' : ''}`,
       run: (c, t) => {
-        addGroundEffect(c, t.x, { at: t, r: 100, dur: tal(c, 'ss_headm') ? 6 : 4, tick: 1, color: '#a0c0ff', fn: (e) => spellDamage(c, e, 7 + 2.8 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }) });
+        addGroundEffect(c, t.x, { at: t, r: 100, dur: 4, tick: 1, color: '#a0c0ff', fn: (e) => spellDamage(c, e, 7 + 2.8 * rl(c) + c.st.sp * 0.3, 'nature', { canCrit: true }) });
+        // Squall Line: a window, not a charge (instantAura keeps it while it lasts)
+        if (tal(c, 'ss_headm')) addAura(c, { id: 'stormeye', name: 'Squall Line', dur: 4, instant: ['s_bolt', 's_fork'], keep: 1, free: 1, tal: 'ss_headm', desc: 'Lightning Bolt and Skyfall Chain cast instantly and cost no mana.', icon: ['bolt', '#ffffff', '#304070'] }, c);
         return true;
       } },
       passive: { id: 's_charged', name: 'Charged Air', max: 2, icon: ['bolt', '#c0e0ff', '#203060'], fx: { scrit: 0.03, dmg_nature: 0.05, dmg_s_fork: 0.15, cd_s_fork: 1 }, desc: (r) => `+${3 * r}% spell critical chance, Nature damage +${5 * r}%, and Skyfall Chain deals ${15 * r}% more damage with a cooldown ${r} sec shorter.` },
-      mastery: { id: 'ss_headm', name: 'Squall Line', icon: ['bolt', '#ffffff', '#304070'], fx: { ss_headm: 1 }, desc: () => 'Thunderhead lasts 6 sec instead of 4.' } },
+      mastery: { id: 'ss_headm', name: 'Squall Line', icon: ['bolt', '#ffffff', '#304070'], fx: { ss_headm: 1 }, desc: () => 'While your Thunderhead rumbles overhead (4 sec), Lightning Bolt and Skyfall Chain cast instantly and cost no mana.', abs: ['s_bolt', 's_fork'] } },
     { tree: 'enh', spell: {
       id: 's_tempest', name: 'Tempest Blades', icon: ['swirl', '#90e0c0', '#103020'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'nature',
       desc: (c) => `Three blades of wind and lightning cut the target: weapon damage plus ${R(5 + 2 * rl(c))} each${tal(c, 'ss_tempm') ? ', and each has a 30% chance to discharge lightning' : ''}.`,
@@ -256,14 +276,20 @@ const DEEP = {
       mastery: { id: 'm_phoem', name: 'Rising Ash', icon: ['flame', '#ffd060', '#602000'], fx: { m_phoem: 1, cast_m_phoenix: 0.5 }, desc: () => 'Firebird casts 0.5 sec faster and heals you for 10% of the damage it deals.' } },
     { tree: 'frost', spell: {
       id: 'm_glacial', name: 'Icefall Spike', icon: ['frost', '#a0e0ff', '#103050'], cost: mc(26, 6), cd: 14, cast: 2, range: 420, school: 'frost',
-      desc: (c) => `Drop a giant icicle on the target: ${R(24 + 8 * rl(c) + c.st.sp * 0.8)} Frost damage, freezing it in place for ${tal(c, 'm_glacm') ? 4 : 3} sec.`,
+      desc: (c) => `Drop a giant icicle on the target: ${R(24 + 8 * rl(c) + c.st.sp * 0.8)} Frost damage, freezing it in place for 3 sec.${tal(c, 'm_glacm') ? ' On a target already frozen or rooted, it shatters and freezes every enemy near it for 2 sec.' : ''}`,
       run: (c, t) => {
+        const frozen = { id: 'root', name: 'Frozen', dur: 3, debuff: 1, flags: { root: 1 }, frozen: 1, icon: ['frost', '#a0e0ff', '#103050'] };
+        const held = hasFlag(t, 'root'); // Frozen Core: Ice Ring, then the spike
         spellDamage(c, t, 24 + 8 * rl(c) + c.st.sp * 0.8, 'frost', { canCrit: true });
-        addAura(t, { id: 'root', name: 'Frozen', dur: tal(c, 'm_glacm') ? 4 : 3, debuff: 1, flags: { root: 1 }, frozen: 1, icon: ['frost', '#a0e0ff', '#103050'] }, c);
+        addAura(t, frozen, c);
+        if (held && tal(c, 'm_glacm')) {
+          spawnFx('ring', t.x, t.y - 20, { color: '#c0f0ff', r: 100 });
+          for (const e of enemiesNear(c, t.x, 100, 0, t)) if (e !== t) addAura(e, Object.assign({}, frozen, { dur: 2 }), c);
+        }
         shake(4); return true;
       } },
       passive: { id: 'm_permafrost', name: "Glacier's Heart", max: 2, icon: ['frost', '#c0f0ff', '#204060'], fx: { dmg_frost: 0.06, taken: 0.02 }, desc: (r) => `Frost damage +${6 * r}% and you take ${2 * r}% less damage.` },
-      mastery: { id: 'm_glacm', name: 'Frozen Core', icon: ['frost', '#ffffff', '#305070'], fx: { m_glacm: 1, dmg_m_glacial: 0.15 }, desc: () => 'Icefall Spike deals 15% more damage and freezes for 4 sec.' } },
+      mastery: { id: 'm_glacm', name: 'Frozen Core', icon: ['frost', '#ffffff', '#305070'], fx: { m_glacm: 1 }, desc: () => 'Icefall Spike on a target that is already frozen or rooted shatters, freezing every enemy near it for 2 sec. Ice Ring first, then the spike.', abs: ['m_ring'] } },
     { tree: 'arcane', spell: {
       id: 'm_orb', name: 'Rift Orb', icon: ['star', '#d080ff', '#300040'], cost: mc(24, 5), cd: 8, range: 420, school: 'arcane',
       desc: (c) => `Send a slow orb of arcane power at the target: ${R(18 + 6.5 * rl(c) + c.st.sp * 0.65)} Arcane damage to it and every enemy near it.${tal(c, 'm_orbm') ? ' Refunds 30% of its mana cost.' : ''}`,
@@ -279,14 +305,14 @@ const DEEP = {
   warlock: [
     { tree: 'aff', spell: {
       id: 'wl_swarm', name: 'Plague Swarm', icon: ['eye', '#80c040', '#102000'], cost: mc(20, 4), cd: 10, range: 400, school: 'shadow',
-      desc: (c) => `Loose a swarm of plague locusts on the target: ${R(18 + 6 * rl(c) + c.st.sp * 0.6)} Shadow damage over 9 sec, spreading to ${tal(c, 'wl_swarmm') ? 3 : 2} enemies near it.`,
+      desc: (c) => `Loose a swarm of plague locusts on the target: ${R(18 + 6 * rl(c) + c.st.sp * 0.6)} Shadow damage over 9 sec, spreading to 2 enemies near it.${tal(c, 'wl_swarmm') ? ' When a host dies, its swarm leaps to 2 more.' : ''}`,
       run: (c, t) => {
-        const list = [t].concat(enemiesNear(c, t.x, 110, 0, t).filter((e) => e !== t).slice(0, tal(c, 'wl_swarmm') ? 3 : 2));
-        for (const e of list) addAura(e, { id: 'swarm', name: 'Plague Swarm', dur: 9, tick: 3, debuff: 1, school: 'shadow', perTick: (18 + 6 * rl(c) + c.st.sp * 0.6) / 3, icon: ['eye', '#80c040', '#102000'] }, c);
+        const list = [t].concat(enemiesNear(c, t.x, 110, 0, t).filter((e) => e !== t).slice(0, 2));
+        for (const e of list) addAura(e, makeSwarmAura(c), c);
         return true;
       } },
       passive: { id: 'wl_pestilence', name: 'Blight Tide', max: 2, icon: ['blood', '#a0d040', '#203000'], fx: { dot: 0.07, dmg_shadow: 0.03 }, desc: (r) => `Damage over time +${7 * r}% and Shadow damage +${3 * r}%.` },
-      mastery: { id: 'wl_swarmm', name: 'Locust Queen', icon: ['eye', '#c0ff60', '#203000'], fx: { wl_swarmm: 1, dmg_wl_swarm: 0.2 }, desc: () => 'Plague Swarm deals 20% more and spreads to 3 enemies.' } },
+      mastery: { id: 'wl_swarmm', name: 'Locust Queen', icon: ['eye', '#c0ff60', '#203000'], fx: { wl_swarmm: 1 }, desc: () => 'When an enemy carrying your Plague Swarm dies, the swarm leaps to up to 2 enemies near it that carry none, at full strength. It can sweep through a whole pack.' } },
     { tree: 'demo', spell: {
       id: 'wl_hands', name: 'Grave Hands', icon: ['fist', '#80c0a0', '#102018'], cost: mc(18, 4), cd: 14, range: 400, school: 'shadow',
       desc: (c) => `Skeletal hands claw up under the target: ${R(12 + 4.5 * rl(c) + c.st.sp * 0.45)} Shadow damage and rooted for 3 sec to every enemy there. Your skeleton is healed for 20% of its health.`,
@@ -365,6 +391,6 @@ for (const cls in DEEP) {
     add({ id: tid, name: s.name, row: 4, max: 1, icon: s.icon, fx: {}, spell: s.id, desc: () => `Teaches a new ability: ${s.name}.` });
     // the mastery works through the spell, and so does a passive that names it (talentTargets)
     add(Object.assign({ row: 4 }, d.passive, d.passive.desc(1).includes(s.name) ? { abs: [s.id] } : {}));
-    add(Object.assign({ row: 5, max: 1, mastery: 1, abs: [s.id] }, d.mastery));
+    add(Object.assign({ row: 5, max: 1, mastery: 1 }, d.mastery, { abs: [s.id].concat(d.mastery.abs || []) }));
   }
 }

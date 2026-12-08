@@ -81,7 +81,12 @@ that live up there: every ledge has at least one. A yellow name marks a passive 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
 a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
-reshape how it plays, and some single-point talents teach a whole new spell. Each tree also has a
+reshape how it plays, and some single-point talents teach a whole new spell; the mastery under it
+changes how that spell plays (Squall Line turns the Thunderhead into a window of instant, free
+Lightning Bolts, and with Locust Queen a Plague Swarm leaps on when its host dies). The first points
+change play too: Static Build-up turns Nature hits into a free instant bolt, Pinned Prey marks
+a target for a sure critical strike, Marrow Splinters drives a Bone Lance through a whole line, and
+the skill wheel lights up an ability whose next cast is instant. Each tree also has a
 capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
 each tree asks for a choice between two talents, one that hits harder and one that keeps you standing.
 A row never asks for points in an ability the hero cannot have learned yet: what improves a late ability

@@ -209,7 +209,7 @@ for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) {
 // the talent window says when an ability a talent works through is off the skill wheel
 // (talentTargets): every ability a description names is one, unless the talent casts it free
 {
-  const FREE_CAST = { d_eclipse: ['d_moon'], d_moonm: ['d_moon'] };
+  const FREE_CAST = { d_eclipse: ['d_moon'], d_moonm: ['d_moon'], h_instinct: ['h_trap'] };
   for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) for (const t of tr.talents) {
     const tg = G.talentTargets(t), d = t.desc(t.max);
     for (const ab of CLASSES[c].abilities) if (d.includes(ab.name) && !tg.includes(ab.id) && !(FREE_CAST[t.id] || []).includes(ab.id)) err(`${t.id}: names ${ab.name}, but no fx key or abs entry points at ${ab.id}`);
@@ -360,6 +360,207 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   for (const t of G.TALENTS.mage[0].talents.filter((x) => x.row < 2)) ch.talentSets[0].talents[t.id] = t.max;
   H.swapTalentSet(p, 0);
   if (H.talentSpent(p) || !p.talentsWereReset || p.talentResetWhy !== 'the trees changed' || p.slots.includes('m_phoenix')) err('a stored build holding both of a pair should be given back: ' + JSON.stringify(p.talents));
+}
+
+// the early hooks and the masteries change how a spell plays: each one does what its text says
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Input = { left: false, right: false, jumpPressed: false };
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game, ABIL } = H;
+  const rnd = Math.random;
+  Math.random = () => 0.99; // no natural crits, dodges or procs: what is left comes from the talents
+  try {
+    const hero = (cls, talents, level = 30, tree = null) => {
+      Object.assign(Game, { mode: 'play', transition: null, t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+      const ch = H.newCharacter('T', 'human', cls, '#fff', '#000');
+      ch.level = level; delete ch.ranks; delete ch.slots; ch.talents = talents || {};
+      const p = H.makePlayer(ch); Game.player = p;
+      if (tree != null) H.autoTalents(p, tree);
+      p.x = 200; p.facing = 1; p.res = p.st.maxRes;
+      return p;
+    };
+    const mob = (x, id = 'meadow_boar') => { const m = H.makeMob(id, 30, x, null); m.st.maxHp = m.hp = 1e9; Game.units.push(m); return m; };
+    const has = (u, id) => u.auras.find((a) => a.id === id);
+    const ctx = (id, fn) => H.withAbCtx(id, fn);
+
+    // an instant window (keep) is used before a charge, and a list of abilities matches
+    {
+      const p = hero('shaman', {});
+      H.addAura(p, { id: 'static_up', name: 'Static Build-up', dur: 10, instant: 's_bolt', free: 1 }, p);
+      H.addAura(p, { id: 'stormeye', name: 'Squall Line', dur: 4, instant: ['s_bolt', 's_fork'], keep: 1, free: 1 }, p);
+      if ((H.instantAura(p, ABIL.s_bolt) || {}).id !== 'stormeye' || (H.instantAura(p, ABIL.s_fork) || {}).id !== 'stormeye' || H.instantAura(p, ABIL.s_jolt)) err('instantAura: a window should win over a charge, and match each ability it lists');
+    }
+    // Squall Line: Thunderhead lasts 4 sec and opens a window of instant, free bolts that is not spent by a cast
+    {
+      const p = hero('shaman', {}, 30, 0), m = mob(400);
+      p.target = m;
+      if (!p.T.ss_headm || !p.T.staticN) err('the Thunderhead plan should hold Squall Line and Static Build-up');
+      H.executeAbility(p, ABIL.s_thunderhead, m);
+      const eye = has(p, 'stormeye');
+      if (!eye || !eye.keep || !eye.free || Game.ground.length !== 1 || Game.ground[0].dur !== 4) err('Squall Line: Thunderhead should last 4 sec and open the window');
+      p.res = 0; p.gcd = 0;
+      H.useAbility(p, ABIL.s_bolt);
+      if (p.cast || p.res !== 0 || !has(p, 'stormeye') || Game.projectiles.length !== 1) err('Squall Line: a Lightning Bolt in the window should go off at once, free, and leave the window open');
+      ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', {}));
+      if (p.staticN) err('Static Build-up should not charge while Squall Line makes bolts instant');
+    }
+    // Static Build-up: every 3 Nature hits that are not bolts (at 3 ranks) make the next bolt instant and free
+    {
+      const p = hero('shaman', { s_conc: 3 }, 10), m = mob(400);
+      p.target = m;
+      ctx('s_bolt', () => H.dealDamage(p, m, 10, 'nature', {}));
+      ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', { dot: true }));
+      if (p.staticN) err('Static Build-up: a bolt or a damage over time tick should not charge');
+      for (let i = 0; i < 3; i++) ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', {}));
+      const up = has(p, 'static_up');
+      if (!up || up.instant !== 's_bolt' || !up.free || p.staticN) err('Static Build-up: three Nature hits should ready an instant, free bolt');
+      ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', {}));
+      if (p.staticN) err('Static Build-up: no charge should build while one waits');
+      p.res = 0; p.gcd = 0;
+      H.useAbility(p, ABIL.s_bolt);
+      if (p.cast || p.res !== 0 || has(p, 'static_up')) err('Static Build-up: the bolt should go off at once and free, spending the charge');
+      p.staticN = 2; H.applyTalents(p);
+      if (p.staticN) err('a change of talents should start the count over');
+    }
+    // Kindled Faith: every second Holy Bolt that lands (at 3 ranks) makes the next Mend instant; its nova does not count
+    {
+      const p = hero('priest', { pr_spec: 3 }, 10), m = mob(400);
+      ctx('pr_bolt', () => H.dealDamage(p, m, 10, 'holy', {}));
+      ctx('pr_bolt', () => H.dealDamage(p, m, 10, 'holy', { nova: true }));
+      if (has(p, 'kindle_up')) err('Kindled Faith: one bolt and a nova should not be enough');
+      ctx('pr_bolt', () => H.dealDamage(p, m, 10, 'holy', {}));
+      if ((has(p, 'kindle_up') || {}).instant !== 'pr_mend' || H.instantAura(p, ABIL.pr_mend) !== has(p, 'kindle_up')) err('Kindled Faith: the second bolt should make the next Mend instant');
+    }
+    // Dawn's Answer: a Mending Dawn makes the next Sunbrand Strike hit 60% harder (3 ranks), and that strike spends it
+    {
+      const p = hero('paladin', { p_intel: 3 }, 10), m = mob(240);
+      const mult = () => ctx('p_strike', () => H.talentDamageMult(p, p, m, 'holy', {}));
+      const before = mult();
+      ctx('p_heal', () => ABIL.p_heal.run(p));
+      if (!has(p, 'dawnans') || Math.abs(mult() - before - 0.6) > 1e-9) err(`Dawn's Answer: after a heal Sunbrand Strike should deal 60% more (${before} -> ${mult()})`);
+      ctx('p_strike', () => ABIL.p_strike.run(p, m));
+      if (has(p, 'dawnans')) err("Dawn's Answer: Sunbrand Strike should spend it");
+    }
+    // Steady Draw: an auto shot that lands takes 0.9 sec (3 ranks) off Quick Shot's cooldown
+    {
+      const p = hero('hunter', { h_lethal: 3 }, 10), m = mob(400);
+      p.cds.h_quick = 5;
+      H.dealDamage(p, m, 10, 'physical', { auto: true });
+      H.dealDamage(p, m, 10, 'physical', {});
+      if (Math.abs(p.cds.h_quick - 4.1) > 1e-9) err('Steady Draw: one auto shot should take 0.9 sec off Quick Shot, got ' + p.cds.h_quick);
+    }
+    // Marrow Splinters: a Bone Lance hurts every enemy in a line behind its target, within 300 px, and no other
+    {
+      const p = hero('warlock', { wl_bane: 3 }, 10);
+      const front = mob(300), tgt = mob(400), b1 = mob(550), b2 = mob(650), far = mob(750);
+      ctx('wl_bolt', () => H.dealDamage(p, tgt, 100, 'shadow', {}));
+      const lost = (u) => 1e9 - u.hp;
+      if (!(lost(b1) > 0 && lost(b2) > 0) || lost(front) || lost(far)) err(`Marrow Splinters: hit ${[front, b1, b2, far].map(lost)}`);
+      if (lost(b1) >= lost(tgt)) err('Marrow Splinters: a splinter should deal a share of the bolt, not more');
+    }
+    // Pinned Prey: Pinning Shuriken marks its target; the next Gouging Strike on it is a critical hit, and spends the mark
+    {
+      const p = hero('rogue', { r_elus: 3, r_opp: 2, r_knee: 3 }, 10), m = mob(240);
+      if (!p.T.pinned) err('Pinned Prey should be learnable with five points in Shadow');
+      p.cp = 1;
+      ctx('r_knee', () => ABIL.r_knee.run(p, m));
+      ctx('r_knee', () => Game.projectiles.pop().onHit(m));
+      if ((has(m, 'pinned') || {}).src !== p) err('Pinned Prey: the shuriken should mark its target');
+      const crits = [], deal = H.dealDamage;
+      H.dealDamage = (src, tgt, amt, school, o) => { if (src === p) crits.push(!!o.crit); return deal(src, tgt, amt, school, o); };
+      ctx('r_gouge', () => ABIL.r_gouge.run(p, m));
+      ctx('r_gouge', () => ABIL.r_gouge.run(p, m));
+      H.dealDamage = deal;
+      if (crits.join() !== 'true,false' || has(m, 'pinned')) err('Pinned Prey: the first Gouging Strike should crit and spend the mark, got ' + crits);
+    }
+    // Hunter's Instinct: a Bola Shot that lands throws a Blazing Snare under its target, once every 10 sec
+    {
+      const p = hero('hunter', {}, 30, 2), m = mob(400);
+      if (!p.T.snareBola) err("the Wildstalker plan should hold Hunter's Instinct");
+      const snares = () => Game.ground.filter((g) => g.ab === 'h_trap').length;
+      ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
+      ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
+      if (snares() !== 1 || !has(m, 'root')) err("Hunter's Instinct: one Blazing Snare per 10 sec, got " + snares());
+      Game.t += 10.1;
+      ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
+      if (snares() !== 2) err("Hunter's Instinct: a second snare after 10 sec");
+    }
+    // Seething: 12% faster attacks (3 ranks) while Rage is at 60 or more
+    {
+      const p = hero('warrior', { w_fury: 3 }, 10);
+      p.res = 70; H.updatePlayer(p, 0.02);
+      if (!has(p, 'seethe') || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9) err('Seething: at 70 Rage attacks should be 12% faster');
+      p.res = 40; H.updatePlayer(p, 0.02);
+      if (has(p, 'seethe')) err('Seething: below 60 Rage it should fade');
+      p.res = 80; H.updatePlayer(p, 0.02); H.resetTalents(p); H.updatePlayer(p, 0.02);
+      if (has(p, 'seethe')) err('Seething: a reset should take it away');
+    }
+    // a reworked talent counts steps, so gear no longer raises it: an old roll goes inert
+    {
+      const p = hero('warrior', { w_fury: 3 }, 10);
+      p.equip.ring = { slot: 'ring', fx: { tl_w_fury: 1 } };
+      H.applyTalents(p);
+      if (H.talentBonus(p, 'w_fury') || Math.abs(p.T.seethe - 0.12) > 1e-9) err('noGear: old gear should not raise Seething');
+      for (const c of CLASS_ORDER) for (const id of H.gearTalents(c)) if (G.TALENT_BY_ID[id].noGear) err(`noGear: gear still rolls ${id}`);
+      if (!/no longer raises/.test(H.gearFxLines({ tl_w_fury: 1 })[0] || '')) err('noGear: an old roll should say it is inert');
+    }
+    // Frozen Core: Icefall Spike on a target already held freezes the enemies near it for 2 sec, and only then
+    {
+      const p = hero('mage', {}, 30, 1);
+      const t1 = mob(400), n1 = mob(460);
+      ctx('m_glacial', () => ABIL.m_glacial.run(p, t1));
+      if (has(n1, 'root')) err('Frozen Core: a free target should not freeze its neighbours');
+      ctx('m_glacial', () => ABIL.m_glacial.run(p, t1));
+      if (!has(n1, 'root') || Math.abs(has(n1, 'root').dur - 2) > 1e-9 || !has(n1, 'root').frozen) err('Frozen Core: a held target should freeze its neighbours for 2 sec');
+    }
+    // Thousand Cuts: a Hundred Cuts strike that crits awards a combo point
+    {
+      const p = hero('rogue', {}, 30, 1), m = mob(240);
+      p.cp = 0;
+      ctx('r_cuts', () => H.dealDamage(p, m, 10, 'physical', { melee: true }));
+      ctx('r_cuts', () => H.dealDamage(p, m, 10, 'physical', { melee: true, crit: true }));
+      ctx('r_gouge', () => H.dealDamage(p, m, 10, 'physical', { melee: true, crit: true }));
+      if (p.cp !== 1) err('Thousand Cuts: only the critical Hundred Cuts strike should award a point, got ' + p.cp);
+    }
+    // Gale Mastery: the gale throws back what it hits (bosses stand) and carries the hunter back,
+    // never past the lip of its ledge, and not at all from a rope
+    {
+      const p = hero('hunter', {}, 30, 1);
+      p.x = 300;
+      const m = mob(500), boss = mob(540, 'gnawbone');
+      ctx('h_gale', () => ABIL.h_gale.run(p, m));
+      if (p.x !== 220) err('Gale Mastery: the hunter should step 80 px back, at ' + p.x);
+      ctx('h_gale', () => Game.projectiles.pop().onHit(m));
+      if (m.x !== 560 || boss.x !== 540) err(`Gale Mastery: the creature should be thrown 60 px and the boss stand (${m.x}, ${boss.x})`);
+      Game.plats = [{ x1: 100, x2: 600, y: 300 }];
+      p.x = 130; p.y = p.gy = 300; p.air = false; Game.projectiles = [];
+      ctx('h_gale', () => ABIL.h_gale.run(p, m));
+      if (p.x !== 112) err('Gale Mastery: the hunter should stop at the lip of its ledge, at ' + p.x);
+      p.x = 105; ctx('h_gale', () => ABIL.h_gale.run(p, m));
+      if (p.x !== 105) err('Gale Mastery: a hunter already at the lip should not be pushed back in or off, at ' + p.x);
+      p.climb = { x: 300 }; p.x = 300; ctx('h_gale', () => ABIL.h_gale.run(p, m));
+      if (p.x !== 300) err('Gale Mastery: a hunter on a rope should stay on it');
+    }
+    // Midday Verdict: the enemies near the target are dragged to its side and stunned, bosses stand fast
+    {
+      const p = hero('paladin', {}, 30, 2);
+      const t = mob(400), near = mob(520), far = mob(640), boss = mob(330, 'gnawbone');
+      ctx('p_noon', () => ABIL.p_noon.run(p, t));
+      if (near.x !== 420 || !has(near, 'stun') || far.x !== 640 || has(far, 'stun') || boss.x !== 330) err(`Midday Verdict: near ${near.x}, far ${far.x}, boss ${boss.x}`);
+    }
+    // Locust Queen: when a host dies its swarm leaps to the two nearest enemies that carry none, at full strength
+    {
+      const p = hero('warlock', {}, 30, 0);
+      const host = mob(400), a = mob(430), b = mob(470), c = mob(500), d = mob(800);
+      H.addAura(host, H.makeSwarmAura(p), p);
+      H.addAura(a, H.makeSwarmAura(p), p);
+      has(a, 'swarm').dur = 2;
+      H.killUnit(host, p);
+      const sw = [a, b, c, d].map((u) => (has(u, 'swarm') ? Math.round(has(u, 'swarm').dur) : 0));
+      if (sw.join() !== '2,9,9,0' || has(b, 'swarm').ab !== 'wl_swarm') err('Locust Queen: the swarm should leap to the two nearest bare enemies, got ' + sw);
+    }
+  } finally { Math.random = rnd; }
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

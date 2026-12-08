@@ -81,12 +81,16 @@ const CLASSES = {
       {
         id: 'p_strike', name: 'Sunbrand Strike', icon: ['holy', '#e0b040', '#503010'], lvl: 1, cost: mc(8, 2), cd: 5, range: 'melee', school: 'holy',
         desc: (c) => `Brand the enemy with sunfire: weapon damage plus ${R(4 + 3 * rl(c) + c.st.sp * 0.3)} Holy damage.`,
-        run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'holy', { canCrit: true }); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy }); return true; },
+        run: (c, t) => { meleeStrike(c, t, {}); if (t.alive) spellDamage(c, t, 4 + 3 * rl(c) + c.st.sp * 0.3, 'holy', { canCrit: true }); spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy }); removeAura(c, 'dawnans'); return true; }, // Dawn's Answer is spent on both blows
       },
       {
         id: 'p_heal', name: 'Mending Dawn', icon: ['cross', '#f0d060', '#604010'], lvl: 3, cost: mc(15, 5), cd: 0, cast: 2, range: 0, target: 'self', school: 'holy',
         desc: (c) => `Heals you for ${R(18 + 9 * rl(c) + c.st.sp * 0.9)}.`,
-        run: (c) => { healUnit(c, c, 18 + 9 * rl(c) + c.st.sp * 0.9); return true; },
+        run: (c) => {
+          healUnit(c, c, 18 + 9 * rl(c) + c.st.sp * 0.9);
+          if (tal(c, 'dawnAns')) addAura(c, { id: 'dawnans', name: "Dawn's Answer", dur: 8, tal: 'p_intel', desc: 'Your next Sunbrand Strike deals more damage.', icon: ['holy', '#e0b040', '#503010'] }, c);
+          return true;
+        },
       },
       {
         id: 'p_hammer', name: 'Solar Lance', icon: ['hammer', '#f0d060', '#403010'], lvl: 5, cost: mc(10, 3), cd: 20, range: 300, school: 'holy',
@@ -176,7 +180,7 @@ const CLASSES = {
         desc: (c) => `Strike for weapon damage plus ${R(3 + 2.5 * rl(c))}. Awards 1 combo point (3 from Smoke Veil, with double damage).`,
         run: (c, t) => {
           const amb = hasFlag(c, 'stealth');
-          meleeStrike(c, t, { bonus: 3 + 2.5 * rl(c), mult: amb ? 2 : 1 });
+          if (meleeStrike(c, t, { bonus: 3 + 2.5 * rl(c), mult: amb ? 2 : 1 }) > 0) removeAura(t, 'pinned'); // Pinned Prey is spent on a blow that lands
           addCombo(c, amb ? 3 : 1); return true;
         },
       },
@@ -195,7 +199,15 @@ const CLASSES = {
         id: 'r_knee', name: 'Pinning Shuriken', icon: ['fist', '#c08040', '#301000'], lvl: 8, cost: 25, cd: 15, range: 320, school: 'physical', finisher: true,
         desc: () => 'Finisher, from range. A thrown star pins the target, stunning it for 1 sec plus 0.5 sec per combo point.',
         can: (c) => (c.cp < 1 ? 'No combo points' : null),
-        run: (c, t) => { const cp = c.cp; c.cp = 0; fireProjectile(c, t, 'arrowg', (tt) => { addAura(tt, { id: 'stun', name: 'Pinned', dur: 1 + 0.5 * cp, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#c08040', '#301000'] }, c); spawnFx('burst', tt.x, tt.y - tt.h * 0.4, { color: '#ffffff' }); }); return true; },
+        run: (c, t) => {
+          const cp = c.cp; c.cp = 0;
+          fireProjectile(c, t, 'arrowg', (tt) => {
+            addAura(tt, { id: 'stun', name: 'Pinned', dur: 1 + 0.5 * cp, flags: { stun: 1 }, debuff: 1, icon: ['fist', '#c08040', '#301000'] }, c);
+            if (tal(c, 'pinned')) addAura(tt, { id: 'pinned', name: 'Pinned Prey', dur: 6, debuff: 1, tal: 'r_knee', desc: 'The next Gouging Strike from the rogue who pinned it is a critical hit.', icon: ['dagger', '#c0c0c0', '#303030'] }, c);
+            spawnFx('burst', tt.x, tt.y - tt.h * 0.4, { color: '#ffffff' });
+          });
+          return true;
+        },
       },
       {
         id: 'r_whirl', name: 'Whirling Blades', icon: ['swirl', '#d0d0d0', '#202020'], lvl: 12, cost: 30, cd: 6, range: 0, school: 'physical',
