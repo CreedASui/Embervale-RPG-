@@ -387,7 +387,7 @@ const NPCS = {
     greet: 'Me gryphons know every town below the clouds. Where you flyin, mon?' },
   fenwick: { name: 'Scout Fenwick', title: "Wayfarers' League", screen: 'sr4', x: 150, look: { race: 'human', skin: '#d9a37a', hair: '#5a3a20', gear: { chest: '#3a5a2a', legs: '#4a3a2a', feet: '#3a2a1a', weapon: { sub: 'sword', color: '#b0b0b8' } } },
     greet: 'Keep low. The golems wake when the runes light up, and the Court is watching the causeway.' },
-  t_sr: { name: 'Loremaster Oryn', title: 'Class Trainer', screen: 'sr1', x: 140, trainer: 1, look: { race: 'human', skin: '#f1c9a5', hair: '#e8e8f0', robe: 1, gear: { chest: '#8a8a94', legs: '#8a8a94', weapon: { sub: 'staff', color: '#a08a50', color2: '#ffe080' } } },
+  t_sr: { name: 'Archivist Oryn', title: 'Class Trainer', screen: 'sr1', x: 140, trainer: 1, look: { race: 'human', skin: '#f1c9a5', hair: '#e8e8f0', robe: 1, gear: { chest: '#8a8a94', legs: '#8a8a94', weapon: { sub: 'staff', color: '#a08a50', color2: '#ffe080' } } },
     greet: 'Few come this high. Fewer still have anything left to learn. You do.' },
 };
 for (const k in NPCS) NPCS[k].id = k;

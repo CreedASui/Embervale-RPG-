@@ -761,6 +761,7 @@ function itemTooltipHTML(it, p, compare) {
     }
     if (it.armor) h += `<div>${it.armor} Armor</div>`;
     for (const s of STAT_KEYS) if (it.stats[s]) h += `<div class="tt-stat">+${it.stats[s]} ${STAT_NAMES[s]}</div>`;
+    if (it.emp && typeof EMPOWER !== 'undefined') h += `<div class="tt-fx">Empowered ${it.emp}/${EMPOWER.max} (+${Math.round(it.emp * EMPOWER.step * 100)}%)</div>`;
     const fl = gearFxLines(it.fx, p);
     fl.forEach((l, i) => { h += `<div class="tt-fx${fl.dead.has(i) ? ' tt-dim' : ''}">Equip: ${escapeHTML(l)}</div>`; });
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem"><i class="sock s-${g.stat}"></i>${gemLine(g)} <span class="tt-dim">${escapeHTML(g.name)}</span></div>` : `<div class="tt-sock"><i class="sock"></i>Empty socket</div>`;

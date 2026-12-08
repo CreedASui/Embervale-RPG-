@@ -16,13 +16,30 @@ function loadSpellFx() {
   const load = (data) => {
     for (const id in SPELL_FX_META) {
       const img = new Image();
-      img.onload = () => { FX_IMG[id] = img; };
+      img.onload = () => { FX_IMG[id] = img; tintFx(id, img); };
       img.src = data && data[id] ? data[id] : 'assets/fx/' + id + '.webp';
     }
   };
   // the single-page build ships every strip in one JSON file (FX_PACK)
   if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') fetch(FX_PACK).then((r) => r.json()).then(load, () => load(null));
   else load(null);
+}
+// The later auras are earlier ones in other colours (TINTED_AURAS, js/data/legend.js): each is drawn
+// once through a canvas filter into a strip of its own, never per frame. Where a canvas cannot
+// filter, the aura shows in its source's colours.
+function tintFx(id, img) {
+  if (typeof TINTED_AURAS === 'undefined' || typeof document === 'undefined') return;
+  for (const tid in TINTED_AURAS) {
+    const [src, f] = TINTED_AURAS[tid];
+    if (src !== id) continue;
+    const cv = document.createElement('canvas');
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const cx = cv.getContext('2d');
+    if (!cx) continue;
+    if ('filter' in cx) cx.filter = f;
+    cx.drawImage(img, 0, 0);
+    FX_IMG[tid] = cv; SPELL_FX_META[tid] = SPELL_FX_META[id];
+  }
 }
 function spellFx(id) { return id && typeof SPELL_FX_META !== 'undefined' && SPELL_FX_META[id] && FX_IMG[id] ? SPELL_FX_META[id] : null; }
 

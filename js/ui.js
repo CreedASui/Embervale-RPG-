@@ -240,7 +240,8 @@ const UI = {
         <div class="small pad-t">${C.desc}</div>
         <div class="small pad-t gold-t">${R.perk}</div>
         <div class="small pad-t dim">${R.lore}</div>
-        <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>`;
+        <div class="small pad-t">Starts in <b style="color:${F.color}">${F.home}</b> (${F.name}).</div>
+        ${heirEarned() ? `<div class="small pad-t cr-heir">Heir's Boon: creatures give this hero ${Math.round((HEIR_BOON - 1) * 100)}% more experience until level ${LEVEL_CAP}.</div>` : ''}`;
       $('.faction-badge', el).innerHTML = `<span style="color:${F.color}">${F.name}</span>`;
       const gear = starterGear(st.cls);
       $('.style-name', el).textContent = `${st.body === 'f' ? 'Female' : 'Male'} · ${st.race === 'minotaur' ? 'Horns' : 'Hairstyle'}: ${stylesFor(st.race)[st.style][1]}`;
@@ -493,7 +494,19 @@ const UI = {
     $('#pf .nm', hud).textContent = p.name;
     $('#pf .lv', hud).textContent = p.level;
     const tb = $('#menubar [data-w="talents"]', hud);
-    if (tb) { const n = talentsUnspent(p); if (tb.dataset.n !== String(n)) { tb.dataset.n = n; tb.classList.toggle('pts', n > 0); const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n; fd.classList.toggle('pts', n > 0); } } }
+    // a point to spend lights its button: talents on the Talents button, Legend ranks on the Deeds one;
+    // folded away, the fold button carries their sum
+    const db = $('#menubar [data-w="chron"]', hud);
+    if (tb) {
+      const n = talentsUnspent(p), ln = legendUnspent(p);
+      if (tb.dataset.n !== String(n) || (db && db.dataset.n !== String(ln))) {
+        tb.dataset.n = n; tb.classList.toggle('pts', n > 0);
+        if (db) { db.dataset.n = ln; db.classList.toggle('pts', ln > 0); }
+        const fd = $('#menubar .mb-fold', hud); if (fd) { fd.dataset.n = n + ln; fd.classList.toggle('pts', n + ln > 0); }
+      }
+    }
+    // the open Legend tab's take-back buttons follow combat and the Rift (legendHold)
+    if (this.wins.chron && this.chronTab === 'legend' && legendHold(p) !== this.lgHold) this.renderChron();
     const hpb = $('#pf .hp', hud);
     setBar(hpb, p.hp, p.st.maxHp, `${Math.ceil(p.hp)} / ${p.st.maxHp}`);
     // the health just lost lingers as a pale chip behind the bar (style.css .bar.hp::before), timed like
@@ -581,7 +594,8 @@ const UI = {
     // the way home cannot be taken in a fight: its button steps aside until the fight is over
     if (tp) { tp.classList.toggle('hidden', inCombat(p) && !(p.cast && p.cast.recall)); tp.classList.toggle('nores', inCombat(p) || Game.screen.id === recallHub(p)); tp.classList.toggle('active', !!(p.cast && p.cast.recall)); }
     const atk = $('#wheel .wh-atk', hud); atk.classList.toggle('active', p.autoAttack);
-    // xp: a level gained fills the bar to the end, then it starts again from empty (_xpRoll)
+    // xp: a level gained fills the bar to the end, then it starts again from empty (_xpRoll);
+    // at level 30 it shows the Legend rank's bar instead
     const xb = $('#xpbar', hud), xf = xb.firstElementChild;
     if (this._xpLv !== p.level) {
       if (p.level > (this._xpLv || 0) && this._xpLv) { this._xpRoll = performance.now() + 260; xf.style.width = '100%'; }
@@ -591,12 +605,17 @@ const UI = {
       this._xpRoll = 0;
       if (p.level < LEVEL_CAP) { xf.style.transition = 'none'; xf.style.width = '0%'; void xf.offsetWidth; xf.style.transition = ''; }
     }
-    if (p.level >= LEVEL_CAP) { // the pill's step is looked up once a second, not every frame
-      setBar(xb, 1, 1, '');
+    const xpText = `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}${heirBoon(p) > 1 ? `  ·  Heir's Boon +${Math.round((HEIR_BOON - 1) * 100)}%` : ''}`;
+    if (p.level >= LEVEL_CAP) { // the Legend rank's bar (past the last rank, the way to the next shards); the pill's step is looked up once a second
+      if (!this._xpRoll) {
+        const C = Chron.get();
+        if (C.lrank < LEGEND.max) setBar(xb, C.lxp, legendNeed(C.lrank), `Legend rank ${C.lrank}  ·  ${C.lxp} / ${legendNeed(C.lrank)}`);
+        else setBar(xb, C.lxp, LEGEND.overflow, `Legend rank ${C.lrank}  ·  ${C.lxp} / ${LEGEND.overflow} to ${Math.round(LEGEND.overflowShards * fortuneK(p))} Rift Shards`);
+      }
       if (!(this.capT > 0) || !this.capEl || !this.capEl.isConnected) { this.capT = 1; this.capGoal(p); } else this.capT -= dt;
     }
-    else if (this._xpRoll) xb.lastElementChild.textContent = `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`;
-    else setBar(xb, p.xp, xpToNext(p.level), `Level ${p.level}  ·  XP ${p.xp} / ${xpToNext(p.level)}`);
+    else if (this._xpRoll) xb.lastElementChild.textContent = xpText;
+    else setBar(xb, p.xp, xpToNext(p.level), xpText);
     // in a fight the tracker steps back; the buttons over the hero or the target fade (every third frame)
     hud.classList.toggle('fight', inCombat(p));
     if ((this.occN = (this.occN || 0) + 1) % 3 === 0) this.updateOcclusion(p);
@@ -711,6 +730,7 @@ const UI = {
     if (this.wins.qm) this.renderQuarter();
     if (this.wins.rift) this.renderRift();
     if (this.wins.socket) this.renderSocket();
+    if (this.wins.empower) this.renderEmpower();
     this.renderWheel();
     this.drawPortrait(p);
   },
@@ -1070,7 +1090,8 @@ const UI = {
   },
 
   // ================================================================= windows
-  toggle(name) { if (this.wins[name]) this.shut(name); else this.openWin(name); },
+  // (the Deeds button lit by Legend points to spend opens on the Legend tab, as Talents opens on its points)
+  toggle(name) { if (this.wins[name]) this.shut(name); else { if (name === 'chron' && Game.player && legendUnspent(Game.player)) this.chronTab = 'legend'; this.openWin(name); } },
   // Closed by the player (its ✕ or its menu button): Spells opened from the talent window's 'Put on
   // wheel' goes back to the talents.
   shut(name) {
@@ -1625,7 +1646,7 @@ const UI = {
     let greet = npc.greet;
     if (factionLocked && !nq.available.length && !nq.turnin.length) greet = `${npc.name} looks you over. "You are not one of us, ${RACES[p.race].name}. But you are welcome to trade."`;
     const lowQ = Object.values(QUESTS).filter((q) => q.giver === npc.id && questStatus(p, q) === 'low');
-    if (npc.bounty && dailyUntil(p.ch)) greet += ` (${dailyDone(p).length}/${DAILY_PER_DAY} done: new bounties for ${p.name} in ${timeLeft(dailyUntil(p.ch))}.)`;
+    if (npc.bounty && dailyUntil(p.ch)) greet += ` (${dailyDone(p).length}/${DAILY_PER_DAY} done: ${p.name} may take more in ${timeLeft(dailyUntil(p.ch))}.)`;
     body.innerHTML = `<div class="greet">${escapeHTML(greet)}</div>
       <div class="qopts">
         ${nq.turnin.map((q) => `<div class="qopt" data-t="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">?</b> ${escapeHTML(q.name)}</div>`).join('')}
@@ -1635,7 +1656,7 @@ const UI = {
         ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.quarter ? `<div class="qopt" data-qm="1">⚑ Show me the Quartermaster's stores <span class="dim small">(${REP_RANKS[repRank(p.rep[npc.quarter])].name})</span></div>` : ''}
-        ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>` : ''}
+        ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>${this.empowerOpts ? this.empowerOpts(p) : ''}` : ''}
         ${npc.stable ? '<div class="qopt" data-s="1">✈ Travel to another town</div>' : ''}${this.anglerNpcOpts(p, npc)}
       </div><div class="row"><button class="btn" id="npc-bye">Goodbye</button></div>`;
     body.querySelectorAll('[data-t]').forEach((el) => (el.onclick = () => { this.detail = { qid: el.dataset.t, mode: 'turnin' }; this.choice = bestRewardIndex(p, questRewards(p, QUESTS[el.dataset.t]).items); SFX.play('talk'); this.renderNPC(); }));
@@ -1646,6 +1667,7 @@ const UI = {
     const s = body.querySelector('[data-s]'); if (s) s.onclick = () => this.openStable(npc);
     const qm = body.querySelector('[data-qm]'); if (qm) qm.onclick = () => { SFX.play('talk'); this.openQuarter(npc.quarter || null); };
     this.bindAnglerNpc(body, p, npc);
+    if (this.bindEmpowerOpts) this.bindEmpowerOpts(body);
     $('#npc-bye', body).onclick = () => this.closeWin('npc');
   },
 
@@ -1990,7 +2012,7 @@ function questDetailHTML(p, q, inLog, mode, choice) {
     ${r.items.length ? `<div class="small">${mode === 'turnin' ? 'Choose one:' : 'You may choose one of:'}${r.finer ? ` <span style="color:${QUALITY[r.items[0].q].color}">· Finer than usual: ${QUALITY[r.items[0].q].name}</span>` : ''}</div><div class="rwlist">${rewardRowsHTML(p, r.items, choice)}</div>` : ''}
     ${r.potions.map(([pid, n]) => `<div class="small">${n} x ${POTIONS[pid].name}</div>`).join('')}
     ${q.reward && q.reward.mount && MOUNTS[q.reward.mount] ? `<div class="small" style="color:${QUALITY[4].color}">Mount: ${escapeHTML(MOUNTS[q.reward.mount].name)}${ownMount(q.reward.mount) ? ' <span class="dim">(already in your stable)</span>' : ''}</div>` : ''}
-    <div class="small">${r.xp} experience · ${fmtMoneyHTML(r.money)}</div>`;
+    <div class="small">${r.xp} ${p.level >= LEVEL_CAP ? 'Legend experience' : 'experience'} · ${fmtMoneyHTML(r.money)}</div>`;
   return `<div class="ph" style="color:${conColor(q.lvl, p.level)}">${escapeHTML(q.name)} <span class="small dim">level ${q.lvl}</span></div>
     <div class="qtext">${escapeHTML(text)}</div>
     ${mode === 'turnin' ? '' : `<div class="ph sm">Objectives</div>${objHTML}${where}`}

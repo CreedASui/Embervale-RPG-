@@ -276,6 +276,7 @@ const Game = {
       else if (o.t === 'node' && !this.screenState[this.screen.id].gathered[o.key] && Math.abs(footY(p) - (o.y || GROUND)) < 30) consider('node', o, o.x, 44);
       else if (o.t === 'bank') consider('bank', o, o.x, 50);
       else if (o.t === 'cache' && !o.open) consider('cache', o, o.x, 56);
+      else if (o.t === 'cache' && empowerLeft(p)) consider('empower', o, o.x, 56); // opened: its empowerment attempts
       else if (o.t === 'fishspot') consider('fishspot', o, o.x, 64);
       else if (o.t === 'cookfire') consider('cookfire', o, o.x, 44);
     }
@@ -311,6 +312,8 @@ const Game = {
       startNode(p, it.o);
     } else if (it.kind === 'cache') {
       riftOpenCache(p, it.o);
+    } else if (it.kind === 'empower') {
+      UI.openEmpower();
     } else if (it.kind === 'fishspot') {
       startFishing(p);
     } else if (it.kind === 'cookfire') {
@@ -599,7 +602,9 @@ function onMobDeath(m, killer) {
   dismissSummons(m); // its summoned help falls with it
   if (!credit || !p.alive) return;
   p.kills++;
-  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1));
+  // (a Rift creature is worth more with every tier, for the Legend ranks; Heir's Boon speeds a younger hero)
+  const xp = Math.round(killXP(m.level, m.rank, p.level) * (m.tpl.xp || 1) * (m.summoned ? 0.3 : m.swarm ? SWARM.xp : 1) * (m.gleam ? GLEAM.xp : 1)
+    * (m.riftMob && Game.rift ? 1 + 0.05 * Game.rift.tier : 1) * heirBoon(p));
   if (xp > 0) giveXP(p, xp);
   questOnKill(p, m.tpl.id);
   for (const d of rollLoot(m, p)) if ((!m.summoned && !m.echo) || d.quest || d.money) dropAt(m, d);

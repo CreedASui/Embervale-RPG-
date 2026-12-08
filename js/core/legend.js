@@ -11,9 +11,16 @@ const Chron = {
   get() {
     if (!this.data) {
       const d = Store.get(CHRON_KEY, null) || {};
-      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null };
+      this.data = { ach: d.ach || {}, kills: d.kills || {}, n: d.n || {}, best: d.best || {}, cos: d.cos || {}, total: d.total || 0, riftBest: d.riftBest || 0, fish: d.fish || {}, pets: d.pets || {}, mounts: d.mounts || {}, looks: d.looks || {}, gleam: d.gleam || {}, rep: d.rep || null,
+        lrank: d.lrank || 0, lxp: d.lxp || 0, // Legend ranks: shared by every hero, spent by each level-30 hero (ch.legend)
+        riftTimes: d.riftTimes || {}, riftMedal: d.riftMedal || {} }; // the Rift's ledger: the best clear of each tier ({ t, cls, name }) and its best medal
       // renown used to be each hero's own: gather it once, and write it down at once
       if (!this.data.rep) { this.data.rep = repGather(); this.save(); }
+      // the Nine Paths count heroes who reach level 30 (cap_<class>): those already there count once
+      if (!this.data.n.capSeed) {
+        for (const c of typeof loadCharacters === 'function' ? loadCharacters() || [] : []) if (c && c.level >= LEVEL_CAP && c.cls) this.data.n['cap_' + c.cls] = Math.max(1, this.data.n['cap_' + c.cls] || 0);
+        this.data.n.capSeed = 1; this.save();
+      }
     }
     return this.data;
   },
@@ -24,7 +31,13 @@ function achPoints() { const C = Chron.get(); let n = 0; for (const id in C.ach)
 function achEarned(id) { return !!Chron.get().ach[id]; }
 
 // A hero's chosen title, if its deed is earned.
-function heroTitle(ch) { const a = ch && ch.title && ACH_BY_ID[ch.title]; return a && a.title && achEarned(a.id) ? a.title : ''; }
+// (a deed's title, or one bought with Chronicle points: MILESTONE_TITLES)
+function heroTitle(ch) {
+  if (!ch || !ch.title) return '';
+  const a = ACH_BY_ID[ch.title];
+  if (a) return a.title && achEarned(a.id) ? a.title : '';
+  return MILESTONE_TITLES[ch.title] && cosmeticOwned(ch.title) ? MILESTONE_TITLES[ch.title] : '';
+}
 function heroFullName(ch) { const t = heroTitle(ch); return !t ? ch.name : /^(the|of) /.test(t) ? `${ch.name} ${t}` : `${ch.name}, ${t}`; }
 function cosmeticOwned(id) { return !!Chron.get().cos[id]; }
 function heroAura(ch) { return ch && ch.aura && cosmeticOwned(ch.aura) ? ch.aura : null; }
@@ -63,15 +76,28 @@ function chronCheck(p) {
     fresh.push(a);
   }
   Chron.dirty = false;
-  if (!fresh.length) return;
+  const ms = chronMilestones();
+  if (!fresh.length && !ms.length) return;
   Chron.save();
   if (fresh.length > 3) {
-    UI.toast(`${fresh.length} deeds entered in the Chronicle (+${fresh.reduce((n, a) => n + a.pts, 0)} renown points)`, 'gold');
+    UI.toast(`${fresh.length} deeds entered in the Chronicle (+${fresh.reduce((n, a) => n + a.pts, 0)} Chronicle points)`, 'gold');
     for (const a of fresh) UI.log(`Deed: ${a.name}`, 'xp');
   } else for (const a of fresh) UI.achToast(a);
+  if (ms.length) {
+    const last = ms[ms.length - 1];
+    UI.toast(ms.length > 1 ? `${ms.length} Chronicle rewards unlocked (Chronicle · Rewards)` : `Chronicle reward: ${milestoneName(last)} (Chronicle · Rewards)`, 'gold');
+    for (const m of ms) UI.log(`Chronicle reward at ${m.at} points: ${milestoneName(m)}.`, 'quest');
+  }
   SFX.play('questdone');
   UI.dirty();
 }
+// The Chronicle points' rewards (CHRON_MILESTONES) reached and not yet given: given now.
+function chronMilestones() {
+  const C = Chron.get(), pts = achPoints(), got = [];
+  for (const m of CHRON_MILESTONES) if (pts >= m.at && !C.cos[m.id]) { C.cos[m.id] = 1; got.push(m); }
+  return got;
+}
+function nextMilestone() { const pts = achPoints(); return CHRON_MILESTONES.find((m) => m.at > pts) || null; }
 
 // A kill for the bestiary and the tally.
 function chronKill(m) {
@@ -205,8 +231,20 @@ function quarterBuy(p, zone, e) {
   p.money -= e.price;
   SFX.play('coin'); UI.dirty(); Game.save();
 }
+// The Fortune track of the Legend ranks (p.T.fortune): more shards and more gold from a Rift cache.
+function fortuneK(p) { return 1 + ((p && p.T && p.T.fortune) || 0); }
+// n shards and Fortune's share of them. The share's fraction is kept (ch.fortuneRem) and paid once it
+// makes a whole shard, so Fortune adds up on small grants too (a champion's 2, an elite's 3).
+function fortuneShards(p, n) {
+  const f = (p.T && p.T.fortune) || 0;
+  if (!(f > 0) || !p.ch) return n;
+  const x = n * f + (p.ch.fortuneRem || 0), k = Math.floor(x + 1e-9);
+  p.ch.fortuneRem = Math.max(0, Math.round((x - k) * 1000) / 1000);
+  return n + k;
+}
 function giveShards(p, n, quiet) {
   if (!(n > 0)) return;
+  n = fortuneShards(p, n);
   p.shards = (p.shards || 0) + n;
   Chron.bump('shards', n);
   if (!quiet) { ftext(p, `+${n} shards`, '#b090ff', 1); UI.log(`You gather ${n} Rift Shard${n > 1 ? 's' : ''}.`, 'loot'); }
@@ -221,8 +259,64 @@ function shardBuy(p, e) {
   SFX.play('coin'); UI.dirty(); Game.save();
 }
 
+// ----------------------------------------------------------------- Legend ranks (LEGEND, js/data/legend.js)
+// Experience earned at level 30 (giveXP sends it here). Ranks are the Chronicle's, so every hero
+// shares them; past the last rank every LEGEND.overflow is paid in Rift Shards. quiet: no floating
+// number (the leftover of the level that reached 30 was shown with it).
+function legendXP(p, amt, why, quiet) {
+  if (!(amt > 0)) return;
+  const C = Chron.get();
+  C.lxp = (C.lxp || 0) + amt;
+  if (!quiet && p.x != null) { // a quick run of kills adds up in one rising number, as below the cap
+    const f = Game.texts.find((g) => g.kind === 'xp' && g.t < 0.5);
+    if (f) { f.n += amt; f.text = `+${f.n} Legend XP`; } else ftext(p, `+${amt} Legend XP`, '#c080ff', 0.9, 'xp').n = amt;
+  }
+  if (why) UI.log(`${why}: +${amt} Legend experience.`, 'xp');
+  let up = 0;
+  while (C.lrank < LEGEND.max && C.lxp >= legendNeed(C.lrank)) { C.lxp -= legendNeed(C.lrank); C.lrank++; up++; }
+  if (up) { // one toast for the lot (a big turn-in can make more than one rank)
+    const n = legendUnspent(p), pts = `${n} point${n === 1 ? '' : 's'} to spend`;
+    UI.toast(C.lrank >= LEGEND.max ? `Legend rank ${C.lrank}, the highest: from now on Legend experience turns into Rift Shards` : `Legend rank ${C.lrank}: ${pts} (Chronicle · Legend)`, 'gold');
+    UI.log(`You reached Legend rank ${C.lrank}. Every level-${LEVEL_CAP} hero of yours spends its ranks its own way in the Chronicle's Legend tab.`, 'xp');
+    SFX.play('levelup'); if (p.x != null) spawnFx('levelup', p.x, p.y, {}); if (typeof haptic === 'function') haptic('confirm');
+    Chron.save();
+  }
+  if (C.lrank >= LEGEND.max) while (C.lxp >= LEGEND.overflow) { C.lxp -= LEGEND.overflow; giveShards(p, LEGEND.overflowShards); }
+  Chron.dirty = true; UI.dirty();
+}
+function legendSpent(ch) { let n = 0; const a = ch && ch.legend; if (a) for (const k in LEGEND.tracks) n += Math.max(0, a[k] || 0); return n; } // (asked every frame by the HUD: no allocation)
+// Points this hero has yet to spend (none below level 30).
+function legendUnspent(p) { return p.level >= LEVEL_CAP ? Math.max(0, Chron.get().lrank - legendSpent(p.ch)) : 0; }
+// Why a hero cannot take Legend points back just now ('' when it can): not in combat, and not inside
+// the Rift, where Fortune could be put on for the cache alone. (asked every frame while the tab is open)
+function legendHold(p) { return inCombat(p) ? 'in combat' : Game.rift ? 'inside the Rift' : ''; }
+// One rank into a track (d = 1) or back out of it (d = -1: free, out of combat and outside the Rift).
+function legendSpend(p, k, d) {
+  const no = (msg) => { if (msg) UI.error(msg); return false; };
+  if (p.level < LEVEL_CAP) return no(`Legend ranks are spent from level ${LEVEL_CAP}`);
+  if (!LEGEND.tracks[k] || !d) return no();
+  const a = p.ch.legend || (p.ch.legend = {}), v = (a[k] || 0) + d;
+  if (v < 0 || v > LEGEND.trackCap) return no();
+  if (d > 0 && legendUnspent(p) < d) return no('No Legend points to spend');
+  if (d < 0 && legendHold(p)) return no(`Legend points cannot be taken back ${legendHold(p)}`);
+  a[k] = v;
+  recalcPlayer(p, true);
+  SFX.play(d > 0 ? 'learn' : 'click');
+  UI.dirty(); Game.save();
+  return true;
+}
+// Heir's Boon (HEIR_BOON): creature experience for a hero below 30 once the player has taken a hero
+// to level 30 (the deed says so, or another hero in the list is there). Game.heir is set when a hero
+// steps into the world (legendStart); the creation screen asks heirEarned() as well.
+function heirEarned(exceptId) { return achEarned('level30') || (typeof loadCharacters === 'function' && (loadCharacters() || []).some((c) => c && c.id !== exceptId && c.level >= LEVEL_CAP)); }
+function heirBoon(p) { return Game.heir && p.level < LEVEL_CAP ? HEIR_BOON : 1; }
+
 // ----------------------------------------------------------------- the Rift
-function riftUnlocked(p) { return Math.min(RIFT.maxTier, (p.riftTier || 0) + 1); }
+// The highest tier a hero may enter: the one above its best clear, or as high as its medals opened
+// (ch.riftOpen), or, for a newcomer, half of the best tier any hero of the player has cleared.
+function riftUnlocked(p) {
+  return Math.min(RIFT.maxTier, Math.max((p.riftTier || 0) + 1, (p.ch && p.ch.riftOpen) || 0, Math.floor((Chron.get().riftBest || 0) / 2) + 1));
+}
 function riftPlats(sc) {
   const names = Object.keys(PLAT_LAYOUTS).flatMap((n) => (PLAT_MIRRORED.includes(n) ? [n, n + '~'] : [n]));
   const name = pick(names), fits = platFits(name, [[0, 190]]);
@@ -234,9 +328,14 @@ function riftPlats(sc) {
   }
   return out.sort((a, b) => a.x1 - b.x1);
 }
-function riftStart(p, tier) {
+// emp: the Rift is stoked at the gate (EMPOWER.runCost, paid here) for one more empowerment attempt.
+// The fee is noted on the hero (ch.riftPaid) until the cache: a run cut short by a reload gets it
+// back (legendEnter), one left or lost does not.
+function riftStart(p, tier, emp) {
   if (p.level < RIFT.lvl) return UI.error(`The Rift opens to heroes of level ${RIFT.lvl}`);
   if (tier > riftUnlocked(p)) return UI.error('Clear the tier below first');
+  if (emp && p.money < EMPOWER.runCost(tier)) return UI.error('You cannot afford to stoke the Rift');
+  if (emp) { p.money -= EMPOWER.runCost(tier); p.ch.riftPaid = EMPOWER.runCost(tier); } else delete p.ch.riftPaid;
   const mods = riftMods(tier), zones = [];
   while (zones.length < RIFT.rooms) { const z = pick(REP_ZONES); if (!zones.includes(z)) zones.push(z); }
   const boss = pick(Object.values(ZONE_BOSSES).flat());
@@ -253,11 +352,11 @@ function riftStart(p, tier) {
   Object.assign(last, { theme: 'astral', bg: 'rift', name: `Echo of ${MOBS[boss].name.split(/,| the /)[0]}`, riftZone: null, spawns: [[boss, [700], [RIFT.lvl, RIFT.lvl]]], _plats: [] });
   for (let i = 1; i <= 4; i++) delete Game.screenState['rift' + i];
   Render.bgFor = null;
-  Game.rift = { tier, mods, zones, boss, t0: Game.t, moltenT: 4, won: false, looted: false };
+  Game.rift = { tier, mods, zones, boss, t0: Game.t, moltenT: 4, won: false, looted: false, empowered: !!emp };
   UI.closeAll();
   SFX.play('door');
   Game.goScreen('rift1', 90);
-  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}.`, 'quest');
+  UI.log(`You step into the Rift, tier ${tier}${mods.length ? ': ' + mods.map((m) => RIFT_MODS[m].name).join(', ') : ''}${emp ? ' (stoked: one more empowerment attempt)' : ''}.`, 'quest');
 }
 function riftSealed() { return Game.units.some((u) => u.kind === 'mob' && u.alive); }
 
@@ -422,25 +521,104 @@ function riftOpenCache(p, o) {
   const R = Game.rift;
   if (!R || R.looted) return;
   R.looted = true; o.open = true;
-  const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = Game.t - R.t0;
+  const C = Chron.get(), tier = R.tier, first = tier > (p.riftTier || 0), secs = (R.wonT != null ? R.wonT : Game.t) - R.t0;
   const at = { x: o.x, y: GROUND, h: 70, cache: true }; // a cache sprays its loot (see dropAt)
   giveShards(p, riftShards(tier) * (first ? 2 : 1));
-  dropAt(at, { money: 30000 + 8000 * tier });
+  dropAt(at, { money: Math.round((30000 + 8000 * tier) * fortuneK(p)) });
   const leg = Math.random() < RIFT_CACHE.legendary(tier);
   const ilvl = 31 + (tier >= 5 ? 1 : 0);
   dropAt(at, { item: genEquip({ ilvl, q: leg ? 5 : 4, cls: p.cls, req: LEVEL_CAP, prefix: leg ? undefined : 'Riftworn', build: heroBuild(p), notUq: leg ? ownedUniques(p, ilvl) : undefined }) });
   if (Math.random() < RIFT_CACHE.set(tier)) dropAt(at, { item: makeSetPiece(p.cls, setPieceSlot(p)) });
   for (let i = 0; i < 1 + Math.floor(tier / 4); i++) dropAt(at, { item: makeGem(pick(Object.keys(GEM_CUTS)), 8, 1) });
   anglerRift(p, tier, at);
+  // the clock against par: a medal, and silver or gold opens two or three tiers at once
+  const before = riftUnlocked(p), medal = riftMedal(secs);
   p.riftTier = Math.max(p.riftTier || 0, tier);
   C.riftBest = Math.max(C.riftBest || 0, tier);
+  p.ch.riftOpen = Math.max(p.ch.riftOpen || 0, Math.min(RIFT.maxTier, tier + Math.max(1, medal)));
+  const bt = C.riftTimes[tier], best = !bt || secs < bt.t;
+  if (best) C.riftTimes[tier] = { t: Math.round(secs * 10) / 10, cls: p.cls, name: p.name };
+  if (medal > (C.riftMedal[tier] || 0)) C.riftMedal[tier] = medal;
   Chron.bump('rift');
   if (tier >= 3 && secs < 300) Chron.bump('riftFast');
+  // attempts to empower worn gear, kept until used, each with the odds of the tier that left it
+  const E = p.ch.emp || (p.ch.emp = { by: {} }), by = empowerBy(p);
+  by[tier] = (by[tier] || 0) + EMPOWER.base + (R.empowered ? 1 : 0); E.last = tier;
+  delete p.ch.riftPaid; // the stoking fee has paid for its run
   Chron.save();
   SFX.play('levelup'); spawnFx('quest', o.x, GROUND, {}); shake(6);
-  UI.toast(`Rift tier ${tier} cleared in ${fmtClock(secs)}${first && tier < RIFT.maxTier ? ` · tier ${tier + 1} unlocked` : ''}`, 'epic');
+  const open = riftUnlocked(p);
+  UI.toast(`Rift tier ${tier} cleared in ${fmtClock(secs)}${medal ? ' · ' + RIFT_MEDALS[medal] : ''}${open > before ? ` · tier ${open} open` : ''}`, 'epic');
+  if (best && bt) UI.log(`A new best for tier ${tier}: ${fmtClock(secs)} (was ${fmtClock(bt.t)}).`, 'quest');
+  if (medal >= 2 && open > tier + 1) UI.log(`Inside ${medal === 3 ? 'half' : 'three quarters'} of par: the Rift opens to tier ${open} (a tier passed over gives no first-clear bonus).`, 'quest');
   Game.objects.push({ t: 'door', key: 'out', t0: 0, x: 140, to: 'sr0', tx: 560, label: 'Return to the Terrace', kind: 'rift' });
   Game.save();
+  // a moment for the cache's spray, then the empowerment window (the cache can be opened again for it)
+  Game.timers.push({ at: Game.t + 1.4, fn: () => { if (Game.player === p && p.alive && empowerLeft(p)) UI.openEmpower && UI.openEmpower(); } });
+}
+
+// ----------------------------------------------------------------- empowerment (EMPOWER, js/data/legend.js)
+// A hero's attempts, by the tier of the cache that left them: ch.emp = { by: { tier: n }, last }. Each
+// keeps its own tier's odds (a low-tier run for a medal does not spoil attempts from the top, nor a
+// top clear turn a pile of easy ones into sure things), and the best are rolled first. A save made
+// before attempts were kept by tier ({ n, tier }) reads as n attempts of that tier.
+function empowerBy(p) {
+  const E = p && p.ch && p.ch.emp;
+  if (!E) return null;
+  if (!E.by) { E.by = {}; if (E.n > 0) E.by[E.tier || 1] = E.n; E.last = E.tier || 1; delete E.n; delete E.tier; }
+  return E.by;
+}
+function empowerLeft(p) { const by = empowerBy(p); let n = 0; if (by) for (const t in by) if (by[t] > 0) n += by[t]; return n; }
+// The tier the next attempt rolls at: the highest one held (with none, the latest cache's).
+function empowerTier(p) {
+  const by = empowerBy(p); let best = 0;
+  if (by) for (const t in by) if (by[t] > 0 && +t > best) best = +t;
+  return best || (p.ch.emp && p.ch.emp.last) || 1;
+}
+// One attempt on the piece worn in slot s. Returns 'up', 'miss' or null (no attempt was spent).
+function empowerTry(p, s, roll) {
+  const it = p.equip[s];
+  if (!it || !empowerLeft(p)) return null;
+  const r = it.emp || 0;
+  if (r >= EMPOWER.max) { UI.error('That piece is fully empowered'); return null; }
+  const t = empowerTier(p), by = p.ch.emp.by;
+  if (--by[t] <= 0) delete by[t];
+  const ok = (roll == null ? Math.random() : roll) < empowerChance(r + 1, t);
+  if (ok) {
+    empowerItem(it, r + 1);
+    recalcPlayer(p, true);
+    if (p.x != null) spawnFx('glow', p.x, p.y, { color: '#c0a0ff' });
+    SFX.play('levelup'); if (typeof haptic === 'function') haptic('confirm');
+    UI.log(`${it.name} is empowered to rank ${r + 1} (+${Math.round((r + 1) * EMPOWER.step * 100)}%).`, 'loot');
+  } else {
+    SFX.play('click');
+    UI.log(`The echo slips away: ${it.name} stays at rank ${r}.`, 'sys');
+  }
+  UI.dirty(); Game.save();
+  return ok ? 'up' : 'miss';
+}
+// The Riftwarden's service: an empowered piece in the bags hands its ranks to a worn piece of the
+// same kind that has none, for EMPOWER.moveCost shards (the old piece goes back to what it was).
+function empowerCarries(p) {
+  const out = [];
+  (p.bags || []).forEach((it, i) => {
+    if (!it || it.kind !== 'equip' || !(it.emp > 0)) return;
+    for (const s of EQUIP_SLOTS) { const w = p.equip[s]; if (w && w.slot === it.slot && !(w.emp > 0)) out.push({ bag: i, s, from: it, to: w }); }
+  });
+  return out;
+}
+function empowerCarry(p, c) {
+  if (!c || p.bags[c.bag] !== c.from || p.equip[c.s] !== c.to || !(c.from.emp > 0) || c.to.emp > 0) return false;
+  if ((p.shards || 0) < EMPOWER.moveCost) { UI.error('Not enough Rift Shards'); return false; }
+  const n = c.from.emp;
+  p.shards -= EMPOWER.moveCost;
+  empowerItem(c.from, 0);
+  empowerItem(c.to, n);
+  recalcPlayer(p, true);
+  SFX.play('levelup'); if (p.x != null) spawnFx('glow', p.x, p.y, { color: '#c0a0ff' });
+  UI.log(`Ysolde carries rank ${n} from ${c.from.name} to ${c.to.name}.`, 'loot');
+  UI.dirty(); Game.save();
+  return true;
 }
 function fmtClock(s) { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`; }
 // The second line of the zone banner where the land's level range would mislead.
@@ -530,7 +708,16 @@ function trialFinish(p) {
 // Walking onto a map.
 function legendEnter(sc) {
   Game.hazards = [];
-  if (!sc.rift) Game.rift = null;
+  if (!sc.rift) {
+    // a stoked run's fee (ch.riftPaid) is spent when its run is left or lost; with no run under way
+    // (the hero stepped into the world: a reload or a closed app cut it short) it comes back
+    const p = Game.player, paid = p && p.ch && p.ch.riftPaid;
+    if (paid) {
+      delete p.ch.riftPaid;
+      if (!Game.rift) { p.money += paid; setTimeout0(1.5, () => UI.log(`Riftwarden Ysolde returns ${fmtMoney(paid)}, the fee of a stoked run cut short.`, 'money')); }
+    }
+    Game.rift = null;
+  }
   Game.trial = sc.trial ? { id: sc.trial, t0: Game.t, done: false } : null;
   maybeRare(sc);
   const g = Game.units.find((u) => u.gleam && u.alive);
@@ -588,7 +775,7 @@ function legendKill(p, m) {
     else if (m.rank === 'elite' && !m.summoned) giveShards(p, HEROIC.shardsElite, true);
   }
   if (m.echo && Game.rift && !Game.rift.won) {
-    Game.rift.won = true;
+    Game.rift.won = true; Game.rift.wonT = Game.t; // the clock stops as the echo falls
     Game.objects.push({ t: 'cache', key: 'cache', t0: Game.t, x: clamp(m.x, 220, WORLD_W - 160) });
     UI.toast('The echo is broken. Open the Rift Cache!', 'gold');
   }
@@ -643,5 +830,8 @@ function legendStart(p) {
     Chron.save();
   }
   Game.rift = null; Game.trial = null; Game.hazards = []; Game.rareT = {}; Game.voidmawBack = null;
+  // Legend points spent beyond the ranks there are (a Chronicle cleared on its own) go back to be spent again
+  if (p.ch.legend && legendSpent(p.ch) > C.lrank) { p.ch.legend = {}; recalcPlayer(p, true); }
+  Game.heir = heirEarned(p.ch.id);
   Chron.dirty = true; Chron.checkT = 2.5;
 }
