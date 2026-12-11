@@ -2670,5 +2670,63 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
 }
 
+// ---- the look ladder (js/data/looks.js): every weapon, shield and off-hand look sorted into five tiers
+{
+  const { LOOK_TIERS, LOOK_GRIPS, UNIQUE_LOOKS, UNIQUE_LIST } = G;
+  const TYPES = ['sword', 'dagger', 'axe', 'mace', 'staff', 'bow', 'greatsword', 'greatmace', 'shield', 'orb'];
+  const icon = (k) => new URL(`../assets/icons/${k}.webp`, import.meta.url);
+  const heroSrc = fs.readFileSync(new URL('../js/render/hero.js', import.meta.url), 'utf8');
+  // the size of a WebP, read from its header (plain, lossless or extended)
+  const webpSize = (b) => {
+    const f = b.toString('latin1', 12, 16);
+    if (f === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (f === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  };
+  if (Object.keys(LOOK_TIERS).join() !== TYPES.join()) err(`the ladder covers ${Object.keys(LOOK_TIERS)}, not the ten types`);
+  const seen = new Map();
+  for (const type of TYPES) {
+    const tiers = LOOK_TIERS[type] || [];
+    if (tiers.length !== 5) err(`ladder ${type}: ${tiers.length} tiers, not 5`);
+    tiers.forEach((looks, i) => {
+      if (looks.length < (i < 4 ? 5 : 4)) err(`ladder ${type} tier ${i + 1}: only ${looks.length} looks`);
+      for (const k of looks) {
+        if (seen.has(k)) err(`look ${k} is in the ladder twice (${seen.get(k)} and ${type} ${i + 1})`);
+        seen.set(k, `${type} ${i + 1}`);
+        if (k.replace(/\d+$/, '') !== type) err(`look ${k} is listed under ${type}`);
+        for (const f of type === 'shield' ? [k, k + '_back'] : [k]) {
+          if (!fs.existsSync(icon(f))) { err(`look ${f}: no painting in assets/icons`); continue; }
+          const [w, h] = webpSize(fs.readFileSync(icon(f)));
+          if (Math.max(w, h) > 128) err(`look ${f}: ${w}x${h}, over 128 px`);
+        }
+        if (type === 'shield' || type === 'orb') continue;
+        const g = LOOK_GRIPS[k];
+        if (!g && !new RegExp(`\\b${k}: \\[`).test(heroSrc)) { err(`look ${k}: no grip and tip measured`); continue; }
+        if (!g) continue;
+        if (g.length !== (type === 'bow' ? 5 : 4) || g.some((v) => typeof v !== 'number' || v < -0.25 || v > 1.25)) err(`look ${k}: bad grip ${g}`);
+        else if (Math.hypot(g[2] - g[0], g[3] - g[1]) < 0.3) err(`look ${k}: grip and tip are too close`);
+        else if (type !== 'bow' && !(g[0] < g[2] && g[1] > g[3])) err(`look ${k}: not handle bottom-left, head top-right`);
+      }
+    });
+  }
+  for (const k in LOOK_GRIPS) if (!seen.has(k)) err(`grip for ${k}, which is in no tier`);
+  // no painting of these types is left out of the ladder
+  for (const f of fs.readdirSync(new URL('../assets/icons/', import.meta.url))) {
+    const m = /^((?:sword|dagger|axe|mace|staff|bow|greatsword|greatmace|shield|orb)\d*)\.webp$/.exec(f);
+    if (m && !seen.has(m[1])) err(`painting ${f} is in no tier of the ladder`);
+  }
+  // every named legendary weapon, shield and off-hand piece carries a fifth-tier look of its own kind
+  const worn = new Map();
+  for (const [id, name, slot, sub] of UNIQUE_LIST) {
+    if (slot !== 'weapon' && slot !== 'offhand') continue;
+    const k = UNIQUE_LOOKS[id];
+    if (!k) { err(`legendary ${name}: no look`); continue; }
+    if (!(LOOK_TIERS[sub] || [])[4] || !LOOK_TIERS[sub][4].includes(k)) err(`legendary ${name}: ${k} is not a fifth-tier ${sub}`);
+    if (worn.has(k)) err(`legendaries ${name} and ${worn.get(k)} share the look ${k}`);
+    worn.set(k, name);
+  }
+  for (const id in UNIQUE_LOOKS) if (!G.UNIQUES[id]) err(`a look for ${id}, which is no legendary`);
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

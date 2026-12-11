@@ -158,6 +158,11 @@ const ITEM_ART = [
   ...['ore', 'gem', 'herb', 'hide', 'cloth'].flatMap((m) => [1, 2, 3, 4, 5, 6, 7, 8].map((t) => m + t)),
   ...['mining', 'herbalism', 'blacksmithing', 'leatherworking', 'tailoring', 'alchemy', 'jewelcrafting'].map((k) => 'pr_' + k),
 ];
+// the look ladder (js/data/looks.js): its paintings not listed above, and the back of every shield
+for (const type in LOOK_TIERS) for (const tier of LOOK_TIERS[type]) for (const k of tier) {
+  if (!ITEM_ART.includes(k)) ITEM_ART.push(k);
+  if (type === 'shield' && !ITEM_ART.includes(k + '_back')) ITEM_ART.push(k + '_back');
+}
 
 function glyphPath(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }
 

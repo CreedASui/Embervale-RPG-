@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const DATA_FILES = [
-  'js/util.js', 'js/data/races.js', 'js/data/classes.js', 'js/data/talents.js', 'js/data/deep.js', 'js/data/items.js',
+  'js/util.js', 'js/data/races.js', 'js/data/classes.js', 'js/data/talents.js', 'js/data/deep.js', 'js/data/items.js', 'js/data/looks.js',
   'js/data/mobs.js', 'js/data/world.js', 'js/data/crafts.js', 'js/data/dailies.js', 'js/core/platforms.js', 'js/data/legend.js', 'js/data/angler.js', 'js/core/stats.js', 'js/core/talents.js', 'js/core/training.js', 'js/core/crafts.js',
 ];
 

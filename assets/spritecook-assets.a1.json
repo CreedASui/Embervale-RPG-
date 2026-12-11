@@ -1,0 +1,967 @@
+[
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: sword (tier 1)",
+  "file": "assets/icons/sword17.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: sword (tier 1)",
+  "file": "assets/icons/sword18.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: sword (tier 1)",
+  "file": "assets/icons/sword19.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: sword (tier 1)",
+  "file": "assets/icons/sword20.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: sword (tier 2)",
+  "file": "assets/icons/sword21.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: sword (tier 2)",
+  "file": "assets/icons/sword22.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: sword (tier 2)",
+  "file": "assets/icons/sword23.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: sword (tier 2)",
+  "file": "assets/icons/sword24.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: sword (duskrazor)",
+  "file": "assets/icons/sword25.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: sword (ninthstar)",
+  "file": "assets/icons/sword26.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: sword (storm)",
+  "file": "assets/icons/sword27.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: dagger (tier 1)",
+  "file": "assets/icons/dagger16.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: dagger (tier 1)",
+  "file": "assets/icons/dagger17.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: dagger (tier 1)",
+  "file": "assets/icons/dagger18.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: dagger (tier 1)",
+  "file": "assets/icons/dagger19.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: dagger (tier 2)",
+  "file": "assets/icons/dagger20.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: dagger (tier 2)",
+  "file": "assets/icons/dagger21.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: dagger (tier 2)",
+  "file": "assets/icons/dagger22.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: dagger (tier 2)",
+  "file": "assets/icons/dagger23.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: dagger (tier 4)",
+  "file": "assets/icons/dagger24.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: dagger (tier 4)",
+  "file": "assets/icons/dagger25.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: dagger (hollowmoon)",
+  "file": "assets/icons/dagger26.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: dagger (patientneedle)",
+  "file": "assets/icons/dagger27.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: dagger (unspoken)",
+  "file": "assets/icons/dagger28.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: dagger (starlessnight)",
+  "file": "assets/icons/dagger29.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: dagger (thornkiss)",
+  "file": "assets/icons/dagger30.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: axe (tier 1)",
+  "file": "assets/icons/axe14.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: axe (tier 1)",
+  "file": "assets/icons/axe15.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: axe (tier 1)",
+  "file": "assets/icons/axe16.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: axe (tier 1)",
+  "file": "assets/icons/axe17.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: axe (tier 2)",
+  "file": "assets/icons/axe18.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: axe (tier 2)",
+  "file": "assets/icons/axe19.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: axe (tier 2)",
+  "file": "assets/icons/axe20.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: axe (tier 2)",
+  "file": "assets/icons/axe21.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: axe (tier 4)",
+  "file": "assets/icons/axe22.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: axe (tier 4)",
+  "file": "assets/icons/axe23.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: axe (tier 4)",
+  "file": "assets/icons/axe24.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: axe (galecleaver)",
+  "file": "assets/icons/axe25.webp"
+ },
+ {
+  "asset_id": "eeb534e4-aa61-44d9-889c-c13ec1321061",
+  "label": "look ladder: axe (reaversgrin)",
+  "file": "assets/icons/axe26.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: axe (frost)",
+  "file": "assets/icons/axe27.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: axe (star)",
+  "file": "assets/icons/axe28.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: mace (tier 1)",
+  "file": "assets/icons/mace13.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: mace (tier 1)",
+  "file": "assets/icons/mace14.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: mace (tier 1)",
+  "file": "assets/icons/mace15.webp"
+ },
+ {
+  "asset_id": "ffc7c419-b024-42f5-ad9d-d434553194ad",
+  "label": "look ladder: mace (tier 1)",
+  "file": "assets/icons/mace16.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: mace (tier 2)",
+  "file": "assets/icons/mace17.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: mace (tier 2)",
+  "file": "assets/icons/mace18.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: mace (tier 2)",
+  "file": "assets/icons/mace19.webp"
+ },
+ {
+  "asset_id": "4ea564c5-a0a2-45a8-b06f-1c5cc65bcf7c",
+  "label": "look ladder: mace (tier 2)",
+  "file": "assets/icons/mace20.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: mace (tier 3)",
+  "file": "assets/icons/mace21.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: mace (tier 3)",
+  "file": "assets/icons/mace22.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: mace (tier 3)",
+  "file": "assets/icons/mace23.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: mace (tier 4)",
+  "file": "assets/icons/mace24.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: mace (tier 4)",
+  "file": "assets/icons/mace25.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: mace (tier 4)",
+  "file": "assets/icons/mace26.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: mace (unbroken)",
+  "file": "assets/icons/mace27.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: mace (gravebell)",
+  "file": "assets/icons/mace28.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: mace (thunderhead)",
+  "file": "assets/icons/mace29.webp"
+ },
+ {
+  "asset_id": "66ca1606-0edb-4a38-9e7b-1f299862cbb2",
+  "label": "look ladder: mace (knucklebone)",
+  "file": "assets/icons/mace30.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff16.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff17.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff18.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff19.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff20.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: staff (tier 1)",
+  "file": "assets/icons/staff21.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff22.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff23.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff24.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff25.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: staff (dawnchoir)",
+  "file": "assets/icons/staff26.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: staff (rootmother)",
+  "file": "assets/icons/staff27.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: staff (gravebloom)",
+  "file": "assets/icons/staff28.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: staff (stormwake)",
+  "file": "assets/icons/staff29.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff30.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff31.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff32.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff33.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff34.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff35.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff36.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff37.webp"
+ },
+ {
+  "asset_id": "dbd4ada8-f7bd-46f8-92a1-e8665d2e5f22",
+  "label": "look ladder: staff (tier 2)",
+  "file": "assets/icons/staff38.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: bow (tier 1)",
+  "file": "assets/icons/bow12.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: bow (tier 1)",
+  "file": "assets/icons/bow13.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: bow (tier 1)",
+  "file": "assets/icons/bow14.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: bow (tier 1)",
+  "file": "assets/icons/bow15.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: bow (tier 2)",
+  "file": "assets/icons/bow16.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: bow (tier 2)",
+  "file": "assets/icons/bow17.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: bow (tier 2)",
+  "file": "assets/icons/bow18.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: bow (tier 2)",
+  "file": "assets/icons/bow19.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: bow (tier 2)",
+  "file": "assets/icons/bow20.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: bow (tier 3)",
+  "file": "assets/icons/bow21.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: bow (tier 3)",
+  "file": "assets/icons/bow22.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: bow (tier 4)",
+  "file": "assets/icons/bow23.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: bow (tier 4)",
+  "file": "assets/icons/bow24.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: bow (tier 4)",
+  "file": "assets/icons/bow25.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: bow (skysplitter)",
+  "file": "assets/icons/bow26.webp"
+ },
+ {
+  "asset_id": "eeb534e4-aa61-44d9-889c-c13ec1321061",
+  "label": "look ladder: bow (wintersbreath)",
+  "file": "assets/icons/bow27.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: bow (longwatch)",
+  "file": "assets/icons/bow28.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatsword (tier 1)",
+  "file": "assets/icons/greatsword12.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatsword (tier 1)",
+  "file": "assets/icons/greatsword13.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatsword (tier 1)",
+  "file": "assets/icons/greatsword14.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatsword (tier 2)",
+  "file": "assets/icons/greatsword15.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatsword (tier 2)",
+  "file": "assets/icons/greatsword16.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatsword (tier 2)",
+  "file": "assets/icons/greatsword17.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatsword (tier 2)",
+  "file": "assets/icons/greatsword18.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: greatsword (tier 3)",
+  "file": "assets/icons/greatsword19.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: greatsword (tier 3)",
+  "file": "assets/icons/greatsword20.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: greatsword (tier 4)",
+  "file": "assets/icons/greatsword21.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: greatsword (tier 4)",
+  "file": "assets/icons/greatsword22.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: greatsword (crownfall)",
+  "file": "assets/icons/greatsword23.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: greatsword (redwinter)",
+  "file": "assets/icons/greatsword24.webp"
+ },
+ {
+  "asset_id": "b1946d24-621e-4db8-b771-e4d249fc0a7b",
+  "label": "look ladder: greatsword (storm)",
+  "file": "assets/icons/greatsword25.webp"
+ },
+ {
+  "asset_id": "eeb534e4-aa61-44d9-889c-c13ec1321061",
+  "label": "look ladder: greatsword (lastoath)",
+  "file": "assets/icons/greatsword26.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatmace (tier 1)",
+  "file": "assets/icons/greatmace12.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatmace (tier 1)",
+  "file": "assets/icons/greatmace13.webp"
+ },
+ {
+  "asset_id": "c8362803-d908-4514-b75e-29c7eacb64bf",
+  "label": "look ladder: greatmace (tier 1)",
+  "file": "assets/icons/greatmace14.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatmace (tier 2)",
+  "file": "assets/icons/greatmace15.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatmace (tier 2)",
+  "file": "assets/icons/greatmace16.webp"
+ },
+ {
+  "asset_id": "0f30af2c-a27f-4dbe-bbcc-c9f93dcd5b27",
+  "label": "look ladder: greatmace (tier 2)",
+  "file": "assets/icons/greatmace17.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: greatmace (tier 3)",
+  "file": "assets/icons/greatmace18.webp"
+ },
+ {
+  "asset_id": "a81a39de-e1f2-4e89-96a5-4c8bde0765b6",
+  "label": "look ladder: greatmace (tier 3)",
+  "file": "assets/icons/greatmace19.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: greatmace (tier 4)",
+  "file": "assets/icons/greatmace20.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: greatmace (tier 4)",
+  "file": "assets/icons/greatmace21.webp"
+ },
+ {
+  "asset_id": "cc214791-ac2b-44bb-ace5-155683193d31",
+  "label": "look ladder: greatmace (tier 4)",
+  "file": "assets/icons/greatmace22.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: greatmace (mountainfall)",
+  "file": "assets/icons/greatmace23.webp"
+ },
+ {
+  "asset_id": "4f1abb85-c0a4-4245-85ef-482c83fbe36e",
+  "label": "look ladder: greatmace (tempestanvil)",
+  "file": "assets/icons/greatmace24.webp"
+ },
+ {
+  "asset_id": "eeb534e4-aa61-44d9-889c-c13ec1321061",
+  "label": "look ladder: greatmace (meteor)",
+  "file": "assets/icons/greatmace25.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 1)",
+  "file": "assets/icons/shield5.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 1, back)",
+  "file": "assets/icons/shield5_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 1)",
+  "file": "assets/icons/shield6.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 1, back)",
+  "file": "assets/icons/shield6_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 1)",
+  "file": "assets/icons/shield7.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 1, back)",
+  "file": "assets/icons/shield7_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 1)",
+  "file": "assets/icons/shield8.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 1, back)",
+  "file": "assets/icons/shield8_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 2)",
+  "file": "assets/icons/shield9.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 2, back)",
+  "file": "assets/icons/shield9_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 2)",
+  "file": "assets/icons/shield10.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 2, back)",
+  "file": "assets/icons/shield10_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 2)",
+  "file": "assets/icons/shield11.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 2, back)",
+  "file": "assets/icons/shield11_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 2)",
+  "file": "assets/icons/shield12.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 2, back)",
+  "file": "assets/icons/shield12_back.webp"
+ },
+ {
+  "asset_id": "02b46d14-2f20-45c3-9a0f-b34156444256",
+  "label": "look ladder: shield (tier 2)",
+  "file": "assets/icons/shield13.webp"
+ },
+ {
+  "asset_id": "020ad402-6dac-4e32-ba45-64cec2fd051f",
+  "label": "look ladder: shield (tier 2, back)",
+  "file": "assets/icons/shield13_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 3)",
+  "file": "assets/icons/shield14.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 3, back)",
+  "file": "assets/icons/shield14_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 3)",
+  "file": "assets/icons/shield15.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 3, back)",
+  "file": "assets/icons/shield15_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 3)",
+  "file": "assets/icons/shield16.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 3, back)",
+  "file": "assets/icons/shield16_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 3)",
+  "file": "assets/icons/shield17.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 3, back)",
+  "file": "assets/icons/shield17_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 3)",
+  "file": "assets/icons/shield18.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 3, back)",
+  "file": "assets/icons/shield18_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 4)",
+  "file": "assets/icons/shield19.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 4, back)",
+  "file": "assets/icons/shield19_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 4)",
+  "file": "assets/icons/shield20.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 4, back)",
+  "file": "assets/icons/shield20_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 4)",
+  "file": "assets/icons/shield21.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 4, back)",
+  "file": "assets/icons/shield21_back.webp"
+ },
+ {
+  "asset_id": "137fa6b9-f5ba-4b22-b1d6-c47cf1392f00",
+  "label": "look ladder: shield (tier 4)",
+  "file": "assets/icons/shield22.webp"
+ },
+ {
+  "asset_id": "ade74554-5372-453a-997b-9ea7e3fc0e04",
+  "label": "look ladder: shield (tier 4, back)",
+  "file": "assets/icons/shield22_back.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: shield (sleepingking)",
+  "file": "assets/icons/shield23.webp"
+ },
+ {
+  "asset_id": "15280a0d-b483-421c-b82b-b7c36da20f96",
+  "label": "look ladder: shield (sleepingking, back)",
+  "file": "assets/icons/shield23_back.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: shield (tideturner)",
+  "file": "assets/icons/shield24.webp"
+ },
+ {
+  "asset_id": "15280a0d-b483-421c-b82b-b7c36da20f96",
+  "label": "look ladder: shield (tideturner, back)",
+  "file": "assets/icons/shield24_back.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: shield (star)",
+  "file": "assets/icons/shield25.webp"
+ },
+ {
+  "asset_id": "15280a0d-b483-421c-b82b-b7c36da20f96",
+  "label": "look ladder: shield (star, back)",
+  "file": "assets/icons/shield25_back.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: shield (storm)",
+  "file": "assets/icons/shield26.webp"
+ },
+ {
+  "asset_id": "15280a0d-b483-421c-b82b-b7c36da20f96",
+  "label": "look ladder: shield (storm, back)",
+  "file": "assets/icons/shield26_back.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb9.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb10.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb11.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb12.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb13.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 1)",
+  "file": "assets/icons/orb14.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 2)",
+  "file": "assets/icons/orb15.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 2)",
+  "file": "assets/icons/orb16.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 2)",
+  "file": "assets/icons/orb17.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 2)",
+  "file": "assets/icons/orb18.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 2)",
+  "file": "assets/icons/orb19.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 3)",
+  "file": "assets/icons/orb20.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 3)",
+  "file": "assets/icons/orb21.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 4)",
+  "file": "assets/icons/orb22.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 4)",
+  "file": "assets/icons/orb23.webp"
+ },
+ {
+  "asset_id": "49aaeeab-f99a-4e90-9f3c-920a0530de91",
+  "label": "look ladder: orb (tier 4)",
+  "file": "assets/icons/orb24.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: orb (eyeninth)",
+  "file": "assets/icons/orb25.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: orb (kindghosts)",
+  "file": "assets/icons/orb26.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: orb (firstliar)",
+  "file": "assets/icons/orb27.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: orb (greenheart)",
+  "file": "assets/icons/orb28.webp"
+ },
+ {
+  "asset_id": "311f5507-1891-48f7-a95b-6cd751f1d33e",
+  "label": "look ladder: orb (startome)",
+  "file": "assets/icons/orb29.webp"
+ }
+]

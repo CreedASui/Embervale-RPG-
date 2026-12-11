@@ -68,6 +68,8 @@ const LAND_DIP = 0.08; // how far a hard landing sinks the hips, as a share of t
 // How far (in boot widths) the trailing foot drops from the shin's end in a jump.
 const HANG_X = 0.25, HANG_Y = 0.53;
 const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
+// the look ladder's paintings bring their own measurements (js/data/looks.js)
+if (typeof LOOK_GRIPS !== 'undefined') Object.assign(WEAPON_GRIP, LOOK_GRIPS);
 // Grip-to-tip length per weapon type, in body heights.
 const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2, rod: 0.82 };
 
