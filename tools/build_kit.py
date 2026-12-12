@@ -9,7 +9,8 @@ the pieces into one small sheet and writes where each piece and its anchor are.
 
 Usage: python3 tools/build_kit.py ID... [--raw DIR] [--debug DIR]   |   --colours [ID...]   |   --check
 tools/kits.json lists every set: { "plate4": { "asset": "<SpriteCook asset id of the painted sheet>",
-"cloth": false, "parts": { ... } } } ("noglow": true, or a list of pieces, cuts painted haze and sparkles off). The painted sheet is read from DIR/<ID>.png (default: kits_raw).
+"cloth": false, "parts": { ... } } } ("noglow": true, or a list of pieces, cuts painted haze and sparkles off; "colours": { piece: [main, trim, dark] }
+sets the drawn parts' colours by eye where the commonest material of a piece is not what it reads as). The painted sheet is read from DIR/<ID>.png (default: kits_raw).
 parts give two points per piece in sheet pixels; whatever is missing is guessed from the shape:
   helm      c: head centre, r: head radius (default: where the fitting sheet has the head)
   pauldron  j: shoulder joint, s: sheet pixels per body unit
@@ -319,7 +320,14 @@ def repalette(kid):
     d = read_data(); e = d[kid]
     sheet = Image.open(os.path.join(ROOT, 'assets', 'kits', kid + '.webp')).convert('RGBA')
     e['c'] = {n: palette(sheet.crop((e['p'][n][0], e['p'][n][1], e['p'][n][0] + e['p'][n][2], e['p'][n][1] + e['p'][n][3]))) for n in PAL_PARTS if n in e['p']}
+    e['c'].update(fixed_colours(kid))
     write_data(d)
+
+
+def fixed_colours(kid):
+    """Colours set by eye in tools/kits.json ("colours": {piece: [main, trim, dark]}) where the commonest
+    material of a piece is not what the piece reads as (a tabard on a steel cuirass, gold trim on steel)."""
+    return json.load(open(os.path.join(ROOT, 'tools', 'kits.json'))).get(kid, {}).get('colours', {})
 
 
 def outline(name, cloth):
@@ -444,6 +452,7 @@ def build(spec, dbg):
     out = os.path.join(spec['out'], spec['id'] + '.webp')
     sheet.save(out, 'WEBP', quality=92, method=6)
     pal = {n: palette(pieces[n][0]) for n in PAL_PARTS if n in pieces}
+    pal.update(fixed_colours(spec['id']))
     entry = {'p': {n: data[n] for n in sorted(data)}, 'c': pal}
     if any(bare.values()): entry['b'] = {n: 1 for n in sorted(bare) if bare[n]}
     if hair: entry['hair'] = hair

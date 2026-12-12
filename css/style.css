@@ -970,6 +970,9 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .wd-btns { display: flex; gap: 4px; margin: 2px 0 6px; }
 .wd-grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 5px; max-height: 190px; overflow-y: auto; padding: 2px; }
 .wd-grid .slot.no { opacity: 0.4; }
+/* how fine the look's painted armour is, one pip per look tier */
+.wd-tier { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.wd-tier i { width: 4px; height: 4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 2px #000, 0 0 1px #000; }
 .btn.sm.on { color: var(--gold); filter: brightness(1.35); }
 #w-char:has(.wardwin) { width: 500px; }
 .wardwin .char-model canvas { width: 240px; height: 206px; }

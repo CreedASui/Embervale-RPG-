@@ -103,5 +103,105 @@
   "asset_id": "df320702-e692-4c2b-968b-86531d69f711",
   "label": "hero armour fitting sheet: plate set, look tier 5",
   "file": "assets/kits/plate5.webp"
+ },
+ {
+  "asset_id": "ac409cc1-0e8e-4646-97dc-b18dd7278ba1",
+  "label": "hero armour fitting sheet: starweave cloth set, look tier 2",
+  "file": "assets/kits/cloth2star.webp"
+ },
+ {
+  "asset_id": "bc11603c-4e15-46df-b8a1-678646c46e90",
+  "label": "hero armour fitting sheet: plumeweave cloth set, look tier 3",
+  "file": "assets/kits/cloth3plume.webp"
+ },
+ {
+  "asset_id": "e482cb80-5c93-429d-8d47-022c1f281f77",
+  "label": "hero armour fitting sheet: starweave cloth set, look tier 3",
+  "file": "assets/kits/cloth3star.webp"
+ },
+ {
+  "asset_id": "f2a5e835-d6fa-4372-aff2-342fb6973457",
+  "label": "hero armour fitting sheet: plumeweave cloth set, look tier 4",
+  "file": "assets/kits/cloth4plume.webp"
+ },
+ {
+  "asset_id": "19d7b8e8-ad1d-4cb8-aeb8-e36ce05c2dd0",
+  "label": "hero armour fitting sheet: starweave cloth set, look tier 4",
+  "file": "assets/kits/cloth4star.webp"
+ },
+ {
+  "asset_id": "87d148d1-a2fb-4321-a15e-416090549a4d",
+  "label": "hero armour fitting sheet: wildhide leather set, look tier 2",
+  "file": "assets/kits/leather2wild.webp"
+ },
+ {
+  "asset_id": "68d05184-a737-477d-8b75-b298378d38ad",
+  "label": "hero armour fitting sheet: raptorhide leather set, look tier 3",
+  "file": "assets/kits/leather3raptor.webp"
+ },
+ {
+  "asset_id": "f42f615d-70aa-41ed-b5a2-c5701805fc1a",
+  "label": "hero armour fitting sheet: wildhide leather set, look tier 3",
+  "file": "assets/kits/leather3wild.webp"
+ },
+ {
+  "asset_id": "3b192c4c-de5c-445c-b6fc-b2c2b1bedd9e",
+  "label": "hero armour fitting sheet: raptorhide leather set, look tier 4",
+  "file": "assets/kits/leather4raptor.webp"
+ },
+ {
+  "asset_id": "6ef23723-c20d-489d-aeab-86eec4da8b19",
+  "label": "hero armour fitting sheet: wildhide leather set, look tier 4",
+  "file": "assets/kits/leather4wild.webp"
+ },
+ {
+  "asset_id": "f5d6e0d9-4d91-4de8-b89a-175be47ca53d",
+  "label": "hero armour fitting sheet: stormscale mail set, look tier 2",
+  "file": "assets/kits/mail2storm.webp"
+ },
+ {
+  "asset_id": "686a826a-0ab4-4d8c-83ed-1fe464c2d07f",
+  "label": "hero armour fitting sheet: hornback mail set, look tier 3",
+  "file": "assets/kits/mail3horn.webp"
+ },
+ {
+  "asset_id": "ab584ecd-0649-472c-bd4e-aa466e18ac7a",
+  "label": "hero armour fitting sheet: stormscale mail set, look tier 3",
+  "file": "assets/kits/mail3storm.webp"
+ },
+ {
+  "asset_id": "f53f209b-11aa-4c08-ba07-f83acddf3e1d",
+  "label": "hero armour fitting sheet: hornback mail set, look tier 4",
+  "file": "assets/kits/mail4horn.webp"
+ },
+ {
+  "asset_id": "ab92e6c4-1b0a-4080-8e6a-b385aa6fe724",
+  "label": "hero armour fitting sheet: stormscale mail set, look tier 4",
+  "file": "assets/kits/mail4storm.webp"
+ },
+ {
+  "asset_id": "439c499c-e0fe-481f-9a8b-1e6b3492c85b",
+  "label": "hero armour fitting sheet: embersteel plate set, look tier 2",
+  "file": "assets/kits/plate2ember.webp"
+ },
+ {
+  "asset_id": "b392359e-784c-40c2-bc74-dc4f842eba3e",
+  "label": "hero armour fitting sheet: embersteel plate set, look tier 3",
+  "file": "assets/kits/plate3ember.webp"
+ },
+ {
+  "asset_id": "8a57e24a-84dd-4d49-904d-71a208d3155a",
+  "label": "hero armour fitting sheet: sunstone plate set, look tier 3",
+  "file": "assets/kits/plate3sun.webp"
+ },
+ {
+  "asset_id": "3a52c214-6640-4f82-bbb0-f342f5492b79",
+  "label": "hero armour fitting sheet: embersteel plate set, look tier 4",
+  "file": "assets/kits/plate4ember.webp"
+ },
+ {
+  "asset_id": "08a43e5a-b1ae-4c24-83e0-07a2cdd85539",
+  "label": "hero armour fitting sheet: sunstone plate set, look tier 4",
+  "file": "assets/kits/plate4sun.webp"
  }
 ]

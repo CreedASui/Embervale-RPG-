@@ -10,6 +10,7 @@ Usage: python3 tools/clean_cut.py [--keep 0.03] [--solo] [--check] FILE...
   --keep F   detached parts smaller than F x the largest part are removed (default 0.03)
   --solo     keep only the largest part (single objects: weapons, shields)
   --check    report only, change nothing; exit 1 if any file has strays
+An armour sheet (assets/kits/<id>.webp) is cut piece by piece, by the rectangles js/render/kitdata.js gives.
 Needs Pillow, numpy and scipy.
 """
 import sys
@@ -54,6 +55,34 @@ def trim(im, pad=1):
     return im.crop((max(0, x0 - pad), max(0, y0 - pad), min(im.width, x1 + pad), min(im.height, y1 + pad)))
 
 
+def kit_rects(f):
+    """The piece rectangles of a packed armour sheet (assets/kits/<id>.webp, listed in js/render/kitdata.js),
+    or None for any other file. A sheet holds several pieces side by side, so each is cut clean on its own."""
+    import json, os
+    if os.path.basename(os.path.dirname(os.path.abspath(f))) != 'kits':
+        return None
+    data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'js', 'render', 'kitdata.js')
+    if not os.path.exists(data):
+        return None
+    src = open(data).read()
+    e = json.loads(src[src.index('const KIT_DATA = ') + 17:src.rindex(';')]).get(os.path.splitext(os.path.basename(f))[0])
+    return [r[:4] for r in e['p'].values()] if e else None
+
+
+def clean_sheet(im, rects, keep=0.03, solo=False):
+    """clean() for each piece of a packed sheet; whatever lies outside the pieces counts as stray too."""
+    arr = np.array(im.convert('RGBA'))
+    out = np.zeros_like(arr)
+    removed = 0
+    for x, y, w, h in rects:
+        piece, n = clean(Image.fromarray(arr[y:y + h, x:x + w]), keep, solo)
+        out[y:y + h, x:x + w] = np.array(piece)
+        arr[y:y + h, x:x + w] = 0
+        removed += n
+    removed += int((arr[:, :, 3] > FAINT).sum())
+    return Image.fromarray(out, 'RGBA'), removed
+
+
 def main():
     args = sys.argv[1:]
     keep, solo, check = 0.03, False, False
@@ -67,7 +96,8 @@ def main():
     bad = 0
     for f in files:
         im = Image.open(f)
-        out, n = clean(im, keep, solo)
+        rects = kit_rects(f)
+        out, n = clean_sheet(im, rects, keep, solo) if rects else clean(im, keep, solo)
         if not n:
             continue
         bad += 1

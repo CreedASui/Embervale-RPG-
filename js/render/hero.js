@@ -1459,7 +1459,10 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   }
 
   // ---- hair (front layer), then long or big ears over it, then the beard
-  if (!covered) drawHeroHair(ctx, L, r, race, hair, t);
+  // under a painted cap or open helmet the hair shows below its rim; what would stand up through the crown is cut at it
+  const kcap = !covered && L.kit && L.kit.head && typeof heroKit === 'function' && typeof KIT_DATA !== 'undefined' && KIT_DATA[L.kit.head] && KIT_DATA[L.kit.head].hair === 2 ? heroKit(L.kit.head) : null;
+  if (kcap) { ctx.save(); ctx.beginPath(); ctx.rect(-r * 3, -r * 0.92, r * 6, r * 6); ctx.clip(); drawHeroHair(ctx, L, r, race, hair, t); ctx.restore(); }
+  else if (!covered) drawHeroHair(ctx, L, r, race, hair, t);
   if ((L.ears === 'long' || L.ears === 'big') && !L.helm && !L.hood && race !== 'minotaur') drawHeroEar(ctx, L, r, race, skin);
   if (L.beard) {
     ctx.beginPath();
@@ -1489,7 +1492,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   if (khd && kitDraw(ctx, khd, 'helm', 0, 0, 0, r / KIT_R / KIT_Q, false)) {
     // what a race keeps outside any helmet: a minotaur's near horn comes through the crown, long ears through the sides
     if (L.horns && race === 'minotaur') drawHorn(ctx, r, L.hornStyle, false);
-    else if (L.ears === 'long') drawHeroEar(ctx, L, r, race, skin);
+    else if (L.ears === 'long' && (khd.hair || /^(cloth|leather)/.test(L.kit.head))) drawHeroEar(ctx, L, r, race, skin); // through a hood or beside a cap, not through steel
     ctx.restore(); return;
   }
   if (L.helm) {

@@ -28,6 +28,7 @@ const HeroKit = {
       this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair };
       if (typeof _heroCache !== 'undefined') _heroCache.clear(); // standing frames drawn before it came
       if (typeof UI !== 'undefined' && UI.dirty) UI.dirty();
+      kitRedrawBusts();
     };
     if (typeof artSrc === 'function') artSrc(im, 'assets/kits/' + id + '.webp'); else im.src = 'assets/kits/' + id + '.webp';
     return null;
@@ -35,6 +36,16 @@ const HeroKit = {
   loadAll() { if (typeof KIT_DATA !== 'undefined') for (const id in KIT_DATA) this.get(id); },
   allReady() { return typeof KIT_DATA === 'undefined' || Object.keys(KIT_DATA).every((id) => this.sheets[id]); },
 };
+
+// Portraits drawn once (the title screen's hero list, the menu card) before a sheet came are drawn again.
+let _kitBustT = 0;
+function kitRedrawBusts() {
+  if (_kitBustT || typeof document === 'undefined' || typeof UI === 'undefined' || !UI.drawBust) return;
+  _kitBustT = setTimeout(() => { // once for a burst of sheets
+    _kitBustT = 0;
+    for (const cv of document.querySelectorAll('canvas.cr-bust, canvas.gm-bust')) if (cv._bust) UI.drawBust(cv, cv._bust[0], cv._bust[1]);
+  }, 30);
+}
 
 // The far arm and leg are in the body's shade: a darker copy of the sheet, made once.
 function kitShade(im) {
@@ -50,13 +61,20 @@ function kitShade(im) {
 
 // Which sheets an armour type has at each look tier, e.g. KIT_LOOKS.plate4 = ['plate4', 'plate4b'].
 const KIT_LOOKS = {};
-if (typeof KIT_DATA !== 'undefined') for (const id of Object.keys(KIT_DATA).sort()) { const k = id.replace(/[a-z]$/, ''); (KIT_LOOKS[k] || (KIT_LOOKS[k] = [])).push(id); }
+if (typeof KIT_DATA !== 'undefined') for (const id of Object.keys(KIT_DATA).sort()) { const m = /^([a-z]+\d)[a-z]?$/.exec(id); if (m) (KIT_LOOKS[m[1]] || (KIT_LOOKS[m[1]] = [])).push(id); }
+// Besides that line, every armour type comes in the two painted styles its icons have (js/data/items.js:
+// <slot>_<type>5 and <slot>_<type>7): starweave and plumeweave cloth, wildhide and raptorhide leather,
+// stormscale and hornback mail, embersteel and sunstone plate. Their sets are painted for look tiers 3
+// and 4 (e.g. plate4ember); a piece in one of those styles wears its style's set where there is one.
+const KIT_STYLE = { cloth: ['star', 'plume'], leather: ['wild', 'raptor'], mail: ['storm', 'horn'], plate: ['ember', 'sun'] };
 
 // The painted set an armour piece belongs to: by its armour type and how fine it may look
 // (lookTier in js/data/items.js), the same one every time for the same item.
 function kitIdFor(it) {
   if (!it || !KIT_TYPES[it.sub] || !KIT_SLOTS.includes(it.slot)) return null;
   const tier = it.lt || (typeof lookTier === 'function' ? lookTier(it) : 1);
+  const st = /^[a-z]+_([a-z]+)([57])$/.exec(it.look || '');
+  if (st && st[1] === it.sub) { const id = it.sub + tier + KIT_STYLE[it.sub][st[2] === '5' ? 0 : 1]; if (KIT_DATA[id]) return id; }
   const pool = KIT_LOOKS[it.sub + tier];
   if (!pool) return null;
   return pool.length > 1 ? pool[nameHash(it.name || it.uid || '') % pool.length] : pool[0];

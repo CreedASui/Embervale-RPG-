@@ -9,8 +9,23 @@
 const WARD_SLOTS = ['head', 'chest', 'legs', 'hands', 'feet', 'weapon', 'offhand'];
 // lt: how fine the piece looks (lookTier), which chooses its painted armour set; looks saved before it was kept have none.
 function lookSnap(it) { return { slot: it.slot, sub: it.sub, q: it.q || 0, color: it.color, color2: it.color2, look: itemArtKey(it), name: it.name, lt: typeof lookTier === 'function' ? lookTier(it) : undefined }; }
-function lookKey(s) { return [s.slot, s.sub, s.look, s.color].join('|'); }
-function lookItem(s) { return { kind: 'equip', slot: s.slot, sub: s.sub, q: s.q, color: s.color, color2: s.color2, look: s.look, name: s.name, lt: s.lt }; }
+// An armour look of each tier is a look of its own (the same icon can be a plain or a fine painted set);
+// keys of looks kept before tiers were stored have no tier, so the heroes' chosen looks still resolve.
+const WARD_KIT = { cloth: 1, leather: 1, mail: 1, plate: 1 };
+function lookKey(s) { return [s.slot, s.sub, s.look, s.color].join('|') + (s.lt && WARD_KIT[s.sub] ? '|t' + s.lt : ''); }
+// The tier of a kept look. One kept before tiers were stored says what it can in its icon, read
+// against the piece it is worn over: plain armour (no '2' of finer gear, no painted style) was a common
+// or uncommon piece below item level 12, a '2' one was from level 12, a style-5 one from level 10 and a
+// style-7 one from level 16; never more than that because of what it is worn over now.
+function lookSnapTier(s, it) {
+  if (s.lt || typeof lookTier !== 'function') return s.lt;
+  const q = s.q || 0, il = (it && it.ilvl) || 1;
+  if (q >= 3) return lookTier({ q, ilvl: il });
+  const m = /^[a-z]+_[a-z]+(\d+)$/.exec(s.look || ''), n = m ? +m[1] : 0;
+  const lo = n === 7 ? 16 : n === 5 ? 10 : n === 2 ? 12 : 1, hi = n ? 99 : 11;
+  return lookTier({ q, ilvl: Math.max(lo, Math.min(hi, il)) });
+}
+function lookItem(s, it) { return { kind: 'equip', slot: s.slot, sub: s.sub, q: s.q, color: s.color, color2: s.color2, look: s.look, name: s.name, lt: lookSnapTier(s, it) }; }
 // May this class wear the look at all?
 function lookUsable(p, s) {
   const cls = CLASSES[p.cls];
@@ -31,7 +46,11 @@ function wardrobeLearn(p, it) {
   if (!it || it.kind !== 'equip' || !WARD_SLOTS.includes(it.slot)) return false;
   const s = lookSnap(it), L = Chron.get().looks, k = lookKey(s);
   if (!lookUsable(p, s)) return false;
-  if (L[k]) { if (s.q > L[k].q || (s.q === L[k].q && (s.lt || 0) > (L[k].lt || 0))) { L[k] = s; Chron.dirty = true; } return false; }
+  // a look kept before tiers were stored stays one look with the piece found again that wears it at the
+  // tier it shows (and keeps that tier from then on); a piece of another tier is a look of its own
+  const k0 = [s.slot, s.sub, s.look, s.color].join('|'), old = k0 !== k && L[k0];
+  if (old && (old.lt || lookSnapTier(old, it)) === s.lt) { if (!old.lt || s.q > old.q) { L[k0] = Object.assign({}, s.q > old.q ? s : old, { lt: s.lt }); Chron.dirty = true; } return false; }
+  if (L[k]) { if (s.q > L[k].q) { L[k] = s; Chron.dirty = true; } return false; }
   L[k] = s; Chron.dirty = true;
   return true;
 }
@@ -44,7 +63,7 @@ function wardrobeScan(p) {
 }
 function heroLooks(p, at) {
   const L = Chron.get().looks, slot = at === 'offhand' && offWeapon(p) ? 'weapon' : at; // a second weapon wears weapon looks
-  return Object.keys(L).filter((k) => L[k].slot === slot && lookUsable(p, L[k])).sort((a, b) => L[b].q - L[a].q || (L[a].name < L[b].name ? -1 : 1));
+  return Object.keys(L).filter((k) => L[k].slot === slot && lookUsable(p, L[k])).sort((a, b) => L[b].q - L[a].q || (L[a].name < L[b].name ? -1 : L[a].name > L[b].name ? 1 : (L[a].lt || 0) - (L[b].lt || 0)));
 }
 // The gear as it is drawn: the worn pieces with the chosen looks over them.
 function shownEquip(p) {
@@ -56,7 +75,7 @@ function shownEquip(p) {
     if (!k || !it) continue;
     if (k === 'hide') { if (slot === 'head') out.head = null; continue; }
     const s = L[k];
-    if (s && !lookBlock(p, s, slot)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name, lt: s.lt });
+    if (s && !lookBlock(p, s, slot)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name, lt: lookSnapTier(s, it) });
   }
   return out;
 }
@@ -76,7 +95,7 @@ Object.assign(UI, {
     const L = Chron.get().looks, tm = p.ch.tmog || {}, sl = this.wardSlot, shown = shownEquip(p);
     const slotBtn = (s) => { const it = shown[s] || (tm[s] === 'hide' ? null : p.equip[s]); return `<div class="slot wd-slot ${it ? 'q' + it.q : 'empty'} ${s === sl ? 'on' : ''}" data-wslot="${s}">${it ? `<img src="${itemIcon(it)}">` : `<span class="sl">${SLOT_NAME[s]}</span>`}${tm[s] ? '<span class="wd-dot">◆</span>' : ''}</div>`; };
     const keys = heroLooks(p, sl), cur = tm[sl];
-    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s, sl); return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}"></div>`; }).join('');
+    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s, sl); const lt = WARD_KIT[s.sub] ? lookSnapTier(s, p.equip[sl]) : 0; return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}">${lt ? `<span class="wd-tier">${'<i></i>'.repeat(lt)}</span>` : ''}</div>`; }).join('');
     const eq = p.equip[sl];
     return `<div class="charwin wardwin">
       <div class="eqcol">${WARD_SLOTS.map(slotBtn).join('')}</div>
