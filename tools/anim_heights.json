@@ -201,5 +201,19 @@
  "mnt_wolf": 274,
  "mnt_strider": 320,
  "mnt_raptor": 303,
- "mnt_stag": 320
+ "mnt_stag": 320,
+ "leafdrift_sprite": 178,
+ "bracken_lynx": 170,
+ "duskwing_moth": 189,
+ "coven_tapper": 216,
+ "mother_sallow": 270,
+ "hearthorn": 269,
+ "npc_t_af": 216,
+ "npc_wendeline": 216,
+ "npc_ilse": 216,
+ "npc_mabb": 150,
+ "npc_ottar": 242,
+ "npc_brindle": 233,
+ "npc_qm_af2": 173,
+ "npc_warden_af2": 216
 }
