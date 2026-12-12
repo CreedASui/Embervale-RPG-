@@ -305,7 +305,7 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(A('gleam_greywood').test(S({ timber_wolf: 1 })) && !A('gleam_brightvale').test(S({ timber_wolf: 1 })), 'a deed for each land');
   const lands = [...new Set(G.BESTIARY.filter((x) => GLEAM_NAMES[x.id]).map((x) => x.zone))], one = {};
   for (const z of lands) one[G.BESTIARY.find((x) => x.zone === z && GLEAM_NAMES[x.id]).id] = 1;
-  ok(lands.length === 10 && lands.every((z) => A('gleam_' + z)) && A('gleam_lands').test(S(one)) && !A('gleam_lands').test(S({ timber_wolf: 5 })), 'and one for every land: ' + lands.join(' '));
+  ok(lands.length === G.ZONE_ORDER.length && lands.every((z) => A('gleam_' + z)) && A('gleam_lands').test(S(one)) && !A('gleam_lands').test(S({ timber_wolf: 5 })), 'and one for every land: ' + lands.join(' '));
   Game.units = []; Game.drops = [];
 }
 

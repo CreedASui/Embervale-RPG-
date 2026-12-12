@@ -103,7 +103,7 @@ const LIFE_SPOOK = 62;         // a sitting bird takes off when someone comes th
 //   { t: 'fl', kind, x, y, p1, p2 }           a flutterer and the spot it keeps to
 //   { t: 'pe', kind, x, y, flip, on }         a sitting bird (on: the decoration piece it sits on)
 //   { t: 'cr', kind, y, s, dir, ph, wait }    a flyer crossing the view
-//   { t: 'crab', x0, x1, y, ph }  { t: 'frog', x, y, d, ph }  { t: 'gust', y, ph }
+//   { t: 'crab', x0, x1, y, ph }  { t: 'frog', x, y, d, ph }  { t: 'gust', y, ph }  { t: 'squirrel', x0, x1, y, ph }
 //   { t: 'fa' | 'ri', s, x, y, v, ph, k, box } one falling or rising bit (y: where it lands or starts)
 //   { t: 'smoke', x, y, s, dark, ph }  { t: 'fish', x1, x2, y, s, spr, ph }
 function screenLife(sc) {
@@ -165,6 +165,19 @@ function screenLife(sc) {
       const x = Math.round(R.r(60, W - 100));
       if (!free(x + 14, 60) || dec.back.some((o) => Math.abs(o.x - x - 14) < o.w / 2 + 22)) continue;
       out.push({ t: 'frog', x, y: GROUND + 2, d: 28, ph: R.r(0, 1) }); break;
+    }
+  }
+  // squirrels (the Amberfall Wolds): a bounding dash along the ground, a sit, and back again, each in a
+  // stretch of open ground of its own
+  if (cfg.squirrel) {
+    const gaps = [];
+    let at = 40;
+    for (const [a, b] of keep.filter(([a, b]) => b > 40 && a < W - 40).sort((p, q) => p[0] - q[0])) { if (a - at >= 80) gaps.push([at, a]); at = Math.max(at, b); }
+    if (W - 40 - at >= 80) gaps.push([at, W - 40]);
+    R.shuffle(gaps);
+    for (let i = 0; i < Math.min(n(cfg.squirrel), gaps.length); i++) {
+      const [a, b] = gaps[i], len = Math.min(100, b - a - 20) * R.r(0.75, 1), x = a + 10 + R.r(0, b - a - 20 - len);
+      out.push({ t: 'squirrel', x0: Math.round(x), x1: Math.round(x + len), y: GROUND + 2, ph: R.r(0, 1) });
     }
   }
   for (let i = 0; i < (cfg.gust || 0); i++) out.push({ t: 'gust', y: Math.round(GROUND - R.r(6, 110)), ph: R.r(0, 1) });

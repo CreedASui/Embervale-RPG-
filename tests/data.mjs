@@ -2449,7 +2449,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   // bounties: up to four per warden, ids kept (the most common two are still _0 and _1), six or eight to slay
   const daily = Object.values(C.QUESTS).filter((q) => q.daily);
   const hubs = [...new Set(daily.map((q) => q.hub))];
-  if (hubs.length !== 9 || hubs.some((h) => !h)) err('every bounty names its warden\'s town');
+  if (hubs.length !== C.HUBS.length || hubs.some((h) => !h)) err('every bounty names its warden\'s town');
   for (const h of hubs) {
     const qs = daily.filter((q) => q.hub === h).sort((a, b) => (a.id < b.id ? -1 : 1));
     if (qs.length < 3 || qs.length > 4 || qs.some((q, i) => q.id !== `daily_${h}_${i}`)) err(`${h}: bounties should be daily_${h}_0.. up to _3, got ${qs.map((q) => q.id)}`);
@@ -3145,7 +3145,7 @@ for (const [id, m] of Object.entries(MOBS)) {
     if (!has(`assets/props/dc_${id}.webp`)) err(`decor ${id}: assets/props/dc_${id}.webp is missing`);
   }
   for (const f of fs.readdirSync(new URL('assets/props/', root))) if (/^dc_/.test(f) && !ids.includes(f.slice(3, -5))) err(`assets/props/${f} belongs to no decoration piece`);
-  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  const manifest = ['a5', ...fs.readdirSync(new URL('assets/', root)).filter((f) => /^spritecook-assets\.z\d+\.json$/.test(f)).map((f) => f.slice(18, -5))].flatMap((r) => JSON.parse(fs.readFileSync(new URL(`assets/spritecook-assets.${r}.json`, root), 'utf8')));   // and the zones' own records
   for (const id of ids) if (!manifest.some((m) => m.file === `assets/props/dc_${id}.webp` && /^[0-9a-f-]{36}$/.test(m.asset_id))) err(`decor ${id}: not in assets/spritecook-assets.a5.json`);
   for (const m of manifest) if (!has(m.file)) err(`spritecook-assets.a5.json lists ${m.file}, which is missing`);
   const known = (u) => !!D.DECOR_SETS[u] || ids.includes(u);
@@ -3214,7 +3214,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   const D = loadGame();
   const root = new URL('../', import.meta.url);
   const has = (f) => fs.existsSync(new URL(f, root));
-  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  const manifest = ['a5', ...fs.readdirSync(new URL('assets/', root)).filter((f) => /^spritecook-assets\.z\d+\.json$/.test(f)).map((f) => f.slice(18, -5))].flatMap((r) => JSON.parse(fs.readFileSync(new URL(`assets/spritecook-assets.${r}.json`, root), 'utf8')));   // and the zones' own records
   const sprites = Object.keys(D.LIFE_SPR);
   for (const n of sprites) {
     const [w, h, ax, ay] = D.LIFE_SPR[n];
@@ -3292,6 +3292,47 @@ for (const [id, m] of Object.entries(MOBS)) {
     const crabMobs = (sc.spawns || []).some(([m]) => D.MOBS[m] && D.MOBS[m].arch === 'crab');
     if (crabMobs && D.screenLife(sc).some((a) => a.t === 'crab')) err(`${id}: a scenery crab among the Shore Crabs`);
   }
+}
+
+// The Amberfall Wolds (js/data/zone_amberfall.js, js/data/zone_amberfall_dress.js): between the coast and
+// the fen, reached by a road from each and walked through to the Old Amber; every map of it dressed and alive.
+{
+  const D = loadGame(), af = Object.keys(D.SCREENS).filter((k) => D.SCREENS[k].zone === 'amberfall');
+  const zo = D.ZONE_ORDER;
+  if (zo.indexOf('amberfall') !== zo.indexOf('saltmarsh') + 1) err('Amberfall comes right after the Saltmarsh in ZONE_ORDER');
+  if (af.length !== 7 || !D.HUBS.includes('af2') || !D.REP_ZONES.includes('amberfall') || D.ZONE_TIER.amberfall !== 4) err('Amberfall: seven maps, a hub, renown and a gathering tier');
+  const road = (a, b) => (D.SCREENS[a].objects || []).find((o) => o.t === 'door' && o.to === b && o.kind === 'road');
+  for (const [a, b] of [['sm3', 'af1'], ['af1', 'sm3'], ['df4', 'af4'], ['af4', 'df4']]) if (!road(a, b)) err(`Amberfall: no road from ${a} to ${b}`);
+  for (const [a, b] of [['sm3', 'af1'], ['df4', 'af4']]) if (!road(a, b).free) err(`${a}: the road to ${b} leaves the map's ledges as they were`);
+  // the ledges the coast and the fen had before the roads came
+  const was = { sm3: [[420, 660]], df4: [[310, 550]] };
+  for (const id in was) if (JSON.stringify(D.screenPlats(D.SCREENS[id]).map((p) => [Math.round(p.x1), Math.round(p.x2)])) !== JSON.stringify(was[id])) err(`${id}: its ledges moved`);
+  const lair = (D.SCREENS.af5.objects || []).find((o) => o.to === 'af5c');
+  if (!lair || lair.needs !== 'af_sallow' || !D.QUESTS.af_sallow) err('the Heart of the Old Amber opens once Mother Sallow is dead');
+  const scen = fs.readFileSync(new URL('../js/render/scenery.js', import.meta.url), 'utf8');
+  if (!scen.includes("BUILDING_ART.push('hollowroot')") || !fs.existsSync(new URL('../assets/buildings/hollowroot.webp', import.meta.url))) err('the hollow maple of the Old Amber is painted');
+  for (const q of Object.values(D.QUESTS)) if (q.id.startsWith('af_') && !(q.lvl >= 12 && q.lvl <= 18)) err(`${q.id}: level ${q.lvl} outside the Wolds' 12-18`);
+  if (D.QUESTS.sm_lanterns.giver !== 'quill' || D.QUESTS.sm_lanterns.to !== 'wendeline') err('the lanterns quest leads from Port Gullwatch to Lanternfold');
+  if (!D.RARES.amberfall || D.RARES.amberfall.screen !== 'af5' || !D.MOBS.rare_emberpelt) err('Amberfall: its rare prowls the Antler Stair, the far end of the wolds');
+  for (const m of ['leafdrift_sprite', 'bracken_lynx', 'duskwing_moth', 'coven_tapper']) if (!D.GLEAM_NAMES[m]) err(`${m}: no gleaming name`);
+  if (D.MOBS.hearthorn.rank !== 'boss' || D.MOBS.mother_sallow.rank !== 'elite') err('Amberfall: Hearthorn is the boss, Mother Sallow the elite');
+  if (!D.NPCS.warden_af2 || !D.NPCS.qm_af2 || !(D.SCREENS.af2.objects || []).some((o) => o.t === 'bank')) err('Lanternfold has its warden, quartermaster and bank');
+  // every map decorated and alive; the squirrels keep to the ground, clear of townsfolk, doors and ropes
+  let squirrels = 0;
+  for (const id of af) {
+    const sc = D.SCREENS[id], d = D.screenDecor(sc), life = D.screenLife(sc), keep = D.decorKeepOut(sc, 'f');
+    if (!d.back.length || !life.length) err(`${id}: undecorated or lifeless`);
+    for (const a of life) if (a.t === 'squirrel') {
+      squirrels++;
+      if (Math.abs(a.y - 452) > 4 || !(a.x0 >= 0 && a.x1 <= (sc.w || 960) && a.x1 > a.x0)) err(`${id}: a squirrel off its ground (${a.x0}..${a.x1} at ${a.y})`);
+      for (const x of [a.x0, a.x1]) if (!D.decorFits(keep, x, 16, 99)) err(`${id}: a squirrel at ${x} runs through a kept-clear range`);
+    }
+  }
+  if (!squirrels) err('Amberfall: no squirrels');
+  for (const n of ['squirrel1', 'squirrel2', 'squirrel3', 'squirrel4']) if (!D.LIFE_SPR[n]) err(`life sprite ${n} missing`);
+  const lifeJs = fs.readFileSync(new URL('../js/render/life.js', import.meta.url), 'utf8');
+  if (!lifeJs.includes("a.t === 'squirrel') this.squirrel(")) err('js/render/life.js draws the squirrels');
+  if (!/\n  autumn: \d+, sapgrove: \d+, fells: \d+, henge: \d+,\n/.test(scen) || !scen.includes('PAINTED_TOWN.lantern') || D.ZONE_THEME.amberfall !== 'autumn' || D.PLAT_BIOME.autumn !== 'autumn') err('Amberfall: its sky above, its town painting and its ledges');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

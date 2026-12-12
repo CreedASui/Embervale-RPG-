@@ -7,7 +7,7 @@
  {
   "asset_id": "4e7f803a-4cc9-49bc-bfde-eed6c20bf882",
   "label": "Amberfall backdrop amberwood",
-  "file": "assets/bg/amberwood.webp"
+  "file": "assets/bg/autumn.webp"
  },
  {
   "asset_id": "d34b621f-eb81-4095-bd5c-23e1818220a1",
@@ -251,8 +251,8 @@
  },
  {
   "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
-  "label": "Amberfall decor sheet B: g_amber_resin",
-  "file": "assets/props/g_amber_resin.webp"
+  "label": "Amberfall decor sheet B: dc_sapgrove_resin",
+  "file": "assets/props/dc_sapgrove_resin.webp"
  },
  {
   "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
@@ -281,11 +281,6 @@
  },
  {
   "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
-  "label": "Amberfall life and quest sheet: q_lamp_wick",
-  "file": "assets/props/q_lamp_wick.webp"
- },
- {
-  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
   "label": "Amberfall life and quest sheet: q_lynx_pelt",
   "file": "assets/props/q_lynx_pelt.webp"
  },
@@ -297,7 +292,7 @@
  {
   "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
   "label": "Amberfall life and quest sheet: q_ox_bell",
-  "file": "assets/props/q_ox_bell.webp"
+  "file": "assets/props/g_bellwether.webp"
  },
  {
   "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
@@ -313,5 +308,190 @@
   "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
   "label": "Amberfall zone kit sheet: std_amberfall",
   "file": "assets/props/std_amberfall.webp"
+ },
+ {
+  "asset_id": "79baab4b-969e-4922-9bf0-a2cc3bdc0a43",
+  "label": "Amberfall backdrop amberwood_up",
+  "file": "assets/bg/autumn_up.webp"
+ },
+ {
+  "asset_id": "dc56246a-2e0f-4762-87eb-7c754d9d4dd4",
+  "label": "Amberfall backdrop fells_up",
+  "file": "assets/bg/fells_up.webp"
+ },
+ {
+  "asset_id": "eb7485ca-eec4-48b8-8380-a38e8ab7f2b0",
+  "label": "Amberfall backdrop henge_up",
+  "file": "assets/bg/henge_up.webp"
+ },
+ {
+  "asset_id": "bf82a48e-cdb7-497c-944e-3624835231b1",
+  "label": "Amberfall backdrop sapgrove_up",
+  "file": "assets/bg/sapgrove_up.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_bracken",
+  "file": "assets/props/dc_amberwood_bracken.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_gourds",
+  "file": "assets/props/dc_amberwood_gourds.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_lantern",
+  "file": "assets/props/dc_amberwood_lantern.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_leafpile",
+  "file": "assets/props/dc_amberwood_leafpile.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_log",
+  "file": "assets/props/dc_amberwood_log.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_sapling",
+  "file": "assets/props/dc_amberwood_sapling.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_birch",
+  "file": "assets/props/dc_fells_birch.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_cairn",
+  "file": "assets/props/dc_fells_cairn.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_gate",
+  "file": "assets/props/dc_fells_gate.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_heather",
+  "file": "assets/props/dc_fells_heather.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_wall",
+  "file": "assets/props/dc_fells_wall.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_bowl",
+  "file": "assets/props/dc_henge_bowl.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_charm",
+  "file": "assets/props/dc_henge_charm.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_shrine",
+  "file": "assets/props/dc_henge_shrine.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_stone",
+  "file": "assets/props/dc_henge_stone.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_apples",
+  "file": "assets/props/dc_lantern_apples.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_cart",
+  "file": "assets/props/dc_lantern_cart.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_hay",
+  "file": "assets/props/dc_lantern_hay.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_pole",
+  "file": "assets/props/dc_lantern_pole.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_press",
+  "file": "assets/props/dc_lantern_press.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_pumpkins",
+  "file": "assets/props/dc_lantern_pumpkins.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_bucket",
+  "file": "assets/props/dc_sapgrove_bucket.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_rack",
+  "file": "assets/props/dc_sapgrove_rack.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_roots",
+  "file": "assets/props/dc_sapgrove_roots.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_stump",
+  "file": "assets/props/dc_sapgrove_stump.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_set_covencamp",
+  "file": "assets/props/dc_set_covencamp.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_set_hayrick",
+  "file": "assets/props/dc_set_hayrick.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_amber_mote",
+  "file": "assets/props/lf_amber_mote.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_leaf_birch",
+  "file": "assets/props/lf_leaf_birch.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel1",
+  "file": "assets/props/lf_squirrel1.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel2",
+  "file": "assets/props/lf_squirrel2.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel3",
+  "file": "assets/props/lf_squirrel3.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel4",
+  "file": "assets/props/lf_squirrel4.webp"
  }
 ]

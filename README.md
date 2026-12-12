@@ -4,7 +4,7 @@
 
 **A hand-painted, side-scrolling fantasy RPG for the browser and Android.**
 
-Quest across nine zones from level 1 to 30, master one of nine classes, gear up from village blades
+Quest across ten zones from level 1 to 30, master one of nine classes, gear up from village blades
 to legendary arms, storm the Obsidian Citadel, then follow the rift to the sky-islands of Starfall Reach.
 
 [**Download for Android**](../../releases/latest) · [Play in the browser](#play) · [Screenshots](#screenshots) · [Features](#features) · [For developers](#for-developers)
@@ -59,9 +59,9 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 ## Features
 
-**A world to explore.** 80 painted screens across nine zones, each with its own town, quests,
+**A world to explore.** 87 painted screens across ten zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
-main path to extra maps with their own creatures and quests. One creature on each zone's side
+main path to extra maps with their own creatures and quests. One creature on a zone's side
 maps is worth a quarter more experience than its level says: an unmarked hunting ground to find.
 
 **Things happen.** Out in the field a swarm now and then rushes in: five or six of the map's own
@@ -74,7 +74,7 @@ stands under the health bar, and the sky goes on above the painted backdrop.
 
 **The sky above.** Jump from a top ledge and the view looks over the upper edge of the backdrop.
 What it finds there is painted: each of the 22 backdrops that carry a second tier of ledges (the
-nine zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
+ten zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
 its own scene continued upward (`assets/bg/<name>_up.webp`): the sunset's clouds climb on over the
 savanna, the canopy closes over the forest and the jungle, the cavern's roof hangs with more
 stalactites, the Citadel's vaults rise into the dark, the aurora and the stars go on over the
@@ -193,7 +193,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 **After the story.** At level 30 the game opens up instead of ending:
 
 - *The Rift.* Riftwarden Ysolde keeps a gate on a terrace west of Skyhaven. A run is three rooms
-  of creatures echoed from the eight lands, then the echo of one of their bosses, against a
+  of creatures echoed from the lands, then the echo of one of their bosses, against a
   clock. Every room is sealed until it is cleared. Each tier raises health and damage and, from
   tier 2, adds modifiers that change with the day: Hastened, Bulwark, Savage, Swarming, Volatile
   (the slain burst a moment after they fall) and Molten Ground (rift fire wells up under your
@@ -251,22 +251,22 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   standing that says how much renown is still missing:
   cut gems, a larger bag, recipe scrolls, settings, the town's standard to carry on your back,
   and a signet ring at the top.
-- *Rare creatures and a world boss.* A named rare elite prowls one side map of every
-  zone, and Voidmaw the Star-Eater sleeps in a crater off Comet's Wake.
+- *Rare creatures and a world boss.* A named rare elite prowls one map of every zone (a side
+  map where the zone has them), and Voidmaw the Star-Eater sleeps in a crater off Comet's Wake.
 - *Gleaming creatures.* About one ordinary creature in 250 comes into the world as its gleaming
   self: larger, more than twice as tough, sparkling, and named (Whitepaw the Young Wolf,
-  Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
+  Silkmother the Greywood Spider; 81 kinds in all). It waits where you saw it until it is
   felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
-  The bestiary marks each one you have found, and sixteen deeds follow the hunt.
-- *The Chronicle.* 151 deeds in nine categories and a bestiary of 101 creatures, shared by all
-  your heroes. Deeds award points (2,445 in all), titles shown with your name, and auras; filling
+  The bestiary marks each one you have found, and seventeen deeds follow the hunt.
+- *The Chronicle.* 156 deeds in nine categories and a bestiary of 108 creatures, shared by all
+  your heroes. Deeds award points (2,490 in all), titles shown with your name, and auras; filling
   a creature's bestiary page makes you hit that kind a little harder. A deed for each class taken
   to level 30, and The Nine Paths for all of them (the title of the Nine Paths and the Twilight
   Aura), reward the alts. Points buy rewards as they add up: the Frostflame, Gilded, Sea-glass,
   Garnet and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
   Chronicler, Keeper of Deeds and Keeper of the Chronicle at 1,300, 1,650 and 2,000; the Rewards
   tab shows the way to the next. The later auras are the first three in other colours.
-- *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
+- *Fishing and cooking.* Nine of the zones have a quiet fishing spot off one of their roads, painted in
   the zone's own look and free of creatures: a jetty, an angler who sells rods, worms and
   lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,
   45, 60, 75, 90). Cast, hook the fish when the float dips, then stop the marker in the green
@@ -364,7 +364,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 
 **Hand-painted art.** Backdrops, creatures, NPCs, buildings, items, spell and talent icons and
 the interface were generated with [SpriteCook](https://spritecook.ai). Every creature and pet has
-painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky), and every townsperson has a slow 16-frame idle animation of their own (feet planted, only a small gesture: a glance aside, a scratch of the head, a hand to the chin), played frame by frame, once, with a rest of eight to sixteen seconds before the next. Spells
+painted walk, attack and death animations, and road signs are painted per zone (bleached wood and a skull on the savanna, driftwood and rope on the coast, charred timber over lava rock on the volcano, snow caps on the mountain, star crystals in the sky, maple leaves and a lantern in the wolds), and every townsperson has a slow 16-frame idle animation of their own (feet planted, only a small gesture: a glance aside, a scratch of the head, a hand to the chin), played frame by frame, once, with a rest of eight to sixteen seconds before the next. Spells
 cast painted, animated effects: fireballs and bone lances in flight, lightning and holy light
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
 The game menu and its settings (sound, music, volume, comfort) use a painted interface kit of their own.
@@ -385,11 +385,12 @@ glows. A phone that falls below about 25 frames a second in a fight thins its ef
 its own, and brings them back once it has kept a quick pace for a few seconds; the setting is untouched.
 **Dressed and living zones.** Every zone and town stands in painted decoration of its own
 (`js/data/decor.js`, `js/render/decor.js`): flower clumps, mossy stones and a wayside shrine in the
-meadows, drowned posts and lanterns in the fen, basalt and charred trunks under the volcano, market
-stalls, wells and lamp posts in the towns, placed by rule from the screen's id (the same on every
+meadows, drowned posts and lanterns in the fen, basalt and charred trunks under the volcano, leaf piles, gourds
+and hayricks in the autumn wolds, market stalls, wells and lamp posts in the towns, placed by rule from the screen's id (the same on every
 visit) in two depth layers and always clear of townsfolk, doors, chests, ropes and ledges. Around it
 the scenery moves (`js/data/life.js`, `js/render/life.js`): butterflies and bees keep to the flowers,
-sparrows, crows and gulls sit on stones and posts and take off when you come near, bats cross the
+sparrows, crows and gulls sit on stones and posts and take off when you come near, squirrels dash
+and sit in the wolds, bats cross the
 caves, will-o-wisps hover by the barrow stones, fireflies blink over the swamp, crabs work the sand,
 frogs hop, a fish leaps where there is water, leaves, petals, ash and embers drift, snow gusts blow
 past, chimneys smoke, banners flutter, lanterns and braziers flicker, and grass leans in the wind and
@@ -409,6 +410,7 @@ dips under them.
 | Scorchfield (Pact start) | 1–6 | Thornhold | Sandscale Den |
 | Greywood Forest | 6–10 | Hollowmere | Crypt of the Lost |
 | Saltmarsh Coast | 10–14 | Port Gullwatch | Sunken Hold |
+| Amberfall Wolds (between the coast and the fen) | 12–18 | Lanternfold | Heart of the Old Amber |
 | Duskfen Swamp | 14–18 | Rookmire | Drowned Temple |
 | Cinderpeak Foothills | 18–22 | Forgeholt | Furnace Depths |
 | Thunderfern Basin (off the Ashen Road) | 18–24 | Canopy Watch | Hall of the Basin King |
@@ -419,6 +421,13 @@ dips under them.
 Thunderfern Basin is a side country: a lost jungle crater of great lizards reached by a trail
 off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
 Tyrannox, the Basin King, behind a door that needs the Sun Key.
+
+The Amberfall Wolds are a second road from the coast to the fen: autumn hill country where the
+lanterns of Lanternfold have gone dark and a witch-coven taps the Old Amber for its sap. A cliff
+path climbs from Saltspray Cliffs and the coven's own track comes up from Hag's Hollow; Harbormaster
+Quill's "Lights in the Hills" leads the way. 16 quests, Mother Sallow in the Tapping Cellar, and
+Hearthorn, the Bleeding Stag, in the Heart of the Old Amber, behind witch-iron that only her
+death opens.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it
