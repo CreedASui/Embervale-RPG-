@@ -3130,5 +3130,169 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!(page.indexOf('js/render/kitdata.js') > 0 && page.indexOf('js/render/kitdata.js') < page.indexOf('js/render/herokit.js'))) err('index.html loads kitdata.js before herokit.js');
 }
 
+// Painted decoration (js/data/decor.js): every piece has its painting, every screen's pieces stand
+// where the rules allow, and the layout of a screen is the same on every visit.
+{
+  const D = loadGame();
+  const root = new URL('../', import.meta.url);
+  const has = (f) => fs.existsSync(new URL(f, root));
+  const ids = [];
+  for (const set in D.DECOR_SETS) for (const n in D.DECOR_SETS[set]) {
+    const id = set + '_' + n, [h, flags] = D.DECOR_SETS[set][n];
+    ids.push(id);
+    if (!(h >= 16 && h <= 160) || !/^(b?f?m?1?|x)$/.test(flags) || !flags) err(`decor ${id}: height ${h} or flags "${flags}"`);
+    if (!(D.DECOR_ASPECT[id] > 0.15 && D.DECOR_ASPECT[id] < 4)) err(`decor ${id}: no image aspect`);
+    if (!has(`assets/props/dc_${id}.webp`)) err(`decor ${id}: assets/props/dc_${id}.webp is missing`);
+  }
+  for (const f of fs.readdirSync(new URL('assets/props/', root))) if (/^dc_/.test(f) && !ids.includes(f.slice(3, -5))) err(`assets/props/${f} belongs to no decoration piece`);
+  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  for (const id of ids) if (!manifest.some((m) => m.file === `assets/props/dc_${id}.webp` && /^[0-9a-f-]{36}$/.test(m.asset_id))) err(`decor ${id}: not in assets/spritecook-assets.a5.json`);
+  for (const m of manifest) if (!has(m.file)) err(`spritecook-assets.a5.json lists ${m.file}, which is missing`);
+  const known = (u) => !!D.DECOR_SETS[u] || ids.includes(u);
+  for (const k in D.DECOR_BG) for (const u of D.DECOR_BG[k].use) if (!known(u)) err(`DECOR_BG.${k}: unknown set or piece ${u}`);
+  for (const id in D.DECOR_SCREEN) {
+    const own = D.DECOR_SCREEN[id];
+    if (!D.SCREENS[id]) err(`DECOR_SCREEN.${id}: no such screen`);
+    for (const u of [...(own.use || []), ...(own.not || []), ...(own.place || []).map((p) => p[0])]) if (!known(u)) err(`DECOR_SCREEN.${id}: unknown piece ${u}`);
+  }
+  const landmarks = new Set();
+  let decorated = 0;
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const fishing = (sc.objects || []).some((o) => o.t === 'fishspot'), W = sc.w || D.VW;
+    if (!fishing && !D.DECOR_BG[D.decorKey(sc)]) err(`${id}: backdrop ${D.decorKey(sc)} has no decoration rules`);
+    const a = D.screenDecor(sc), first = JSON.stringify(a);
+    delete sc._decor;
+    if (JSON.stringify(D.screenDecor(sc)) !== first) err(`${id}: decoration is not the same on every visit`);
+    if (fishing) { if (a.back.length || a.front.length) err(`${id}: a fishing camp's bank is full already, no decoration there`); continue; }
+    if (a.back.length < ((sc.objects || []).filter((o) => o.t === 'gather').length >= 3 ? 1 : 2)) err(`${id}: only ${a.back.length} decoration pieces`);   // a quest field's own things fill it
+    decorated++;
+    const not = (D.DECOR_SCREEN[id] || {}).not || [], count = {};
+    for (const layer of ['back', 'front']) {
+      const keep = D.decorKeepOut(sc, layer === 'front' ? 'f' : 'b');
+      for (const it of a[layer]) {
+        const p = D.decorPiece(it.id), at = `${id}: ${it.id} at ${it.x} (${layer})`;
+        if (!p) { err(`${at}: unknown piece`); continue; }
+        count[it.id] = (count[it.id] || 0) + 1;
+        if (it.hand) landmarks.add(it.id);
+        if (not.includes(it.id)) err(`${at}: left out on this screen, yet placed`);
+        if (Math.abs(it.w / it.h - p.aspect) > 0.02) err(`${at}: stretched`);
+        if (it.x - it.w / 2 < 0 || it.x + it.w / 2 > W) err(`${at}: hangs over the screen's edge`);
+        // clear of townsfolk, doors, signs, quest objects, chests, ropes, landmark buildings; low under a ledge
+        if (!D.decorFits(keep, it.x, it.hand ? it.w * 0.8 : it.w - 0.2, it.h)) err(`${at}: stands in a kept-clear range`);
+        if (layer === 'back') {
+          if (!p.flags.includes('b') && !it.hand) err(`${at}: a front-only piece in the back layer`);
+          if (it.y > D.GROUND + 6 || it.y < D.GROUND - 8) err(`${at}: not on the ground line (y ${it.y})`);
+        } else {
+          if (!p.flags.includes('f')) err(`${at}: not a front piece`);
+          if (it.y - it.h < D.GROUND - D.DECOR_FRONT_TOP - 1) err(`${at}: a front piece hides more than boots (top ${Math.round(it.y - it.h)})`);
+          if (it.y > D.VH - D.DECOR_HUD) err(`${at}: rooted in the HUD band (y ${it.y})`);
+          if (!(D.DECOR_BG[D.decorKey(sc)] || {}).front) err(`${at}: this backdrop has no ground in front of the walkers`);
+        }
+      }
+    }
+    for (const k in count) if (count[k] > 4) err(`${id}: ${k} stands there ${count[k]} times`);
+    if (a.front.length > 6) err(`${id}: ${a.front.length} front pieces crowd the fight`);
+    for (const [x1, x2] of D.decorSolid(sc)) if (!(x2 > x1)) err(`${id}: decorSolid range ${x1}..${x2}`);
+  }
+  for (const id of ids) if (D.decorPiece(id).flags === 'x' && !landmarks.has(id)) err(`decor ${id}: a hand-placed piece that no screen places`);
+  if (decorated < 85) err(`only ${decorated} screens are decorated`);
+  // the scattered landmark art (flower beds, webs, coral, toadstools, bone heaps) keeps its count and stays on screen
+  const want = { flowers: 9, webs: 3, reef: 7, mushrooms: 6, bones: 5 };
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const n = (sc.feat || []).reduce((s, f) => s + (want[f] || 0), 0), got = D.screenScatter(sc);
+    if (got.length !== n || got.some(([b, x, w]) => typeof b !== 'string' || !(x > -40 && x < 1100) || !(w > 30))) err(`${id}: scattered landmark art changed (${got.length} of ${n})`);
+  }
+  // the hooks: the two scripts are loaded, and the frame draws the back layer behind everyone and the front layer over them
+  const page = fs.readFileSync(new URL('index.html', root), 'utf8'), frame = fs.readFileSync(new URL('js/render/render.js', root), 'utf8');
+  if (!page.includes('js/data/decor.js') || !page.includes('js/render/decor.js')) err('index.html loads js/data/decor.js and js/render/decor.js');
+  if (!(frame.indexOf('Decor.prepare(') > 0 && frame.indexOf('Decor.drawBack(') > 0 && frame.indexOf('Decor.drawFront(') > frame.indexOf('Decor.drawBack('))) err('render.js prepares the decoration and draws its back layer before its front layer');
+}
+
+// Scenery life (js/data/life.js): every sprite has its painting, every screen's life is the same on
+// every visit, stays on the screen and off the townsfolk, and none of it is a creature.
+{
+  const D = loadGame();
+  const root = new URL('../', import.meta.url);
+  const has = (f) => fs.existsSync(new URL(f, root));
+  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  const sprites = Object.keys(D.LIFE_SPR);
+  for (const n of sprites) {
+    const [w, h, ax, ay] = D.LIFE_SPR[n];
+    if (!(w > 2 && w < 80 && h > 2 && h < 130 && ax >= 0 && ax <= 1 && ay >= 0 && ay <= 1)) err(`life sprite ${n}: size or anchor`);
+    if (!has(`assets/props/lf_${n}.webp`)) err(`life sprite ${n}: assets/props/lf_${n}.webp is missing`);
+    if (!manifest.some((m) => m.file === `assets/props/lf_${n}.webp` && /^[0-9a-f-]{36}$/.test(m.asset_id))) err(`life sprite ${n}: not in assets/spritecook-assets.a5.json`);
+  }
+  for (const f of fs.readdirSync(new URL('assets/props/', root))) if (/^lf_/.test(f) && !D.LIFE_SPR[f.slice(3, -5)]) err(`assets/props/${f} belongs to no life sprite`);
+  const need = (n, why) => { if (!D.LIFE_SPR[n]) err(`${why}: no sprite ${n}`); };
+  for (const k in D.LIFE_KIND) { const K = D.LIFE_KIND[k]; for (const n of [].concat(K.frames || [], K.fly || [], [K.stand, K.peck, K.hop, K.rise].filter(Boolean))) need(n, `life kind ${k}`); }
+  for (const n of ['crab1', 'crab2', 'crab3', 'crab4', 'frog1', 'frog2', 'snow_streak', 'snow_curl', 'smoke1', 'smoke2', 'smoke3', 'smoke4', 'splash1', 'splash2', 'splash3', 'ripple']) need(n, 'life');
+  for (const [name, tbl] of [['DECOR_SWAY', D.DECOR_SWAY], ['DECOR_BLOOM', D.DECOR_BLOOM], ['DECOR_PERCH', D.DECOR_PERCH], ['DECOR_LIGHT', D.DECOR_LIGHT], ['DECOR_ANIM', D.DECOR_ANIM]])
+    for (const id in tbl) if (!D.decorPiece(id)) err(`${name}: ${id} is no decoration piece`);
+  for (const id in D.DECOR_ANIM) { for (const n of D.DECOR_ANIM[id][0]) need(n, `DECOR_ANIM ${id}`); if (D.DECOR_SWAY[id]) err(`${id} both sways and is animated`); }
+  for (const id in D.DECOR_LIGHT) if (!['warm', 'cool', 'green'].includes(D.DECOR_LIGHT[id][2])) err(`DECOR_LIGHT ${id}: kind of light`);
+  const keys = new Set(Object.values(D.SCREENS).map((sc) => D.decorKey(sc)));
+  for (const k in D.LIFE_BG) {
+    if (!keys.has(k)) err(`LIFE_BG ${k}: no screen has this backdrop`);
+    const c = D.LIFE_BG[k];
+    for (const [kind] of [].concat(c.fl || [], c.pe || [], c.cr || [])) if (!D.LIFE_KIND[kind]) err(`LIFE_BG ${k}: no kind ${kind}`);
+    for (const list of [c.fa, c.ri]) for (const n of (list && list[0]) || []) need(n, `LIFE_BG ${k}`);
+    for (const [x, y] of c.smoke || []) if (!(x > 0 && x < 960 && y > 60 && y < 400)) err(`LIFE_BG ${k}: chimney at ${x}, ${y}`);
+    for (const [x1, x2, y, s, spr] of c.fish || []) { need(spr, `LIFE_BG ${k}`); if (!(x1 >= 0 && x2 <= 960 && x2 - x1 > 100 && y > 380 && y < 480 && s > 0.4 && s <= 1)) err(`LIFE_BG ${k}: water ${x1}..${x2} at ${y}`); }
+  }
+  let alive = 0;
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    if (!D.LIFE_BG[D.decorKey(sc)]) { err(`${id}: backdrop ${D.decorKey(sc)} has no life`); continue; }
+    const W = sc.w || 960, first = JSON.stringify(D.screenLife(sc)), list = D.screenLife(sc);
+    delete sc._life;
+    if (JSON.stringify(D.screenLife(sc)) !== first) err(`${id}: life is not the same on every visit`);
+    if (!list.length) err(`${id}: nothing lives here`); else alive++;
+    if (list.length > D.LIFE_MAX) err(`${id}: ${list.length} living things, the cap is ${D.LIFE_MAX}`);
+    const keep = D.decorKeepOut(sc, 'f');
+    for (const a of list) {
+      if ('name' in a || 'hp' in a) err(`${id}: scenery life must not look like a unit`);
+      const xs = a.t === 'crab' ? [a.x0, a.x1] : a.t === 'frog' ? [a.x, a.x + a.d] : a.t === 'fish' ? [a.x1, a.x2] : 'x' in a ? [a.x] : [];
+      for (const x of xs) if (!(x >= 0 && x <= W)) err(`${id}: ${a.t} at x ${x} is off the screen`);
+      // what walks or sits on the ground keeps clear of townsfolk, doors, signs, chests and ropes
+      if (a.t === 'crab' || a.t === 'frog' || (a.t === 'pe' && !a.on)) {
+        if (Math.abs(a.y - 452) > 4) err(`${id}: ${a.t} is not on the ground line`);
+        for (const x of xs) if (!D.decorFits(keep, x, 16, 99)) err(`${id}: ${a.t} at ${x} stands in a kept-clear range`);
+      }
+      if (a.t === 'pe' && a.on && !(D.DECOR_PERCH[a.on] && D.screenDecor(sc).back.some((d) => d.id === a.on))) err(`${id}: a bird sits on ${a.on}, which is not there`);
+      if (a.t === 'cr' && !(a.y > 30 && a.y < 320 && a.s > 0.3 && a.s <= 1.1)) err(`${id}: a crossing flyer at ${a.y}, scale ${a.s}`);
+      if ((a.t === 'fa' || a.t === 'ri') && !a.box && !(a.y <= 540 - D.DECOR_HUD + 4)) err(`${id}: ${a.t} lands in the HUD band`);
+    }
+    for (const [x, y, kind, r] of D.screenLights(sc)) if (!(x > 0 && x < W && y < 452 && r >= 18 && r <= 34 && kind)) err(`${id}: lamp light at ${x}, ${y}`);
+  }
+  if (alive < Object.keys(D.SCREENS).length) err(`only ${alive} screens have life`);
+  // the hooks: both scripts load, the decoration layers call the life layers, and Reduce motion stills it
+  const page = fs.readFileSync(new URL('index.html', root), 'utf8'), dec = fs.readFileSync(new URL('js/render/decor.js', root), 'utf8'), life = fs.readFileSync(new URL('js/render/life.js', root), 'utf8');
+  if (!page.includes('js/data/life.js') || !page.includes('js/render/life.js')) err('index.html loads js/data/life.js and js/render/life.js');
+  if (!dec.includes('Life.prepare(') || !dec.includes('Life.drawBack(') || !dec.includes('Life.drawFront(')) err('js/render/decor.js prepares and draws the scenery life');
+  if (!life.includes('Settings.calm')) err('js/render/life.js honours the Reduce motion setting');
+  if (/Game\.units\.push|Game\.npcs\.push/.test(life)) err('scenery life never becomes a unit');
+}
+
+// Decoration and the things that grow or live among it: ore veins and herbs stand clear of every bulky
+// back piece and every front piece, on every screen and after every regrowth; a piece marked to stand
+// once does; no little scenery crab scuttles where shore crabs are the creatures you fight.
+{
+  const D = loadGame();
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const d = D.screenDecor(sc), bulky = d.back.filter((it) => it.h > 30).concat(d.front);
+    const nodes = D.screenNodes(sc, null);
+    for (const n of nodes) if (!n.y) for (const it of bulky) if (Math.abs(it.x - n.x) < it.w / 2 + 12) err(`${id}: the ${n.kind} at ${n.x} stands against ${it.id} at ${it.x}`);
+    for (let k = 0; k < 100 && nodes.length; k++) {
+      const o = nodes[k % nodes.length], s = D.nodeSpot(sc, D.makeRng('node-' + id + '-regrow-' + k), nodes.filter((x) => x !== o));
+      if (!s) { err(`${id}: a gathered node finds no spot to grow back`); break; }
+      if (!s.y) for (const it of bulky) if (Math.abs(it.x - s.x) < it.w / 2 + 12) { err(`${id}: a node grows back at ${s.x}, against ${it.id} at ${it.x}`); k = 100; break; }
+    }
+    const count = {};
+    for (const it of d.back.concat(d.front)) count[it.id] = (count[it.id] || 0) + 1;
+    for (const pid in count) if (D.decorPiece(pid).flags.includes('1') && count[pid] > 1) err(`${id}: ${pid} stands ${count[pid]} times, once at most`);
+    const crabMobs = (sc.spawns || []).some(([m]) => D.MOBS[m] && D.MOBS[m].arch === 'crab');
+    if (crabMobs && D.screenLife(sc).some((a) => a.t === 'crab')) err(`${id}: a scenery crab among the Shore Crabs`);
+  }
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

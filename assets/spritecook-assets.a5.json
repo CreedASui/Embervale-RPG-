@@ -1,0 +1,1787 @@
+[
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: astral_brazier (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_astral_brazier.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: astral_drum (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_astral_drum.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: astral_sphere (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_astral_sphere.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: astral_telescope (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_astral_telescope.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_boulder (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_boulder.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_bowl (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_bowl.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_fallen (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_fallen.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_marker (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_marker.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_stone (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_stone.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: barrows_thistles (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_barrows_thistles.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_anchor (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_anchor.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_barrel (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_barrel.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_boat (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_boat.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_driftwood (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_driftwood.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_grass (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_grass.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_kelp (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_kelp.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_net (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_net.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_palm (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_palm.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_pool (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_pool.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_post (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_post.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: beach_rock (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_beach_rock.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: canopy_cloth (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_canopy_cloth.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: canopy_fruit (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_canopy_fruit.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: canopy_lamp (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_canopy_lamp.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: canopy_pot (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_canopy_pot.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_barrel (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_barrel.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_bones (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_bones.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_cart (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_cart.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_dripstone (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_dripstone.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_lantern (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_lantern.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_mushrooms (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_mushrooms.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_pool (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_pool.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_spire (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_spire.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_stalagmites (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_stalagmites.webp"
+ },
+ {
+  "asset_id": "354d3bbe-2e1d-4515-879f-d4356f711d11",
+  "label": "Decoration: cave_torch (sheet: cave decorations)",
+  "file": "assets/props/dc_cave_torch.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_banner (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_banner.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_barricade (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_barricade.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_brazier (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_brazier.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_cage (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_cage.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_candles (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_candles.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_column (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_column.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_obelisk (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_obelisk.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_plinth (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_plinth.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_skulls (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_skulls.webp"
+ },
+ {
+  "asset_id": "b4a7bfb3-0ce3-4825-8d7b-8ac341dc0371",
+  "label": "Decoration: citadel_urn (sheet: citadel decorations)",
+  "file": "assets/props/dc_citadel_urn.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_bench (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_bench.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_bricks (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_bricks.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_cage (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_cage.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_candelabra (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_candelabra.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_drum (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_drum.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_gargoyle (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_gargoyle.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_lectern (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_lectern.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_lid (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_lid.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_skulls (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_skulls.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: crypt_urn (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_crypt_urn.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: falls_boulder (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_falls_boulder.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_bluebells (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_bluebells.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_boulder (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_boulder.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_fern (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_fern.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_firewood (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_firewood.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_holly (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_holly.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_log (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_log.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_nest (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_nest.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_roots (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_roots.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_stake (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_stake.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_stump (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_stump.webp"
+ },
+ {
+  "asset_id": "f9648295-f0a0-4c4e-96b0-65f889d7b8bd",
+  "label": "Decoration: forest_toadstool (sheet: forest decorations)",
+  "file": "assets/props/dc_forest_toadstool.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: forge_brazier (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_forge_brazier.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: forge_coal (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_forge_coal.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: forge_grindstone (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_forge_grindstone.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: forge_lamp (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_forge_lamp.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: glass_ash (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_glass_ash.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: glass_spikes (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_glass_spikes.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: glass_splash (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_glass_splash.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: glass_tree (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_glass_tree.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_angel (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_angel.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_cross (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_cross.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_fence (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_fence.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_headstone (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_headstone.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_lantern (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_lantern.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_skulls (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_skulls.webp"
+ },
+ {
+  "asset_id": "32baa033-d515-497d-aec6-f87d7ae77242",
+  "label": "Decoration: graveyard_urn (sheet: graveyard and barrows decorations)",
+  "file": "assets/props/dc_graveyard_urn.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_amphora (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_amphora.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_balls (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_balls.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_cannon (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_cannon.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_chain (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_chain.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_kegs (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_kegs.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_lantern (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_lantern.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_mast (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_mast.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_planks (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_planks.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_post (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_post.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_rope (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_rope.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_sail (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_sail.webp"
+ },
+ {
+  "asset_id": "583bb5fc-b996-45fa-a371-c905b8623551",
+  "label": "Decoration: hold_wheel (sheet: ship hold decorations)",
+  "file": "assets/props/dc_hold_wheel.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_bamboo (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_bamboo.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_boulder (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_boulder.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_grass (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_grass.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_heliconia (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_heliconia.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_hibiscus (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_hibiscus.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_leaves (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_leaves.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_log (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_log.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: jungle_treefern (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_jungle_treefern.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_barrels (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_barrels.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_bench (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_bench.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_furs (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_furs.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_hay (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_hay.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_lamp (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_lamp.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_post (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_post.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_sledge (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_sledge.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: lodge_trough (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_lodge_trough.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_boulder (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_boulder.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_bramble (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_bramble.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_cairn (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_cairn.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_daisies (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_daisies.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_fence (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_fence.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_grass (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_grass.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_log (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_log.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_milestone (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_milestone.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_poppies (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_poppies.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_sheaf (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_sheaf.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_stump (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_stump.webp"
+ },
+ {
+  "asset_id": "20de777b-497b-4e7f-9554-7a68a5477d96",
+  "label": "Decoration: meadow_wheel (sheet: meadow decorations)",
+  "file": "assets/props/dc_meadow_wheel.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_barrel (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_barrel.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_barrow (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_barrow.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_birdhouse (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_birdhouse.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_blackberry (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_blackberry.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_dandelions (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_dandelions.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_gatepost (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_gatepost.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_lavender (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_lavender.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_sapling (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_sapling.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_skep (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_skep.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_stump (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_stump.webp"
+ },
+ {
+  "asset_id": "b9de1ae6-f4f7-4056-a59f-d108d8cf08f2",
+  "label": "Decoration: orchard_wall (sheet: orchard decorations)",
+  "file": "assets/props/dc_orchard_wall.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: port_nets (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_port_nets.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: port_pots (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_port_pots.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: prism_boulder (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_prism_boulder.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: prism_bush (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_prism_bush.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: prism_crystals (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_prism_crystals.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: prism_foxglove (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_prism_foxglove.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_arch (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_arch.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_balustrade (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_balustrade.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_brazier (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_brazier.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_obelisk (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_obelisk.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_pillar (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_pillar.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_slabs (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_slabs.webp"
+ },
+ {
+  "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
+  "label": "Decoration: rift_thorn (sheet: rift and astral decorations)",
+  "file": "assets/props/dc_rift_thorn.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: rotwood_bramble (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_rotwood_bramble.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: rotwood_puffballs (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_rotwood_puffballs.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: rotwood_stump (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_rotwood_stump.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_acacia (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_acacia.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_agave (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_agave.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_bones (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_bones.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_boulder (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_boulder.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_cairn (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_cairn.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_flowers (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_flowers.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_grass (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_grass.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_jar (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_jar.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_log (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_log.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_stake (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_stake.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_termite (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_termite.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: savanna_thorn (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_savanna_thorn.webp"
+ },
+ {
+  "asset_id": "8b872019-3380-4031-a77a-9b93a8952b26",
+  "label": "Decoration: set_boat (sheet: landmark set pieces (green lands))",
+  "file": "assets/props/dc_set_boat.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_catapult (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_catapult.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_hand (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_hand.webp"
+ },
+ {
+  "asset_id": "8b872019-3380-4031-a77a-9b93a8952b26",
+  "label": "Decoration: set_hollowlog (sheet: landmark set pieces (green lands))",
+  "file": "assets/props/dc_set_hollowlog.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_icewarrior (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_icewarrior.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_lanterntree (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_lanterntree.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_menhir (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_menhir.webp"
+ },
+ {
+  "asset_id": "8b872019-3380-4031-a77a-9b93a8952b26",
+  "label": "Decoration: set_shrine (sheet: landmark set pieces (green lands))",
+  "file": "assets/props/dc_set_shrine.webp"
+ },
+ {
+  "asset_id": "231dc30c-5ec2-4068-b43f-08c675b74177",
+  "label": "Decoration: set_skeleton (sheet: savanna landmark: beast skeleton)",
+  "file": "assets/props/dc_set_skeleton.webp"
+ },
+ {
+  "asset_id": "4f0e0aab-cb11-4ce9-8fef-b00c576f9c29",
+  "label": "Decoration: set_stargazer (sheet: landmark set pieces (harsh lands))",
+  "file": "assets/props/dc_set_stargazer.webp"
+ },
+ {
+  "asset_id": "8b872019-3380-4031-a77a-9b93a8952b26",
+  "label": "Decoration: set_statue (sheet: landmark set pieces (green lands))",
+  "file": "assets/props/dc_set_statue.webp"
+ },
+ {
+  "asset_id": "8b872019-3380-4031-a77a-9b93a8952b26",
+  "label": "Decoration: set_wagon (sheet: landmark set pieces (green lands))",
+  "file": "assets/props/dc_set_wagon.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: shoals_anemones (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_shoals_anemones.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: shoals_coral (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_shoals_coral.webp"
+ },
+ {
+  "asset_id": "1e5ac9fc-37ef-4171-a568-225011542740",
+  "label": "Decoration: shoals_urchins (sheet: beach and shoals decorations)",
+  "file": "assets/props/dc_shoals_urchins.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_balustrade (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_balustrade.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_basin (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_basin.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_bells (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_bells.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_capital (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_capital.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_column (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_column.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_cotton (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_cotton.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_grass (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_grass.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_lantern (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_lantern.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_obelisk (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_obelisk.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_roses (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_roses.webp"
+ },
+ {
+  "asset_id": "5ab22205-65ec-45d8-9c04-9ef223635fa8",
+  "label": "Decoration: sky_sapling (sheet: sky and prism decorations)",
+  "file": "assets/props/dc_sky_sapling.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: skyport_bollard (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_skyport_bollard.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: skyport_lamp (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_skyport_lamp.webp"
+ },
+ {
+  "asset_id": "0c7b79c7-075c-443e-b259-d2039c8e98a9",
+  "label": "Decoration: skyport_planter (sheet: town street decorations (lodge, skyport, canopy))",
+  "file": "assets/props/dc_skyport_planter.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_berries (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_berries.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_boulder (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_boulder.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_bush (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_bush.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_cairn (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_cairn.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_drift (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_drift.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_firewood (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_firewood.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_log (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_log.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_marker (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_marker.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_pine (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_pine.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_ribs (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_ribs.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: snow_sled (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_snow_sled.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_barrel (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_barrel.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_lantern (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_lantern.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_post (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_post.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_rack (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_rack.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_reeds (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_reeds.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: stilts_traps (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_stilts_traps.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_boat (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_boat.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_boulder (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_boulder.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_irises (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_irises.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_lantern (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_lantern.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_pool (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_pool.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_post (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_post.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_reeds (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_reeds.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_roots (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_roots.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_sedge (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_sedge.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_skull (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_skull.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_stump (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_stump.webp"
+ },
+ {
+  "asset_id": "b75fb7da-4696-4e44-b875-7c30176e0d44",
+  "label": "Decoration: swamp_traps (sheet: swamp and rotwood decorations)",
+  "file": "assets/props/dc_swamp_traps.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_bowl (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_bowl.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_burner (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_burner.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_ferns (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_ferns.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_pillar (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_pillar.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_slab (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_slab.webp"
+ },
+ {
+  "asset_id": "4d8a9550-7e7c-4687-8b70-243d1d83b846",
+  "label": "Decoration: temple_urn (sheet: crypt and temple decorations)",
+  "file": "assets/props/dc_temple_urn.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_baskets (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_baskets.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_hide (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_hide.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_jars (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_jars.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_pennant (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_pennant.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_rugs (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_rugs.webp"
+ },
+ {
+  "asset_id": "2f712ed5-2273-49bf-b12e-ee872c3f46a4",
+  "label": "Decoration: tents_torch (sheet: town street decorations (tents, stilts, forge))",
+  "file": "assets/props/dc_tents_torch.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_barrel (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_barrel.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_bench (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_bench.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_board (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_board.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_cart (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_cart.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_crates (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_crates.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_hay (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_hay.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_lamp (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_lamp.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_planter (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_planter.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_pot (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_pot.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_stall (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_stall.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_trough (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_trough.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: town_well (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_town_well.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: tundra_birch (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_tundra_birch.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: tundra_heather (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_tundra_heather.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: tundra_stone (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_tundra_stone.webp"
+ },
+ {
+  "asset_id": "feaa342f-f531-498a-b53a-1dcfabff5d7b",
+  "label": "Decoration: tundra_tusk (sheet: snow and tundra decorations)",
+  "file": "assets/props/dc_tundra_tusk.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: village_shrine (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_village_shrine.webp"
+ },
+ {
+  "asset_id": "24ffd412-659e-4359-beac-3b7e185c6e23",
+  "label": "Decoration: village_woodpile (sheet: town street decorations (abbey, village, port))",
+  "file": "assets/props/dc_village_woodpile.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_ash (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_ash.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_basalt (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_basalt.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_obsidian (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_obsidian.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_spike (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_spike.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_thorn (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_thorn.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_totem (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_totem.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_trunk (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_trunk.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_vent (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_vent.webp"
+ },
+ {
+  "asset_id": "f29f64e1-e1b1-4070-8fbc-d42375b1600a",
+  "label": "Decoration: volcanic_wheel (sheet: volcanic and glass decorations)",
+  "file": "assets/props/dc_volcanic_wheel.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: wallow_mud (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_wallow_mud.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: wallow_nest (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_wallow_nest.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: wallow_reeds (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_wallow_reeds.webp"
+ },
+ {
+  "asset_id": "e2e127c1-9bbf-4f09-a129-fe3d6e7dfc2c",
+  "label": "Decoration: wallow_ribs (sheet: savanna and wallow decorations)",
+  "file": "assets/props/dc_wallow_ribs.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_blocks (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_blocks.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_brazier (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_brazier.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_head (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_head.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_pillar (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_pillar.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_stele (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_stele.webp"
+ },
+ {
+  "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
+  "label": "Decoration: zigg_urn (sheet: jungle and ruin decorations)",
+  "file": "assets/props/dc_zigg_urn.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o4.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: moth1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_moth1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: moth2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_moth2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: bee1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_bee1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: bee2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_bee2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: dfly1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_dfly1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: dfly2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_dfly2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f1 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f2 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f3 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f4 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f3 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f3.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f4 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f3 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f3.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f4 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f4.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab1 (sheet lf_ground)",
+  "file": "assets/props/lf_crab1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab2 (sheet lf_ground)",
+  "file": "assets/props/lf_crab2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab3 (sheet lf_ground)",
+  "file": "assets/props/lf_crab3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab4 (sheet lf_ground)",
+  "file": "assets/props/lf_crab4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: frog1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_frog1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: frog2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_frog2.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_oak (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_oak.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_willow (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_willow.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_maple (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_maple.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_dry (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_dry.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_jungle (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_jungle.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: petal_pink (sheet lf_bits)",
+  "file": "assets/props/lf_petal_pink.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: petal_white (sheet lf_bits)",
+  "file": "assets/props/lf_petal_white.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: seed (sheet lf_bits)",
+  "file": "assets/props/lf_seed.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: feather (sheet lf_bits)",
+  "file": "assets/props/lf_feather.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: ember (sheet lf_bits)",
+  "file": "assets/props/lf_ember.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: cinder (sheet lf_bits)",
+  "file": "assets/props/lf_cinder.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: ash (sheet lf_bits)",
+  "file": "assets/props/lf_ash.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: spore (sheet lf_bits)",
+  "file": "assets/props/lf_spore.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: star (sheet lf_bits)",
+  "file": "assets/props/lf_star.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: shard (sheet lf_bits)",
+  "file": "assets/props/lf_shard.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: firefly (sheet lf_bits)",
+  "file": "assets/props/lf_firefly.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp1 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp2 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp3 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp4 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke1 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke2 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke3 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke4 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash1 (sheet lf_fx)",
+  "file": "assets/props/lf_splash1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash2 (sheet lf_fx)",
+  "file": "assets/props/lf_splash2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash3 (sheet lf_fx)",
+  "file": "assets/props/lf_splash3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: ripple (sheet lf_fx)",
+  "file": "assets/props/lf_ripple.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: fish1 (sheet lf_fx)",
+  "file": "assets/props/lf_fish1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: fish2 (sheet lf_fx)",
+  "file": "assets/props/lf_fish2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: carp (sheet lf_fx)",
+  "file": "assets/props/lf_carp.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant1 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant1.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant2 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant2.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant3 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant3.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant4 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant4.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker1 (sheet lf_banners)",
+  "file": "assets/props/lf_marker1.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker2 (sheet lf_banners)",
+  "file": "assets/props/lf_marker2.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker3 (sheet lf_banners)",
+  "file": "assets/props/lf_marker3.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker4 (sheet lf_banners)",
+  "file": "assets/props/lf_marker4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: snow_curl (sheet lf_fx)",
+  "file": "assets/props/lf_snow_curl.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: snow_streak (sheet lf_fx)",
+  "file": "assets/props/lf_snow_streak.webp"
+ }
+]
