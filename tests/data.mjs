@@ -2726,6 +2726,91 @@ for (const [id, m] of Object.entries(MOBS)) {
     worn.set(k, name);
   }
   for (const id in UNIQUE_LOOKS) if (!G.UNIQUES[id]) err(`a look for ${id}, which is no legendary`);
+
+  // ---- which look an item wears: lookTier decides, the item's own number picks within the tier
+  const { lookTier, lookTierOf, itemArtKey, genEquip, makeRng } = G;
+  // the ladder itself: 1 for early common gear, a step up every seven levels or so and for a rare, 4 for an epic, 5 only for a legendary
+  for (const [q, l, want] of [[1, 1, 1], [0, 5, 1], [2, 7, 1], [3, 7, 2], [1, 8, 2], [2, 14, 2], [3, 14, 3], [1, 15, 3], [2, 21, 3], [3, 21, 4], [1, 22, 4], [3, 30, 4], [4, 1, 4], [4, 32, 4], [5, 1, 5], [5, 32, 5]]) {
+    if (lookTier({ q, ilvl: l }) !== want) err(`lookTier(q${q}, level ${l}) is ${lookTier({ q, ilvl: l })}, not ${want}`);
+  }
+  const SUBS = { weapon: ['sword', 'dagger', 'axe', 'mace', 'staff', 'bow', 'greatsword', 'greatmace'], offhand: ['shield', 'orb'] };
+  const named = new Set(Object.values(UNIQUE_LOOKS)), shown = new Set(), count = {};
+  for (const slot in SUBS) for (const sub of SUBS[slot]) for (let l = 1; l <= 32; l++) for (const q of [1, 2, 3, 4]) for (let i = 0; i < 24; i++) {
+    const it = genEquip({ ilvl: l, q, slot, sub, rng: makeRng(`look-${sub}-${l}-${q}-${i}`) });
+    const k = itemArtKey(it), t = lookTier(it);
+    if (lookTierOf(k) !== t) { err(`${it.name} (level ${l}, q${q}) looks like ${k}, tier ${lookTierOf(k)}, not tier ${t}`); continue; }
+    if (k.replace(/\d+$/, '') !== sub) err(`${it.name}: a ${sub} that looks like ${k}`);
+    if (named.has(k)) err(`${it.name} wears ${k}, a named legendary's look`);
+    // the same piece looks the same on every load (a save keeps its fields, not its look)
+    if (itemArtKey(JSON.parse(JSON.stringify(it))) !== k) err(`${it.name}: its look changes on a reload`);
+    shown.add(k); const c = (count[sub + t] ||= {}); c[k] = (c[k] || 0) + 1;
+  }
+  // every look of the first four tiers is worn by something, and none crowds out the rest of its tier
+  for (const type of TYPES) for (let t = 1; t <= 4; t++) {
+    const looks = LOOK_TIERS[type][t - 1], c = count[type + t] || {}, total = Object.values(c).reduce((a, b) => a + b, 0);
+    for (const k of looks) {
+      if (!shown.has(k)) err(`look ${k} (${type} tier ${t}) is never worn`);
+      else if (c[k] / total > 2.2 / looks.length) err(`look ${k} is ${Math.round(100 * c[k] / total)}% of ${type} tier ${t} (${looks.length} looks)`);
+    }
+  }
+  // early common gear is plain; a new hero's own weapon and shield are of the first tier
+  for (const c of CLASS_ORDER) {
+    const g = G.starterGear(c);
+    for (const sl of ['weapon', 'offhand']) if (g[sl] && lookTierOf(itemArtKey(g[sl])) !== 1) err(`${c}: the recruit's ${g[sl].sub} looks like ${itemArtKey(g[sl])}, not a first-tier piece`);
+  }
+  // every named legendary wears its own look, for every class that can find it
+  for (const [id, name, slot, sub, , , , cls] of UNIQUE_LIST) {
+    if (slot !== 'weapon' && slot !== 'offhand') continue;
+    for (const c of cls.split(' ')) for (const l of [20, 32]) {
+      const it = genEquip({ ilvl: l, q: 5, cls: c, uq: id });
+      if (it.uq !== id || itemArtKey(it) !== UNIQUE_LOOKS[id]) err(`${name} for a ${c} looks like ${itemArtKey(it)}, not ${UNIQUE_LOOKS[id]}`);
+    }
+  }
+  // a legendary with no name of its own takes a spare fifth-tier look, never a named one's
+  for (const type of TYPES) {
+    const k = itemArtKey({ kind: 'equip', slot: type === 'shield' || type === 'orb' ? 'offhand' : 'weapon', sub: type, q: 5, ilvl: 30, name: 'Nameless ' + type });
+    if (lookTierOf(k) !== 5 || (named.has(k) && LOOK_TIERS[type][4].some((x) => !named.has(x)))) err(`a nameless legendary ${type} looks like ${k}`);
+  }
+  // a look chosen in the wardrobe, and the look an old save stored on a piece, stay as they are
+  if (itemArtKey({ kind: 'equip', slot: 'weapon', sub: 'sword', q: 1, ilvl: 1, look: 'sword4', name: 'x' }) !== 'sword4') err('a stored look is not kept');
+  // themes: every themed look is on the ladder, every name's themes exist, and a themed name gets a look of its theme
+  const { LOOK_THEMES, NAME_THEMES, LOOK_ELEMENT, ELEMENT_LIGHT, ORB_LIGHT, RECRUIT_LOOKS } = G;
+  for (const th in LOOK_THEMES) for (const k of LOOK_THEMES[th]) if (!seen.has(k)) err(`theme ${th}: ${k} is not on the ladder`); else if (lookTierOf(k) === 5) err(`theme ${th}: ${k} is a fifth-tier look`);
+  for (const [word, ths] of NAME_THEMES) for (const th of ths) if (!LOOK_THEMES[th]) err(`name word ${word}: no theme ${th}`);
+  for (const [word, th] of [['Emberforged', 'fire'], ['Frostbitten', 'frost'], ['Thornwoven', 'nature'], ['Sunblessed', 'sun'], ["Ignaroth's", 'fire']]) {
+    for (const sub of ['sword', 'greatsword', 'staff', 'bow', 'shield']) for (const i of [1, 2, 3]) {
+      const k = itemArtKey({ kind: 'equip', slot: sub === 'shield' ? 'offhand' : 'weapon', sub, q: 3, ilvl: 24, name: `${word} Thing ${i}`, color: '#abc' });
+      if (LOOK_TIERS[sub][3].some((x) => LOOK_THEMES[th].includes(x)) && !LOOK_THEMES[th].includes(k)) err(`a "${word}" ${sub} looks like ${k}, which is not of ${th}`);
+    }
+  }
+  // every fifth-tier look has its element and a colour for it; a named legendary's matches its strike
+  for (const type of TYPES) for (const k of LOOK_TIERS[type][4]) if (!ELEMENT_LIGHT[LOOK_ELEMENT[k]]) err(`fifth-tier look ${k}: no element`);
+  for (const k in LOOK_ELEMENT) if (lookTierOf(k) !== 5) err(`element for ${k}, which is not a fifth-tier look`);
+  for (const id in UNIQUE_LOOKS) if (LOOK_ELEMENT[UNIQUE_LOOKS[id]] !== G.UNIQUES[id].proc) err(`${G.UNIQUES[id].name}: strikes with ${G.UNIQUES[id].proc} but its look is of ${LOOK_ELEMENT[UNIQUE_LOOKS[id]]}`);
+  for (const k in ORB_LIGHT) if (!LOOK_TIERS.orb.some((t) => t.includes(k)) || !/^#[0-9a-f]{6}$/.test(ORB_LIGHT[k][0]) || !(ORB_LIGHT[k][1] > 0 && ORB_LIGHT[k][1] <= 0.8)) err(`off-hand light ${k}: bad entry`);
+  for (const k of LOOK_TIERS.orb[4]) if (!ORB_LIGHT[k]) err(`fifth-tier off-hand piece ${k} gives no light`);
+  for (const sub in RECRUIT_LOOKS) if (lookTierOf(RECRUIT_LOOKS[sub]) !== 1 || RECRUIT_LOOKS[sub].replace(/\d+$/, '') !== sub) err(`recruit look ${RECRUIT_LOOKS[sub]} is not a first-tier ${sub}`);
+  // a shield or an off-hand piece is called what its painting shows, in the item table's own words
+  {
+    const { LOOK_WORDS, LOOK_WORD, OFFHAND_NAMES, itemArtKey: art } = G;
+    for (const sub of ['shield', 'orb']) {
+      for (const w in LOOK_WORDS[sub]) if (!OFFHAND_NAMES[sub].includes(w)) err(`look word ${w}: not one of the ${sub} names`);
+      for (const tier of LOOK_TIERS[sub]) for (const k of tier) if (!OFFHAND_NAMES[sub].includes(LOOK_WORD[k])) err(`${k}: no word for what it shows`);
+      const words = OFFHAND_NAMES[sub];
+      for (let lvl = 1; lvl <= 32; lvl++) for (let q = 0; q <= 4; q++) for (let n = 0; n < 12; n++) {
+        const it = genEquip({ ilvl: lvl, q, slot: 'offhand', sub, rng: makeRng(`word-${sub}-${lvl}-${q}-${n}`) });
+        const m = G.LOOK_WORD_RE.exec(it.name), said = m && (m[1] === 'Relic' ? 'Focus' : m[1]);
+        if (said !== LOOK_WORD[art(it)] || /Focus of Focus/.test(it.name)) err(`${it.name} (level ${lvl}) shows ${art(it)}, a ${LOOK_WORD[art(it)]}`);
+        if (art(JSON.parse(JSON.stringify(it))) !== art(it)) err(`${it.name}: its look changes when saved`);
+      }
+      // a piece named before its look was chosen takes a look of the kind its name says, where its tier has one
+      for (const w of words) for (let lvl = 1; lvl <= 32; lvl += 3) for (const q of [1, 3, 4]) {
+        const it = { kind: 'equip', slot: 'offhand', sub, name: `Sturdy ${w}`, ilvl: lvl, q, color: '#808080' };
+        const has = LOOK_TIERS[sub][G.lookTier(it) - 1].some((k) => LOOK_WORD[k] === w);
+        if (has && LOOK_WORD[art(it)] !== w) err(`an old ${it.name} (level ${lvl}) shows ${art(it)}, a ${LOOK_WORD[art(it)]}`);
+      }
+    }
+  }
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

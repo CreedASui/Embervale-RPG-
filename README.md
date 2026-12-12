@@ -273,6 +273,17 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
   can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.
+- *A look for every step of the climb.* Weapons, shields and off-hand pieces have 287 painted
+  looks, 171 of them new, sorted into five tiers. What a piece looks like follows its level and
+  its quality: a new hero's hatchet is plain wood and iron, steel and trim come with the middle
+  levels, rare pieces look a tier finer than their level, epics are always of the fourth tier,
+  and the fifth belongs to legendaries. Each of the 35 named legendaries has a painting of its
+  own. A piece keeps its look for good, the looks of a tier are worn evenly, and a name picks
+  the look where it can: an Emberforged blade burns, a Frostbitten one is rimed, and a shield or
+  off-hand piece is called what it shows (a Tome is a book, a Lantern a lantern). In the hand
+  the first four tiers are plain; a legendary carries a small light of its element, and candles,
+  lanterns and orbs in the off hand shed their own. The sparks of epic and legendary weapons now
+  sit on the weapon. The Wardrobe keeps every look already collected.
 - *Key bindings.* Every keyboard action can be rebound from the game menu (two keys each);
   the hints on the skill wheel and menu buttons follow. An arrow folds the row of menu buttons
   away.

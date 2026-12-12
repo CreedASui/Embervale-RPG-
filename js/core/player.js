@@ -55,6 +55,7 @@ function makePlayer(ch) {
   }
   // recruit weapons from before starter looks existed take the plain look too
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && !it.look) it.look = it.sub;
+  for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) if (it && it.slot === 'weapon' && /^Recruit's/.test(it.name || '') && it.look === it.sub && typeof RECRUIT_LOOKS !== 'undefined' && RECRUIT_LOOKS[it.sub]) it.look = RECRUIT_LOOKS[it.sub];
   // rogues from before dual wielding (new ones start with one dagger) get a plain blade for the empty off hand, once
   if (ch.cls === 'rogue' && ch.equip && !ch.dwGiven) {
     ch.dwGiven = 1;

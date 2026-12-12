@@ -599,6 +599,8 @@ function genEquip(opts) {
   else if (q === 0) it.name = `${rng.pick(['Cracked', 'Rusty', 'Tattered', 'Bent'])} ${baseName}`;
   else it.name = `${COMMON_PREFIX[tier]} ${baseName}`;
   if (opts.name) it.name = opts.name;
+  // a shield or an off-hand piece is called what its painting shows (js/data/looks.js)
+  else if (slot === 'offhand' && !uq && !opts.base && typeof lookWord === 'function') { const w = lookWord(it); if (w && w !== baseName) it.name = it.name.replace(baseName, w); }
   // from the high teens on, some ordinary armor comes in a third painted style, by its name: plumeweave
   // cloth, raptorhide leather, hornback mail, sunstone plate (art keys <slot>_<armor>7)
   if (STYLE7_TINT[it.sub] && SLOTS_ARMOR7.includes(slot) && !it.look && q <= 3 && ilvl >= 16 && nameHash(it.name) % 100 < 30) { it.look = `${slot}_${it.sub}7`; it.color = STYLE7_TINT[it.sub]; }
@@ -656,6 +658,14 @@ const FINE_LOOKS3 = { staff: ['staff14'], bow: ['bow11'], sword: ['sword16'], da
 const TWO_HAND_LOOKS3 = { greatsword: [10, 11], greatmace: [10, 11] };
 function nameHash(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
 
+// How fine an item may look, 1 (plain) to 5 (legendary), from its level and quality: early gear is
+// ordinary, better and later gear is more striking, and only a legendary looks legendary.
+function lookTier(it) {
+  const q = it.q || 0, l = it.ilvl || 1;
+  if (q >= 5) return 5;
+  if (q >= 4) return 4;
+  return Math.min(4, (l < 8 ? 1 : l < 15 ? 2 : l < 22 ? 3 : 4) + (q >= 3 ? 1 : 0));
+}
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
   if (it.art) return it.art;
@@ -670,6 +680,9 @@ function itemArtKey(it) {
   if (it.kind === 'recipe') return 'recipe';
   if (it.kind !== 'equip') return null;
   if (it.look) return it.look;
+  // weapons, shields and off-hand pieces take their look from the look ladder (js/data/looks.js), by lookTier
+  const ladder = typeof ladderLook === 'function' ? ladderLook(it) : null;
+  if (ladder) return ladder;
   const base = it.slot === 'weapon' || it.slot === 'offhand' ? it.sub : it.slot === 'neck' || it.slot === 'ring' ? it.slot : `${it.slot}_${it.sub}`;
   // legendary and epic gear have art of their own; the rest picks the finer
   // of two looks for rare or high-level items
@@ -737,6 +750,7 @@ function starterGear(clsKey) {
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
   for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; }
   g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
+  if (typeof RECRUIT_LOOKS !== 'undefined' && RECRUIT_LOOKS[g.weapon.sub]) g.weapon.look = RECRUIT_LOOKS[g.weapon.sub]; // (a bare wooden staff, not one with a crystal)
   return g;
 }
 
