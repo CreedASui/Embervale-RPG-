@@ -427,7 +427,9 @@ lanterns of Lanternfold have gone dark and a witch-coven taps the Old Amber for 
 path climbs from Saltspray Cliffs and the coven's own track comes up from Hag's Hollow; Harbormaster
 Quill's "Lights in the Hills" leads the way. 16 quests, Mother Sallow in the Tapping Cellar, and
 Hearthorn, the Bleeding Stag, in the Heart of the Old Amber, behind witch-iron that only her
-death opens.
+death opens: a stag as tall as the fen's wyrm that stamps the ground, charges, bellows and, at
+half health, brings the Old Amber's leaves down in falling rings. Stable masters list the towns
+in the order of the road, so Lanternfold sits between Port Gullwatch and Rookmire.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it

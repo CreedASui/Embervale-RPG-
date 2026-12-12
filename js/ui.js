@@ -1838,7 +1838,9 @@ const UI = {
     $('.wt', w).textContent = `${npc.name} - Travel`;
     const here = Game.screen.id;
     const cost = (id) => 10 + p.level * 6 + Math.abs(HUBS.indexOf(id) - HUBS.indexOf(here)) * 4;
-    $('.wb', w).innerHTML = `<div class="travel">${HUBS.filter((id) => id !== here).map((id) => { const known = p.hubs.has(id); return `<div class="v-row ${known ? '' : 'locked'}" data-go="${known ? id : ''}"><div><div>${escapeHTML(SCREENS[id].name)} <span class="dim small">${ZONES[SCREENS[id].zone].name}</span></div><div class="small">${known ? fmtMoneyHTML(cost(id)) : 'Not discovered yet'}</div></div></div>`; }).join('')}</div>
+    // listed in the order of the road (a side country's town sits between its neighbours); the price stays by HUBS
+    const towns = HUBS.filter((id) => id !== here).sort((a, b) => ZONE_ORDER.indexOf(SCREENS[a].zone) - ZONE_ORDER.indexOf(SCREENS[b].zone));
+    $('.wb', w).innerHTML = `<div class="travel">${towns.map((id) => { const known = p.hubs.has(id); return `<div class="v-row ${known ? '' : 'locked'}" data-go="${known ? id : ''}"><div><div>${escapeHTML(SCREENS[id].name)} <span class="dim small">${ZONES[SCREENS[id].zone].name}</span></div><div class="small">${known ? fmtMoneyHTML(cost(id)) : 'Not discovered yet'}</div></div></div>`; }).join('')}</div>
       <div class="small dim">Discover towns by walking to them.</div>`;
     w.querySelectorAll('[data-go]').forEach((el) => {
       if (!el.dataset.go) return;

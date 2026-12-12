@@ -3316,6 +3316,12 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!D.RARES.amberfall || D.RARES.amberfall.screen !== 'af5' || !D.MOBS.rare_emberpelt) err('Amberfall: its rare prowls the Antler Stair, the far end of the wolds');
   for (const m of ['leafdrift_sprite', 'bracken_lynx', 'duskwing_moth', 'coven_tapper']) if (!D.GLEAM_NAMES[m]) err(`${m}: no gleaming name`);
   if (D.MOBS.hearthorn.rank !== 'boss' || D.MOBS.mother_sallow.rank !== 'elite') err('Amberfall: Hearthorn is the boss, Mother Sallow the elite');
+  { // the stag is drawn as tall as the fen's wyrm, its rival boss of the same level (a boar's body is low: 46 against a drake's 78)
+    const SH = { boar: 46, drake: 78 }, tall = (m) => SH[m.arch] * m.size;
+    if (tall(D.MOBS.hearthorn) < 0.95 * tall(D.MOBS.hydrax)) err('Amberfall: Hearthorn is drawn smaller than Hydrax');
+    const sh = fs.readFileSync(new URL('../js/render/sprites.js', import.meta.url), 'utf8');
+    if (!sh.includes('boar: 46') || !sh.includes('drake: 78')) err('Amberfall: the boss-height check needs the SPRITE_H values it copies');
+  }
   if (!D.NPCS.warden_af2 || !D.NPCS.qm_af2 || !(D.SCREENS.af2.objects || []).some((o) => o.t === 'bank')) err('Lanternfold has its warden, quartermaster and bank');
   // every map decorated and alive; the squirrels keep to the ground, clear of townsfolk, doors and ropes
   let squirrels = 0;

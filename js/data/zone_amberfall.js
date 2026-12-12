@@ -24,8 +24,9 @@ Object.assign(MOBS, {
     ab: [{ t: 'heal', cd: 12, mult: 0.15, cast: 2 }, { t: 'web', cd: 14, dur: 3, name: 'Hedge Snare' }, { t: 'nova', name: 'Sapburst', cd: 13, r: 150, mult: 1.6, cast: 2, school: 'nature' },
       { t: 'summon', at: [0.5], mob: 'coven_tapper', n: 1 }],
   },
+  // size 2.6: a boar's body is low, so at 2.6 the stag stands as tall as Hydrax, the fen's boss of the same level
   hearthorn: {
-    name: 'Hearthorn, the Bleeding Stag', arch: 'boar', rank: 'boss', size: 1.6, col: '#a0522d', col2: '#ffb040', lootPrefix: "Hearthorn's",
+    name: 'Hearthorn, the Bleeding Stag', arch: 'boar', rank: 'boss', size: 2.6, col: '#a0522d', col2: '#ffb040', lootPrefix: "Hearthorn's",
     ab: [{ t: 'stomp', name: 'Hoofquake', cd: 9, r: 115, mult: 1.6 }, { t: 'charge', cd: 13, name: 'Crown Charge' }, { t: 'nova', name: 'Bellow of the Wold', cd: 12, r: 165, mult: 1.8, cast: 2.0, school: 'nature' },
       { t: 'summon', at: [0.6, 0.3], mob: 'leafdrift_sprite', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Hearthorn tosses its burning crown, and the Old Amber sheds its leaves!', cdMul: 0.9,
