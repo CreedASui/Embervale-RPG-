@@ -14,6 +14,7 @@ const FX_SIZE = 0.8; // every painted burst, bolt and ground effect is drawn at 
 function loadSpellFx() {
   if (typeof Image === 'undefined' || typeof SPELL_FX_META === 'undefined') return;
   const load = (data) => {
+    if (typeof loadWrapFx === 'function') loadWrapFx(data); // the wrap-around elements travel in the same pack
     for (const id in SPELL_FX_META) {
       const img = new Image();
       img.onload = () => { FX_IMG[id] = img; tintFx(id, img); };
@@ -59,6 +60,7 @@ function drawFxFrame(ctx, id, fr, x, y, h, flip, alpha) {
 
 // After an ability resolves: its burst on the target or the caster.
 function spellFxCast(c, ab, t) {
+  if (typeof wrapCast === 'function' && wrapCast(c, ab)) return; // it circles the body instead (js/render/wrapfx.js)
   const m = spellFx(ab.id);
   if (!m || (m.mode !== 'hit' && m.mode !== 'self')) return;
   const u = m.mode === 'hit' && t && t !== c && t.alive !== undefined ? t : c;

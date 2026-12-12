@@ -230,7 +230,7 @@ function healUnit(c, t, amt, o = {}) {
   const before = t.hp;
   t.hp = Math.min(t.st.maxHp, t.hp + amt);
   ftext(t, '+' + amt + (crit ? '!' : ''), '#40ff60', crit ? 1.3 : o.hot ? 0.8 : 1.05, o.hot ? 'dot' : 'heal'); // a heal over time ticks low and small, like damage over time
-  if (!o.hot) { spawnFx('heal', t.x, t.y, {}); SFX.play('heal'); }
+  if (!o.hot) { spawnFx('heal', t.x, t.y, { u: t, by: c }); SFX.play('heal'); }
   return t.hp - before;
 }
 
@@ -456,6 +456,8 @@ function updateGround(dt) {
 
 // ----------------------------------------------------------------- visual effects
 function spawnFx(type, x, y, o = {}) {
+  // a heal or a buff circles the body it is for instead of standing over it as a column of light
+  if ((type === 'heal' || type === 'glow') && typeof wrapFxHook === 'function' && wrapFxHook(type, x, y, o)) return;
   const life = { slash: 0.22, burst: 0.4, ring: 0.5, glow: 0.8, lightning: 0.25, beam: 0.6, drain: 0.5, heal: 0.8, levelup: 2.2, impact: 0.3, dash: 0.3, blink: 0.4, summon: 0.8, quest: 1.5 }[type] || 0.5;
   Game.fx.push(Object.assign({ type, x, y, t: 0, life }, o));
   if (type === 'heal' || type === 'levelup' || type === 'glow') for (let k = 0; k < (type === 'levelup' ? 40 : 12); k++) Game.particles.push({ x: x + rand(-18, 18), y: y - rand(0, 60), vx: rand(-15, 15), vy: rand(-90, -30), life: rand(0.5, 1.1), t: 0, c: type === 'levelup' ? '#ffe060' : o.color || '#80ff80', s: rand(2, 3.5) });

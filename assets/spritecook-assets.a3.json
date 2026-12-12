@@ -1,0 +1,302 @@
+[
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / bark1",
+  "file": "assets/fx/wx_bark1.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / bark2",
+  "file": "assets/fx/wx_bark2.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / blossom",
+  "file": "assets/fx/wx_blossom.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / bone1",
+  "file": "assets/fx/wx_bone1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / bone2",
+  "file": "assets/fx/wx_bone2.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / drop1",
+  "file": "assets/fx/wx_drop1.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / drop2",
+  "file": "assets/fx/wx_drop2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / ember1",
+  "file": "assets/fx/wx_ember1.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / ember3",
+  "file": "assets/fx/wx_ember3.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / fang",
+  "file": "assets/fx/wx_fang.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / feather1",
+  "file": "assets/fx/wx_feather1.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / feather2",
+  "file": "assets/fx/wx_feather2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / flake1",
+  "file": "assets/fx/wx_flake1.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / flake2",
+  "file": "assets/fx/wx_flake2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / glint_prism",
+  "file": "assets/fx/wx_glint_prism.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / ice1",
+  "file": "assets/fx/wx_ice1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / ice2",
+  "file": "assets/fx/wx_ice2.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / ice3",
+  "file": "assets/fx/wx_ice3.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / ice4",
+  "file": "assets/fx/wx_ice4.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / leaf_gold",
+  "file": "assets/fx/wx_leaf_gold.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / leaf_oak",
+  "file": "assets/fx/wx_leaf_oak.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / leaf_round",
+  "file": "assets/fx/wx_leaf_round.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / leaf_willow",
+  "file": "assets/fx/wx_leaf_willow.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / mote_gold",
+  "file": "assets/fx/wx_mote_gold.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / pebble",
+  "file": "assets/fx/wx_pebble.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / petal_pink",
+  "file": "assets/fx/wx_petal_pink.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / petal_white",
+  "file": "assets/fx/wx_petal_white.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / plate1",
+  "file": "assets/fx/wx_plate1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / prism1",
+  "file": "assets/fx/wx_prism1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / prism2",
+  "file": "assets/fx/wx_prism2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_arc1",
+  "file": "assets/fx/wx_rune_arc1.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_arc2",
+  "file": "assets/fx/wx_rune_arc2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_arc3",
+  "file": "assets/fx/wx_rune_arc3.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_sun1",
+  "file": "assets/fx/wx_rune_sun1.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_sun2",
+  "file": "assets/fx/wx_rune_sun2.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_sun3",
+  "file": "assets/fx/wx_rune_sun3.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / rune_sun4",
+  "file": "assets/fx/wx_rune_sun4.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / seed",
+  "file": "assets/fx/wx_seed.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / skull",
+  "file": "assets/fx/wx_skull.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / smoke",
+  "file": "assets/fx/wx_smoke.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / spark_star",
+  "file": "assets/fx/wx_spark_star.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_arcane",
+  "file": "assets/fx/wx_st_arcane.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_bolt",
+  "file": "assets/fx/wx_st_bolt.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_dawn",
+  "file": "assets/fx/wx_st_dawn.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_fire",
+  "file": "assets/fx/wx_st_fire.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_frost",
+  "file": "assets/fx/wx_st_frost.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_gold",
+  "file": "assets/fx/wx_st_gold.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_life",
+  "file": "assets/fx/wx_st_life.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_necro",
+  "file": "assets/fx/wx_st_necro.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_shadow",
+  "file": "assets/fx/wx_st_shadow.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_spirit",
+  "file": "assets/fx/wx_st_spirit.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_water",
+  "file": "assets/fx/wx_st_water.webp"
+ },
+ {
+  "asset_id": "abb48f53-1bb0-4fd0-ba6f-5d49f4fd101e",
+  "label": "wrap fx sheet 1: streaks of light, one per school / st_wind",
+  "file": "assets/fx/wx_st_wind.webp"
+ },
+ {
+  "asset_id": "4b3749dd-4f54-4d18-b26d-2f9039a8863c",
+  "label": "wrap fx sheet 3: leaves, petals, feathers, bark, drops, steel / steel1",
+  "file": "assets/fx/wx_steel1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / stone1",
+  "file": "assets/fx/wx_stone1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / wisp1",
+  "file": "assets/fx/wx_wisp1.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / wisp2",
+  "file": "assets/fx/wx_wisp2.webp"
+ },
+ {
+  "asset_id": "817a7592-2d94-403f-8b90-c0956352a46e",
+  "label": "wrap fx sheet 4: ice, bone, shadow wisps, smoke, prisms, stone / wisp3",
+  "file": "assets/fx/wx_wisp3.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / zap1",
+  "file": "assets/fx/wx_zap1.webp"
+ },
+ {
+  "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
+  "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / zap2",
+  "file": "assets/fx/wx_zap2.webp"
+ }
+]

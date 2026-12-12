@@ -2670,5 +2670,95 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
 }
 
+// ---- wrap-around spell effects (js/render/wrapfx.js): heals, shields, buffs and self-casts circle the
+// body with depth; every look is made of painted sprites that ship; the frame's work is bounded
+{
+  const W = loadGame(['js/render/wrapfx.js']);
+  W.TAU = Math.PI * 2; // the renderer's own constant (js/render/units.js)
+  const { WX_FX, WX_AB, WX_AURA, WX_SPRITES, WX_POOL, WX_CAP, WX_IMG } = W;
+  const fxDir = new URL('../assets/fx/', import.meta.url);
+  const files = fs.readdirSync(fxDir).filter((f) => f.startsWith('wx_')).map((f) => f.slice(3, -5));
+  const kept = JSON.parse(fs.readFileSync(new URL('../assets/spritecook-assets.a3.json', import.meta.url), 'utf8'));
+  for (const n of WX_SPRITES) if (!files.includes(n)) err(`wrap fx: sprite ${n} has no assets/fx/wx_${n}.webp`);
+  for (const n of files) {
+    if (!WX_SPRITES.includes(n)) err(`wrap fx: assets/fx/wx_${n}.webp ships and is never loaded`);
+    if (!kept.some((k) => k.file === `assets/fx/wx_${n}.webp` && /^[0-9a-f-]{36}$/.test(k.asset_id))) err(`wrap fx: wx_${n}.webp is not in assets/spritecook-assets.a3.json`);
+  }
+  const used = new Set();
+  for (const [id, fx] of Object.entries(WX_FX)) {
+    if (!fx.L || !fx.L.length) err(`wrap fx ${id}: no layers`);
+    for (const L of fx.L) {
+      for (const n of L.s) { used.add(n); if (!WX_SPRITES.includes(n)) err(`wrap fx ${id}: sprite ${n} is not painted`); }
+      for (const n of L.s) if (!!L.add !== W.WX_LIGHT.test(n)) err(`wrap fx ${id}: ${n} is ${L.add ? 'not light and drawn as light' : 'light and not drawn as light'}`);
+      if (L.loop ? fx.life : !(fx.life > 0.3 && fx.life <= 2)) err(`wrap fx ${id}: a cast look lasts 0.3 to 2 s, a held one has no life`);
+    }
+  }
+  for (const n of WX_SPRITES) if (!used.has(n)) err(`wrap fx: sprite ${n} is loaded and no look uses it`);
+  for (const [id, w] of Object.entries(WX_AB)) {
+    if (!G.ABIL[id]) err(`wrap fx: ${id} is not an ability`);
+    for (const k of ['fx', 'pet']) if (w[k] && !WX_FX[w[k]]) err(`wrap fx: ability ${id} names the look ${w[k]}, which is not made`);
+  }
+  // every ability cast on oneself (a heal, a ward, a form, a summons) has its own look
+  for (const [id, ab] of Object.entries(G.ABIL)) if (ab.target === 'self' && !WX_AB[id]) err(`wrap fx: ${id} (${ab.name}) is cast on oneself and has no wrap-around look`);
+  const coreSrc = ['core', 'data'].map((d) => fs.readdirSync(new URL(`../js/${d}/`, import.meta.url)).map((f) => fs.readFileSync(new URL(`../js/${d}/${f}`, import.meta.url), 'utf8')).join('\n')).join('\n');
+  for (const [id, w] of Object.entries(WX_AURA)) {
+    if (!coreSrc.includes(`id: '${id}'`)) err(`wrap fx: no aura is called ${id}`);
+    for (const k of ['add', 'tick', 'hold']) if (w[k] && !WX_FX[w[k]]) err(`wrap fx: aura ${id} names the look ${w[k]}, which is not made`);
+    if (w.hold && !WX_FX[w.hold].L[0].loop) err(`wrap fx: what aura ${id} holds must loop`);
+    if (w.tick && WX_FX[w.tick].L.reduce((n, L) => n + L.n, 0) > 4) err(`wrap fx: the recurring wisp of ${id} is more than a wisp`);
+  }
+  // every absorb and immunity the game gives shows a shell: by its own colour or the plain one
+  for (const id of ['sacred', 'pw_ward', 'prism', 'icebarrier', 'bastion', 'earthshield', 'ward', 'immune']) if (!WX_AURA[id] || !WX_AURA[id].shell) err(`wrap fx: ${id} has no shell`);
+  // drawing, counted on a canvas that only records: depth, the cap, Fewer Effects
+  for (const n of WX_SPRITES) WX_IMG[n] = { naturalWidth: 96, naturalHeight: 48 };
+  let draws = [];
+  const ctx = { globalAlpha: 1, globalCompositeOperation: 'source-over', drawImage(img, x, y, w, h) { draws.push({ a: this.globalAlpha, w }); }, transform() {} };
+  const B = { x: 0, y: 0, R: 20, H: 80, s: 1, a: 1 };
+  const count = (fx, k) => { W.wxState.n = 0; draws = []; for (const L of fx.L) { W.wxDrawLayer(ctx, B, L, k, false, 1, 0, 0); W.wxDrawLayer(ctx, B, L, k, true, 1, 0, 0); } return W.wxState.n; };
+  W.Settings.lessFx = false; W.Settings.calm = false; W.wxState.few = W.wxFew();
+  if (W.COMFORT.lessFx !== false || W.wxState.few) err('Fewer Effects is off until the player turns it on');
+  let worst = 0, worstFew = 0;
+  for (const [id, fx] of Object.entries(WX_FX)) {
+    if (!fx.life) continue;
+    let seen = 0;
+    for (let k = 0.02; k < 1; k += 0.02) { const n = count(fx, k); seen += n; worst = Math.max(worst, n); if (n > 110) err(`wrap fx ${id}: ${n} sprites in one frame (110 at most for one look)`); }
+    if (!seen) err(`wrap fx ${id}: draws nothing`);
+  }
+  // a ring is half behind the body and half in front, and the far half is dimmer and smaller
+  {
+    const L = WX_FX.hold_sun.L[0]; W.wxState.n = 0;
+    draws = []; W.wxDrawLayer(ctx, B, L, 1.3, false, 1, 0, 0); const back = draws;
+    draws = []; W.wxDrawLayer(ctx, B, L, 1.3, true, 1, 0, 0); const front = draws;
+    if (!back.length || !front.length || back.length + front.length !== L.n) err(`a ring of ${L.n} is drawn once each, some behind and some in front (${back.length}, ${front.length})`);
+    if (Math.max(...back.map((d) => d.a)) >= Math.max(...front.map((d) => d.a)) || Math.max(...back.map((d) => d.w)) >= Math.max(...front.map((d) => d.w))) err('the far half of a turn is dimmer and smaller than the near half');
+  }
+  W.Settings.lessFx = true; W.wxState.few = W.wxFew();
+  if (!W.wxState.few) err('Fewer Effects thins the looks');
+  for (const fx of Object.values(WX_FX)) if (fx.life) for (let k = 0.02; k < 1; k += 0.02) worstFew = Math.max(worstFew, count(fx, k));
+  if (!(worstFew < worst * 0.7)) err(`Fewer Effects draws clearly less (${worstFew} against ${worst})`);
+  W.Settings.lessFx = false; W.Settings.calm = true;
+  if (!W.wxFew()) err('Reduce Motion thins the looks too');
+  W.Settings.calm = false; W.wxState.few = false;
+  if (!/k: 'lessFx', label: 'Fewer Effects'/.test(fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'))) err('Fewer Effects has a switch in the menu');
+  // the pool: a fixed number of effects, the oldest gives way, the same look twice in a breath is one
+  const size = WX_POOL.length;
+  W.Game = { t: 10, units: [], player: { kind: 'player', alive: true, auras: [], x: 0, y: 0, w: 28, h: 80 } };
+  const hero = W.Game.player, ids = Object.keys(WX_FX).filter((id) => WX_FX[id].life);
+  for (let i = 0; i < 60; i++) { W.Game.t += 0.2; W.wxSpawn(hero, ids[i % ids.length]); }
+  if (WX_POOL.length !== size || size > 16 || WX_CAP > 240) err(`wrap fx: the pool is fixed (${WX_POOL.length} of ${size}) and a frame draws ${WX_CAP} sprites at most`);
+  for (const e of WX_POOL) e.on = false;
+  W.wxSpawn(hero, 'pr_mend'); W.Game.t += 0.05; W.wxSpawn(hero, 'pr_mend');
+  if (WX_POOL.filter((e) => e.on).length !== 1) err('the same look twice in a breath is one effect');
+  // the column of light of a heal or a buff becomes a wrap around whoever it was for; a creature's heal is its own
+  for (const e of WX_POOL) e.on = false;
+  const mob = { kind: 'mob', alive: true, auras: [], x: 200, y: 0, w: 40, h: 50 };
+  W.Game.units.push(mob); W.Game.t += 1;
+  if (!W.wrapFxHook('heal', mob.x, mob.y, { u: mob, by: mob }) || WX_POOL.find((e) => e.on).fx !== WX_FX.heal_mob) err("a creature's heal wraps the creature");
+  W.Game.t += 1;
+  if (!W.wrapFxHook('glow', hero.x, hero.y, { color: '#60a0ff' }) || !WX_POOL.some((e) => e.on && e.u === hero && e.fx === WX_FX.blue_s)) err('a blue glow on the hero is a blue wrap around the hero');
+  delete WX_IMG.st_gold;
+  if (W.wrapFxHook('heal', hero.x, hero.y, { u: hero, by: hero }) || W.wrapCast(hero, G.ABIL.pr_mend)) err('before the sprites are in, the old effects play');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
