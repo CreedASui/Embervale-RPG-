@@ -2825,5 +2825,52 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
 }
 
+// ---- The sky above: every backdrop the raised view can look over has its painting going on upward
+{
+  const src = fs.readFileSync(new URL('../js/render/scenery.js', import.meta.url), 'utf8');
+  const lit = (name) => Function(`return (${src.match(new RegExp(`const ${name} = (\\{[\\s\\S]*?\\});`))[1]})`)();
+  const BG_UP = lit('BG_UP'), PAINTED = lit('PAINTED_BG');
+  const file = (k) => new URL(`../assets/bg/${k}_up.webp`, import.meta.url);
+  // the highest the view ever looks over a backdrop's top edge: the tallest hero at the top of a jump
+  // from the highest ledge (followY in js/render/render.js keeps 22 px over the head), plus the 14 px
+  // the view may shake
+  const GROUND = +fs.readFileSync(new URL('../js/util.js', import.meta.url), 'utf8').match(/\bGROUND = (\d+)/)[1];
+  const tall = 62 * Math.max(...Object.values(RACES).map((r) => r.look.h || 1)) * G.US + 12;
+  const rise = (y) => 22 - (y - (G.JUMP_V * G.JUMP_V) / (2 * G.GRAVITY) - tall) + 14;
+  const need = (sc) => Math.max(0, ...G.screenPlats(sc).map((q) => rise(q.y)));
+  for (const [id, sc] of Object.entries(SCREENS)) {
+    sc.id = sc.id || id;
+    if (need(sc) <= 14) continue;
+    const k = sc.bg || sc.theme;
+    if (sc.town) err(`${id}: a town's view rises over its backdrop`);
+    else if (!BG_UP[k]) err(`${id}: the view rises ${Math.round(need(sc))} px over backdrop ${k}, which has no painting above it (BG_UP)`);
+  }
+  if (rise(GROUND) > 14) err('a jump from the ground looks over the backdrop: flat screens would need a painting above too');
+  // a Rift room borrows a zone's backdrop under ledges of any shape
+  for (const z of G.REP_ZONES) if (!BG_UP[G.ZONE_THEME[z]]) err(`Rift rooms of ${z}: backdrop ${G.ZONE_THEME[z]} has no painting above it`);
+  const most = rise(GROUND - 2 * G.PLAT_STEP);
+  if (!(most > 60 && most < 140)) err(`the most the view looks over a backdrop is ${most} px`);
+  if (Object.values(G.PLAT_LAYOUTS).some((l) => l.some(([, , tier]) => tier > 2))) err('a ledge above the second tier: check the paintings above are tall enough');
+  for (const [k, lap] of Object.entries(BG_UP)) {
+    if (!PAINTED[k]) { err(`BG_UP ${k}: not a painted backdrop`); continue; }
+    if (!fs.existsSync(file(k))) { err(`BG_UP ${k}: assets/bg/${k}_up.webp is missing`); continue; }
+    const b = fs.readFileSync(file(k));
+    if (b.toString('latin1', 12, 16) !== 'VP8X' || !(b[20] & 0x10)) { err(`${k}_up.webp: no alpha (its lowest rows must fade out over the backdrop)`); continue; }
+    const w = 1 + b.readUIntLE(24, 3), h = 1 + b.readUIntLE(27, 3), vs = GROUND / (PAINTED[k] * 1080);
+    if (w !== 1920) err(`${k}_up.webp is ${w} wide, its backdrop 1920`);
+    if (!(lap >= 40 && lap < h)) err(`BG_UP ${k}: ${lap} rows over the backdrop, of ${h}`);
+    if ((h - lap) * vs < most) err(`${k}_up.webp shows ${Math.round((h - lap) * vs)} px above the backdrop, the view rises ${Math.round(most)}`);
+    if (b.length > 320e3) err(`${k}_up.webp is ${Math.round(b.length / 1024)} KB`);
+  }
+  for (const f of fs.readdirSync(new URL('../assets/bg/', import.meta.url))) if (/_up\.webp$/.test(f) && !BG_UP[f.slice(0, -8)]) err(`assets/bg/${f}: no backdrop draws it (BG_UP)`);
+  // and never a mirrored backdrop again
+  const sky = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8').match(/\n  drawSkyAbove\([\s\S]*?\n  \},/);
+  if (!sky || /scale\(\s*1\s*,\s*-1\s*\)/.test(sky[0])) err('drawSkyAbove mirrors the backdrop');
+  // a painting that lands late fades in over the soft fill (no pop), and the fade makes nothing per frame
+  const late = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8').match(/\n  drawSkyLate\([\s\S]*?\n  \},/);
+  if (!sky || !/bgUpT < 1\) this\.drawSkyLate/.test(sky[0])) err('drawSkyAbove does not fade a late painting in');
+  if (!late || /scale\(\s*1\s*,\s*-1\s*\)/.test(late[0]) || !/if \(!this\.skyLate\)/.test(late[0])) err('drawSkyLate: its gradient must be made once, and nothing mirrored');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
