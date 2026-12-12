@@ -1,3 +1,26 @@
 [
-  { "asset_id": "34b04983-2902-434e-88f9-0036af10ea5b", "label": "long zone ribbon", "file": "assets/ui/ribbon_long.webp" }
+  {"asset_id": "34b04983-2902-434e-88f9-0036af10ea5b", "label": "long zone ribbon", "file": "assets/ui/ribbon_long.webp"},
+  {"asset_id": "43f2e285-61df-4417-8a51-510bbf4daa69", "label": "hero armour fitting sheet: cloth set, look tier 1 (moss outfit)", "file": "assets/kits/cloth1moss.webp"},
+  {"asset_id": "00477752-1e34-4929-b98d-75451a67ca36", "label": "hero armour fitting sheet: cloth set, look tier 1 (russet outfit)", "file": "assets/kits/cloth1russet.webp"},
+  {"asset_id": "edc4a0f5-80a6-47bc-8eca-2c32457a681c", "label": "hero armour fitting sheet: cloth set, look tier 2 (ash outfit)", "file": "assets/kits/cloth2ash.webp"},
+  {"asset_id": "b4101ee2-9961-4c22-814a-75fbc8eb6d59", "label": "hero armour fitting sheet: cloth set, look tier 3 (tide outfit)", "file": "assets/kits/cloth3tide.webp"},
+  {"asset_id": "d20a4249-5a03-4980-8282-17fe8cd10c9e", "label": "hero armour fitting sheet: cloth set, look tier 4 (grove outfit)", "file": "assets/kits/cloth4grove.webp"},
+  {"asset_id": "9ebd56fa-c052-4041-94ab-229d910d7708", "label": "hero armour fitting sheet: cloth set, look tier 5 (frost outfit)", "file": "assets/kits/cloth5frost.webp"},
+  {"asset_id": "b2ef1cc9-0c33-4943-8b5c-e9a700b6388c", "label": "hero armour fitting sheet: leather set, look tier 1 (hide outfit)", "file": "assets/kits/leather1hide.webp"},
+  {"asset_id": "03c12d97-6cb0-4f58-9b2d-157b43f7799f", "label": "hero armour fitting sheet: leather set, look tier 1 (tan outfit)", "file": "assets/kits/leather1tan.webp"},
+  {"asset_id": "0cdc3f2a-b4e7-42a1-af89-6cf842904f5e", "label": "hero armour fitting sheet: leather set, look tier 2 (stud outfit)", "file": "assets/kits/leather2stud.webp"},
+  {"asset_id": "d9c27bee-01f6-443c-8488-7edfde0979f5", "label": "hero armour fitting sheet: leather set, look tier 3 (slate outfit)", "file": "assets/kits/leather3slate.webp"},
+  {"asset_id": "21015edd-7a15-409b-9409-7507bcec5519", "label": "hero armour fitting sheet: leather set, look tier 4 (shade outfit)", "file": "assets/kits/leather4shade.webp"},
+  {"asset_id": "51a0a471-85c4-4738-8676-37bf897f4ca5", "label": "hero armour fitting sheet: leather set, look tier 5 (verdant outfit)", "file": "assets/kits/leather5verdant.webp"},
+  {"asset_id": "f4a7dc8b-74b0-4adf-ad91-3d63bf909472", "label": "hero armour fitting sheet: mail set, look tier 1 (bronze outfit)", "file": "assets/kits/mail1bronze.webp"},
+  {"asset_id": "c161f90c-a174-4faf-8fdd-62d966ea2915", "label": "hero armour fitting sheet: mail set, look tier 1 (ring outfit)", "file": "assets/kits/mail1ring.webp"},
+  {"asset_id": "14e0c67b-4b1d-43a2-835b-bc4dd6a1ea23", "label": "hero armour fitting sheet: mail set, look tier 2 (tabard outfit)", "file": "assets/kits/mail2tabard.webp"},
+  {"asset_id": "b4875c77-e74e-427a-b5ee-188fc08b39a1", "label": "hero armour fitting sheet: mail set, look tier 3 (raven outfit)", "file": "assets/kits/mail3raven.webp"},
+  {"asset_id": "9d7a5dd1-a3fd-4e47-8878-1b0eae612a63", "label": "hero armour fitting sheet: mail set, look tier 4 (gild outfit)", "file": "assets/kits/mail4gild.webp"},
+  {"asset_id": "260b2d50-3644-4441-bb77-b687c24a5f8f", "label": "hero armour fitting sheet: mail set, look tier 5 (sun outfit)", "file": "assets/kits/mail5sun.webp"},
+  {"asset_id": "04529f20-73f2-401a-b7dc-32a907873b29", "label": "hero armour fitting sheet: plate set, look tier 1 (iron outfit)", "file": "assets/kits/plate1iron.webp"},
+  {"asset_id": "398a1ae2-e492-45a3-93a8-cb4df371020d", "label": "hero armour fitting sheet: plate set, look tier 1 (scrap outfit)", "file": "assets/kits/plate1scrap.webp"},
+  {"asset_id": "b0aca51e-c5c3-4ec7-be76-1eb83b3b3d63", "label": "hero armour fitting sheet: plate set, look tier 2 (blue outfit)", "file": "assets/kits/plate2blue.webp"},
+  {"asset_id": "9f3db3f1-e39c-4aa6-9535-0241017a1f0f", "label": "hero armour fitting sheet: plate set, look tier 3 (warden outfit)", "file": "assets/kits/plate3warden.webp"},
+  {"asset_id": "76131db9-42b9-4dea-a5ad-70d476038a31", "label": "hero armour fitting sheet: plate set, look tier 5 (molten outfit)", "file": "assets/kits/plate5molten.webp"}
 ]
