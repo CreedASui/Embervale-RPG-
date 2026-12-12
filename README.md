@@ -340,7 +340,9 @@ back along their path. Area bursts and whatever rises out of the ground to seize
 behind the fighters with only a faint veil in front, so a pose or a wind-up is never hidden, and a
 ground effect shows its true reach as a breathing ring with small things rising along it. Creature
 casters and healers use the same circles. **Fewer Effects** in the settings (Reduce Motion implies it)
-keeps the circles, flashes and rings and drops the motes, debris, ribbons and recurring wisps.
+keeps the circles, flashes and rings and drops the motes, debris, ribbons, recurring wisps and soft
+glows. A phone that falls below about 25 frames a second in a fight thins its effects the same way on
+its own, and brings them back once it has kept a quick pace for a few seconds; the setting is untouched.
 
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
 and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of

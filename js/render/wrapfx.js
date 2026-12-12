@@ -85,8 +85,9 @@ function loadWrapFx(data) {
 //   ease      1 slows to its end, 2 gathers speed
 //   x         an extra: left out under Fewer Effects
 //   loop      for what stays while an aura holds: one turn every `loop` seconds, never fading
+//   b         how strongly a light's dense body copy is laid under it (pale light on a bright backdrop)
 function wxLayer(s, n, o) {
-  return Object.assign({ s, n, turns: 1.5, dir: 1, r: [1, 1], h: [0, 1], size: 0.2, arc: 0, trail: 0, gap: 0.025, stag: 0, span: 0, jit: 0, face: '', add: 0, ease: 0, x: 0, loop: 0, ph: 0, a: 1 }, o);
+  return Object.assign({ s, n, turns: 1.5, dir: 1, r: [1, 1], h: [0, 1], size: 0.2, arc: 0, trail: 0, gap: 0.025, stag: 0, span: 0, jit: 0, face: '', add: 0, ease: 0, x: 0, loop: 0, ph: 0, a: 1, b: 0.7 }, o);
 }
 // a ribbon of light climbing (or falling) around the body
 const wxRibbon = (s, n, o) => wxLayer([s], n, Object.assign({ add: 1, face: 't', size: 0.34, arc: 5.0, turns: 2.2, h: [0.02, 1.1], r: [1.1, 0.9] }, o));
@@ -97,7 +98,7 @@ const wxRing = (s, n, o) => wxLayer(s, n, Object.assign({ size: 0.2, turns: 0.8,
 
 const WX_FX = {
   // ---- Priest: a rising double helix of gold-white light
-  pr_mend: { life: 1.5, glow: '255,236,170', L: [wxRibbon('st_gold', 1, { turns: 2.4 }), wxRibbon('st_dawn', 1, { turns: 2.4, ph: Math.PI }), wxSwirl(['spark_star'], 5, { add: 1, face: '', size: 0.15, x: 1 })] },
+  pr_mend: { life: 1.5, glow: '255,236,170', L: [wxRibbon('st_gold', 1, { turns: 2.4, b: 1 }), wxRibbon('st_gold', 1, { turns: 2.4, ph: Math.PI, b: 1 }), wxSwirl(['spark_star'], 5, { add: 1, face: '', size: 0.15, x: 1 })] },
   pr_ward: { life: 0.8, glow: '255,244,200', L: [wxRing(['spark_star', 'rune_sun4'], 6, { add: 1, size: 0.2 }), wxRibbon('st_gold', 2, { turns: 1, h: [0.5, 0.62], r: [1.9, 1.05], ease: 1, x: 1 })] },
   pr_prism: { life: 0.9, glow: '200,230,255', L: [wxRing(['prism1', 'prism2'], 6, { face: 's', size: 0.2, jit: 0.5, h: [0.3, 0.75] }), wxRing(['glint_prism'], 3, { add: 1, size: 0.24, turns: 0.5, r: [1.6, 1.1], x: 1 })] },
   holy_s: { life: 1.1, glow: '255,236,170', L: [wxRibbon('st_gold', 1, { turns: 1.6 }), wxSwirl(['spark_star'], 3, { add: 1, face: '', size: 0.13, x: 1 })] },
@@ -206,7 +207,21 @@ const WX_CAP = 160, WX_TILT = 0.24, WX_STEP = 0.28;
 const wxState = { n: 0, lastT: 0, dt: 0, few: false };
 const WX_SEEN = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
-function wxFew() { return typeof Settings !== 'undefined' && !!(Settings.lessFx || Settings.calm); }
+function wxFew() { return wxPace.auto || (typeof Settings !== 'undefined' && !!(Settings.lessFx || Settings.calm)); }
+// A phone that cannot keep up thins its own effects: once frames have averaged slower than 25 a second,
+// everything draws as under Fewer Effects (the setting itself is left alone) until they have stayed
+// quicker than about 38 a second for five seconds. Measured in real time, once a frame (wxBegin).
+const wxPace = { last: 0, avg: 16, auto: false, quick: 0 };
+function wxPaceTick(now) {
+  if (now === undefined) { if (typeof performance === 'undefined') return; now = performance.now(); }
+  const d = now - wxPace.last;
+  wxPace.last = now;
+  if (!(d > 0) || d > 250) return; // a pause, a hidden page, the first frame
+  wxPace.avg += (d - wxPace.avg) * 0.04;
+  if (wxPace.avg > 40) { wxPace.auto = true; wxPace.quick = 0; }
+  else if (wxPace.auto && wxPace.avg < 26) { if ((wxPace.quick += d) > 5000) wxPace.auto = false; }
+  else wxPace.quick = 0;
+}
 
 // Start a look around a unit. Returns true when it plays.
 function wxSpawn(u, id) {
@@ -293,6 +308,7 @@ function wxHash(i, k) { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; 
 function wxDrawLayer(ctx, B, L, k, front, alpha, seed, n) {
   const few = wxState.few;
   if (L.x && few) return;
+  WXQ_B = L.b;
   const loop = L.loop > 0, cnt = n || L.n;
   const span = loop ? 1 : (L.span || Math.max(0.2, 1 - L.stag * (cnt - 1)));
   const stag = loop || cnt < 2 ? 0 : Math.min(L.stag, (1 - span) / (cnt - 1)); // the last one out still lives its whole life
@@ -365,14 +381,14 @@ function wxStamp(ctx, img, x, y, ang, dw, dh) {
 // The light of a layer, held until all of it is known so the canvas changes its blending twice a layer
 // and not twice a sprite: every body first (see wxBodied), then every light over them.
 const WXQ_MAX = 96, WXQ = typeof Float32Array !== 'undefined' ? new Float32Array(WXQ_MAX * 6) : [], WXQ_LIT = new Array(WXQ_MAX).fill(null), WXQ_BODY = new Array(WXQ_MAX).fill(null);
-let WXQ_N = 0;
+let WXQ_N = 0, WXQ_B = 0.7;
 function wxFlush(ctx) {
   const n = WXQ_N;
   WXQ_N = 0;
   if (WXQ_BODY[0]) {
     for (let i = 0, q = 0; i < n; i++, q += 6) {
       if (!WXQ_BODY[i]) continue;
-      ctx.globalAlpha = WXQ[q + 5] * 0.7;
+      ctx.globalAlpha = WXQ[q + 5] * WXQ_B;
       wxStamp(ctx, WXQ_BODY[i], WXQ[q], WXQ[q + 1], WXQ[q + 2], WXQ[q + 3], WXQ[q + 4]);
     }
     ctx.globalCompositeOperation = 'lighter';
@@ -388,6 +404,7 @@ function wxFlush(ctx) {
 // Soft light, drawn once per colour into a small canvas: a glow (bright in the middle) and a shell
 // (a bubble: clear in the middle, bright at its rim).
 const WX_GLOW = {};
+const WX_STROKE = {}; // 'r,g,b' -> 'rgb(r,g,b)', built once per colour
 function wxLight(rgb, shell) {
   const key = (shell ? 's' : 'g') + rgb;
   if (WX_GLOW[key] !== undefined) return WX_GLOW[key];
@@ -411,7 +428,7 @@ function wxShell(ctx, B, rgb, front, alpha) {
   const pulse = wxState.few ? 1 : 0.92 + 0.08 * Math.sin(Game.t * 3.2);
   if (!front) { ctx.globalAlpha = alpha * pulse; ctx.drawImage(cv, B.x - rx, cy - ry, rx * 2, ry * 2); ctx.globalAlpha = 1; return; }
   ctx.globalAlpha = alpha * 0.14; ctx.drawImage(cv, B.x - rx, cy - ry, rx * 2, ry * 2);
-  ctx.globalAlpha = alpha * 0.7; ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 1.6;
+  ctx.globalAlpha = alpha * 0.7; ctx.strokeStyle = WX_STROKE[rgb] || (WX_STROKE[rgb] = 'rgb(' + rgb + ')'); ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.ellipse(B.x, cy, rx * 0.97, ry * 0.97, 0, 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke(); // the near rim, under the waist
   ctx.globalAlpha = alpha * 0.6; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.ellipse(B.x, cy, rx * 0.8, ry * 0.82, 0, 1.12 * Math.PI, 1.36 * Math.PI); ctx.stroke(); // light caught on its shoulder
@@ -422,6 +439,7 @@ function wxShell(ctx, B, rgb, front, alpha) {
 // finished effects go back to the pool.
 function wxBegin() {
   const S = wxState, t = Game.t;
+  wxPaceTick();
   S.n = 0; S.few = wxFew();
   S.dt = t >= S.lastT ? Math.min(0.1, t - S.lastT) : 0; S.lastT = t;
   for (const e of WX_POOL) {
@@ -482,7 +500,7 @@ function wxDraw(ctx, front, hero) {
       const cv = wxLight(fx.glow, false), a = Math.sin(k * Math.PI) * B.a;
       if (cv) {
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = a * 0.7; ctx.drawImage(cv, B.x - B.R * 2.6, B.y - B.H * 1.25, B.R * 5.2, B.H * 1.6);
+        ctx.globalAlpha = a * 0.7; ctx.drawImage(cv, B.x - B.R * 1.75, B.y - B.H * 1.05, B.R * 3.5, B.H * 1.2);
         ctx.globalAlpha = a * 0.8; ctx.drawImage(cv, B.x - B.R * 2.4, B.y - B.R * 0.55, B.R * 4.8, B.R * 1.1);
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       }

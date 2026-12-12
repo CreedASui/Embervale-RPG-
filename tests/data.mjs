@@ -2810,5 +2810,26 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.cfxOn() || C.cfxImpact(0, 0, { kind: 'fire' }) || C.cfxRingAt(0, 0, { r: 50 }) || C.cfxHit({ x: 0, y: 0, h: 60 }, 'fire', false, 1) || C.cfxBehind('pr_nova')) err('before the sprites are in, the old impacts and rings play');
 }
 
+// ---- spell effects, second pass: the Priest's mending is gold-white, a slam throws plain stone, no
+// painting's name is built while drawing, and a phone that cannot keep up thins its own effects
+{
+  const C = loadGame(['js/render/wrapfx.js', 'js/render/castfx.js']);
+  const mend = C.WX_FX.pr_mend.L.filter((L) => L.arc);
+  if (mend.length !== 2 || mend.some((L) => L.s[0] !== 'st_gold')) err('spell fx: the Priest\'s mending is a double helix of gold-white light (two st_gold ribbons)');
+  if (C.CFX_EL.earth.bits.some((n) => /pebble|rune/.test(n))) err('spell fx: a ground slam throws plain stones, not rune stones');
+  for (const [id, el] of Object.entries(C.CFX_EL)) if (el.ixKey !== 'ix_' + el.burst || el.cxKey !== (el.circle ? 'cx_' + el.circle : '')) err(`spell fx ${id}: its painting names are made once, not per frame`);
+  const P = C.wxPace, few0 = C.wxFew();
+  let now = 1000;
+  for (let i = 0; i < 120; i++) C.wxPaceTick((now += 55));
+  const slow = C.wxFew();
+  for (let i = 0; i < 200; i++) C.wxPaceTick((now += 16));
+  const early = C.wxFew();
+  for (let i = 0; i < 400; i++) C.wxPaceTick((now += 16));
+  const back = C.wxFew(), avg = P.avg;
+  C.wxPaceTick((now += 5000));
+  if (few0 || !slow || !early || back) err('spell fx: effects thin themselves under 25 frames a second and come back after a quick spell, never at once');
+  if (P.avg !== avg) err('spell fx: a pause (a hidden page) is not counted as a slow frame');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

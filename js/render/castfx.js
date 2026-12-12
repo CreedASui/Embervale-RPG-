@@ -17,18 +17,29 @@
 // keep the circle, the flash and the ring. Until the sprites have loaded every hook returns false and
 // the code-drawn effects play as before.
 
-const CFX_IMG = {}, CFX_BODY = {};
+const CFX_IMG = {}, CFX_BODY = {}, CFX_DARK = {};
 const CFX_CIRCLES = ['holy', 'sun', 'fire', 'frost', 'arcane', 'shadow', 'necro', 'storm', 'nature'];
 const CFX_BURSTS = ['fire', 'frost', 'holy', 'shadow', 'arcane', 'nature', 'storm', 'poison', 'steel', 'water', 'ring', 'shock'];
 function loadCastFx(data) {
   if (typeof Image === 'undefined') return;
   const one = (key) => {
     const img = new Image();
-    img.onload = () => { CFX_IMG[key] = img; CFX_BODY[key] = typeof wxBodied === 'function' ? wxBodied(img) : img; };
+    img.onload = () => { CFX_IMG[key] = img; CFX_BODY[key] = typeof wxBodied === 'function' ? wxBodied(img) : img; if (key[1] === 'x' && key[0] === 'c') CFX_DARK[key] = cfxDarkened(CFX_BODY[key]); };
     img.src = data && data[key] ? data[key] : 'assets/fx/' + key + '.webp';
   };
   for (const n of CFX_CIRCLES) one('cx_' + n);
   for (const n of CFX_BURSTS) one('ix_' + n);
+}
+// a circle's shape in deep shadow: laid just under it, it parts the circle from ground of its own hue
+// (a green circle on grass, a sun circle on lava)
+function cfxDarkened(img) {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas'); cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
+  const cx = cv.getContext('2d');
+  if (!cx) return null;
+  cx.drawImage(img, 0, 0);
+  cx.globalCompositeOperation = 'source-in'; cx.fillStyle = 'rgb(18,12,26)'; cx.fillRect(0, 0, cv.width, cv.height);
+  return cv;
 }
 function cfxOn() { return !!(CFX_IMG.ix_ring && CFX_IMG.cx_holy && typeof WX_IMG !== 'undefined' && WX_IMG.st_gold); }
 
@@ -51,8 +62,12 @@ const CFX_EL = {
   poison: { burst: 'poison', rgb: '150,235,90', bits: ['seed'], trail: 'st_life', plain: 1 },
   steel: { burst: 'steel', rgb: '255,236,190', bits: ['spark_star'], trail: 'st_wind', plain: 1 },
   blades: { burst: 'steel', rgb: '220,230,255', bits: ['steel1', 'spark_star'], plain: 1 },
-  earth: { burst: 'steel', rgb: '230,200,150', bits: ['stone1', 'pebble'], plain: 1 },
+  earth: { burst: 'steel', rgb: '230,200,150', bits: ['stone1'], plain: 1 },
 };
+// the names of each element's paintings, made once here so that no name is built while drawing
+for (const id in CFX_EL) { const el = CFX_EL[id]; el.cxKey = el.circle ? 'cx_' + el.circle : ''; el.ixKey = 'ix_' + el.burst; el.ringImg = null; }
+// its shock ring, tinted to its light once
+function cfxRingOf(el) { return el.ringImg || (el.ringImg = cfxTinted('ix_ring', el.rgb)); }
 const CFX_SCHOOL = { holy: 'holy', fire: 'fire', frost: 'frost', nature: 'nature', shadow: 'shadow', arcane: 'arcane', lightning: 'storm', physical: 'steel' };
 const CFX_KIND = { arrow: 'steel', arrowg: 'poison', holy: 'holy', fire: 'fire', frost: 'frost', shadow: 'shadow', arcane: 'arcane', nature: 'nature', hammer: 'sun', meteor: 'fire', bolt: 'storm' };
 // abilities whose look is not their school's
@@ -107,21 +122,21 @@ function cfxBurstAt(el, x, y, sz, ang, ring) {
 }
 
 // A ring tinted once per colour ('r,g,b' or '#rrggbb'), kept.
-const CFX_TINT = {};
+const CFX_TINT = {}; // name -> colour -> canvas
 let CFX_TINTS = 0;
 function cfxTinted(name, color) {
-  const key = name + color;
-  if (CFX_TINT[key] !== undefined) return CFX_TINT[key];
+  const by = CFX_TINT[name] || (CFX_TINT[name] = {});
+  if (by[color] !== undefined) return by[color];
   const img = CFX_IMG[name];
   if (!img || typeof document === 'undefined' || CFX_TINTS >= 40) return img || null;
   const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
   const cx = cv.getContext('2d');
-  if (!cx) return (CFX_TINT[key] = img);
+  if (!cx) return (by[color] = img);
   cx.drawImage(img, 0, 0);
   cx.globalCompositeOperation = 'source-atop'; cx.globalAlpha = 0.72;
   cx.fillStyle = color[0] === '#' ? color : `rgb(${color})`; cx.fillRect(0, 0, cv.width, cv.height);
   CFX_TINTS++;
-  return (CFX_TINT[key] = cv);
+  return (by[color] = cv);
 }
 
 // ---- hooks from the game ----------------------------------------------------------------------
@@ -205,6 +220,12 @@ function cfxFlat(ctx, img, x, y, rx, ry, rot) {
   ctx.restore();
 }
 const CFX_LIE = 0.27; // how flat the ground lies to the eye
+// what a circle is laid on: its shadow, a little wider and lower, then its dense body copy
+function cfxCircleBed(ctx, e, rx, rot, a) {
+  const dark = CFX_DARK[e.el.cxKey], body = CFX_BODY[e.el.cxKey];
+  if (dark) { ctx.globalAlpha = a * 0.5; cfxFlat(ctx, dark, e.x, e.y + 1.5, rx * 1.05, rx * 1.05 * CFX_LIE, rot); }
+  if (body) { ctx.globalAlpha = a * 0.85; cfxFlat(ctx, body, e.x, e.y, rx, rx * CFX_LIE, rot); }
+}
 
 // Under the units, over the ground: casting circles, shock rings, the far side of ground edges.
 function cfxUnder(ctx) {
@@ -226,11 +247,12 @@ function cfxUnder(ctx) {
       a = (1 - q) * (e.done ? 1 : 0.4 + 0.6 * e.k); grow = e.done ? 1 + 0.4 * (1 - (1 - q) * (1 - q)) : 1;
     } else a = 0.3 + 0.7 * e.k * e.k;
     a *= e.dim;
-    const img = CFX_IMG['cx_' + e.el.circle], rx = e.rx * (0.82 + 0.18 * Math.min(1, e.k * 4)) * grow, rot = Game.t * 0.55 + e.rx;
+    const img = CFX_IMG[e.el.cxKey], rx = e.rx * (0.82 + 0.18 * Math.min(1, e.k * 4)) * grow, rot = Game.t * 0.55 + e.rx;
+    if (!img) continue;
     const glow = wxLight(e.el.rgb, false);
-    ctx.globalAlpha = a * 0.6; cfxFlat(ctx, CFX_BODY['cx_' + e.el.circle], e.x, e.y, rx, rx * CFX_LIE, rot);
+    cfxCircleBed(ctx, e, rx, rot, a);
     ctx.globalCompositeOperation = 'lighter';
-    if (glow) { ctx.globalAlpha = a * (0.35 + 0.4 * e.k); ctx.drawImage(glow, e.x - rx * 1.15, e.y - rx * CFX_LIE * 1.5, rx * 2.3, rx * CFX_LIE * 3); }
+    if (glow && !S.few) { ctx.globalAlpha = a * (0.35 + 0.4 * e.k); ctx.drawImage(glow, e.x - rx * 1.15, e.y - rx * CFX_LIE * 1.5, rx * 2.3, rx * CFX_LIE * 3); }
     if (glow && e.out && e.done && e.out < 0.14) { ctx.globalAlpha = (1 - e.out / 0.14) * e.dim; ctx.drawImage(glow, e.x - rx * 1.5, e.y - rx * 0.75, rx * 3, rx); } // the flash of the release
     ctx.globalAlpha = a; cfxFlat(ctx, img, e.x, e.y, rx, rx * CFX_LIE, rot);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -270,7 +292,7 @@ function cfxEdge(ctx, g, front) {
   if (a <= 0) return;
   const gy = (g.y || GROUND) + 3, t = Game.t, few = cfxState.few;
   if (!front) {
-    const img = cfxTinted('ix_ring', el.rgb), br = few ? 1 : 0.97 + 0.03 * Math.sin(t * 2.6), rx = g.r * br;
+    const img = cfxRingOf(el), br = few ? 1 : 0.97 + 0.03 * Math.sin(t * 2.6), rx = g.r * br;
     if (img) {
       ctx.globalAlpha = a * 0.3; cfxFlat(ctx, img, g.x, gy, rx, rx * 0.19, 0);
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (few ? 0.5 : 0.45 + 0.2 * Math.sin(t * 2.6)); cfxFlat(ctx, img, g.x, gy, rx, rx * 0.19, 0);
@@ -302,7 +324,7 @@ function cfxTrail(ctx, p) {
   if (!el) return;
   const few = cfxState.few, big = p.kind === 'meteor' ? 1.6 : 1, ca = Math.cos(p.ang), sa = Math.sin(p.ang);
   const fade = Math.min(1, p.t / 0.08);
-  if (!el.plain) {
+  if (!el.plain && !few) {
     const glow = wxLight(el.rgb, false);
     if (glow) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * fade; ctx.drawImage(glow, p.x - 34 * big, p.y - 34 * big, 68 * big, 68 * big); ctx.globalCompositeOperation = 'source-over'; }
   }
@@ -336,7 +358,8 @@ function cfxOver(ctx) {
     b.t += dt;
     const k = b.t / b.life;
     if (k >= 1) { b.on = false; continue; }
-    const e = 1 - (1 - k) * (1 - k), img = CFX_IMG['ix_' + b.el.burst], body = CFX_BODY['ix_' + b.el.burst];
+    const e = 1 - (1 - k) * (1 - k), img = CFX_IMG[b.el.ixKey], body = CFX_BODY[b.el.ixKey];
+    if (!img) continue;
     const s = b.sz * (0.55 + 0.6 * e) / Math.max(img.naturalWidth, img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
     const a = k < 0.25 ? 1 : (1 - k) / 0.75;
     ctx.globalAlpha = a * 0.6; wxStamp(ctx, body, b.x, b.y, b.rot, dw, dh);
@@ -345,7 +368,7 @@ function cfxOver(ctx) {
     if (glow) { ctx.globalAlpha = (1 - k * 2) * 0.9; ctx.drawImage(glow, b.x - b.sz * 0.9, b.y - b.sz * 0.9, b.sz * 1.8, b.sz * 1.8); }
     ctx.globalAlpha = a; wxStamp(ctx, img, b.x, b.y, b.rot, dw, dh);
     if (b.ring) { // the shock ring, face on, racing out past the flash
-      const ring = cfxTinted('ix_ring', b.el.rgb), rr2 = b.sz * (0.35 + 0.95 * e);
+      const ring = cfxRingOf(b.el), rr2 = b.sz * (0.35 + 0.95 * e);
       if (ring) { ctx.globalAlpha = (1 - k) * 0.85; ctx.drawImage(ring, b.x - rr2, b.y - rr2, rr2 * 2, rr2 * 2); }
     }
     ctx.globalCompositeOperation = 'source-over';
