@@ -3294,5 +3294,66 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
 }
 
+// Facial hair: every style has a unique key and a label, 'default' keeps the race's own look (a dwarf
+// man's full beard, a bare face for everyone else and every woman), each style draws on every race
+// that offers it, from the side and from behind, a new hero stores the choice, a save from before it
+// loads as 'default', and the creation screen's Random only rolls indices inside its lists.
+{
+  const F = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js',
+    'js/render/units.js', 'js/render/hero.js', 'js/render/heroback.js']);
+  F.Store.get = (k, f) => f; F.Store.set = () => true;
+  const { FACIAL_HAIR, facialFor, facialHairOf, randomCreate } = F;
+  const keys = FACIAL_HAIR.map(([k]) => k);
+  if (new Set(keys).size !== keys.length) err('facial hair: every style key is unique');
+  if (keys[0] !== 'default' || !keys.includes('none')) err("facial hair: the list starts with 'default' and has 'none'");
+  if (keys.length < 11 || keys.length > 14) err(`facial hair: 10 to 12 styles besides the race's own, got ${keys.length - 1}`);
+  for (const [k, label] of FACIAL_HAIR) if (!/^[a-z]+$/.test(k) || !label || label.length > 15) err(`facial hair: ${k} needs a short label (it shows between the arrows), got '${label}'`);
+  for (const race of F.RACE_ORDER) {
+    const list = facialFor(race);
+    if (list[0][0] !== 'default' || !list.some(([k]) => k === 'none') || list.some(([k]) => !keys.includes(k))) err(`facial hair: ${race}'s list is drawn from FACIAL_HAIR, starting with 'default'`);
+    for (const body of ['m', 'f']) {
+      const own = facialHairOf(race, 'default', body === 'f');
+      if (own !== (race === 'dwarf' && body === 'm' ? 'full' : null)) err(`facial hair: a ${race} ${body === 'f' ? 'woman' : 'man'} keeps the race's own face by default, got ${own}`);
+      if (facialHairOf(race, 'none', body === 'f') !== null || facialHairOf(race, undefined, body === 'f') !== own || facialHairOf(race, 'nonsense', body === 'f') !== own) err(`facial hair: ${race}: 'none' is bare, a missing or unknown key is the race's own`);
+    }
+  }
+  if (facialHairOf('minotaur', 'moustache', false) !== null) err('facial hair: a style a race does not offer falls back to its own look');
+  // every style draws on every race that offers it: in profile standing, walking, striking, casting, fallen and riding, and from behind on a rope
+  const noop = () => {};
+  const grad = { addColorStop: noop };
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => grad : k === 'getTransform' ? () => ({ a: 1, b: 0 }) : k === 'measureText' ? () => ({ width: 10 }) : noop), set: (o, k, v) => { o[k] = v; return true; } });
+  let drawn = 0;
+  for (const race of F.RACE_ORDER) for (const [k] of facialFor(race)) for (const body of ['m', 'f']) for (const P of [{}, { moving: true, walk: 1.3 }, { atk: 0.3 }, { cast: true }, { dead: true }, { ride: true }, { climb: 1 }]) {
+    try {
+      const L = F.lookForPlayer({ race, cls: 'warrior', skin: F.RACES[race].skins[0], hair: F.RACES[race].hairs[0], hairStyle: 'default', facialHair: k, body, equip: F.starterGear('warrior') });
+      if (k !== 'default' && body === 'm' && L.fhair !== (k === 'none' ? null : k)) err(`facial hair: ${race} ${k} shows as ${L.fhair}`);
+      F.drawHumanoid(ctx, L, Object.assign({ t: 0.4, walk: 0, moving: false, atk: -1 }, P)); drawn++;
+    } catch (e) { err(`facial hair: ${race} ${k} (${body}) fails to draw: ${e.message}`); }
+  }
+  if (!drawn) err('facial hair: nothing was drawn');
+  // a new hero keeps the choice; one made without it, and a save from before it, read 'default'
+  const ch = F.newCharacter('Beard', 'human', 'warrior', '#fff', '#000', 'short', 'm', 'forked');
+  if (ch.facialHair !== 'forked' || F.makePlayer(ch).facialHair !== 'forked') err('facial hair: newCharacter stores the chosen style and the hero carries it');
+  if (F.newCharacter('Bare', 'human', 'warrior', '#fff', '#000').facialHair !== 'default') err("facial hair: a hero made without a choice has 'default'");
+  const old = JSON.parse(JSON.stringify(F.newCharacter('Old', 'dwarf', 'warrior', '#fff', '#000', 'braid')));
+  delete old.facialHair;
+  const op = F.makePlayer(old);
+  if (op.facialHair !== 'default' || F.lookForPlayer(op).fhair !== 'full') err("facial hair: a save from before facial hair loads as 'default' and a dwarf keeps his beard");
+  // Random: every index within its list, women mostly bare, dwarf men mostly bearded
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let fem = 0, femBare = 0, dw = 0, dwBeard = 0;
+  for (let i = 0; i < 4000; i++) {
+    const r = randomCreate(i % 2 ? rnd : () => 0.9999999999);
+    const R = F.RACES[r.race];
+    if (!R || !F.CLASSES[r.cls] || !['m', 'f'].includes(r.body)) { err(`random: bad pick ${JSON.stringify(r)}`); break; }
+    for (const [k, n] of [['skin', R.skins.length], ['hair', R.hairs.length], ['style', F.stylesFor(r.race).length], ['facial', facialFor(r.race).length]]) if (!(Number.isInteger(r[k]) && r[k] >= 0 && r[k] < n)) { err(`random: ${k} ${r[k]} is outside 0..${n - 1} for ${r.race}`); i = 1e9; }
+    if (!(i % 2)) continue; // the edge rolls (all 0.9999…) only check the ranges
+    if (r.body === 'f') { fem++; if (facialFor(r.race)[r.facial][0] === 'none') femBare++; }
+    else if (r.race === 'dwarf') { dw++; if (facialHairOf('dwarf', facialFor('dwarf')[r.facial][0], false)) dwBeard++; }
+  }
+  if (fem && femBare / fem < 0.75) err(`random: women are clean-shaven most of the time, got ${femBare}/${fem}`);
+  if (dw && dwBeard / dw < 0.75) err(`random: dwarf men are bearded most of the time, got ${dwBeard}/${dw}`);
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

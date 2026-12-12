@@ -428,6 +428,9 @@ function drawScarfTailsBack(ctx, col, shY, H, sx) {
   }
 }
 
+// How far below the head's centre a beard's sides show from behind (head radii), by style.
+const FH_BACK = { short: 1.05, chops: 1.0, full: 1.35, braided: 1.3, forked: 1.45, long: 1.7 };
+
 // The back of a head: skull, ears, hair by style, or the back of a helm, cap or hood.
 function drawHeroHeadBack(ctx, L, x, y, r, o) {
   const skin = L.skin || '#e0b090', race = L.race || 'human', hair = L.hair || '#3a2a1a';
@@ -470,6 +473,14 @@ function drawHeroHeadBack(ctx, L, x, y, r, o) {
       ctx.fillStyle = ec; ctx.fill(); ink(ctx, 0.95);
     } else if (L.ears === 'big') blob(ctx, s * r * 1.18, r * 0.02, r * 0.4, r * 0.5, ec, s * 0.25);
     else blob(ctx, s * r * 0.98 * wide, r * 0.16, r * 0.16, r * 0.26, ec);
+  }
+  // a beard broad enough to show from behind: its sides, past the jaw, either side of the neck
+  const fh = L.fhair !== undefined ? L.fhair : L.beard ? 'full' : null, fl = FH_BACK[fh];
+  if (fl) for (let s = -1; s <= 1; s += 2) {
+    const lo = mino ? 0.35 : 0; // a bull's beard grows lower, under the muzzle
+    ctx.beginPath(); ctx.moveTo(s * r * 0.62 * wide, r * (0.4 + lo)); ctx.quadraticCurveTo(s * r * 1.06 * wide, r * (0.75 + lo), s * r * (0.74 + fl * 0.06) + sx * fl * 0.4, r * (fl + lo));
+    ctx.quadraticCurveTo(s * r * 0.5, r * (fl * 0.85 + lo), s * r * 0.38, r * (0.75 + lo)); ctx.closePath();
+    ctx.fillStyle = hb(s * r, r * 0.3, 0, r * fl); ctx.fill(); ink(ctx, 0.9);
   }
   // skull
   const skull = () => { ctx.beginPath(); ctx.ellipse(0, 0, r * wide, r, 0, 0, TAU); };
