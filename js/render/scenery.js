@@ -53,6 +53,70 @@ function loadPaintedBackdrops(onLoad) {
   }
 }
 
+// The sky above (assets/bg/<name>_up.webp, outpainted from the backdrop itself with SpriteCook; see
+// tools/backdrop_up.py): the same scene painted on upward, for the view that rises on a high ledge
+// and looks over the backdrop's top edge. Every backdrop of a screen with a second tier of ledges
+// has one; towns, lairs and fishing spots are flat and never rise that far. The image is as wide as
+// its backdrop and drawn at the backdrop's own scale. Its lowest rows repaint the backdrop's first
+// rows and end in a band whose alpha falls to nothing: they are laid over the backdrop (under the
+// ledges and landmarks), so the two paintings cross-fade where they agree best. The number here is
+// how many image rows lie over the backdrop, as tools/backdrop_up.py printed it for that painting.
+const BG_UP = {
+  meadow: 208, orchard: 96, forest: 56, graveyard: 56, barrows: 56, beach: 128, cave: 56, shoals: 156,
+  savanna: 200, wallow: 160, swamp: 56, rotwood: 212, volcanic: 56, glass: 60, jungle: 156, zigg: 64,
+  falls: 208, snow: 216, citadel: 128, tundra: 68, sky: 108, prism: 56,
+};
+// Only the current screen's is held (each is about 3 MB decoded): { key, img, ok }.
+const BG_UP_NOW = { key: null, img: null, ok: false };
+function backdropUpKey(sc) { const key = sc && !sc.town && (sc.bg || sc.theme); return key && BG_UP[key] ? key : null; }
+// Asks for the screen's painting (dropping the last screen's); onLoad(key) when it is ready.
+function loadBackdropUp(sc, onLoad) {
+  const key = backdropUpKey(sc), N = BG_UP_NOW;
+  if (N.key === key || typeof Image === 'undefined') return;
+  N.key = key; N.img = null; N.ok = false;
+  if (!key) return;
+  const img = N.img = new Image();
+  img.onload = () => { if (N.img === img) { N.ok = true; onLoad(key); } };
+  artSrc(img, 'assets/bg/' + key + '_up.webp');
+}
+// The screen's painting, if it is the one held and loaded: { img, vs, lap, rows }: vs is the scale
+// drawPainted gives the backdrop above its floor (stage pixels per image row), lap the image rows
+// over the backdrop and rows those above it.
+function backdropUp(sc) {
+  const key = backdropUpKey(sc), N = BG_UP_NOW, bg = key && BG_IMAGES[key];
+  if (!bg || N.key !== key || !N.ok) return null;
+  const lap = Math.min(BG_UP[key], N.img.naturalHeight - 1);
+  return { img: N.img, vs: GROUND / (PAINTED_BG[key] * bg.naturalHeight), lap, rows: N.img.naturalHeight - lap };
+}
+// Lays the painting's lowest rows over the backdrop's first rows (drawPainted, before its tints).
+function drawBackdropLap(ctx, sc) {
+  const u = backdropUp(sc);
+  if (u) ctx.drawImage(u.img, 0, u.rows, u.img.naturalWidth, u.lap, 0, 0, VW, u.lap * u.vs);
+}
+// The part above the backdrop at the canvas's scale, with the screen's own tints, or null while it
+// is not there: { cv, h, pad, top }, h stage pixels tall, the lowest `pad` of them a sliver of the
+// lap again so no gap can show where the two canvases meet; top is the colour beyond its upper
+// edge, where the canvas can be read.
+function buildBackdropUp(sc, k) {
+  const u = typeof document !== 'undefined' && backdropUp(sc);
+  if (!u) return null;
+  const padRows = Math.min(4, u.lap), pad = padRows * u.vs, h = u.rows * u.vs + pad, cv = document.createElement('canvas');
+  cv.width = Math.round(VW * k); cv.height = Math.max(1, Math.round(h * k));
+  const ctx = cv.getContext('2d');
+  ctx.scale(cv.width / VW, cv.height / h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(u.img, 0, 0, u.img.naturalWidth, u.rows + padRows, 0, 0, VW, h);
+  if (sc.tint) { ctx.fillStyle = rgba(sc.tint, 0.32); ctx.fillRect(0, 0, VW, h); } // as drawPainted tints the backdrop
+  if (sc.feat && sc.feat.includes('withered')) { ctx.fillStyle = 'rgba(80,40,90,0.22)'; ctx.fillRect(0, 0, VW, h); }
+  const top = backdropTopColor(cv);
+  if (top) { // its upper edge melts into one colour, for a view that ever rose past it
+    const g = ctx.createLinearGradient(0, 0, 0, 28);
+    g.addColorStop(0, `rgba(${top},1)`); g.addColorStop(1, `rgba(${top},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, 28);
+  }
+  return { cv, h, pad, top: top ? `rgb(${top})` : null };
+}
+
 // Painted buildings and landmarks (assets/buildings/<id>.webp, SpriteCook), each
 // standing on the bottom edge of its image. Landmark features and cave, crypt,
 // temple and gate entrances use them; without the image the drawn version stays.
@@ -177,6 +241,7 @@ function drawPainted(ctx, sc, th, R, img, feet, townPainted) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, W, fy, 0, 0, VW, GROUND);
   ctx.drawImage(img, 0, fy, W, H - fy, 0, GROUND, VW, VH - GROUND);
+  if (!townPainted) drawBackdropLap(ctx, sc); // the painting above it laps over its first rows (BG_UP)
   if (sc.tint) { ctx.fillStyle = rgba(sc.tint, 0.32); ctx.fillRect(0, 0, VW, VH); }
   if (sc.lava) { const g = ctx.createLinearGradient(0, GROUND - 120, 0, VH); g.addColorStop(0, 'rgba(255,90,20,0)'); g.addColorStop(1, 'rgba(255,90,20,0.35)'); ctx.fillStyle = g; ctx.fillRect(0, GROUND - 120, VW, VH); }
   if (sc.feat && sc.feat.includes('withered')) { ctx.fillStyle = 'rgba(80,40,90,0.22)'; ctx.fillRect(0, 0, VW, VH); }

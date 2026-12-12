@@ -8,9 +8,9 @@ const SIGN_FACE = {
   jungle: { cx: 0.47, cy: 0.2, mw: 0.56, ink: '#f4e8c0', lip: 'rgba(0,0,0,0.7)' },          // a dark vine-hung board
 };
 // The view's rise on high ledges: room kept between the stage's top edge and the hero's head when
-// standing (the top bars are about 70 high) and in a jump, the most it rises, and the height over
-// which the sky above the backdrop melts into one colour.
-const CAM_TOP_ROOM = 84, CAM_AIR_ROOM = 22, CAM_UP_MAX = 240, CAM_SKY_FADE = 150;
+// standing (the top bars are about 70 high) and in a jump, the most it rises, and how many of a
+// backdrop's last rows melt into one colour where no painting continues it upward.
+const CAM_TOP_ROOM = 84, CAM_AIR_ROOM = 22, CAM_UP_MAX = 240, CAM_SKY_FADE = 44;
 // The average colour of a backdrop's top rows, as "r,g,b"; null where the canvas cannot be read.
 function backdropTopColor(bg) {
   try {
@@ -140,7 +140,15 @@ const Render = {
 
   prepareScreen(sc, force) {
     if (!force && this.bgFor === sc.id) return;
+    // the painting above the backdrop, for the raised view: asked for per screen; once it is there the
+    // backdrop is built again with it (the clouds and weather of the screen carry on)
+    loadBackdropUp(sc, (key) => {
+      const s = Game.screen;
+      if (!s || this.bgFor !== s.id || backdropUpKey(s) !== key) return;
+      this.bg = buildBackdrop(s, this.k); this.bgUp = buildBackdropUp(s, this.k); this.skyTop = undefined;
+    });
     this.bg = buildBackdrop(sc, this.k);
+    this.bgUp = buildBackdropUp(sc, this.k);
     if (this.bgFor !== sc.id) this.camY = 0;
     this.bgFor = sc.id; this.skyTop = undefined;
     const R = makeRng('clouds' + sc.id);
@@ -257,20 +265,41 @@ const Render = {
     return Math.abs(want - y) < 0.4 ? want : y;
   },
 
-  // The raised view looks over the top of the painted backdrop. The sky goes on there: the
-  // backdrop's top mirrored upward, melting into the colour of its upper edge.
+  // The raised view looks over the top of the painted backdrop. The scene goes on there: its own
+  // painting continued upward (bgUp; see BG_UP in scenery.js, which also cross-fades the two inside
+  // the backdrop's first rows). A backdrop without one, or whose painting is still loading, melts
+  // into the colour of its upper edge instead: the fade deepens over the backdrop's last rows as
+  // the view climbs past them.
   drawSkyAbove(ctx, cam, camY) {
-    const h = Math.ceil(camY - (VH - STAGE_H) + 14); // rows above the backdrop in view, and a little for a screen shake
+    const over = camY - (VH - STAGE_H), h = Math.ceil(over + 14); // rows above the backdrop in view, and a little for a screen shake
     if (h <= 0) return;
-    const bg = this.bg;
-    ctx.save(); ctx.scale(1, -1);
-    ctx.drawImage(bg, 0, 0, bg.width, Math.min(bg.height, (h * bg.height) / VH), -cam, 0, WORLD_W, h);
-    ctx.restore();
-    if (this.skyTop === undefined) this.skyTop = backdropTopColor(bg);
-    if (!this.skyTop) return;
-    const g = ctx.createLinearGradient(0, 0, 0, -CAM_SKY_FADE);
-    g.addColorStop(0, `rgba(${this.skyTop},0)`); g.addColorStop(1, `rgba(${this.skyTop},1)`);
-    ctx.fillStyle = g; ctx.fillRect(0, -h, VW, h);
+    const up = this.bgUp;
+    if (up) {
+      const top = up.h - up.pad;
+      ctx.drawImage(up.cv, -cam, -top, WORLD_W, up.h);
+      if (h > top) { ctx.fillStyle = up.top || this.skyColor(); ctx.fillRect(0, -h, VW, h - top + 1); }
+      return;
+    }
+    const col = this.skyColor();
+    ctx.fillStyle = col; ctx.fillRect(0, -h, VW, h + 0.5);
+    if (over <= 0) return;
+    if (!this.skyFade) { // made once per screen
+      const g = this.skyFade = ctx.createLinearGradient(0, 0, 0, CAM_SKY_FADE);
+      g.addColorStop(0, col); g.addColorStop(1, col.replace('rgb(', 'rgba(').replace(')', ',0)'));
+    }
+    ctx.globalAlpha = Math.min(1, over / 24);
+    ctx.fillStyle = this.skyFade; ctx.fillRect(0, 0, VW, CAM_SKY_FADE);
+    ctx.globalAlpha = 1;
+  },
+  // The colour of the backdrop's upper edge as rgb(r,g,b): read off the backdrop where the canvas can
+  // be read, else the theme's own sky or wall colour.
+  skyColor() {
+    if (this.skyTop === undefined) {
+      const c = backdropTopColor(this.bg), th = sceneTheme(Game.screen);
+      this.skyTop = c ? `rgb(${c})` : `rgb(${hexToRgb(th.sky ? th.sky[0] : th.wall || '#000000').join(',')})`;
+      this.skyFade = null;
+    }
+    return this.skyTop;
   },
 
   drawAmbient(ctx, sc, th, dt) {

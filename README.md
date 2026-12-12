@@ -72,6 +72,18 @@ better for your class, materials and potions. Stable masters offer fast travel
 between discovered towns. On a high ledge the view rises with the hero, so nobody
 stands under the health bar, and the sky goes on above the painted backdrop.
 
+**The sky above.** Jump from a top ledge and the view looks over the upper edge of the backdrop.
+What it finds there is painted: each of the 22 backdrops that carry a second tier of ledges (the
+nine zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
+its own scene continued upward (`assets/bg/<name>_up.webp`): the sunset's clouds climb on over the
+savanna, the canopy closes over the forest and the jungle, the cavern's roof hangs with more
+stalactites, the Citadel's vaults rise into the dark, the aurora and the stars go on over the
+tundra and Starfall. Each was outpainted from the top of the backdrop itself with SpriteCook and
+cut with `tools/backdrop_up.py`, which lines the two paintings up and fades the new one out
+across the backdrop's first rows where they agree best, so there is no seam to find. Only the
+current screen's is held in memory; while it loads, or on a backdrop without one, the top melts
+softly into the sky's own colour. Towns, lairs and fishing spots are flat and never rise that far.
+
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
 the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
