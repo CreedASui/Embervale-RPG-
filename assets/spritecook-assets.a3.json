@@ -298,5 +298,110 @@
   "asset_id": "ba42f0fd-2a94-40e5-965d-bfba958dc61c",
   "label": "wrap fx sheet 2: runes, sparks, flakes, embers, motes / zap2",
   "file": "assets/fx/wx_zap2.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / holy",
+  "file": "assets/fx/cx_holy.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / sun",
+  "file": "assets/fx/cx_sun.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / fire",
+  "file": "assets/fx/cx_fire.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / frost",
+  "file": "assets/fx/cx_frost.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / shadow",
+  "file": "assets/fx/cx_shadow.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / necro",
+  "file": "assets/fx/cx_necro.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / storm",
+  "file": "assets/fx/cx_storm.webp"
+ },
+ {
+  "asset_id": "b8535d3a-d9f2-4e37-ba03-d8420b300d5e",
+  "label": "casting circles sheet: nine schools / nature",
+  "file": "assets/fx/cx_nature.webp"
+ },
+ {
+  "asset_id": "2e48a41c-e419-48d5-a7b7-1f8ed4ce8571",
+  "label": "casting circle: arcane (seven-pointed star)",
+  "file": "assets/fx/cx_arcane.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / fire",
+  "file": "assets/fx/ix_fire.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / frost",
+  "file": "assets/fx/ix_frost.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / holy",
+  "file": "assets/fx/ix_holy.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / shadow",
+  "file": "assets/fx/ix_shadow.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / arcane",
+  "file": "assets/fx/ix_arcane.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / nature",
+  "file": "assets/fx/ix_nature.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / storm",
+  "file": "assets/fx/ix_storm.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / poison",
+  "file": "assets/fx/ix_poison.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / steel",
+  "file": "assets/fx/ix_steel.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / water",
+  "file": "assets/fx/ix_water.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / ring",
+  "file": "assets/fx/ix_ring.webp"
+ },
+ {
+  "asset_id": "d7126a9b-b954-460a-95a7-9f6075da9258",
+  "label": "impact bursts and shock rings sheet / shock",
+  "file": "assets/fx/ix_shock.webp"
  }
 ]

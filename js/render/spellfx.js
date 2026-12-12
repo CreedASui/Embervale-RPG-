@@ -15,6 +15,7 @@ function loadSpellFx() {
   if (typeof Image === 'undefined' || typeof SPELL_FX_META === 'undefined') return;
   const load = (data) => {
     if (typeof loadWrapFx === 'function') loadWrapFx(data); // the wrap-around elements travel in the same pack
+    if (typeof loadCastFx === 'function') loadCastFx(data); // and the casting circles and impact flashes (js/render/castfx.js)
     for (const id in SPELL_FX_META) {
       const img = new Image();
       img.onload = () => { FX_IMG[id] = img; tintFx(id, img); };
@@ -60,18 +61,21 @@ function drawFxFrame(ctx, id, fr, x, y, h, flip, alpha) {
 
 // After an ability resolves: its burst on the target or the caster.
 function spellFxCast(c, ab, t) {
+  if (typeof cfxCast === 'function') cfxCast(c, ab); // an area burst rolls a ring out along the ground
   if (typeof wrapCast === 'function' && wrapCast(c, ab)) return; // it circles the body instead (js/render/wrapfx.js)
   const m = spellFx(ab.id);
   if (!m || (m.mode !== 'hit' && m.mode !== 'self')) return;
   const u = m.mode === 'hit' && t && t !== c && t.alive !== undefined ? t : c;
   const h = Math.max(70, u.h) * (m.s || 1.3) * FX_SIZE;
   const y = m.ay > 0.65 ? footY(u) + 4 : u.y - u.h * 0.5; // ground-standing art sits on the feet
-  Game.fx.push({ type: 'spell', ab: ab.id, x: u.x, y, h, flip: c.facing < 0, t: 0, life: m.life || 0.8 });
+  Game.fx.push({ type: 'spell', ab: ab.id, x: u.x, y, h, flip: c.facing < 0, t: 0, life: m.life || 0.8, back: typeof cfxBehind === 'function' && cfxBehind(ab.id) });
 }
 
-function drawSpellFx(ctx, f) {
+// A burst that would cover a body (f.back) is drawn twice: whole behind the units (under, from
+// cfxUnder), and only as a faint veil over them, so whoever stands in it can still be read.
+function drawSpellFx(ctx, f, under) {
   const k = f.t / f.life;
-  const a = k < 0.08 ? k / 0.08 : k > 0.8 ? (1 - k) / 0.2 : 1;
+  const a = (k < 0.08 ? k / 0.08 : k > 0.8 ? (1 - k) / 0.2 : 1) * (f.back && !under ? 0.3 : 1);
   const pop = 0.85 + 0.15 * Math.min(1, k / 0.12);
   const m = SPELL_FX_META[f.ab];
   drawFxFrame(ctx, f.ab, Math.min(m.f - 1, k * m.f), f.x, f.y, f.h * pop, f.flip, Math.max(0, a)); // a burst plays through once

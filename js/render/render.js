@@ -193,6 +193,7 @@ const Render = {
     this.drawAmbient(ctx, sc, th, dt);
     ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
+    if (typeof cfxUnder === 'function') cfxUnder(ctx); // casting circles, shock rings, the far edge of ground effects
     this.drawObjects(ctx);
     drawHazards(ctx); drawRiftSeal(ctx); this.drawWaves(ctx);
 
@@ -221,6 +222,7 @@ const Render = {
     if (Game.screen.feat && Game.screen.feat.includes('bridge') && !Game.screen.town) { ctx.save(); ctx.scale(WORLD_W / VW, 1); drawBridge(ctx, 'front'); ctx.restore(); }
     this.drawProjectiles(ctx);
     this.drawFx(ctx);
+    if (typeof cfxOver === 'function') cfxOver(ctx); // impact flashes, debris, the near edge of ground effects
     this.drawParticles(ctx);
     // nameplates, nudged upward when neighbours would overlap (closer than their bars, or than half of
     // each one's name)
@@ -879,6 +881,7 @@ const Render = {
 
   drawProjectiles(ctx) {
     for (const p of Game.projectiles) {
+      if (typeof cfxTrail === 'function') cfxTrail(ctx, p); // its light and the ribbon it drags
       if (drawProjectileFx(ctx, p)) continue;
       const c = projColor(p.kind);
       ctx.save(); ctx.translate(p.x, p.y);

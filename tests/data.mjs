@@ -2760,5 +2760,55 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (W.wrapFxHook('heal', hero.x, hero.y, { u: hero, by: hero }) || W.wrapCast(hero, G.ABIL.pr_mend)) err('before the sprites are in, the old effects play');
 }
 
+// ---- casting circles, bolt trails, impacts and ground edges (js/render/castfx.js): every spell with a
+// cast time has a circle of its school, every bolt an element, every sprite ships and is recorded
+{
+  const C = loadGame(['js/render/wrapfx.js', 'js/render/castfx.js']);
+  const { CFX_EL, CFX_CIRCLES, CFX_BURSTS, CFX_AB, CFX_AREA, CFX_BACK, CFX_GROUND, CFX_KIND, CFX_BITS, CFX_BURST, CFX_CIRC, CFX_RING, WX_SPRITES } = C;
+  const fxDir = new URL('../assets/fx/', import.meta.url);
+  const all = fs.readdirSync(fxDir);
+  const kept = JSON.parse(fs.readFileSync(new URL('../assets/spritecook-assets.a3.json', import.meta.url), 'utf8'));
+  for (const [pre, list] of [['cx_', CFX_CIRCLES], ['ix_', CFX_BURSTS]]) {
+    for (const n of list) if (!all.includes(`${pre}${n}.webp`)) err(`cast fx: no assets/fx/${pre}${n}.webp`);
+    for (const f of all.filter((f) => f.startsWith(pre))) {
+      if (!list.includes(f.slice(3, -5))) err(`cast fx: assets/fx/${f} ships and is never loaded`);
+      if (!kept.some((k) => k.file === `assets/fx/${f}` && /^[0-9a-f-]{36}$/.test(k.asset_id))) err(`cast fx: ${f} is not in assets/spritecook-assets.a3.json`);
+    }
+  }
+  const usedC = new Set(), usedB = new Set(['ring', 'shock']);
+  for (const [id, el] of Object.entries(CFX_EL)) {
+    if (el.circle) { usedC.add(el.circle); if (!CFX_CIRCLES.includes(el.circle)) err(`cast fx ${id}: circle ${el.circle} is not painted`); }
+    usedB.add(el.burst); if (!CFX_BURSTS.includes(el.burst)) err(`cast fx ${id}: burst ${el.burst} is not painted`);
+    if (!/^\d+,\d+,\d+$/.test(el.rgb)) err(`cast fx ${id}: its light needs a colour`);
+    if (!el.bits || !el.bits.length) err(`cast fx ${id}: throws nothing off`);
+    for (const n of el.bits) if (!WX_SPRITES.includes(n)) err(`cast fx ${id}: bit ${n} is not painted`);
+    if (el.trail && !WX_SPRITES.includes(el.trail)) err(`cast fx ${id}: trail ${el.trail} is not painted`);
+    if (el.trail && !el.trail.startsWith('st_')) err(`cast fx ${id}: a trail is a streak`);
+  }
+  for (const n of CFX_CIRCLES) if (!usedC.has(n)) err(`cast fx: circle ${n} is loaded and no element uses it`);
+  for (const n of CFX_BURSTS) if (!usedB.has(n)) err(`cast fx: burst ${n} is loaded and no element uses it`);
+  for (const [name, map] of Object.entries({ CFX_AB, CFX_AREA, CFX_BACK, CFX_GROUND })) for (const [id, v] of Object.entries(map)) {
+    if (!G.ABIL[id]) err(`cast fx: ${name} names ${id}, which is not an ability`);
+    if (typeof v === 'string' && !CFX_EL[v]) err(`cast fx: ${name}.${id} names the element ${v}, which is not made`);
+  }
+  const meta = fs.readFileSync(new URL('../js/render/spellfxmeta.js', import.meta.url), 'utf8');
+  for (const id of Object.keys(CFX_BACK)) if (!new RegExp(`\\b${id}: \\{[^}]*mode: '(hit|self)'`).test(meta)) err(`cast fx: ${id} is drawn behind the units and has no burst strip`);
+  for (const id of Object.keys(CFX_GROUND)) if (!new RegExp(`\\b${id}: \\{[^}]*mode: 'ground'`).test(meta)) err(`cast fx: ${id} has a living edge and no ground strip`);
+  // every spell with a cast time charges over a circle; every bolt the game fires has an element
+  for (const [id, ab] of Object.entries(G.ABIL)) {
+    const el = C.cfxElOf(ab);
+    if (ab.cast && !(el && el.circle)) err(`cast fx: ${id} (${ab.name}) has a cast time and no casting circle`);
+    if (ab.school !== 'physical' && !el) err(`cast fx: ${id} (${ab.name}) has no element`);
+  }
+  const coreSrc = ['core', 'data'].map((d) => fs.readdirSync(new URL(`../js/${d}/`, import.meta.url)).map((f) => fs.readFileSync(new URL(`../js/${d}/${f}`, import.meta.url), 'utf8')).join('\n')).join('\n');
+  for (const m of coreSrc.matchAll(/fireProjectile\([^,]+,[^,]+, '(\w+)'/g)) if (m[1] !== 'web' && !CFX_EL[CFX_KIND[m[1]]]) err(`cast fx: a ${m[1]} projectile has no element`);
+  for (const sc of Object.keys(G.SCHOOL_COLOR)) if (!CFX_EL[C.CFX_SCHOOL[sc]]) err(`cast fx: the ${sc} school has no element`);
+  if (C.cfxElOf(G.ABIL.p_heal) !== CFX_EL.sun || C.cfxElOf(G.ABIL.s_bolt) !== CFX_EL.storm || C.cfxElOf(G.ABIL.s_heal) !== CFX_EL.water || C.cfxElOf(G.ABIL.h_quick, 'arrow') !== CFX_EL.steel || C.cfxElOf(null, 'frost') !== CFX_EL.frost) err('cast fx: a class keeps its own look (dawn sun, storm, tide, steel)');
+  // bounded: fixed pools, nothing grows
+  if (CFX_BITS.length > 96 || CFX_BURST.length > 16 || CFX_CIRC.length > 8 || CFX_RING.length > 12) err('cast fx: the pools are small and fixed');
+  // before the sprites are in (and in every headless run) the code-drawn effects play
+  if (C.cfxOn() || C.cfxImpact(0, 0, { kind: 'fire' }) || C.cfxRingAt(0, 0, { r: 50 }) || C.cfxHit({ x: 0, y: 0, h: 60 }, 'fire', false, 1) || C.cfxBehind('pr_nova')) err('before the sprites are in, the old impacts and rings play');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
