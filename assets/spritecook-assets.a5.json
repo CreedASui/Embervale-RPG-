@@ -1338,5 +1338,450 @@
   "asset_id": "02060cc0-108f-453f-8f68-c33aaeb04d6e",
   "label": "Decoration: zigg_urn (sheet: jungle and ruin decorations)",
   "file": "assets/props/dc_zigg_urn.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_o4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_o4.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bfly_b4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bfly_b4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: moth1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_moth1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: moth2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_moth2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: bee1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_bee1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: bee2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_bee2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: dfly1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_dfly1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: dfly2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_dfly2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f1 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f2 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f3 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: sparrow_f4 (sheet lf_flyers)",
+  "file": "assets/props/lf_sparrow_f4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f3 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f3.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: gull_f4 (sheet lf_flyers2)",
+  "file": "assets/props/lf_gull_f4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f2.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f3 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f3.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: crow_f4 (sheet lf_flyers2)",
+  "file": "assets/props/lf_crow_f4.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat1 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat1.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat2 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat2.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat3 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat3.webp"
+ },
+ {
+  "asset_id": "aa2e7028-d6a5-4910-a7e9-d060c31b6d38",
+  "label": "Scenery life: bat4 (sheet lf_flyers)",
+  "file": "assets/props/lf_bat4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: sparrow_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_sparrow_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: gull_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_gull_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g1 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g2 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g3 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crow_g4 (sheet lf_ground)",
+  "file": "assets/props/lf_crow_g4.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab1 (sheet lf_ground)",
+  "file": "assets/props/lf_crab1.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab2 (sheet lf_ground)",
+  "file": "assets/props/lf_crab2.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab3 (sheet lf_ground)",
+  "file": "assets/props/lf_crab3.webp"
+ },
+ {
+  "asset_id": "33a47c06-89d0-4990-bb74-c90e9be36781",
+  "label": "Scenery life: crab4 (sheet lf_ground)",
+  "file": "assets/props/lf_crab4.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: frog1 (sheet lf_flyers2)",
+  "file": "assets/props/lf_frog1.webp"
+ },
+ {
+  "asset_id": "4cc9d18c-2451-4ac1-acb3-b84660ae0d58",
+  "label": "Scenery life: frog2 (sheet lf_flyers2)",
+  "file": "assets/props/lf_frog2.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_oak (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_oak.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_willow (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_willow.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_maple (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_maple.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_dry (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_dry.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: leaf_jungle (sheet lf_bits)",
+  "file": "assets/props/lf_leaf_jungle.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: petal_pink (sheet lf_bits)",
+  "file": "assets/props/lf_petal_pink.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: petal_white (sheet lf_bits)",
+  "file": "assets/props/lf_petal_white.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: seed (sheet lf_bits)",
+  "file": "assets/props/lf_seed.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: feather (sheet lf_bits)",
+  "file": "assets/props/lf_feather.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: ember (sheet lf_bits)",
+  "file": "assets/props/lf_ember.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: cinder (sheet lf_bits)",
+  "file": "assets/props/lf_cinder.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: ash (sheet lf_bits)",
+  "file": "assets/props/lf_ash.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: spore (sheet lf_bits)",
+  "file": "assets/props/lf_spore.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: star (sheet lf_bits)",
+  "file": "assets/props/lf_star.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: shard (sheet lf_bits)",
+  "file": "assets/props/lf_shard.webp"
+ },
+ {
+  "asset_id": "5943571c-7699-41ea-b3c6-0775095be2a1",
+  "label": "Scenery life: firefly (sheet lf_bits)",
+  "file": "assets/props/lf_firefly.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp1 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp2 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp3 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: wisp4 (sheet lf_fx)",
+  "file": "assets/props/lf_wisp4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke1 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke2 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke3 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: smoke4 (sheet lf_fx)",
+  "file": "assets/props/lf_smoke4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash1 (sheet lf_fx)",
+  "file": "assets/props/lf_splash1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash2 (sheet lf_fx)",
+  "file": "assets/props/lf_splash2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: splash3 (sheet lf_fx)",
+  "file": "assets/props/lf_splash3.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: ripple (sheet lf_fx)",
+  "file": "assets/props/lf_ripple.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: fish1 (sheet lf_fx)",
+  "file": "assets/props/lf_fish1.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: fish2 (sheet lf_fx)",
+  "file": "assets/props/lf_fish2.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: carp (sheet lf_fx)",
+  "file": "assets/props/lf_carp.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant1 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant1.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant2 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant2.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant3 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant3.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: pennant4 (sheet lf_banners)",
+  "file": "assets/props/lf_pennant4.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker1 (sheet lf_banners)",
+  "file": "assets/props/lf_marker1.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker2 (sheet lf_banners)",
+  "file": "assets/props/lf_marker2.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker3 (sheet lf_banners)",
+  "file": "assets/props/lf_marker3.webp"
+ },
+ {
+  "asset_id": "d7bbcd4e-f205-419f-b87e-0ddbef154dd4",
+  "label": "Scenery life: marker4 (sheet lf_banners)",
+  "file": "assets/props/lf_marker4.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: snow_curl (sheet lf_fx)",
+  "file": "assets/props/lf_snow_curl.webp"
+ },
+ {
+  "asset_id": "a6a05ed1-ae2d-4c6b-a0e0-9cbc7d9cad7b",
+  "label": "Scenery life: snow_streak (sheet lf_fx)",
+  "file": "assets/props/lf_snow_streak.webp"
  }
 ]

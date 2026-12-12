@@ -329,6 +329,19 @@ cast painted, animated effects: fireballs and bone lances in flight, lightning a
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
 The game menu and its settings (sound, music, volume, comfort) use a painted interface kit of their own.
 
+**Dressed and living zones.** Every zone and town stands in painted decoration of its own
+(`js/data/decor.js`, `js/render/decor.js`): flower clumps, mossy stones and a wayside shrine in the
+meadows, drowned posts and lanterns in the fen, basalt and charred trunks under the volcano, market
+stalls, wells and lamp posts in the towns, placed by rule from the screen's id (the same on every
+visit) in two depth layers and always clear of townsfolk, doors, chests, ropes and ledges. Around it
+the scenery moves (`js/data/life.js`, `js/render/life.js`): butterflies and bees keep to the flowers,
+sparrows, crows and gulls sit on stones and posts and take off when you come near, bats cross the
+caves, will-o-wisps hover by the barrow stones, fireflies blink over the swamp, crabs work the sand,
+frogs hop, a fish leaps where there is water, leaves, petals, ash and embers drift, snow gusts blow
+past, chimneys smoke, banners flutter, lanterns and braziers flicker, and grass leans in the wind and
+bends when you run through it. All of it is scenery (nothing can be targeted or picked up), a screen
+holds at most 34 moving sprites, and Reduce motion in the settings stills it.
+
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
 and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of
 pickups climbs, your own killing blow rings, and fanfares play in the key of the music, which

@@ -2748,5 +2748,69 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!(frame.indexOf('Decor.prepare(') > 0 && frame.indexOf('Decor.drawBack(') > 0 && frame.indexOf('Decor.drawFront(') > frame.indexOf('Decor.drawBack('))) err('render.js prepares the decoration and draws its back layer before its front layer');
 }
 
+// Scenery life (js/data/life.js): every sprite has its painting, every screen's life is the same on
+// every visit, stays on the screen and off the townsfolk, and none of it is a creature.
+{
+  const D = loadGame();
+  const root = new URL('../', import.meta.url);
+  const has = (f) => fs.existsSync(new URL(f, root));
+  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  const sprites = Object.keys(D.LIFE_SPR);
+  for (const n of sprites) {
+    const [w, h, ax, ay] = D.LIFE_SPR[n];
+    if (!(w > 2 && w < 80 && h > 2 && h < 130 && ax >= 0 && ax <= 1 && ay >= 0 && ay <= 1)) err(`life sprite ${n}: size or anchor`);
+    if (!has(`assets/props/lf_${n}.webp`)) err(`life sprite ${n}: assets/props/lf_${n}.webp is missing`);
+    if (!manifest.some((m) => m.file === `assets/props/lf_${n}.webp` && /^[0-9a-f-]{36}$/.test(m.asset_id))) err(`life sprite ${n}: not in assets/spritecook-assets.a5.json`);
+  }
+  for (const f of fs.readdirSync(new URL('assets/props/', root))) if (/^lf_/.test(f) && !D.LIFE_SPR[f.slice(3, -5)]) err(`assets/props/${f} belongs to no life sprite`);
+  const need = (n, why) => { if (!D.LIFE_SPR[n]) err(`${why}: no sprite ${n}`); };
+  for (const k in D.LIFE_KIND) { const K = D.LIFE_KIND[k]; for (const n of [].concat(K.frames || [], K.fly || [], [K.stand, K.peck, K.hop, K.rise].filter(Boolean))) need(n, `life kind ${k}`); }
+  for (const n of ['crab1', 'crab2', 'crab3', 'crab4', 'frog1', 'frog2', 'snow_streak', 'snow_curl', 'smoke1', 'smoke2', 'smoke3', 'smoke4', 'splash1', 'splash2', 'splash3', 'ripple']) need(n, 'life');
+  for (const [name, tbl] of [['DECOR_SWAY', D.DECOR_SWAY], ['DECOR_BLOOM', D.DECOR_BLOOM], ['DECOR_PERCH', D.DECOR_PERCH], ['DECOR_LIGHT', D.DECOR_LIGHT], ['DECOR_ANIM', D.DECOR_ANIM]])
+    for (const id in tbl) if (!D.decorPiece(id)) err(`${name}: ${id} is no decoration piece`);
+  for (const id in D.DECOR_ANIM) { for (const n of D.DECOR_ANIM[id][0]) need(n, `DECOR_ANIM ${id}`); if (D.DECOR_SWAY[id]) err(`${id} both sways and is animated`); }
+  for (const id in D.DECOR_LIGHT) if (!['warm', 'cool', 'green'].includes(D.DECOR_LIGHT[id][2])) err(`DECOR_LIGHT ${id}: kind of light`);
+  const keys = new Set(Object.values(D.SCREENS).map((sc) => D.decorKey(sc)));
+  for (const k in D.LIFE_BG) {
+    if (!keys.has(k)) err(`LIFE_BG ${k}: no screen has this backdrop`);
+    const c = D.LIFE_BG[k];
+    for (const [kind] of [].concat(c.fl || [], c.pe || [], c.cr || [])) if (!D.LIFE_KIND[kind]) err(`LIFE_BG ${k}: no kind ${kind}`);
+    for (const list of [c.fa, c.ri]) for (const n of (list && list[0]) || []) need(n, `LIFE_BG ${k}`);
+    for (const [x, y] of c.smoke || []) if (!(x > 0 && x < 960 && y > 60 && y < 400)) err(`LIFE_BG ${k}: chimney at ${x}, ${y}`);
+    for (const [x1, x2, y, s, spr] of c.fish || []) { need(spr, `LIFE_BG ${k}`); if (!(x1 >= 0 && x2 <= 960 && x2 - x1 > 100 && y > 380 && y < 480 && s > 0.4 && s <= 1)) err(`LIFE_BG ${k}: water ${x1}..${x2} at ${y}`); }
+  }
+  let alive = 0;
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    if (!D.LIFE_BG[D.decorKey(sc)]) { err(`${id}: backdrop ${D.decorKey(sc)} has no life`); continue; }
+    const W = sc.w || 960, first = JSON.stringify(D.screenLife(sc)), list = D.screenLife(sc);
+    delete sc._life;
+    if (JSON.stringify(D.screenLife(sc)) !== first) err(`${id}: life is not the same on every visit`);
+    if (!list.length) err(`${id}: nothing lives here`); else alive++;
+    if (list.length > D.LIFE_MAX) err(`${id}: ${list.length} living things, the cap is ${D.LIFE_MAX}`);
+    const keep = D.decorKeepOut(sc, 'f');
+    for (const a of list) {
+      if ('name' in a || 'hp' in a) err(`${id}: scenery life must not look like a unit`);
+      const xs = a.t === 'crab' ? [a.x0, a.x1] : a.t === 'frog' ? [a.x, a.x + a.d] : a.t === 'fish' ? [a.x1, a.x2] : 'x' in a ? [a.x] : [];
+      for (const x of xs) if (!(x >= 0 && x <= W)) err(`${id}: ${a.t} at x ${x} is off the screen`);
+      // what walks or sits on the ground keeps clear of townsfolk, doors, signs, chests and ropes
+      if (a.t === 'crab' || a.t === 'frog' || (a.t === 'pe' && !a.on)) {
+        if (Math.abs(a.y - 452) > 4) err(`${id}: ${a.t} is not on the ground line`);
+        for (const x of xs) if (!D.decorFits(keep, x, 16, 99)) err(`${id}: ${a.t} at ${x} stands in a kept-clear range`);
+      }
+      if (a.t === 'pe' && a.on && !(D.DECOR_PERCH[a.on] && D.screenDecor(sc).back.some((d) => d.id === a.on))) err(`${id}: a bird sits on ${a.on}, which is not there`);
+      if (a.t === 'cr' && !(a.y > 30 && a.y < 320 && a.s > 0.3 && a.s <= 1.1)) err(`${id}: a crossing flyer at ${a.y}, scale ${a.s}`);
+      if ((a.t === 'fa' || a.t === 'ri') && !a.box && !(a.y <= 540 - D.DECOR_HUD + 4)) err(`${id}: ${a.t} lands in the HUD band`);
+    }
+    for (const [x, y, kind, r] of D.screenLights(sc)) if (!(x > 0 && x < W && y < 452 && r >= 18 && r <= 34 && kind)) err(`${id}: lamp light at ${x}, ${y}`);
+  }
+  if (alive < Object.keys(D.SCREENS).length) err(`only ${alive} screens have life`);
+  // the hooks: both scripts load, the decoration layers call the life layers, and Reduce motion stills it
+  const page = fs.readFileSync(new URL('index.html', root), 'utf8'), dec = fs.readFileSync(new URL('js/render/decor.js', root), 'utf8'), life = fs.readFileSync(new URL('js/render/life.js', root), 'utf8');
+  if (!page.includes('js/data/life.js') || !page.includes('js/render/life.js')) err('index.html loads js/data/life.js and js/render/life.js');
+  if (!dec.includes('Life.prepare(') || !dec.includes('Life.drawBack(') || !dec.includes('Life.drawFront(')) err('js/render/decor.js prepares and draws the scenery life');
+  if (!life.includes('Settings.calm')) err('js/render/life.js honours the Reduce motion setting');
+  if (/Game\.units\.push|Game\.npcs\.push/.test(life)) err('scenery life never becomes a unit');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

@@ -55,6 +55,7 @@ const Decor = {
     c.imageSmoothingQuality = 'high';
     for (const it of list) {
       const img = DECOR_IMG[it.id];
+      if (DECOR_SWAY[it.id] || DECOR_ANIM[it.id]) continue;   // grass, flowers and banners move: js/render/life.js draws them one by one (their shadows stay here)
       if (it.flip) { c.save(); c.translate(it.x, 0); c.scale(-1, 1); c.drawImage(img, -it.w / 2, it.y - it.h, it.w, it.h); c.restore(); }
       else c.drawImage(img, it.x - it.w / 2, it.y - it.h, it.w, it.h);
     }
@@ -83,6 +84,7 @@ const Decor = {
     this.back = this.strip(d.back, GROUND - Math.ceil(top) - 6, GROUND + 12, 0);
     const ftop = d.front.reduce((m, it) => Math.max(m, it.h - (it.y - GROUND)), 0), fbot = d.front.reduce((m, it) => Math.max(m, it.y - GROUND), 0);
     this.front = this.strip(d.front, GROUND - Math.ceil(ftop) - 6, GROUND + Math.ceil(fbot) + 8, DECOR_FRONT_DARK);
+    Life.prepare(sc, this.k, d);   // what moves on this screen
   },
 
   // Images that arrived since the strips were built go in: at once when the last one is here, else a few times a second.
@@ -95,10 +97,12 @@ const Decor = {
     this.refresh();
     const s = this.back;
     if (s && this.sc === Game.screen) ctx.drawImage(s.cv, 0, s.y0, s.W, s.h);
+    if (this.sc === Game.screen) Life.drawBack(ctx);
   },
   drawFront(ctx, cam) {
     const s = this.front;
-    if (!s || this.sc !== Game.screen) return;
-    ctx.drawImage(s.cv, -(cam - (s.W - VW) / 2) * DECOR_PARALLAX, s.y0, s.W, s.h);
+    if (this.sc !== Game.screen) return;
+    if (s) ctx.drawImage(s.cv, -(cam - (s.W - VW) / 2) * DECOR_PARALLAX, s.y0, s.W, s.h);
+    Life.drawFront(ctx, cam);
   },
 };
