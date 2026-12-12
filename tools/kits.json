@@ -1,0 +1,23 @@
+{
+ "cloth1": {"asset": "9db5f51f-796f-4e11-800d-9da32ca73d85", "cloth": true},
+ "cloth2": {"asset": "5f77a288-f78a-424b-a652-94a329f0d7cd", "cloth": true},
+ "cloth3": {"asset": "ef456c84-31ff-48ec-8c78-99c1f19fc84f", "cloth": true},
+ "cloth4": {"asset": "79e3b902-1d95-4da5-80e2-194c43908e5b", "cloth": true, "parts": {"pauldron": {"adj": {"move": [0, -1.2]}}}},
+ "cloth5": {"asset": "a0fb9eee-f052-4bd0-bb15-73a3dc92a365", "cloth": true, "noglow": true},
+ "leather1": {"asset": "4aef8817-2510-4dfd-bc6e-4cd98f4f7953", "cloth": false},
+ "leather2": {"asset": "fe4ff2a4-732e-4e30-b41a-3e2a52a8aafd", "cloth": false},
+ "leather3": {"asset": "ff32239e-db1b-4769-93c0-13150ae28af7", "cloth": false, "parts": {"pauldron": {"adj": {"move": [0, -1.6]}}}},
+ "leather4": {"asset": "c51d1ecf-4ef6-4638-b36a-e21585d50681", "cloth": false, "parts": {"pauldron": {"adj": {"move": [0, -1.4]}}}},
+ "leather5": {"asset": "bc3561fd-a45f-4be1-8cb9-55c07d7a2a6f", "cloth": false},
+ "mail1": {"asset": "905b8f17-86d3-4147-99cd-7c749fb67c7e", "cloth": false},
+ "mail2": {"asset": "9fa74119-0c44-40d3-87de-4bfda77e9b1f", "cloth": false},
+ "mail3": {"asset": "da6af4d8-20c6-49c7-941a-d6c55bf121fc", "cloth": false},
+ "mail4": {"asset": "a5469b6d-36c0-4d82-a802-7bab8150efa2", "cloth": false},
+ "mail5": {"asset": "67a7de95-e13c-47bb-b13d-342be7e41839", "cloth": false},
+ "plate1": {"asset": "df4ed206-a357-429c-bf00-45262be82ba5", "cloth": false},
+ "plate2": {"asset": "1ba2a218-2e02-4d69-8e8e-bcada6228970", "cloth": false},
+ "plate3": {"asset": "6bdab5de-25eb-43f4-8094-1832490bdb57", "cloth": false},
+ "plate4": {"asset": "92c76cfc-f42b-47b4-859a-6c1114bbb08a", "cloth": false},
+ "plate4b": {"asset": "8d539994-84ea-4802-bcea-ce4d6e80b4c2", "cloth": false},
+ "plate5": {"asset": "df320702-e692-4c2b-968b-86531d69f711", "cloth": false, "noglow": ["helm"]}
+}

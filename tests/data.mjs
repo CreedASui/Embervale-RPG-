@@ -2670,5 +2670,56 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
 }
 
+// The hero's painted armour (js/render/herokit.js): one sheet of pieces for every armour type at every
+// look tier, chosen from what an item is, the same one every time.
+{
+  const K = loadGame(['js/render/kitdata.js', 'js/render/herokit.js']);
+  const { KIT_DATA, KIT_LOOKS } = K;
+  const hex = (c) => /^#[0-9a-f]{6}$/.test(c);
+  // early gear looks plain, later and better gear finer, and only a legendary looks legendary
+  const tiers = [[1, 3, 1], [2, 10, 2], [3, 10, 3], [1, 30, 4], [3, 30, 4], [4, 5, 4], [5, 1, 5]];
+  for (const [q, ilvl, want] of tiers) if (K.lookTier({ q, ilvl }) !== want) err(`lookTier: quality ${q} at item level ${ilvl} looks tier ${K.lookTier({ q, ilvl })}, not ${want}`);
+  for (let q = 0; q <= 5; q++) for (let l = 1; l <= 40; l++) {
+    const t = K.lookTier({ q, ilvl: l });
+    if (!(t >= 1 && t <= 5) || (t === 5) !== (q >= 5)) err(`lookTier(${q}, ${l}) = ${t}`);
+    if (l > 1 && t < K.lookTier({ q, ilvl: l - 1 })) err(`lookTier falls with item level at ${q}/${l}`);
+  }
+  const files = fs.readdirSync(new URL('../assets/kits/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)).sort();
+  if (files.join() !== Object.keys(KIT_DATA).sort().join()) err('assets/kits and KIT_DATA list the same sheets');
+  const kept = JSON.parse(fs.readFileSync(new URL('../assets/spritecook-assets.a4.json', import.meta.url), 'utf8'));
+  for (const id of files) if (kept.filter((a) => a.file === `assets/kits/${id}.webp` && /^[0-9a-f-]{36}$/.test(a.asset_id) && a.label).length !== 1) err(`assets/spritecook-assets.a4.json records ${id}.webp once`);
+  for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (let t = 1; t <= 5; t++) {
+    const pool = KIT_LOOKS[sub + t];
+    if (!pool || !pool.length) { err(`no painted ${sub} set for look tier ${t}`); continue; }
+    for (const id of pool) {
+      const d = KIT_DATA[id];
+      for (const part of ['helm', 'pauldron', 'torso', 'uarm', 'fore', 'thigh', 'shin', 'foot'].concat(sub === 'cloth' ? ['skirt'] : [])) {
+        const r = d.p[part];
+        if (!r || r.length !== 6 || !r.every(Number.isFinite) || r[2] < 4 || r[3] < 4) err(`${id}: piece ${part}`);
+      }
+      for (const part of ['helm', 'torso', 'thigh', 'shin', 'fore']) if (!d.c[part] || d.c[part].length !== 3 || !d.c[part].every(hex)) err(`${id}: colours of ${part}`);
+    }
+  }
+  const it = (slot, sub, q, ilvl, name) => ({ kind: 'gear', slot, sub, q, ilvl, name: name || `${sub} ${slot}` });
+  if (K.kitIdFor(it('chest', 'plate', 3, 10)) !== 'plate3' || K.kitIdFor(it('head', 'cloth', 1, 3)) !== 'cloth1' || K.kitIdFor(it('feet', 'mail', 5, 30)) !== 'mail5') err('an armour piece takes the set of its type and look tier');
+  if (K.kitIdFor(it('weapon', 'sword', 3, 10)) || K.kitIdFor(it('ring', undefined, 3, 10)) || K.kitIdFor(it('offhand', 'shield', 3, 10)) || K.kitIdFor(null)) err('only worn armour has a painted set');
+  const two = new Set(); for (let i = 0; i < 40; i++) { const a = it('chest', 'plate', 4, 28, 'Breastplate ' + i); two.add(K.kitIdFor(a)); if (K.kitIdFor(a) !== K.kitIdFor(Object.assign({}, a))) err('an item keeps its look'); }
+  if (two.size !== KIT_LOOKS.plate4.length) err(`tier-4 plate is spread over its ${KIT_LOOKS.plate4.length} looks by item name`);
+  if (K.kitIdFor(Object.assign(it('chest', 'leather', 1, 3), { lt: 5 })) !== 'leather5') err('a look can carry its own tier (lt)');
+  // what lookForPlayer gets: the sheets by slot, and the paintings' colours for the parts that stay drawn
+  let L = { helm: '#111111' }, g = { chest: '#222222', legs: '#333333' };
+  K.heroKitLook(L, { head: it('head', 'plate', 3, 10), chest: it('chest', 'plate', 3, 10), legs: it('legs', 'mail', 2, 10), weapon: it('weapon', 'sword', 3, 10) }, g);
+  if (!L.kit || L.kit.head !== 'plate3' || L.kit.chest !== 'plate3' || L.kit.legs !== 'mail2' || L.kit.hands || L.kit.weapon) err('heroKitLook names the sheet of each worn piece');
+  if (!hex(L.helm) || L.helm === '#111111' || !hex(g.chest) || !hex(g.legs) || !hex(L.kt.chest) || !hex(L.kt.head)) err('the drawn parts take their colours from the paintings');
+  L = { helm: '#111111' }; K.heroKitLook(L, { head: null, chest: it('chest', 'cloth', 2, 10) }, {});
+  if (L.kit.head || L.kit.chest !== 'cloth2') err('a hidden or missing helmet has no painted helmet');
+  L = { helm: '#111111' }; K.heroKitLook(L, {}, {});
+  if (L.kit || L.helm !== '#111111') err('a hero in no armour is drawn as before');
+  const capId = Object.keys(KIT_DATA).find((id) => KIT_DATA[id].hair === 2);
+  if (capId) { const m = capId.match(/^([a-z]+?)(\d)/); L = { helm: '#111111' }; K.heroKitLook(L, { head: { slot: 'head', sub: m[1], lt: +m[2], name: 'x' } }, {}); if (L.helm || !hex(L.cap)) err('a cap lets the hair show below it'); }
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  if (!(page.indexOf('js/render/kitdata.js') > 0 && page.indexOf('js/render/kitdata.js') < page.indexOf('js/render/herokit.js'))) err('index.html loads kitdata.js before herokit.js');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

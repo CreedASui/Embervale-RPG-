@@ -656,6 +656,14 @@ const FINE_LOOKS3 = { staff: ['staff14'], bow: ['bow11'], sword: ['sword16'], da
 const TWO_HAND_LOOKS3 = { greatsword: [10, 11], greatmace: [10, 11] };
 function nameHash(s) { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
 
+// How fine an item may look, 1 (plain) to 5 (legendary), from its level and quality: early gear is
+// ordinary, better and later gear is more striking, and only a legendary looks legendary.
+function lookTier(it) {
+  const q = it.q || 0, l = it.ilvl || 1;
+  if (q >= 5) return 5;
+  if (q >= 4) return 4;
+  return Math.min(4, (l < 8 ? 1 : l < 15 ? 2 : l < 22 ? 3 : 4) + (q >= 3 ? 1 : 0));
+}
 // Painted icon for an item, or null to draw one.
 function itemArtKey(it) {
   if (it.art) return it.art;

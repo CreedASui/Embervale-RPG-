@@ -61,6 +61,7 @@ function lookForPlayer(p) {
   L.glint = Math.max(e.chest ? e.chest.q : 0, e.weapon ? e.weapon.q : 0);
   L.cls = p.cls;
   L.trimQ = Math.max(e.chest ? e.chest.q : 0, e.legs ? e.legs.q : 0, e.head ? e.head.q : 0);
+  if (typeof heroKitLook === 'function') heroKitLook(L, e, g); // painted armour pieces for what is worn
   return L;
 }
 
