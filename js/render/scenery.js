@@ -28,6 +28,7 @@ function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 // floor. That row is mapped to GROUND so feet always land on the floor.
 // A theme without a loaded image falls back to the procedural scenery below.
 const PAINTED_BG = {
+  dunes: 0.89, crater: 0.87, arches: 0.9, halimar: 0.9, observatory: 0.885,  // Starscar Dunes
   meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93, sky: 0.89, astral: 0.81,  // the side roads' own paintings (a screen picks one with bg:)
   orchard: 0.89, wallow: 0.89, barrows: 0.89, shoals: 0.9, rotwood: 0.9, glass: 0.9, tundra: 0.9, prism: 0.9,
@@ -62,6 +63,7 @@ function loadPaintedBackdrops(onLoad) {
 // ledges and landmarks), so the two paintings cross-fade where they agree best. The number here is
 // how many image rows lie over the backdrop, as tools/backdrop_up.py printed it for that painting.
 const BG_UP = {
+  dunes: 56, crater: 168, arches: 92, halimar: 200,  // Starscar Dunes
   meadow: 208, orchard: 96, forest: 56, graveyard: 56, barrows: 56, beach: 128, cave: 56, shoals: 156,
   savanna: 200, wallow: 160, swamp: 56, rotwood: 212, volcanic: 56, glass: 60, jungle: 156, zigg: 64,
   falls: 208, snow: 216, citadel: 128, tundra: 68, sky: 108, prism: 56,

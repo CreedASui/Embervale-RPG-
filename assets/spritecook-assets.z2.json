@@ -1,0 +1,487 @@
+[
+ {
+  "asset_id": "2309110f-4536-498c-a74a-68b9b8d60c06",
+  "label": "Starscar backdrop: dunes",
+  "file": "assets/bg/dunes.webp"
+ },
+ {
+  "asset_id": "c7112d2f-a914-4d0c-87e1-04c81999d029",
+  "label": "Starscar backdrop: crater",
+  "file": "assets/bg/crater.webp"
+ },
+ {
+  "asset_id": "03dd590b-8449-4b39-b56d-67d91ac524cb",
+  "label": "Starscar backdrop: arches",
+  "file": "assets/bg/arches.webp"
+ },
+ {
+  "asset_id": "9063a4bb-b0ea-435e-b1c0-432dfc1d4788",
+  "label": "Starscar backdrop: halimar",
+  "file": "assets/bg/halimar.webp"
+ },
+ {
+  "asset_id": "2b2f833b-93de-4528-9a02-dcf676e17ef7",
+  "label": "Starscar backdrop: town_oasis",
+  "file": "assets/bg/town_oasis.webp"
+ },
+ {
+  "asset_id": "16062003-4755-4403-a62b-12b487103250",
+  "label": "Starscar backdrop: observatory",
+  "file": "assets/bg/observatory.webp"
+ },
+ {
+  "asset_id": "6904aea5-9804-4bb8-86fa-c6b0983d6695",
+  "label": "Starscar sky above the backdrop: dunes",
+  "file": "assets/bg/dunes_up.webp"
+ },
+ {
+  "asset_id": "8071209a-e182-4a3a-89a6-6e3a43aa85ce",
+  "label": "Starscar sky above the backdrop: crater",
+  "file": "assets/bg/crater_up.webp"
+ },
+ {
+  "asset_id": "460fcdd5-e2cd-42dd-9a7a-6d66a3bdf72a",
+  "label": "Starscar sky above the backdrop: arches",
+  "file": "assets/bg/arches_up.webp"
+ },
+ {
+  "asset_id": "74f2b0ef-f091-4621-834d-38f9b7b0ca94",
+  "label": "Starscar sky above the backdrop: halimar",
+  "file": "assets/bg/halimar_up.webp"
+ },
+ {
+  "asset_id": "e0ffd511-aaa2-4691-aef3-6c8fed705442",
+  "label": "Starscar creature sheet 1: star_scarab",
+  "file": "assets/mobs/star_scarab.webp"
+ },
+ {
+  "asset_id": "e0ffd511-aaa2-4691-aef3-6c8fed705442",
+  "label": "Starscar creature sheet 1: glassback_basilisk",
+  "file": "assets/mobs/glassback_basilisk.webp"
+ },
+ {
+  "asset_id": "e0ffd511-aaa2-4691-aef3-6c8fed705442",
+  "label": "Starscar creature sheet 1: duskhand_raider",
+  "file": "assets/mobs/duskhand_raider.webp"
+ },
+ {
+  "asset_id": "69c497a7-492a-476a-8eee-8629c2d378a9",
+  "label": "Starscar creature sheet 2: duskhand_glassbinder",
+  "file": "assets/mobs/duskhand_glassbinder.webp"
+ },
+ {
+  "asset_id": "69c497a7-492a-476a-8eee-8629c2d378a9",
+  "label": "Starscar creature sheet 2: sarqal",
+  "file": "assets/mobs/sarqal.webp"
+ },
+ {
+  "asset_id": "9dfa10f6-1dc9-4998-a939-99a64af0e781",
+  "label": "Starscar creature: starsand_elemental (solid redo)",
+  "file": "assets/mobs/starsand_elemental.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_t_ss",
+  "file": "assets/mobs/npc_t_ss.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_sefa",
+  "file": "assets/mobs/npc_sefa.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_ashet",
+  "file": "assets/mobs/npc_ashet.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_kesh",
+  "file": "assets/mobs/npc_kesh.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_hadu",
+  "file": "assets/mobs/npc_hadu.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_dannel",
+  "file": "assets/mobs/npc_dannel.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_qm_ss1",
+  "file": "assets/mobs/npc_qm_ss1.webp"
+ },
+ {
+  "asset_id": "8bcc0a84-ff98-49b3-a2d4-afc0bb9abbe7",
+  "label": "Starscar townsfolk sheet: npc_warden_ss1",
+  "file": "assets/mobs/npc_warden_ss1.webp"
+ },
+ {
+  "asset_id": "f4a26313-1196-4ae2-989c-686700fa2f16",
+  "label": "Starscar animation g1 walk: star_scarab",
+  "file": "assets/mobs/anim/star_scarab_walk.webp"
+ },
+ {
+  "asset_id": "f4a26313-1196-4ae2-989c-686700fa2f16",
+  "label": "Starscar animation g1 walk: glassback_basilisk",
+  "file": "assets/mobs/anim/glassback_basilisk_walk.webp"
+ },
+ {
+  "asset_id": "f4a26313-1196-4ae2-989c-686700fa2f16",
+  "label": "Starscar animation g1 walk: duskhand_raider",
+  "file": "assets/mobs/anim/duskhand_raider_walk.webp"
+ },
+ {
+  "asset_id": "b625b42f-f5e6-48aa-a17f-140051ab399a",
+  "label": "Starscar animation g1 attack: star_scarab",
+  "file": "assets/mobs/anim/star_scarab_attack.webp"
+ },
+ {
+  "asset_id": "b625b42f-f5e6-48aa-a17f-140051ab399a",
+  "label": "Starscar animation g1 attack: glassback_basilisk",
+  "file": "assets/mobs/anim/glassback_basilisk_attack.webp"
+ },
+ {
+  "asset_id": "b625b42f-f5e6-48aa-a17f-140051ab399a",
+  "label": "Starscar animation g1 attack: duskhand_raider",
+  "file": "assets/mobs/anim/duskhand_raider_attack.webp"
+ },
+ {
+  "asset_id": "40fe0973-0b9e-4e08-956f-37037f806ea9",
+  "label": "Starscar animation g1 death: star_scarab",
+  "file": "assets/mobs/anim/star_scarab_death.webp"
+ },
+ {
+  "asset_id": "40fe0973-0b9e-4e08-956f-37037f806ea9",
+  "label": "Starscar animation g1 death: glassback_basilisk",
+  "file": "assets/mobs/anim/glassback_basilisk_death.webp"
+ },
+ {
+  "asset_id": "40fe0973-0b9e-4e08-956f-37037f806ea9",
+  "label": "Starscar animation g1 death: duskhand_raider",
+  "file": "assets/mobs/anim/duskhand_raider_death.webp"
+ },
+ {
+  "asset_id": "5ae2fe14-1b27-4d90-85df-6915c192d071",
+  "label": "Starscar animation g2 walk: duskhand_glassbinder",
+  "file": "assets/mobs/anim/duskhand_glassbinder_walk.webp"
+ },
+ {
+  "asset_id": "5ae2fe14-1b27-4d90-85df-6915c192d071",
+  "label": "Starscar animation g2 walk: sarqal",
+  "file": "assets/mobs/anim/sarqal_walk.webp"
+ },
+ {
+  "asset_id": "f0c8c9c2-c6f3-4d6b-8d88-c6ab8442eff3",
+  "label": "Starscar animation g2 attack: duskhand_glassbinder",
+  "file": "assets/mobs/anim/duskhand_glassbinder_attack.webp"
+ },
+ {
+  "asset_id": "f0c8c9c2-c6f3-4d6b-8d88-c6ab8442eff3",
+  "label": "Starscar animation g2 attack: sarqal",
+  "file": "assets/mobs/anim/sarqal_attack.webp"
+ },
+ {
+  "asset_id": "272ff500-a021-4c6e-a217-7b8c78d9c4f5",
+  "label": "Starscar animation g2 death: duskhand_glassbinder",
+  "file": "assets/mobs/anim/duskhand_glassbinder_death.webp"
+ },
+ {
+  "asset_id": "272ff500-a021-4c6e-a217-7b8c78d9c4f5",
+  "label": "Starscar animation g2 death: sarqal",
+  "file": "assets/mobs/anim/sarqal_death.webp"
+ },
+ {
+  "asset_id": "ede7da5e-2d3f-4a80-bead-b6eed0752831",
+  "label": "Starscar animation g3 walk: starsand_elemental",
+  "file": "assets/mobs/anim/starsand_elemental_walk.webp"
+ },
+ {
+  "asset_id": "4cd002bb-1b53-410f-b66a-672be8e9aaa5",
+  "label": "Starscar animation g3 attack: starsand_elemental",
+  "file": "assets/mobs/anim/starsand_elemental_attack.webp"
+ },
+ {
+  "asset_id": "0727221e-26df-4718-9918-84198307365d",
+  "label": "Starscar animation g3 death: starsand_elemental",
+  "file": "assets/mobs/anim/starsand_elemental_death.webp"
+ },
+ {
+  "asset_id": "f4ccc54e-284e-46e5-bca5-e554317e25a0",
+  "label": "Starscar animation n1 idle: npc_t_ss",
+  "file": "assets/mobs/anim/npc_t_ss_idle.webp"
+ },
+ {
+  "asset_id": "f4ccc54e-284e-46e5-bca5-e554317e25a0",
+  "label": "Starscar animation n1 idle: npc_sefa",
+  "file": "assets/mobs/anim/npc_sefa_idle.webp"
+ },
+ {
+  "asset_id": "f4ccc54e-284e-46e5-bca5-e554317e25a0",
+  "label": "Starscar animation n1 idle: npc_ashet",
+  "file": "assets/mobs/anim/npc_ashet_idle.webp"
+ },
+ {
+  "asset_id": "f4ccc54e-284e-46e5-bca5-e554317e25a0",
+  "label": "Starscar animation n1 idle: npc_kesh",
+  "file": "assets/mobs/anim/npc_kesh_idle.webp"
+ },
+ {
+  "asset_id": "7bfae7ee-9a6f-4650-b281-521e58c04c1c",
+  "label": "Starscar animation n2 idle: npc_hadu",
+  "file": "assets/mobs/anim/npc_hadu_idle.webp"
+ },
+ {
+  "asset_id": "7bfae7ee-9a6f-4650-b281-521e58c04c1c",
+  "label": "Starscar animation n2 idle: npc_dannel",
+  "file": "assets/mobs/anim/npc_dannel_idle.webp"
+ },
+ {
+  "asset_id": "7bfae7ee-9a6f-4650-b281-521e58c04c1c",
+  "label": "Starscar animation n2 idle: npc_qm_ss1",
+  "file": "assets/mobs/anim/npc_qm_ss1_idle.webp"
+ },
+ {
+  "asset_id": "7bfae7ee-9a6f-4650-b281-521e58c04c1c",
+  "label": "Starscar animation n2 idle: npc_warden_ss1",
+  "file": "assets/mobs/anim/npc_warden_ss1_idle.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_grass (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_grass.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_starglass (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_starglass.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_urn (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_urn.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_boulder (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_boulder.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_bulb (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_bulb.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_wheel (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_wheel.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_spikes (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_spikes.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_meteorite (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_meteorite.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_rock (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_rock.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_sheet (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_sheet.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_hoodoo (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_hoodoo.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_thorn (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_thorn.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_picks (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_picks.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_pulley (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_pulley.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: halimar_column (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_halimar_column.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: halimar_head (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_halimar_head.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_tablet (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_tablet.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_ring (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_ring.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_sundial (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_sundial.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_jars (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_jars.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_stall (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_stall.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_sacks (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_sacks.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_lamp (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_lamp.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_palm (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_palm.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: dunes_shell (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_dunes_shell.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: q_basilisk_spine (sheet: Starscar decorations 2)",
+  "file": "assets/props/q_basilisk_spine.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: q_star_core (sheet: Starscar decorations 2)",
+  "file": "assets/props/q_star_core.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: q_duskhand_orders (sheet: Starscar decorations 2)",
+  "file": "assets/props/q_duskhand_orders.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: g_caravan_cache (sheet: Starscar decorations 2)",
+  "file": "assets/props/g_caravan_cache.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: g_starglass (sheet: Starscar decorations 2)",
+  "file": "assets/props/g_starglass.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: g_shackle (sheet: Starscar decorations 2)",
+  "file": "assets/props/g_shackle.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Starscar quest object: g_observatory_lens (sheet: Starscar decorations 2)",
+  "file": "assets/props/g_observatory_lens.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: plat_desert_S",
+  "file": "assets/buildings/plat_desert_S.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: plat_desert_L",
+  "file": "assets/buildings/plat_desert_L.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: plat_desert_XL",
+  "file": "assets/buildings/plat_desert_XL.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: starvault",
+  "file": "assets/buildings/starvault.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: camp_duskhand",
+  "file": "assets/buildings/camp_duskhand.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: sandarch",
+  "file": "assets/buildings/sandarch.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: signpost_desert",
+  "file": "assets/props/signpost_desert.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: sign_zone_desert",
+  "file": "assets/props/sign_zone_desert.webp"
+ },
+ {
+  "asset_id": "5b81f834-2be4-41f4-8252-eed1eec63b60",
+  "label": "Starscar zone kit sheet: std_starscar",
+  "file": "assets/props/std_starscar.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard1 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard1.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard2 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard2.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard3 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard3.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard4 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard4.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: sand_curl (sheet: Starscar life)",
+  "file": "assets/props/lf_sand_curl.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: sand_streak (sheet: Starscar life)",
+  "file": "assets/props/lf_sand_streak.webp"
+ }
+]

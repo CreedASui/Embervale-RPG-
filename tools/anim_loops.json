@@ -1,4 +1,28 @@
 {
+ "npc_t_ss_idle": {
+  "frames": 16
+ },
+ "npc_sefa_idle": {
+  "frames": 16
+ },
+ "npc_ashet_idle": {
+  "frames": 16
+ },
+ "npc_kesh_idle": {
+  "frames": 16
+ },
+ "npc_hadu_idle": {
+  "frames": 16
+ },
+ "npc_dannel_idle": {
+  "frames": 16
+ },
+ "npc_qm_ss1_idle": {
+  "frames": 16
+ },
+ "npc_warden_ss1_idle": {
+  "frames": 16
+ },
  "spore_shambler_walk": {
   "keep": [
    2,

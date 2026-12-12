@@ -1,5 +1,160 @@
 [
  {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_grass (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_grass.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_starglass (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_starglass.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_urn (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_urn.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_boulder (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_boulder.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_bulb (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_bulb.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: dunes_wheel (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_dunes_wheel.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_spikes (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_spikes.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_meteorite (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_meteorite.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_rock (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_rock.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: crater_sheet (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_crater_sheet.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_hoodoo (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_hoodoo.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_thorn (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_thorn.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_picks (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_picks.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: arches_pulley (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_arches_pulley.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: halimar_column (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_halimar_column.webp"
+ },
+ {
+  "asset_id": "d9014fcd-9963-4160-b18e-1b7fcafd20e2",
+  "label": "Decoration: halimar_head (sheet: Starscar decorations 1)",
+  "file": "assets/props/dc_halimar_head.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_tablet (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_tablet.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_ring (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_ring.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: halimar_sundial (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_halimar_sundial.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_jars (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_jars.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_stall (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_stall.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_sacks (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_sacks.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_lamp (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_lamp.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: oasis_palm (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_oasis_palm.webp"
+ },
+ {
+  "asset_id": "147a5a3c-0095-4d88-a548-92c21442cf6d",
+  "label": "Decoration: dunes_shell (sheet: Starscar decorations 2)",
+  "file": "assets/props/dc_dunes_shell.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard1 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard1.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard2 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard2.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard3 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard3.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: lizard4 (sheet: Starscar life)",
+  "file": "assets/props/lf_lizard4.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: sand_curl (sheet: Starscar life)",
+  "file": "assets/props/lf_sand_curl.webp"
+ },
+ {
+  "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
+  "label": "Scenery life: sand_streak (sheet: Starscar life)",
+  "file": "assets/props/lf_sand_streak.webp"
+ },
+ {
   "asset_id": "47ef681f-6925-4255-96d9-efc48a4a642c",
   "label": "Decoration: astral_brazier (sheet: rift and astral decorations)",
   "file": "assets/props/dc_astral_brazier.webp"
