@@ -2680,7 +2680,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const set in D.DECOR_SETS) for (const n in D.DECOR_SETS[set]) {
     const id = set + '_' + n, [h, flags] = D.DECOR_SETS[set][n];
     ids.push(id);
-    if (!(h >= 16 && h <= 160) || !/^(b?f?m?|x)$/.test(flags) || !flags) err(`decor ${id}: height ${h} or flags "${flags}"`);
+    if (!(h >= 16 && h <= 160) || !/^(b?f?m?1?|x)$/.test(flags) || !flags) err(`decor ${id}: height ${h} or flags "${flags}"`);
     if (!(D.DECOR_ASPECT[id] > 0.15 && D.DECOR_ASPECT[id] < 4)) err(`decor ${id}: no image aspect`);
     if (!has(`assets/props/dc_${id}.webp`)) err(`decor ${id}: assets/props/dc_${id}.webp is missing`);
   }
@@ -2704,7 +2704,7 @@ for (const [id, m] of Object.entries(MOBS)) {
     delete sc._decor;
     if (JSON.stringify(D.screenDecor(sc)) !== first) err(`${id}: decoration is not the same on every visit`);
     if (fishing) { if (a.back.length || a.front.length) err(`${id}: a fishing camp's bank is full already, no decoration there`); continue; }
-    if (a.back.length < 2) err(`${id}: only ${a.back.length} decoration pieces`);
+    if (a.back.length < ((sc.objects || []).filter((o) => o.t === 'gather').length >= 3 ? 1 : 2)) err(`${id}: only ${a.back.length} decoration pieces`);   // a quest field's own things fill it
     decorated++;
     const not = (D.DECOR_SCREEN[id] || {}).not || [], count = {};
     for (const layer of ['back', 'front']) {
@@ -2810,6 +2810,28 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!dec.includes('Life.prepare(') || !dec.includes('Life.drawBack(') || !dec.includes('Life.drawFront(')) err('js/render/decor.js prepares and draws the scenery life');
   if (!life.includes('Settings.calm')) err('js/render/life.js honours the Reduce motion setting');
   if (/Game\.units\.push|Game\.npcs\.push/.test(life)) err('scenery life never becomes a unit');
+}
+
+// Decoration and the things that grow or live among it: ore veins and herbs stand clear of every bulky
+// back piece and every front piece, on every screen and after every regrowth; a piece marked to stand
+// once does; no little scenery crab scuttles where shore crabs are the creatures you fight.
+{
+  const D = loadGame();
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const d = D.screenDecor(sc), bulky = d.back.filter((it) => it.h > 30).concat(d.front);
+    const nodes = D.screenNodes(sc, null);
+    for (const n of nodes) if (!n.y) for (const it of bulky) if (Math.abs(it.x - n.x) < it.w / 2 + 12) err(`${id}: the ${n.kind} at ${n.x} stands against ${it.id} at ${it.x}`);
+    for (let k = 0; k < 100 && nodes.length; k++) {
+      const o = nodes[k % nodes.length], s = D.nodeSpot(sc, D.makeRng('node-' + id + '-regrow-' + k), nodes.filter((x) => x !== o));
+      if (!s) { err(`${id}: a gathered node finds no spot to grow back`); break; }
+      if (!s.y) for (const it of bulky) if (Math.abs(it.x - s.x) < it.w / 2 + 12) { err(`${id}: a node grows back at ${s.x}, against ${it.id} at ${it.x}`); k = 100; break; }
+    }
+    const count = {};
+    for (const it of d.back.concat(d.front)) count[it.id] = (count[it.id] || 0) + 1;
+    for (const pid in count) if (D.decorPiece(pid).flags.includes('1') && count[pid] > 1) err(`${id}: ${pid} stands ${count[pid]} times, once at most`);
+    const crabMobs = (sc.spawns || []).some(([m]) => D.MOBS[m] && D.MOBS[m].arch === 'crab');
+    if (crabMobs && D.screenLife(sc).some((a) => a.t === 'crab')) err(`${id}: a scenery crab among the Shore Crabs`);
+  }
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

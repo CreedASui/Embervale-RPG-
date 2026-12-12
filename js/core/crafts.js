@@ -235,25 +235,52 @@ function nodeSpot(sc, rng, others) {
   const bridge = (sc.feat || []).includes('bridge');
   const free = plats.filter((p) => !others.some((o) => o.y === p.y && o.x >= p.x1 && o.x <= p.x2));
   const gap = (x) => Math.min(1e9, ...ropes.map((r) => Math.abs(r.x - x)));
-  for (let tries = 0; tries < 60; tries++) {
-    if (free.length && rng.chance(0.6)) {
-      // a ledge: the spot along it that keeps furthest from the ropes
-      const p = rng.pick(free);
-      let best = null;
-      for (let k = 0; k < 8; k++) {
-        const x = Math.round(p.x1 + 16 + rng.r(0, 1) * (p.x2 - p.x1 - 32));
-        if (!best || gap(x) > gap(best)) best = x;
-        if (gap(best) > 40) break;
-      }
-      return { x: best, y: p.y };
+  const ledge = () => {
+    // a ledge: the spot along it that keeps furthest from the ropes
+    const p = rng.pick(free);
+    let best = null;
+    for (let k = 0; k < 8; k++) {
+      const x = Math.round(p.x1 + 16 + rng.r(0, 1) * (p.x2 - p.x1 - 32));
+      if (!best || gap(x) > gap(best)) best = x;
+      if (gap(best) > 40) break;
     }
+    return { x: best, y: p.y };
+  };
+  if (free.length && rng.chance(0.6)) return ledge();
+  // the ground: a spot drawn from the stretches still free, roomy first, a tighter fit on a crowded map
+  for (const room of [90, 55]) {
+    const spans = nodeSpans(solid, taken, others, bridge, room);
+    let u = rng.r(0, spans.reduce((m, [a, b]) => m + b - a, 0));
+    for (const [a, b] of spans) { if (u <= b - a) return { x: Math.round(a + u) }; u -= b - a; }
+  }
+  if (free.length) return ledge();
+  for (let tries = 0; tries < 60; tries++) {
     const x = Math.round(rng.r(170, 800));
     if (bridge && x > 280 && x < 720) continue;
     if (tries < 50 && solid.some(([a, b]) => x > a - 26 && x < b + 26)) continue;
-    const room = tries < 40 ? 90 : 55; // a crowded map settles for a tighter fit
+    const room = tries < 40 ? 90 : 55;
     if (taken.every((t) => Math.abs(t - x) >= room) && others.every((o) => o.y || Math.abs(o.x - x) >= room)) return { x };
   }
   return null;
+}
+// The stretches of the ground strip (170..800) where a node may stand: off the bridge, clear of bulky
+// decoration, and `room` or more from townsfolk, objects and the other nodes on the ground.
+function nodeSpans(solid, taken, others, bridge, room) {
+  let spans = [[170, 800]];
+  const cut = (a, b) => {
+    const out = [];
+    for (const [x1, x2] of spans) {
+      if (b <= x1 || a >= x2) { out.push([x1, x2]); continue; }
+      if (a > x1) out.push([x1, a]);
+      if (b < x2) out.push([b, x2]);
+    }
+    spans = out;
+  };
+  if (bridge) cut(280, 720);
+  for (const [a, b] of solid) cut(a - 26, b + 26);
+  for (const t of taken) cut(t - room + 1, t + room - 1);
+  for (const o of others) if (!o.y) cut(o.x - room + 1, o.x + room - 1);
+  return spans;
 }
 
 // At most three to a map: a herb and two veins outdoors, three veins underground. `ss` (the screen's state)

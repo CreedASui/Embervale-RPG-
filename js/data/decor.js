@@ -8,7 +8,7 @@
 // Decoration is scenery only: nothing here can be targeted, walked on or picked up.
 
 // The sets. name: [height in game units, flags]. Flags: b stands in the back layer, f may also
-// lie in the front layer, m may be mirrored, x is placed by hand only (DECOR_SCREEN).
+// lie in the front layer, m may be mirrored, x is placed by hand only (DECOR_SCREEN), 1 stands once on a screen at most.
 const DECOR_SETS = {
   meadow: { daisies: [28, 'fm'], boulder: [50, 'bm'], wheel: [48, 'bm'], milestone: [54, 'b'], fence: [46, 'bm'], grass: [46, 'bfm'], stump: [46, 'bm'], bramble: [44, 'bm'],
     cairn: [46, 'b'], poppies: [30, 'bfm'], log: [38, 'bm'], sheaf: [58, 'b'] },
@@ -26,7 +26,7 @@ const DECOR_SETS = {
   beach: { driftwood: [34, 'bfm'], boat: [62, 'bm'], net: [34, 'bm'], grass: [44, 'bfm'], rock: [50, 'bm'], anchor: [58, 'bm'], pool: [22, 'bfm'],
     barrel: [40, 'bm'], palm: [84, 'bm'], post: [68, 'b'], kelp: [34, 'bm'] },
   shoals: { anemones: [44, 'bm'], coral: [62, 'bm'], urchins: [40, 'bm'] },
-  hold: { kegs: [78, 'bm'], rope: [44, 'bm'], cannon: [58, 'bm'], balls: [34, 'bfm'], sail: [50, 'bm'], wheel: [70, 'bm'], lantern: [100, 'bm'], chain: [50, 'bm'], mast: [84, 'bm'],
+  hold: { kegs: [78, 'bm1'], rope: [44, 'bm'], cannon: [58, 'bm'], balls: [34, 'bfm'], sail: [50, 'bm'], wheel: [70, 'bm1'], lantern: [100, 'bm'], chain: [50, 'bm'], mast: [84, 'bm1'],
     planks: [40, 'bfm'], amphora: [54, 'bm'], post: [72, 'b'] },
   swamp: { reeds: [72, 'bm'], pool: [20, 'bfm'], post: [80, 'bm'], lantern: [104, 'bm'], roots: [62, 'bm'], boat: [52, 'bm'], stump: [62, 'bm'], irises: [42, 'bfm'], boulder: [52, 'bm'],
     traps: [70, 'bm'], sedge: [50, 'bfm'], skull: [84, 'b'] },
@@ -84,7 +84,7 @@ const DECOR_BG = {
   crypt: { use: ['crypt'], front: 0 },
   beach: { use: ['beach'], front: 34, rise: 2 },
   shoals: { use: ['shoals', 'beach_rock', 'beach_kelp', 'beach_driftwood', 'beach_pool', 'beach_grass', 'beach_post'], front: 34, rise: 2 },
-  hold: { use: ['hold'], front: 30 },
+  hold: { use: ['hold'], front: 30, n: 0.7 },
   swamp: { use: ['swamp'], front: 32, rise: 3 },
   rotwood: { use: ['rotwood', 'swamp_reeds', 'swamp_sedge', 'swamp_roots', 'swamp_stump', 'swamp_irises', 'swamp_pool', 'swamp_boulder', 'swamp_post'], front: 32, rise: 3 },
   temple: { use: ['temple'], front: 0 },
@@ -101,8 +101,8 @@ const DECOR_BG = {
   sky: { use: ['sky'], front: 0 },
   prism: { use: ['prism', 'sky_grass', 'sky_bells', 'sky_cotton', 'sky_roses', 'sky_sapling', 'sky_capital'], front: 0 },
   astral: { use: ['astral'], front: 0, n: 0.7 },
-  rift: { use: ['rift'], front: 0 },
-  town_abbey: { use: ['town', 'meadow_daisies', 'meadow_poppies', 'orchard_lavender'], front: 28 },
+  rift: { use: ['rift'], front: 0, n: 0.75 },
+  town_abbey: { use: ['town', 'meadow_daisies', 'meadow_poppies', 'orchard_lavender'], front: 28, keep: [[385, 475]] },
   town_village: { use: ['village', 'town_barrel', 'town_crates', 'town_lamp', 'town_bench', 'town_trough', 'town_hay', 'town_cart', 'forest_fern', 'forest_firewood', 'forest_bluebells'], front: 0, tint: 'rgba(30,70,40,0.12)' },
   town_port: { use: ['port', 'town_barrel', 'town_crates', 'town_lamp', 'town_bench', 'town_pot', 'town_planter', 'beach_anchor', 'beach_post', 'beach_grass', 'beach_driftwood'], front: 34 },
   town_tents: { use: ['tents', 'savanna_grass', 'savanna_flowers', 'savanna_boulder'], front: 34 },
@@ -117,7 +117,7 @@ const DECOR_BG = {
 // keep: more x ranges to leave empty. use: other sets than the backdrop's. n: density. none: no scatter.
 // not: pieces left out here because they could be mistaken for something this screen lets you gather.
 const DECOR_SCREEN = {
-  bv1: { place: [['town_well', 85], ['town_stall', 520], ['town_board', 966]] },
+  bv1: { place: [['town_stall', 82], ['town_board', 966]] },   // the painting has its own well, behind Brother Aldous and the Marshal
   gw3: { place: [['town_board', 85], ['town_well', 459]] },
   sm2: { place: [['town_board', 85], ['town_stall', 459]] },
   bv4: { place: [['set_wagon', 884]] },
@@ -153,6 +153,7 @@ const DECOR_EDGE = 20;          // nothing this close to a screen's edge
 const DECOR_UNDER_LEDGE = 40;   // the tallest piece that may stand under a first-tier ledge (their roots hang low)
 const DECOR_FRONT_TOP = 12;     // a front piece's top stays this far or less above the feet line: it hides boots, never bodies
 const DECOR_HUD = 24;           // the bottom band the HUD owns: nothing is rooted in it
+const DECOR_NODE_BAYS = [1 / 6, 1 / 2, 5 / 6], DECOR_BAY_HALF = 38;   // where gathering nodes find room on a dressed screen
 // Half the width each kind of door takes up at ground level (its painted entrance), and other objects.
 const DECOR_DOOR_HALF = { cave: 112, crypt: 98, gate: 132, burrow: 86, temple: 148, road: 46, exit: 58, rift: 62, fish: 40, hatch: 46, riftgate: 108, trial: 84 };
 const DECOR_OBJ_HALF = { sign: 68, gather: 30, bank: 48, cookfire: 46, cache: 50, trophy: 50, node: 40 };
@@ -211,6 +212,28 @@ function decorKeepOut(sc, layer) {
     if (sc.throne) add(740, 900);
   }
   for (const f of sc.feat || []) for (const [a, b] of DECOR_FEAT_KEEP[f] || []) if (!front || f === 'bridge' || f === 'canyon') add(a, b);
+  // bays left for the ore veins and herbs that grow on the ground (js/core/crafts.js nodeSpot), spread
+  // over the stretches they may use: only low tufts there in the back, nothing in front
+  if (!(sc.safe || sc.zone === 'citadel' || sc.noNodes) && typeof nodeSpans === 'function') {
+    const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
+    const marks = (DECOR_SCREEN[sc.id] || {}).place || [], solid = [];
+    for (const [pid, x, , s] of marks) { const p = decorPiece(pid), w = p ? p.h * (s || 1) * p.aspect : 0; solid.push([x - w / 2, x + w / 2]); }   // the landmarks stand where they stand
+    const bridge = (sc.feat || []).includes('bridge'), B = makeRng('bays-' + sc.id), tall = front ? 0 : 30, total = (l) => l.reduce((m, [x1, x2]) => m + x2 - x1, 0);
+    let spans = nodeSpans(solid, taken, [], bridge, 90);
+    if (total(spans) < DECOR_BAY_HALF * 6) spans = nodeSpans(solid, taken, [], bridge, 55);   // a crowded map: the nodes settle for a tighter fit
+    const len = total(spans);
+    if (len < DECOR_BAY_HALF * 6) {
+      // little room: a bay in the middle of each of the three widest stretches
+      for (const [x1, x2] of spans.slice().sort((p, q) => q[1] - q[0] - (p[1] - p[0])).slice(0, DECOR_NODE_BAYS.length)) {
+        const c = (x1 + x2) / 2, h = Math.max(DECOR_BAY_HALF, (x2 - x1) / 2 - 4) - 4;
+        add(c - Math.min(h, DECOR_BAY_HALF), c + Math.min(h, DECOR_BAY_HALF), tall);
+      }
+    }
+    else for (const f of DECOR_NODE_BAYS) {
+      let u = len * (f + B.r(-0.05, 0.05));
+      for (const [x1, x2] of spans) { if (u <= x2 - x1) { add(x1 + u - DECOR_BAY_HALF, x1 + u + DECOR_BAY_HALF, tall); break; } u -= x2 - x1; }
+    }
+  }
   const bg = DECOR_BG[decorKey(sc)] || {}, own = DECOR_SCREEN[sc.id] || {};
   for (const [a, b] of bg.keep || []) add(a * k, b * k);
   for (const [a, b] of (front ? bg.keepFront : null) || []) add(a * k, b * k);
@@ -258,7 +281,7 @@ function screenDecor(sc) {
     let done = false;
     for (let tries = 0; tries < 6 && !done; tries++) {
       const p = R.pick(under ? low : backPool);
-      if (p.id === last || p.id === prev || (used[p.id] || 0) >= (under ? most + 1 : most)) continue;
+      if (p.id === last || p.id === prev || (used[p.id] || 0) >= (p.flags.includes('1') ? 1 : under && low.length >= 5 ? most + 1 : most)) continue;
       const s = R.r(0.92, 1.08), h = p.h * s, w = h * p.aspect;
       for (const dx of [0, -14, 14, -28, 28, -42, 42]) {
         const px = Math.round(x + dx);
@@ -298,4 +321,8 @@ function screenDecor(sc) {
   return res;
 }
 // The x ranges the bulky back pieces of a screen fill (ore veins and herbs grow clear of them).
-function decorSolid(sc) { return screenDecor(sc).back.filter((d) => d.h > 30).map((d) => [d.x - d.w / 2, d.x + d.w / 2]); }
+// Every front piece counts too (it is painted over a node's foot), and every lamp, torch and brazier.
+function decorSolid(sc) {
+  const d = screenDecor(sc), lit = typeof DECOR_LIGHT === 'object' ? DECOR_LIGHT : {};
+  return d.back.filter((it) => it.h > 30 || lit[it.id]).concat(d.front).map((it) => [it.x - it.w / 2, it.x + it.w / 2]);
+}

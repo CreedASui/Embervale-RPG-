@@ -96,13 +96,18 @@ const Decor = {
   drawBack(ctx) {
     this.refresh();
     const s = this.back;
-    if (s && this.sc === Game.screen) ctx.drawImage(s.cv, 0, s.y0, s.W, s.h);
+    if (s && this.sc === Game.screen) this.blit(ctx, s, 0, Render.camX || 0);
     if (this.sc === Game.screen) Life.drawBack(ctx);
   },
   drawFront(ctx, cam) {
     const s = this.front;
     if (this.sc !== Game.screen) return;
-    if (s) ctx.drawImage(s.cv, -(cam - (s.W - VW) / 2) * DECOR_PARALLAX, s.y0, s.W, s.h);
+    if (s) this.blit(ctx, s, -(cam - (s.W - VW) / 2) * DECOR_PARALLAX, cam);
     Life.drawFront(ctx, cam);
+  },
+  // Only the part of a strip that is in view (a wide town's strip runs well past both sides of the view).
+  blit(ctx, s, x0, cam) {
+    const k = s.cv.width / s.W, a = Math.max(0, cam - x0 - 8), b = Math.min(s.W, cam - x0 + VW + 8);
+    if (b > a) ctx.drawImage(s.cv, a * k, 0, (b - a) * k, s.cv.height, x0 + a, s.y0, b - a, s.h);
   },
 };

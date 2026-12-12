@@ -151,7 +151,9 @@ function screenLife(sc) {
     }
   }
   for (const [kind, c, top, bottom, s] of cfg.cr || []) for (let i = 0; i < n(c); i++) out.push({ t: 'cr', kind, y: Math.round(R.r(top, bottom)), s: Math.round(s * R.r(0.85, 1.15) * 100) / 100, dir: R.chance(0.5) ? 1 : -1, ph: R.r(0, 1), wait: R.r(4, 11) });
-  for (let i = 0; i < n(cfg.crab || 0) && cfg.crab; i++) {
+  // no little crabs where crabs are the creatures you fight: they would read as one more of them
+  const crabs = (sc.spawns || []).some(([m]) => typeof MOBS === 'object' && MOBS[m] && MOBS[m].arch === 'crab') ? 0 : cfg.crab || 0;
+  for (let i = 0; i < n(crabs) && crabs; i++) {
     for (let tries = 0; tries < 12; tries++) {
       const x = Math.round(R.r(60, W - 120)), len = R.r(46, 90);
       if (!free(x + len / 2, len + 20)) continue;
