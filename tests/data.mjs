@@ -2670,5 +2670,83 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (C.milestoneName(C.CHRON_MILESTONES[0]) !== 'the Frostflame Aura' || C.milestoneName(C.CHRON_MILESTONES.find((m) => m.id === 'ms_chronicler')) !== 'the title \u201cthe Chronicler\u201d') err('milestone names read "the Frostflame Aura" and the title \u201cthe Chronicler\u201d');
 }
 
+// Painted decoration (js/data/decor.js): every piece has its painting, every screen's pieces stand
+// where the rules allow, and the layout of a screen is the same on every visit.
+{
+  const D = loadGame();
+  const root = new URL('../', import.meta.url);
+  const has = (f) => fs.existsSync(new URL(f, root));
+  const ids = [];
+  for (const set in D.DECOR_SETS) for (const n in D.DECOR_SETS[set]) {
+    const id = set + '_' + n, [h, flags] = D.DECOR_SETS[set][n];
+    ids.push(id);
+    if (!(h >= 16 && h <= 160) || !/^(b?f?m?|x)$/.test(flags) || !flags) err(`decor ${id}: height ${h} or flags "${flags}"`);
+    if (!(D.DECOR_ASPECT[id] > 0.15 && D.DECOR_ASPECT[id] < 4)) err(`decor ${id}: no image aspect`);
+    if (!has(`assets/props/dc_${id}.webp`)) err(`decor ${id}: assets/props/dc_${id}.webp is missing`);
+  }
+  for (const f of fs.readdirSync(new URL('assets/props/', root))) if (/^dc_/.test(f) && !ids.includes(f.slice(3, -5))) err(`assets/props/${f} belongs to no decoration piece`);
+  const manifest = JSON.parse(fs.readFileSync(new URL('assets/spritecook-assets.a5.json', root), 'utf8'));
+  for (const id of ids) if (!manifest.some((m) => m.file === `assets/props/dc_${id}.webp` && /^[0-9a-f-]{36}$/.test(m.asset_id))) err(`decor ${id}: not in assets/spritecook-assets.a5.json`);
+  for (const m of manifest) if (!has(m.file)) err(`spritecook-assets.a5.json lists ${m.file}, which is missing`);
+  const known = (u) => !!D.DECOR_SETS[u] || ids.includes(u);
+  for (const k in D.DECOR_BG) for (const u of D.DECOR_BG[k].use) if (!known(u)) err(`DECOR_BG.${k}: unknown set or piece ${u}`);
+  for (const id in D.DECOR_SCREEN) {
+    const own = D.DECOR_SCREEN[id];
+    if (!D.SCREENS[id]) err(`DECOR_SCREEN.${id}: no such screen`);
+    for (const u of [...(own.use || []), ...(own.not || []), ...(own.place || []).map((p) => p[0])]) if (!known(u)) err(`DECOR_SCREEN.${id}: unknown piece ${u}`);
+  }
+  const landmarks = new Set();
+  let decorated = 0;
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const fishing = (sc.objects || []).some((o) => o.t === 'fishspot'), W = sc.w || D.VW;
+    if (!fishing && !D.DECOR_BG[D.decorKey(sc)]) err(`${id}: backdrop ${D.decorKey(sc)} has no decoration rules`);
+    const a = D.screenDecor(sc), first = JSON.stringify(a);
+    delete sc._decor;
+    if (JSON.stringify(D.screenDecor(sc)) !== first) err(`${id}: decoration is not the same on every visit`);
+    if (fishing) { if (a.back.length || a.front.length) err(`${id}: a fishing camp's bank is full already, no decoration there`); continue; }
+    if (a.back.length < 2) err(`${id}: only ${a.back.length} decoration pieces`);
+    decorated++;
+    const not = (D.DECOR_SCREEN[id] || {}).not || [], count = {};
+    for (const layer of ['back', 'front']) {
+      const keep = D.decorKeepOut(sc, layer === 'front' ? 'f' : 'b');
+      for (const it of a[layer]) {
+        const p = D.decorPiece(it.id), at = `${id}: ${it.id} at ${it.x} (${layer})`;
+        if (!p) { err(`${at}: unknown piece`); continue; }
+        count[it.id] = (count[it.id] || 0) + 1;
+        if (it.hand) landmarks.add(it.id);
+        if (not.includes(it.id)) err(`${at}: left out on this screen, yet placed`);
+        if (Math.abs(it.w / it.h - p.aspect) > 0.02) err(`${at}: stretched`);
+        if (it.x - it.w / 2 < 0 || it.x + it.w / 2 > W) err(`${at}: hangs over the screen's edge`);
+        // clear of townsfolk, doors, signs, quest objects, chests, ropes, landmark buildings; low under a ledge
+        if (!D.decorFits(keep, it.x, it.hand ? it.w * 0.8 : it.w - 0.2, it.h)) err(`${at}: stands in a kept-clear range`);
+        if (layer === 'back') {
+          if (!p.flags.includes('b') && !it.hand) err(`${at}: a front-only piece in the back layer`);
+          if (it.y > D.GROUND + 6 || it.y < D.GROUND - 8) err(`${at}: not on the ground line (y ${it.y})`);
+        } else {
+          if (!p.flags.includes('f')) err(`${at}: not a front piece`);
+          if (it.y - it.h < D.GROUND - D.DECOR_FRONT_TOP - 1) err(`${at}: a front piece hides more than boots (top ${Math.round(it.y - it.h)})`);
+          if (it.y > D.VH - D.DECOR_HUD) err(`${at}: rooted in the HUD band (y ${it.y})`);
+          if (!(D.DECOR_BG[D.decorKey(sc)] || {}).front) err(`${at}: this backdrop has no ground in front of the walkers`);
+        }
+      }
+    }
+    for (const k in count) if (count[k] > 4) err(`${id}: ${k} stands there ${count[k]} times`);
+    if (a.front.length > 6) err(`${id}: ${a.front.length} front pieces crowd the fight`);
+    for (const [x1, x2] of D.decorSolid(sc)) if (!(x2 > x1)) err(`${id}: decorSolid range ${x1}..${x2}`);
+  }
+  for (const id of ids) if (D.decorPiece(id).flags === 'x' && !landmarks.has(id)) err(`decor ${id}: a hand-placed piece that no screen places`);
+  if (decorated < 85) err(`only ${decorated} screens are decorated`);
+  // the scattered landmark art (flower beds, webs, coral, toadstools, bone heaps) keeps its count and stays on screen
+  const want = { flowers: 9, webs: 3, reef: 7, mushrooms: 6, bones: 5 };
+  for (const [id, sc] of Object.entries(D.SCREENS)) {
+    const n = (sc.feat || []).reduce((s, f) => s + (want[f] || 0), 0), got = D.screenScatter(sc);
+    if (got.length !== n || got.some(([b, x, w]) => typeof b !== 'string' || !(x > -40 && x < 1100) || !(w > 30))) err(`${id}: scattered landmark art changed (${got.length} of ${n})`);
+  }
+  // the hooks: the two scripts are loaded, and the frame draws the back layer behind everyone and the front layer over them
+  const page = fs.readFileSync(new URL('index.html', root), 'utf8'), frame = fs.readFileSync(new URL('js/render/render.js', root), 'utf8');
+  if (!page.includes('js/data/decor.js') || !page.includes('js/render/decor.js')) err('index.html loads js/data/decor.js and js/render/decor.js');
+  if (!(frame.indexOf('Decor.prepare(') > 0 && frame.indexOf('Decor.drawBack(') > 0 && frame.indexOf('Decor.drawFront(') > frame.indexOf('Decor.drawBack('))) err('render.js prepares the decoration and draws its back layer before its front layer');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

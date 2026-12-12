@@ -148,6 +148,7 @@ const Render = {
     const th = sceneTheme(sc);
     if (th.clouds && !isPainted(sc)) for (let i = 0; i < 6; i++) this.clouds.push({ x: R.r(0, VW), y: R.r(30, 200), s: R.r(0.6, 1.4), v: R.r(4, 12) });
     this.weather = [];
+    Decor.prepare(sc, this.k); // the painted decoration standing on this screen (js/render/decor.js)
   },
 
   // Screen point (CSS pixels) -> game coordinates
@@ -192,6 +193,7 @@ const Render = {
     else { ctx.fillStyle = '#000'; ctx.fillRect(0, -VH, VW, VH * 2); }
     this.drawAmbient(ctx, sc, th, dt);
     ctx.translate(-cam, 0);
+    Decor.drawBack(ctx); // decoration at the back edge of the strip: behind everything that moves
     this.drawGroundFx(ctx);
     this.drawObjects(ctx);
     drawHazards(ctx); drawRiftSeal(ctx); this.drawWaves(ctx);
@@ -214,6 +216,7 @@ const Render = {
     this.drawDrops(ctx);
     // scenery in front of the walkers: the bridge's near rail
     if (Game.screen.feat && Game.screen.feat.includes('bridge') && !Game.screen.town) { ctx.save(); ctx.scale(WORLD_W / VW, 1); drawBridge(ctx, 'front'); ctx.restore(); }
+    Decor.drawFront(ctx, cam); // the few low pieces on the near edge of the ground
     this.drawProjectiles(ctx);
     this.drawFx(ctx);
     this.drawParticles(ctx);

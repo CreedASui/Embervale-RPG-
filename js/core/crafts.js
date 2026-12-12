@@ -231,6 +231,7 @@ function profXP(p, pid, tier) {
 function nodeSpot(sc, rng, others) {
   const plats = typeof screenPlats === 'function' ? screenPlats(sc) : [], ropes = plats.length ? screenRopes(sc) : [];
   const taken = (sc.npcs || []).map((n) => NPCS[n].x).concat((sc.objects || []).map((o) => o.x));
+  const solid = typeof decorSolid === 'function' ? decorSolid(sc) : []; // boulders, stumps and the like: a vein or a herb does not grow in front of one
   const bridge = (sc.feat || []).includes('bridge');
   const free = plats.filter((p) => !others.some((o) => o.y === p.y && o.x >= p.x1 && o.x <= p.x2));
   const gap = (x) => Math.min(1e9, ...ropes.map((r) => Math.abs(r.x - x)));
@@ -248,6 +249,7 @@ function nodeSpot(sc, rng, others) {
     }
     const x = Math.round(rng.r(170, 800));
     if (bridge && x > 280 && x < 720) continue;
+    if (tries < 50 && solid.some(([a, b]) => x > a - 26 && x < b + 26)) continue;
     const room = tries < 40 ? 90 : 55; // a crowded map settles for a tighter fit
     if (taken.every((t) => Math.abs(t - x) >= room) && others.every((o) => o.y || Math.abs(o.x - x) >= room)) return { x };
   }

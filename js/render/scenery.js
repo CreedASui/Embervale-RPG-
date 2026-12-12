@@ -303,7 +303,7 @@ function drawTree(ctx, kind, x, y, s, th, R) {
 function drawFeature(ctx, f, sc, th, R) {
   const bl = featureBuildings(f, sc);
   if (bl && bl.every(([id]) => BLD[id])) { for (const [id, x, w] of bl) drawBuildingArt(ctx, id, x, w, 8); return; }
-  if (f === 'flowers' && BLD.flowers1) for (let i = 0; i < 9; i++) drawBuildingArt(ctx, 'flowers' + (1 + (i % 4)), 40 + i * 110 + R.r(-20, 20), R.r(44, 62), 6);
+  if (f === 'flowers' && BLD.flowers1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink); // the spots: DECOR_SCATTER (js/data/decor.js)
   else if (f === 'flowers') for (let i = 0; i < 60; i++) circle(ctx, R.r(0, VW), GROUND - R.r(0, 6), 2.2, R.pick(['#ffe060', '#ff80c0', '#ffffff', '#c080ff']));
   if (f === 'farm') {
     ctx.strokeStyle = '#8a6a40'; ctx.lineWidth = 4;
@@ -317,15 +317,15 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'camp') {
     for (let i = 0; i < 2; i++) { const x = R.r(140, 820); ctx.fillStyle = sc.theme === 'volcanic' ? '#5a3a2a' : R.pick(['#8a2a2a', '#6a5a3a', '#4a5a3a']); ctx.beginPath(); ctx.moveTo(x - 50, GROUND); ctx.lineTo(x, GROUND - 70); ctx.lineTo(x + 50, GROUND); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.moveTo(x - 10, GROUND); ctx.lineTo(x, GROUND - 40); ctx.lineTo(x + 10, GROUND); ctx.fill(); }
   }
-  if (f === 'webs' && BLD.web1) for (let k = 0; k < 3; k++) drawBuildingArt(ctx, 'web' + (1 + k), 190 + k * 290 + R.r(-40, 40), R.r(150, 185), 8);
+  if (f === 'webs' && BLD.web1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink);
   else if (f === 'webs') { ctx.strokeStyle = 'rgba(230,230,230,0.5)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { const cx = R.r(60, 900), cy = R.r(150, 300); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); ctx.stroke(); } for (let r = 10; r < 40; r += 10) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); } } }
   if (f === 'withered') { ctx.fillStyle = 'rgba(80,40,90,0.18)'; ctx.fillRect(0, 0, VW, GROUND); for (let i = 0; i < 4; i++) drawTree(ctx, 'dead', R.r(0, VW), GROUND, R.r(0.8, 1.2), th, R); }
   if (f === 'bridge' && BLD.bridge) drawBridge(ctx, 'back');
   else if (f === 'bridge') { ctx.fillStyle = '#5a4430'; ctx.fillRect(250, GROUND - 14, 460, 12); for (let x = 250; x <= 710; x += 46) limb(ctx, x, GROUND - 14, x, GROUND - 50, 5, '#4a3424'); limb(ctx, 250, GROUND - 46, 710, GROUND - 46, 4, '#6a5038'); ctx.fillStyle = '#3a6a8a'; ctx.fillRect(250, GROUND - 2, 460, 8); }
-  if (f === 'reef' && BLD.coral1) for (let i = 0; i < 7; i++) drawBuildingArt(ctx, 'coral' + (1 + (i % 4)), 60 + i * 140 + R.r(-25, 25), R.r(46, 70), 4);
+  if (f === 'reef' && BLD.coral1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink);
   else if (f === 'reef') for (let i = 0; i < 14; i++) { const x = R.r(0, VW); ctx.fillStyle = R.pick(['#e06a6a', '#e0a040', '#c060c0', '#40a0a0']); ellipse(ctx, x, GROUND - 6, R.r(10, 22), R.r(8, 16), ctx.fillStyle); }
   if (f === 'wreck') { ctx.save(); ctx.translate(560, GROUND + 6); ctx.rotate(-0.12); ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.moveTo(-220, 0); ctx.quadraticCurveTo(-200, -110, 0, -120); ctx.lineTo(200, -110); ctx.quadraticCurveTo(230, -40, 180, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = 3; for (let y = -100; y < 0; y += 18) { ctx.beginPath(); ctx.moveTo(-200, y); ctx.lineTo(200, y - 4); ctx.stroke(); } limb(ctx, -20, -120, -60, -300, 8, '#3a2618'); ctx.fillStyle = 'rgba(220,210,190,0.6)'; ctx.beginPath(); ctx.moveTo(-50, -280); ctx.lineTo(60, -240); ctx.lineTo(-40, -170); ctx.fill(); ctx.restore(); }
-  if (f === 'mushrooms' && BLD.shroom1) for (let i = 0; i < 6; i++) drawBuildingArt(ctx, 'shroom' + (1 + (i % 4)), 70 + i * 165 + R.r(-30, 30), R.r(55, 90), 4);
+  if (f === 'mushrooms' && BLD.shroom1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink);
   else if (f === 'mushrooms') for (let i = 0; i < 10; i++) { const x = R.r(0, VW), s = R.r(0.6, 1.6); limb(ctx, x, GROUND, x, GROUND - 22 * s, 5 * s, '#d8d0c0'); ellipse(ctx, x, GROUND - 24 * s, 16 * s, 9 * s, R.pick(['#b04a6a', '#8a4ab0', '#4ab08a'])); }
   if (f === 'hut') { ctx.fillStyle = '#3a3020'; ctx.fillRect(680, GROUND - 120, 120, 90); ctx.fillStyle = '#5a5030'; ctx.beginPath(); ctx.moveTo(660, GROUND - 118); ctx.lineTo(740, GROUND - 190); ctx.lineTo(820, GROUND - 118); ctx.fill(); for (const x of [690, 790]) limb(ctx, x, GROUND - 30, x, GROUND, 6, '#2a2418'); ctx.fillStyle = '#90ff60'; ctx.fillRect(728, GROUND - 96, 22, 18); }
   if (f === 'ruins') for (let i = 0; i < 5; i++) { const x = R.r(60, 900), h = R.r(40, 160); ctx.fillStyle = sc.theme === 'snow' ? '#6a6a78' : '#4a5a4a'; ctx.fillRect(x, GROUND - h, 34, h); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x, GROUND - h, 6, h); if (sc.theme === 'snow') { ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2, GROUND - h - 4, 38, 6); } }
@@ -334,7 +334,7 @@ function drawFeature(ctx, f, sc, th, R) {
   if (f === 'ice') for (let i = 0; i < 6; i++) { const x = R.r(0, VW), h = R.r(30, 90); ctx.fillStyle = 'rgba(180,220,255,0.8)'; ctx.beginPath(); ctx.moveTo(x - 20, GROUND); ctx.lineTo(x - 6, GROUND - h); ctx.lineTo(x + 14, GROUND - h * 0.6); ctx.lineTo(x + 24, GROUND); ctx.fill(); }
   if (f === 'canyon' && BLD.cliff) { const c = BLD.cliff, h = 430, w = h * c.naturalWidth / c.naturalHeight; ctx.drawImage(c, VW - w + 20, GROUND + 10 - h, w, h); ctx.save(); ctx.scale(-1, 1); ctx.drawImage(c, -w - 0 + 20 - 0, GROUND + 10 - h, w, h); ctx.restore(); }
   else if (f === 'canyon') { ctx.fillStyle = '#8a4a2a'; ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(0, 120); ctx.lineTo(120, 160); ctx.lineTo(160, GROUND); ctx.fill(); ctx.beginPath(); ctx.moveTo(VW, GROUND); ctx.lineTo(VW, 100); ctx.lineTo(VW - 140, 150); ctx.lineTo(VW - 180, GROUND); ctx.fill(); }
-  if (f === 'bones' && BLD.bones1) for (let i = 0; i < 5; i++) drawBuildingArt(ctx, 'bones' + (1 + (i % 4)), 90 + i * 190 + R.r(-30, 30), R.r(90, 130), 6);
+  if (f === 'bones' && BLD.bones1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink);
   else if (f === 'bones') for (let i = 0; i < 6; i++) { const x = R.r(100, 900); ctx.strokeStyle = '#e8e0c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, GROUND - 2, 26, Math.PI, Math.PI * 1.6); ctx.stroke(); }
   if (f === 'trees') drawTrees(ctx, sc, th, R, 0.9, 4);
   if (f === 'cliffs') { }
