@@ -7,9 +7,10 @@
 // A hero can only wear looks its class could equip, and a weapon or off-hand look
 // only over a weapon of the same type.
 const WARD_SLOTS = ['head', 'chest', 'legs', 'hands', 'feet', 'weapon', 'offhand'];
-function lookSnap(it) { return { slot: it.slot, sub: it.sub, q: it.q || 0, color: it.color, color2: it.color2, look: itemArtKey(it), name: it.name }; }
+// lt: how fine the piece looks (lookTier), which chooses its painted armour set; looks saved before it was kept have none.
+function lookSnap(it) { return { slot: it.slot, sub: it.sub, q: it.q || 0, color: it.color, color2: it.color2, look: itemArtKey(it), name: it.name, lt: typeof lookTier === 'function' ? lookTier(it) : undefined }; }
 function lookKey(s) { return [s.slot, s.sub, s.look, s.color].join('|'); }
-function lookItem(s) { return { kind: 'equip', slot: s.slot, sub: s.sub, q: s.q, color: s.color, color2: s.color2, look: s.look, name: s.name }; }
+function lookItem(s) { return { kind: 'equip', slot: s.slot, sub: s.sub, q: s.q, color: s.color, color2: s.color2, look: s.look, name: s.name, lt: s.lt }; }
 // May this class wear the look at all?
 function lookUsable(p, s) {
   const cls = CLASSES[p.cls];
@@ -30,7 +31,7 @@ function wardrobeLearn(p, it) {
   if (!it || it.kind !== 'equip' || !WARD_SLOTS.includes(it.slot)) return false;
   const s = lookSnap(it), L = Chron.get().looks, k = lookKey(s);
   if (!lookUsable(p, s)) return false;
-  if (L[k]) { if (s.q > L[k].q) { L[k] = s; Chron.dirty = true; } return false; }
+  if (L[k]) { if (s.q > L[k].q || (s.q === L[k].q && (s.lt || 0) > (L[k].lt || 0))) { L[k] = s; Chron.dirty = true; } return false; }
   L[k] = s; Chron.dirty = true;
   return true;
 }
@@ -55,7 +56,7 @@ function shownEquip(p) {
     if (!k || !it) continue;
     if (k === 'hide') { if (slot === 'head') out.head = null; continue; }
     const s = L[k];
-    if (s && !lookBlock(p, s, slot)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name });
+    if (s && !lookBlock(p, s, slot)) out[slot] = Object.assign({}, it, { sub: s.sub, color: s.color, color2: s.color2, q: s.q, look: s.look, name: s.name, lt: s.lt });
   }
   return out;
 }

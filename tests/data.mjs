@@ -2717,6 +2717,19 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (L.kit || L.helm !== '#111111') err('a hero in no armour is drawn as before');
   const capId = Object.keys(KIT_DATA).find((id) => KIT_DATA[id].hair === 2);
   if (capId) { const m = capId.match(/^([a-z]+?)(\d)/); L = { helm: '#111111' }; K.heroKitLook(L, { head: { slot: 'head', sub: m[1], lt: +m[2], name: 'x' } }, {}); if (L.helm || !hex(L.cap)) err('a cap lets the hair show below it'); }
+  // a broad race wears a bigger size of the same pieces, never a stretched one; the slim races wear the human size
+  if (K.kitWide(1) !== 1 || K.kitWide(0.86) !== 1 || !(K.kitWide(1.22) > 1.1 && K.kitWide(1.22) < 1.22) || !(K.kitWide(1.32) > K.kitWide(1.2))) err('kitWide: a bigger size for the broad races only');
+  for (const r of Object.keys(RACES)) { const w = K.kitWide(RACES[r].look.w || 1); if (!(w >= 1 && w <= 1.3)) err(`${r}: piece size ${w}`); }
+  // the wardrobe keeps how fine a look is, so a plain look over fine gear stays plain; looks saved before that still show
+  const W = loadGame(['js/render/kitdata.js', 'js/render/herokit.js', 'js/ui_wardrobe.js']);
+  if (typeof W.lookSnap === 'function') {
+    const plain = Object.assign(it('chest', 'plate', 1, 3, 'Dented Breastplate'), { color: '#888888' }), snap = W.lookSnap(plain);
+    if (snap.lt !== 1) err('a collected look keeps its look tier');
+    if (W.kitIdFor(Object.assign({}, it('chest', 'plate', 4, 30), { sub: snap.sub, q: snap.q, lt: snap.lt })) !== 'plate1') err('a plain look over fine gear shows the plain set');
+    if (W.kitIdFor(W.lookItem(snap)) !== 'plate1') err('a look in the wardrobe list has its own set');
+    const old = Object.assign({}, snap); delete old.lt;
+    if (!W.kitIdFor(Object.assign({}, it('chest', 'plate', 4, 30), { sub: old.sub, q: old.q, lt: old.lt }))) err('a look saved without a tier still has a set');
+  } else err('ui_wardrobe.js: lookSnap not found');
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   if (!(page.indexOf('js/render/kitdata.js') > 0 && page.indexOf('js/render/kitdata.js') < page.indexOf('js/render/herokit.js'))) err('index.html loads kitdata.js before herokit.js');
 }

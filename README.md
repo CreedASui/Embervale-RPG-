@@ -273,6 +273,16 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 - *Wardrobe.* The look of every piece of gear your heroes have owned is kept for good. The
   Wardrobe tab of the character window puts any of them over what you wear: armour your class
   can wear, and weapon looks only over a weapon of the same type. Helms can be hidden.
+- *Painted armour.* What a hero wears is painted, piece by piece, on the same drawn and animated
+  body: helmet or hood, pauldrons, cuirass or robe, sleeves, vambraces, gauntlets, cuisses, greaves
+  and boots, as matched sets for cloth, leather, mail and plate. How fine a set looks follows the
+  item (`lookTier` in `js/data/items.js`, from its level and quality): starting gear is patched
+  cloth and dented iron, rare gear is ornate, epics are exotic, and only a legendary wears flame,
+  starlight or storm. Every race wears them at its own size (a dwarf's and a minotaur's are a
+  bigger cut of the same pieces, never stretched), horns come through the crown of any helmet and
+  long ears through its sides, and hair shows under caps and circlets. The Wardrobe remembers how
+  fine each collected look is. The sets are in `assets/kits/`, cut and checked by
+  `tools/build_kit.py` (`--check`), and placed by `js/render/herokit.js`.
 - *Key bindings.* Every keyboard action can be rebound from the game menu (two keys each);
   the hints on the skill wheel and menu buttons follow. An arrow folds the row of menu buttons
   away.

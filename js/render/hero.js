@@ -379,6 +379,7 @@ function drawHumanoid(ctx, L, P) {
   const kit = L.kit && typeof heroKit === 'function' ? L.kit : null;
   const kc = kit ? heroKit(kit.chest) : null, kl = kit ? heroKit(kit.legs) : null, kh = kit ? heroKit(kit.hands) : null, kf = kit ? heroKit(kit.feet) : null;
   const ks = kit ? H / 62 / KIT_Q : 0, kfo = kh || kc, ksh = kf || kl;
+  const kw = kit ? kitWide(W) : 1, kwt = kit ? kitWide(heavyChest ? 1 + (W - 1) * 0.5 : W) : 1; // a broad race's size of limb and trunk pieces
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const flow = moving ? 4.5 + Math.sin(t * 9) * 1.6 : air ? 7 : Math.sin(t * 1.6) * 0.8;
   const scarf = cls === 'rogue' ? '#5a1e26' : null;
@@ -550,7 +551,7 @@ function drawHumanoid(ctx, L, P) {
       const dxj = ex - jx, dyj = ey - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
       ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(ex + nxj, ey + nyj); ctx.lineTo(ex - nxj, ey - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
       ctx.fillStyle = tint(boots, -0.04); ctx.fill();
-      if (kf) kitDraw(ctx, kf, 'foot', pfx, py, rot, ks, side < 0); // the painted boot turns with the foot
+      if (kf) kitDraw(ctx, kf, 'foot', pfx, py, rot, ks, side < 0, kw, 1); // the painted boot turns with the foot
     }
     if (isPlate) { // knee cop with a rivet
       blob(ctx, kx + legW * 0.1, ky, legW * 0.52, legW * 0.44, tint(legCol, dim + 0.1));
@@ -566,8 +567,8 @@ function drawHumanoid(ctx, L, P) {
       ctx.strokeStyle = tintA(tint(TRIM[pq.legs], dim), 0.9); ctx.lineWidth = 1.2; ctx.stroke();
     }
     // painted: the cuisse on the thigh, then the greave (or the boot's shaft) from the knee down, over the boot's top
-    if (kl) kitDraw(ctx, kl, 'thigh', hx, hipY, -a, ks, side < 0);
-    if (ksh) kitDraw(ctx, ksh, 'shin', kx, ky, bend - a, ks, side < 0);
+    if (kl) kitDraw(ctx, kl, 'thigh', hx, hipY, -a, ks, side < 0, kw);
+    if (ksh) kitDraw(ctx, ksh, 'shin', kx, ky, bend - a, ks, side < 0, kw, 1);
   };
 
   // A shield and a weapon trade hands with the facing: facing right the
@@ -634,8 +635,8 @@ function drawHumanoid(ctx, L, P) {
     } else muscle(ctx, ex, ey, hx, hy, armW * 0.88, armW * 0.98, armW * 0.7, fore, sleeveMetal);
     const at = (k) => ({ x: ex + (hx - ex) * k, y: ey + (hy - ey) * k });
     if (kfo) { // painted: the sleeve on the upper arm, the vambrace or cuff over the elbow and forearm
-      if (kc) kitDraw(ctx, kc, 'uarm', sx, sy, -a, ks, !front);
-      kitDraw(ctx, kfo, 'fore', ex, ey, -(a + elbow), ks, !front);
+      if (kc) kitDraw(ctx, kc, 'uarm', sx, sy, -a, ks, !front, kw);
+      kitDraw(ctx, kfo, 'fore', ex, ey, -(a + elbow), ks, !front, kw, 1);
     } else if (plate) {
       // vambrace with a ridge, and the elbow cop
       const v0 = at(0.42), v1 = at(0.9);
@@ -657,7 +658,7 @@ function drawHumanoid(ctx, L, P) {
   // while casting, a fist otherwise. Gloves add a flared cuff.
   const hand = (h, open) => {
     const gloved = !!g.hands, col = tint(g.hands || skin, h.dim), u = armW;
-    if (kh && !open && kitDraw(ctx, kh, 'hand', h.ex, h.ey, -h.a, ks, !h.front)) return; // the painted gauntlet, a fist round the grip
+    if (kh && !open && kitDraw(ctx, kh, 'hand', h.ex, h.ey, -h.a, ks, !h.front, kw, 2)) return; // the painted gauntlet, a fist round the grip
     ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(-h.a);
     if (gloved) {
       ctx.beginPath(); ctx.ellipse(0, -u * 0.3, u * 0.52, u * 0.22, 0, 0, TAU); ctx.fillStyle = tint(col, 0.14); ctx.fill(); ink(ctx, 0.8);
@@ -687,7 +688,7 @@ function drawHumanoid(ctx, L, P) {
     const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3;
     shRot = P.dead || !h ? 0 : clamp(-(h.ua - 0.14) * 0.5, -0.95, 0.4);
     ctx.save(); ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
-    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks, !front)) shoulderArt(front, h);
+    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks, !front, kw)) shoulderArt(front, h);
     ctx.restore();
   };
   const shoulderArt = (front, h) => {
@@ -867,7 +868,7 @@ function drawHumanoid(ctx, L, P) {
   const kSkirt = robe && kc && kc.p.skirt; // a painted robe hangs from the waist in one piece and swings with the stride
   if (robe && !kSkirt) robeSkirt(false);
   leg(1);
-  if (kSkirt) { ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean); kitDraw(ctx, kc, 'skirt', 0, Math.min(hipY - 1 - 1.2 * (H / 62), hem - 28.2 * (H / 62)), air ? 0.16 : moving ? -swing * 0.05 : 0, ks, false); ctx.restore(); } // (crouching, the hem stays on the ground and the waist sinks into the bodice)
+  if (kSkirt) { ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean); kitDraw(ctx, kc, 'skirt', 0, Math.min(hipY - 1 - 1.2 * (H / 62), hem - 28.2 * kwt * (H / 62)), air ? 0.16 : moving ? -swing * 0.05 : 0, ks, false, kwt); ctx.restore(); } // (crouching, the hem stays on the ground and the waist sinks into the bodice)
   else if (robe) robeSkirt(true);
 
   // ---- torso: chest, waist and hips in one outline
@@ -1172,7 +1173,7 @@ function drawHumanoid(ctx, L, P) {
   if (kc) { // the painted cuirass, its collar over the neck; the shoulder itself shows in a sleeveless one's arm hole
     ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean);
     ctx.beginPath(); ctx.arc(tw * 0.05, shY + 3, H * 0.06, 0, TAU); ctx.fillStyle = kc.b && kc.b.uarm ? skin : chestCol; ctx.fill();
-    kitDraw(ctx, kc, 'torso', 0, shY, 0, ks, false); ctx.restore();
+    kitDraw(ctx, kc, 'torso', 0, shY, 0, ks, false, kwt); ctx.restore();
   }
   drawHeroHead(ctx, L, hx, hy, hr, P);
   // collar / mantle over the neck joint
@@ -1485,7 +1486,12 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   // ---- headgear
   // a painted helmet, hood or cap sits on the skull at the head's own size; the face shows where it is open
   const khd = L.kit && L.kit.head && typeof heroKit === 'function' ? heroKit(L.kit.head) : null;
-  if (khd && kitDraw(ctx, khd, 'helm', 0, 0, 0, r / KIT_R / KIT_Q, false)) { ctx.restore(); return; }
+  if (khd && kitDraw(ctx, khd, 'helm', 0, 0, 0, r / KIT_R / KIT_Q, false)) {
+    // what a race keeps outside any helmet: a minotaur's near horn comes through the crown, long ears through the sides
+    if (L.horns && race === 'minotaur') drawHorn(ctx, r, L.hornStyle, false);
+    else if (L.ears === 'long') drawHeroEar(ctx, L, r, race, skin);
+    ctx.restore(); return;
+  }
   if (L.helm) {
     const c = L.helm, hq = heroPieceQ(L).head, ht = TRIM[hq];
     ctx.beginPath(); ctx.arc(0, -r * 0.02, r * 1.12, Math.PI * 0.92, Math.PI * 2.04); ctx.lineTo(r * 1.02, r * 0.05);

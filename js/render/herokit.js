@@ -9,6 +9,7 @@
 
 const KIT_Q = 6;       // sheet pixels per body unit (a hero is 62 units tall)
 const KIT_R = 62 * 0.101; // the head's radius in body units: helmets scale with the race's head
+const KIT_WIDE = 0.85;   // how far a broad race's pieces follow its build
 const KIT_SLOTS = ['head', 'chest', 'legs', 'hands', 'feet'];
 const KIT_TYPES = { cloth: 1, leather: 1, mail: 1, plate: 1 };
 
@@ -85,14 +86,22 @@ function heroKitLook(L, e, g) {
 function heroKit(id) { return id ? HeroKit.get(id) : null; }
 
 // One piece: its anchor on (x, y), its bone turned by rot from straight down, s body units per sheet pixel.
-function kitDraw(ctx, k, name, x, y, rot, s, far) {
+// A broad race wears a bigger size of the same piece (w, never stretched): it grows from its anchor,
+// or with keep 1 from its far end (a greave stays on the ankle, a boot's sole on the ground), or with
+// keep 2 from its middle (a gauntlet stays on the fist).
+function kitDraw(ctx, k, name, x, y, rot, s, far, w, keep) {
   const p = k.p[name];
   if (!p) return false;
+  let oy = p[5];
+  if (w && w !== 1) { s *= w; if (keep) oy += (1 - 1 / w) * (keep === 2 ? p[3] / 2 - p[5] : p[3] - p[5]); }
   ctx.save();
   ctx.translate(x, y);
   if (rot) ctx.rotate(rot);
   ctx.scale(s, s);
-  ctx.drawImage(far ? k.far : k.img, p[0], p[1], p[2], p[3], -p[4], -p[5], p[2], p[3]);
+  ctx.drawImage(far ? k.far : k.img, p[0], p[1], p[2], p[3], -p[4], -oy, p[2], p[3]);
   ctx.restore();
   return true;
 }
+
+// How much bigger a size the broad races wear (dwarf, orc, minotaur), 1 for the rest: limbs, and the trunk.
+function kitWide(W) { return W > 1.05 ? 1 + (W - 1) * KIT_WIDE : 1; }
