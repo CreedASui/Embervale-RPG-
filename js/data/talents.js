@@ -82,7 +82,7 @@ const TALENTS = {
       { id: 'p_beacon', name: 'Radiant Hunger', row: 3, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
     ] },
     { id: 'protp', name: 'Bulwark', icon: ['shield', '#f0d070', '#504020'], desc: 'An unbreakable holy shield.', talents: [
-      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.016 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(1.6 * r).toFixed(1)}% of your mana (at most once a second).` },
+      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.016 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(1.6 * Math.min(r, 3)).toFixed(1)}% of your mana (at most once a second; gear lifts only the armor).` },
       { id: 'p_vigor', name: 'Blessed Vigor', row: 0, max: 3, icon: ['heart', '#ffd060', '#503010'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
       { id: 'p_just', name: 'Lance of the Just', row: 1, max: 3, icon: ['hammer', '#ffe080', '#403010'], fx: { cd_p_hammer: 3, dur_p_hammer: 0.5 }, desc: (r) => `Solar Lance cooldown reduced by ${3 * r} sec and its stun lasts ${(0.5 * r).toFixed(1)} sec longer.` },
       { id: 'p_guard', name: 'Guarded by Light', row: 1, max: 2, icon: ['shield', '#fff0a0', '#806020'], fx: { taken: 0.03, heal: 0.05 }, desc: (r) => `You take ${3 * r}% less damage and your heals are ${5 * r}% stronger.` },
@@ -172,7 +172,7 @@ const TALENTS = {
       { id: 'pr_tap', name: 'Harvest of Faith', row: 3, max: 1, icon: ['heart', '#c0c0ff', '#202060'], fx: { spiritTap: 1, cd_pr_ward: 12 }, cap: 1, desc: () => 'Each enemy you kill restores 15% of your health and mana, and Ward of Faith has no cooldown.' },
     ] },
     { id: 'holyp', name: 'Lightbearer', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
-      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant and gives back ${ECHO_REFUND * 100}% of its mana cost.` },
+      { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant, and gives back ${ECHO_REFUND * 100}% of a Hallowed Bolt's mana cost.` },
       { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.05 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${5 * r}% less mana.` },
       { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08, mana: 0.05 }, desc: (r) => `Holy damage +${8 * r}% and +${5 * r}% maximum mana.` },
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
@@ -183,7 +183,7 @@ const TALENTS = {
     { id: 'shadow', name: 'Umbral', icon: ['skull', '#8040c0', '#200830'], desc: 'Curses that feed on the living.', talents: [
       { id: 'pr_dark', name: 'Gloom', row: 0, max: 3, icon: ['skull', '#9050d0', '#200830'], fx: { dmg_shadow: 0.07 }, desc: (r) => `Shadow damage +${7 * r}%.` },
       { id: 'pr_blight', name: 'Improved Blight', row: 0, max: 3, icon: ['eye', '#a060e0', '#200030'], fx: { dmg_pr_blight: 0.15, leech_shadow: 0.03 }, desc: (r) => `Shadow Blight deals ${15 * r}% more damage and your Shadow damage heals you for ${3 * r}% of it.` },
-      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.05 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${5 * r}% less.` },
+      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.05 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${5 * r}% less mana.` },
       { id: 'pr_weave', name: 'Dusk Weaving', row: 1, max: 2, icon: ['skull', '#a060e0', '#200830'], fx: { dot: 0.06, dur_pr_blight: 1.5 }, desc: (r) => `Damage over time +${6 * r}% and Shadow Blight lasts ${(1.5 * r).toFixed(1)} sec longer.` },
       { id: 'pr_terror', name: 'Dark Veil', row: 2, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, abs: ['pr_ward'], desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Sanctuary Bell recharges ${5 * r} sec faster.` },
       { id: 'pr_twisted', name: 'Bent Prayer', row: 2, max: 2, icon: ['bolt', '#d080ff', '#300040'], fx: { dmg_pr_blight: 0.08, scrit: 0.01 }, desc: (r) => `Shadow Blight deals ${8 * r}% more damage and +${r}% spell critical chance.` },

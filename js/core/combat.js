@@ -80,13 +80,15 @@ function rageFromBlow(p, hit) {
   p.res = Math.min(p.st.maxRes, p.res + Math.max(4, (40 * hit) / p.st.maxHp) * (1 + tal(p, 'rage')));
 }
 // A creature's blow that reaches a hero (not damage over time): it feeds a warrior's Rage, and
-// Plated Faith gives a Dawnknight mana back, once a second.
+// Plated Faith gives a Dawnknight mana back, once a second. Gear that lifts Plated Faith past its
+// three ranks lifts only its armor: the mana it gives back stops at MANA_GUARD_MAX of the bar.
+const MANA_GUARD_MAX = 0.048;
 function blowStruck(tgt, src, o) { return tgt.kind === 'player' && src && src.kind === 'mob' && !o.dot; }
 function heroStruck(tgt, hit) {
   if (tgt.resType === 'rage') rageFromBlow(tgt, hit);
   else if (tgt.resType === 'mana' && tal(tgt, 'manaGuard') && Game.t >= (tgt.mgT || 0)) {
     tgt.mgT = Game.t + 1;
-    tgt.res = Math.min(tgt.st.maxRes, tgt.res + tgt.st.maxRes * tal(tgt, 'manaGuard'));
+    tgt.res = Math.min(tgt.st.maxRes, tgt.res + tgt.st.maxRes * Math.min(MANA_GUARD_MAX, tal(tgt, 'manaGuard')));
   }
 }
 

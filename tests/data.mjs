@@ -1706,6 +1706,32 @@ for (const [id, m] of Object.entries(MOBS)) {
       }
       p.ch.lootDry = 0; p.level = lv;
     }
+    // an aimed find for the off hand of a hero who fights with two weapons is a one-hander of a kind that
+    // hand takes, never a shield: a warrior with an axe there, and a rogue (who holds nothing else there)
+    {
+      const r0 = Math.random; Math.random = rnd;
+      for (const [cls, main, off] of [['warrior', 'sword', 'axe'], ['rogue', 'dagger', 'dagger']]) {
+        const dch = C.newCharacter('D', 'human', cls, '#fff', '#000'); dch.level = 22;
+        const d = C.makePlayer(dch); d.level = 22;
+        for (const s of C.EQUIP_SLOTS) d.equip[s] = s === 'offhand' ? null : C.genEquip({ ilvl: 22, q: 3, cls, slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? main : undefined, rng: C.makeRng('dw' + s) });
+        d.equip.offhand = C.genEquip({ ilvl: 6, q: 2, cls, slot: 'weapon', sub: off, rng: C.makeRng('dw-old') });
+        const spec = { ilvl: 22, req: 21, q: 3, cls };
+        let bad = 0, off1 = 0;
+        for (let i = 0; i < 60; i++) {
+          const it = C.aimedFind(d, spec);
+          if (it.slot === 'offhand') bad++;
+          else if (it.slot === 'weapon' && C.CLASSES[cls].dualOff.includes(it.sub) && !C.canOffhandWeapon(d, it)) off1++;
+        }
+        if (bad || off1 < 50) err(`${cls} with an old off-hand ${off}: aimed finds should be off-hand weapons, got ${off1} of 60 and ${bad} shields`);
+        if (C.weakestSlot(d) !== 'offhand') err(`${cls} with an old off-hand ${off}: the off hand should be the weakest slot, got ${C.weakestSlot(d)}`);
+        // with the off hand as good as the rest, it no longer draws every find
+        d.equip.offhand = C.genEquip({ ilvl: 22, q: 3, cls, slot: 'weapon', sub: off, rng: C.makeRng('dw-new') });
+        let still = 0;
+        for (let i = 0; i < 60; i++) if (C.aimedFind(d, spec).slot === 'weapon') still++;
+        if (still > 45) err(`${cls} with a fresh off-hand weapon: ${still} of 60 aimed finds were still weapons`);
+      }
+      Math.random = r0;
+    }
     // potions: one ordinary kill in about 65
     let pots = 0;
     for (let i = 0; i < 6000; i++) if (C.rollLoot(Object.assign({}, m, { level: 8 }), Object.assign(p, { level: 8 })).some((d) => d.item && d.item.kind === 'potion')) pots++;
@@ -2948,6 +2974,13 @@ for (const [id, m] of Object.entries(MOBS)) {
     if (!near(bw.res, bw.st.maxRes * 0.016 * 3)) err(`Plated Faith gives ${(bw.st.maxRes * 0.048).toFixed(1)} mana a second from blows: ${bw.res}`);
     const nf = hero('paladin', {}, 20), nm = mob(nf, 10); H.mobHit(nm, nf, 1);
     if (nf.res !== 0) err('without Plated Faith blows taken give no mana');
+    // gear that lifts Plated Faith past its ranks lifts the armor, not the mana it gives back
+    const gw = hero('paladin', { p_tough: 3 }, 20), gm = mob(gw, 10);
+    gw.equip.neck = { uid: 'pf', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { tl_p_tough: 5 } };
+    H.recalcPlayer(gw); gw.res = 0;
+    if (!(H.tal(gw, 'manaGuard') > 0.1) || !(H.tal(gw, 'armor') > 0.5)) err(`test setup: gear should lift Plated Faith to 8 ranks: ${H.tal(gw, 'manaGuard')}`);
+    H.mobHit(gm, gw, 1);
+    if (!near(gw.res, gw.st.maxRes * H.MANA_GUARD_MAX) || H.MANA_GUARD_MAX !== 0.048) err(`Plated Faith lifted by gear still gives back at most 4.8% of the bar: ${gw.res} of ${gw.st.maxRes}`);
 
     // the refunds: 30% of the spell's cost (ECHO_REFUND)
     const flush = () => { for (const tm of Game.timers.splice(0)) H.withAbCtx(tm.ab, tm.fn); };

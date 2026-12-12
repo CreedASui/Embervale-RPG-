@@ -1989,7 +1989,7 @@ function abilityTooltip(p, ab) {
 function classTips(p) {
   return {
     warrior: 'Rage builds as you hit and get hit, and drains out of combat. Open with Skyward Leap, keep Bleeding Cut up, finish with Finishing Blow.',
-    paladin: 'Mana-based melee. Sunbrand Strike on cooldown, heal yourself between fights, and stun dangerous casters with Solar Lance.',
+    paladin: 'Your weapon blows restore mana, so keep swinging: Sunbrand Strike on cooldown, heal yourself between fights, and stun dangerous casters with Solar Lance.',
     hunter: 'Your wolf holds enemies while you shoot. Keep distance, and Bola Shot anything that reaches you to root it.',
     rogue: 'Build combo points with Gouging Strike, then spend them on Gut or Pinning Shuriken. Open from Smoke Veil for double damage.',
     priest: 'Shield up before a fight, dot with Shadow Blight, then Hallowed Bolt. Heal yourself with Mend, and Sanctuary Bell if overwhelmed.',
