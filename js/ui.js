@@ -86,6 +86,7 @@ const MENU_KEEPS = [...DIALOGS, 'bank', 'socket', 'rift', 'death', 'victory'];
 const COMFORT_ROWS = [
   { k: 'shake', label: 'Screen Shake' },
   { k: 'calm', label: 'Reduce Motion', then: () => UI.applyComfort() },
+  { k: 'lessFx', label: 'Fewer Effects' },
   { k: 'haptics', label: 'Vibration', show: () => IS_APP || (Input.touch && typeof navigator !== 'undefined' && !!navigator.vibrate), then: () => { if (Settings.haptics) haptic('confirm'); } },
   { k: 'bigCtl', label: 'Large Controls', show: () => Input.touch, then: () => Render.resize() },
 ];

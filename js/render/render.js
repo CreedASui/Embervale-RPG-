@@ -203,6 +203,7 @@ const Render = {
     this.drawAmbient(ctx, sc, th, dt);
     ctx.translate(-cam, 0);
     this.drawGroundFx(ctx);
+    if (typeof cfxUnder === 'function') cfxUnder(ctx); // casting circles, shock rings, the far edge of ground effects
     this.drawObjects(ctx);
     drawHazards(ctx); drawRiftSeal(ctx); this.drawWaves(ctx);
 
@@ -214,18 +215,24 @@ const Render = {
     if (p.target && p.target.alive) this.drawSelection(ctx, p.target);
     for (const u of list) if (u.alive && u.tpl && (u.tpl.rare || u.tpl.world)) drawRareGlow(ctx, u);
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, false);
+    const wraps = typeof wxDraw === 'function'; // wrap-around effects: the far half behind a body, the near half over it
+    if (wraps) { wxBegin(); wxDraw(ctx, false, false); }
     for (const u of list) this.drawUnit(ctx, u);
+    if (wraps) wxDraw(ctx, true, false);
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, true);
     for (const u of list) if (u.alive && u.cast && u.cast.kind === 'heal' && u.cast.tgt && u.cast.tgt !== u && u.cast.tgt.alive) this.drawHealLink(ctx, u, u.cast.tgt);
     drawHeroLegend(ctx, p);
     drawAnglerBack(ctx, p);
+    if (wraps) wxDraw(ctx, false, true);
     this.drawPlayer(ctx, p);
+    if (wraps) wxDraw(ctx, true, true);
     drawAnglerFront(ctx, p);
     this.drawDrops(ctx);
     // scenery in front of the walkers: the bridge's near rail
     if (Game.screen.feat && Game.screen.feat.includes('bridge') && !Game.screen.town) { ctx.save(); ctx.scale(WORLD_W / VW, 1); drawBridge(ctx, 'front'); ctx.restore(); }
     this.drawProjectiles(ctx);
     this.drawFx(ctx);
+    if (typeof cfxOver === 'function') cfxOver(ctx); // impact flashes, debris, the near edge of ground effects
     this.drawParticles(ctx);
     // nameplates, nudged upward when neighbours would overlap (closer than their bars, or than half of
     // each one's name)
@@ -565,7 +572,8 @@ const Render = {
     const shell = u.alive && u.kind === 'mob' && hasFlag(u, 'immune');
     if (shell || (u.alive && u.wardT > 0)) {
       const hh = unitHeight(u), bw = Math.min(u.w, sprite ? spriteShadowW(u.tpl, u.dh) : Infinity), cy = u.y - (u.fly ? 26 : 0) - hh * 0.5, rx = Math.max(bw * 0.62, hh * 0.42), ry = hh * 0.62;
-      if (shell) {
+      if (shell && typeof wxHolds === 'function' && wxHolds()) { /* the ward is drawn as a volume around it (wxDrawHolds) */ }
+      else if (shell) {
         ellipse(ctx, u.x, cy, rx, ry, 'rgba(255,230,140,0.24)');
         ctx.strokeStyle = 'rgba(255,224,120,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
       } else {
@@ -665,8 +673,10 @@ const Render = {
     ctx.scale(p.facing * US, US);
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
-    if (hasFlag(p, 'immune')) { ellipse(ctx, 0, -p.h * 0.5 / US, p.h * 0.55 / US, p.h * 0.62 / US, 'rgba(255,240,150,0.25)'); }
-    if (p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
+    const holds = typeof wxHolds === 'function' && wxHolds(); // wards, shields and charges circle the body (wxDrawHolds)
+    if (holds) { /* drawn around the hero, behind and in front */ }
+    else if (hasFlag(p, 'immune')) { ellipse(ctx, 0, -p.h * 0.5 / US, p.h * 0.55 / US, p.h * 0.62 / US, 'rgba(255,240,150,0.25)'); }
+    if (!holds && p.auras.some((a) => a.absorb > 0)) { ctx.strokeStyle = 'rgba(200,230,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -p.h * 0.5 / US, p.h * 0.5 / US, p.h * 0.6 / US, 0, 0, TAU); ctx.stroke(); }
     if (p.anim.hurt > 0) ctx.filter = 'brightness(1.7) saturate(0.6)';
     let P = this.poseFor(p);
     // a hard landing: the knees give and the body sinks over planted feet, then rises (drawn in the
@@ -713,7 +723,7 @@ const Render = {
     ctx.filter = 'none';
     ctx.restore();
     if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
-    if (p.auras.some((a) => a.thorns)) { const n = p.auras.find((a) => a.thorns).charges; for (let i = 0; i < n; i++) { const a = Game.t * 3 + (i / 3) * TAU; circle(ctx, p.x + Math.cos(a) * 24, p.y - p.h * 0.5 + Math.sin(a) * 10, 3.5, '#a0e0ff'); } }
+    if (!holds && p.auras.some((a) => a.thorns)) { const n = p.auras.find((a) => a.thorns).charges; for (let i = 0; i < n; i++) { const a = Game.t * 3 + (i / 3) * TAU; circle(ctx, p.x + Math.cos(a) * 24, p.y - p.h * 0.5 + Math.sin(a) * 10, 3.5, '#a0e0ff'); } }
     // gather progress / cast bar above head (the HUD has the full bar)
     if (p.cast && p.cast.gather) { const k = p.cast.el / p.cast.total; rr(ctx, p.x - 24, p.y - p.h - 22, 48, 6, 3); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill(); rr(ctx, p.x - 24, p.y - p.h - 22, 48 * k, 6, 3); ctx.fillStyle = '#ffd040'; ctx.fill();
       // what the bar is for, written over it (this is the only bar a gather or a recall shows)
@@ -916,6 +926,7 @@ const Render = {
 
   drawProjectiles(ctx) {
     for (const p of Game.projectiles) {
+      if (typeof cfxTrail === 'function') cfxTrail(ctx, p); // its light and the ribbon it drags
       if (drawProjectileFx(ctx, p)) continue;
       const c = projColor(p.kind);
       ctx.save(); ctx.translate(p.x, p.y);

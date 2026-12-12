@@ -356,6 +356,21 @@ cast painted, animated effects: fireballs and bone lances in flight, lightning a
 crashing down on the target, wards and auras around the caster, storms and traps on the ground.
 The game menu and its settings (sound, music, volume, comfort) use a painted interface kit of their own.
 
+**Spells that wrap, charge and land.** A heal, a ward, a buff or a form is never a picture laid over
+the body: painted ribbons of light, leaves, droplets, runes, feathers and shards circle whoever is
+affected, the far half of each turn passing behind them. A spell with a cast time charges over a
+painted circle of its school lying flat under the caster (sun, star, flame, snowflake, moon, bone,
+storm, vine, arcane star), turning and brightening as the cast fills while motes lift off its rim;
+the release rolls the circle outward. Bolts drag a short ribbon of light and leave motes in their
+wake; where they land there is a quick painted flash of their element, a shock ring and debris thrown
+back along their path. Area bursts and whatever rises out of the ground to seize a target are drawn
+behind the fighters with only a faint veil in front, so a pose or a wind-up is never hidden, and a
+ground effect shows its true reach as a breathing ring with small things rising along it. Creature
+casters and healers use the same circles. **Fewer Effects** in the settings (Reduce Motion implies it)
+keeps the circles, flashes and rings and drops the motes, debris, ribbons, recurring wisps and soft
+glows. A phone that falls below about 25 frames a second in a fight thins its effects the same way on
+its own, and brings them back once it has kept a quick pace for a few seconds; the setting is untouched.
+
 **Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
 and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of
 pickups climbs, your own killing blow rings, and fanfares play in the key of the music, which

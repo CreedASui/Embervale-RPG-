@@ -136,7 +136,7 @@ const Store = {
 // kept in 'embervale.settings' beside the sound settings (SFX keeps its own keys there). A device
 // set to reduce motion starts with Reduce motion on; the switch overrides it either way.
 const SETTINGS_KEY = 'embervale.settings';
-const COMFORT = { shake: true, calm: false, haptics: true, bigCtl: false };
+const COMFORT = { shake: true, calm: false, haptics: true, bigCtl: false, lessFx: false };
 // what is kept under the key (an object, whatever was stored)
 function storedSettings() { const v = Store.get(SETTINGS_KEY, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 function loadSettings() {
