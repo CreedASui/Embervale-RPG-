@@ -85,7 +85,8 @@ reshape how it plays, and some single-point talents teach a whole new spell; the
 changes how that spell plays (Squall Line turns the Thunderhead into a window of instant, free
 Lightning Bolts, and with Locust Queen a Plague Swarm leaps on when its host dies). The first points
 change play too: Static Build-up turns Nature hits into a free instant bolt, Pinned Prey marks
-a target for a sure critical strike, Marrow Splinters drives a Bone Lance through a whole line, and
+a target for a sure critical strike, Marrow Splinters drives a Bone Lance through every enemy fighting
+you in a line (creatures that have not joined the fight are left alone), and
 the skill wheel lights up an ability whose next cast is instant. Each tree also has a
 capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
 each tree asks for a choice between two talents (in most trees one hits harder and the other keeps you
@@ -143,8 +144,11 @@ glowing stones; and a rare or better chest piece comes with a cape for every cla
 What creatures drop rises with the land: grey, white and green pieces in the first lands, only green ones up to
 the Cinderpeak, and from there on only rare finds, twice as often. A long dry spell ends in a sure
 rare find (one ordinary kill in about 100 brings one early, one in 50 later, never more than 180 or
-90 apart), cut for the slot where you are weakest, and so is every other late rare find; a weapon
-comes for the hand you fight with (a two-hander for a two-hander). Potions are a find rather than a
+90 apart), cut to better what you wear, and so are three in four of the rare finds from level 10 on: a piece is
+weighed for every slot you use and the find is the one that betters its slot the most, so an empty
+slot or an old piece draws it and it is not spent on boots no rare could better. It is made at
+your own level when the creature stood a level or two below you, and a weapon comes for the hand
+you fight with (a two-hander for a two-hander). Potions are a find rather than a
 wage: quests give a potion or two of each kind, and the town merchants and alchemists keep you supplied. The
 talent effects on a hero's own finds name a talent they have learned four times in five; one for a
 talent not learned shows grey and counts for little toward the upgrade arrow. Held up against what
@@ -182,7 +186,9 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
 
 - *The Rift.* Riftwarden Ysolde keeps a gate on a terrace west of Skyhaven. A run is three rooms
   of creatures echoed from the eight lands, then the echo of one of their bosses, against a
-  clock. Every room is sealed until it is cleared. Each tier raises health and damage and, from
+  clock. Every room is sealed until it is cleared. Each tier raises health and damage (steeply up
+  to tier 8, where a hero in dungeon epics stands, then mostly health, so that the last tiers ask
+  for a class set, Legend ranks and empowered pieces rather than for luck) and, from
   tier 2, adds modifiers that change with the day: Hastened, Bulwark, Savage, Swarming, Volatile
   (the slain burst a moment after they fall) and Molten Ground (rift fire wells up under your
   feet). The cache at the end pays Rift Shards and an epic; clearing a tier opens the next, up to 20.
@@ -264,7 +270,7 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   half-hour buff. The Chronicle has a fish page with counts and record weights.
 - *Companions and mounts.* Thirteen small companions drop from rare creatures, bosses, the
   world boss, Rift caches and fishing, and follow whichever hero you call them with. Five
-  mounts (two from stable masters for 25 gold at level 10, one for Rift Shards, one from Voidmaw, and a
+  mounts (two from stable masters for 5 gold at level 10, one for Rift Shards, one from Voidmaw, and a
   Fernclaw Runner raised from the egg in a Thunderfern Basin quest) carry
   you half again as fast out of combat and out of doors. Both are kept by all your heroes.
   Swift Riding, a hero's own lesson from a stable master at level 25 for 75 gold, makes every
@@ -353,10 +359,12 @@ Thunderfern Basin is a side country: a lost jungle crater of great lizards reach
 off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
 Tyrannox, the Basin King, behind a door that needs the Sun Key.
 
-The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
-of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it
-takes them on. Healer trees take about two hours longer and the two Bulwark (tank) trees three
-to four, since they give up damage for staying power. Quests and creatures carry most of it; each
+The road to level 30 is measured by playing the whole game with each of the 27 talent trees,
+three seeded runs apiece (tools/scorecard.mjs): a bot that takes every quest in order and grinds
+until its level matches a quest's creatures reaches level 30 in about 14 and a half hours of game
+time with the median tree, and every tree within about a twentieth of that, healers and tanks
+included (a player who reads, explores and shops takes longer: tools/balance.mjs models about 18
+hours). Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
 more, so gathering as you go through a zone keeps your professions in step with your level.
 The first levels come every few minutes and ask a little more each time, with no sudden step,
@@ -446,10 +454,12 @@ node tools/fightsim.mjs with RIFT=tier,epic|set|max[,class]   every tree through
 node tools/autoplay.mjs --race orc --class hunter   a bot plays the whole game and reports levels per zone
                              (--tree 0|1|2 plays one talent tree with its own skills and weapons; it ends with
                              a LOOT and ECONOMY ledger: upgrades when they fell, dry spells, gold by source and
-                             sink, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band,
+                             sink, the purse on reaching every fifth level, the level at which a mount and
+                             Swift Riding could be paid for, potions; --shop buys a mount and Swift Riding, --bands fails a run out of band,
                              --boon plays an alt with Heir's Boon; --seed n, or SEED=n, plays the same game every
                              time, and the last line is the run as JSON)
-node tools/scorecard.mjs     every tree plays the game with 3 seeds (hours: 81 whole games, 4 at a time), then a
+node tools/scorecard.mjs     every tree plays the game with 3 seeds (81 whole games, 4 at a time: half an hour
+                             to some hours, by the machine), then a
                              card per tree against the median tree: time, deaths, rest for mana, and the lever its
                              time points at (--class, --tree, --seeds, --out DIR --resume)
 node tools/build.mjs         bundles everything into one file: dist/embervale.html

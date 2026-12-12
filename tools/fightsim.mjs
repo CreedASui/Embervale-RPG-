@@ -349,7 +349,7 @@ function riftRun(cls, tree, tier, profile, i) {
     // road's bot does (tools/autoplay.mjs), then walks on to the next
     const hpF = () => p.hp / p.st.maxHp, mpF = () => (p.resType === 'mana' ? p.res / p.st.maxRes : 1);
     G.Input.left = G.Input.right = false;
-    const [mLo, mHi] = CLASSES[p.cls].swingMana ? [0.3, 0.7] : [0.45, 0.85]; // a Dawnknight's blows win mana back
+    const [mLo, mHi] = CLASSES[p.cls].swingMana || p.cls === 'hunter' ? [0.3, 0.7] : [0.45, 0.85]; // a Dawnknight's blows win mana back, a hunter's bow shoots on without it
     if (hpF() < 0.6 || mpF() < mLo) while (t < maxT && (hpF() < 0.92 || mpF() < mHi)) { Game.update(dt); t += dt; rest += dt; }
     while (t < maxT && p.x < G.VW - 60) { G.Input.right = true; Game.update(dt); t += dt; }
     G.Input.right = false;

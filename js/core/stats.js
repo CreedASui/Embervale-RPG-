@@ -72,9 +72,9 @@ function mobStats(tpl, L) {
 // follows the trees its talent points are in, weighted by the points, and the pet of a hunter or
 // necromancer follows its master.
 const TREE_PACE = {
-  warrior: [0.8, 0.65, 1.28], paladin: [1.06, 1.44, 0.825], hunter: [0.935, 0.955, 1.3],
-  rogue: [0.83, 0.9, 0.99], priest: [1.04, 0.95, 1.12], shaman: [1.21, 0.745, 1],
-  mage: [0.88, 1.03, 0.85], warlock: [1.2, 0.955, 0.89], druid: [1.025, 1.12, 1.03],
+  warrior: [0.8, 0.49, 1.7], paladin: [1.06, 1.52, 0.66], hunter: [0.935, 0.72, 1.25],
+  rogue: [0.83, 0.98, 0.99], priest: [1.14, 0.72, 1.12], shaman: [1.06, 0.69, 1],
+  mage: [0.88, 1.03, 0.82], warlock: [1.2, 0.925, 0.89], druid: [0.68, 1.03, 1.03],
 };
 // A tree's cut (a value below 1) comes in as its points build up and is whole from the row that
 // teaches the tree's spell. A boost applies from the first point. A hero with no points fights at

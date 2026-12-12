@@ -417,11 +417,13 @@ function kindleCharge(op) {
 }
 
 // Marrow Splinters: a Bone Lance bursts into splinters that strike every enemy behind its
-// target, on its footing, within 300 px.
+// target, on its footing, within 300 px, that is already in the fight. A creature standing idle
+// behind is spared: the splinters of a first-row talent must not pull the next camp into every
+// fight (a Deathcaller died 50-70 times on the road to 30 when they did, and 2-6 times since).
 function splinterBehind(op, tgt, amt) {
   const dir = Math.sign(tgt.x - op.x) || op.facing, hit = [];
   for (const e of Game.units) {
-    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e)) continue;
+    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e) || (e.kind === 'mob' && e.state !== 'chase')) continue;
     const d = (e.x - tgt.x) * dir;
     if (d >= 0 && d <= 300) hit.push(e); // one standing at its very spot (a pack bunches up) is struck too
   }

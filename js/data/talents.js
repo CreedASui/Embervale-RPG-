@@ -82,7 +82,7 @@ const TALENTS = {
       { id: 'p_beacon', name: 'Radiant Hunger', row: 3, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
     ] },
     { id: 'protp', name: 'Bulwark', icon: ['shield', '#f0d070', '#504020'], desc: 'An unbreakable holy shield.', talents: [
-      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.0083 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(0.83 * r).toFixed(1)}% of your mana (at most once a second).` },
+      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.016 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(1.6 * r).toFixed(1)}% of your mana (at most once a second).` },
       { id: 'p_vigor', name: 'Blessed Vigor', row: 0, max: 3, icon: ['heart', '#ffd060', '#503010'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
       { id: 'p_just', name: 'Lance of the Just', row: 1, max: 3, icon: ['hammer', '#ffe080', '#403010'], fx: { cd_p_hammer: 3, dur_p_hammer: 0.5 }, desc: (r) => `Solar Lance cooldown reduced by ${3 * r} sec and its stun lasts ${(0.5 * r).toFixed(1)} sec longer.` },
       { id: 'p_guard', name: 'Guarded by Light', row: 1, max: 2, icon: ['shield', '#fff0a0', '#806020'], fx: { taken: 0.03, heal: 0.05 }, desc: (r) => `You take ${3 * r}% less damage and your heals are ${5 * r}% stronger.` },
@@ -183,7 +183,7 @@ const TALENTS = {
     { id: 'shadow', name: 'Umbral', icon: ['skull', '#8040c0', '#200830'], desc: 'Curses that feed on the living.', talents: [
       { id: 'pr_dark', name: 'Gloom', row: 0, max: 3, icon: ['skull', '#9050d0', '#200830'], fx: { dmg_shadow: 0.07 }, desc: (r) => `Shadow damage +${7 * r}%.` },
       { id: 'pr_blight', name: 'Improved Blight', row: 0, max: 3, icon: ['eye', '#a060e0', '#200030'], fx: { dmg_pr_blight: 0.15, leech_shadow: 0.03 }, desc: (r) => `Shadow Blight deals ${15 * r}% more damage and your Shadow damage heals you for ${3 * r}% of it.` },
-      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.03 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${3 * r}% less.` },
+      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.05 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${5 * r}% less.` },
       { id: 'pr_weave', name: 'Dusk Weaving', row: 1, max: 2, icon: ['skull', '#a060e0', '#200830'], fx: { dot: 0.06, dur_pr_blight: 1.5 }, desc: (r) => `Damage over time +${6 * r}% and Shadow Blight lasts ${(1.5 * r).toFixed(1)} sec longer.` },
       { id: 'pr_terror', name: 'Dark Veil', row: 2, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, abs: ['pr_ward'], desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Sanctuary Bell recharges ${5 * r} sec faster.` },
       { id: 'pr_twisted', name: 'Bent Prayer', row: 2, max: 2, icon: ['bolt', '#d080ff', '#300040'], fx: { dmg_pr_blight: 0.08, scrit: 0.01 }, desc: (r) => `Shadow Blight deals ${8 * r}% more damage and +${r}% spell critical chance.` },
@@ -271,7 +271,7 @@ const TALENTS = {
       { id: 'wl_link', name: 'Marrow Ward', row: 3, max: 1, icon: ['blood', '#ff4060', '#300010'], fx: { soulLink: 1, dmg: 0.05 }, cap: 1, desc: () => '25% of the damage you take is taken by your skeleton instead, and you deal 5% more damage.' },
     ] },
     { id: 'destro', name: 'Deathcaller', icon: ['meteor', '#ff4000', '#200000'], desc: 'Bone and shadow, as hard as it gets.', talents: [
-      { id: 'wl_bane', name: 'Marrow Splinters', row: 0, max: 3, icon: ['skull', '#a060ff', '#200040'], fx: { splinter: 0.2 }, noGear: 1, abs: ['wl_bolt'], desc: (r) => `Bone Lance bursts into splinters as it lands: every enemy in a line behind its target takes ${20 * r}% of its damage.` },
+      { id: 'wl_bane', name: 'Marrow Splinters', row: 0, max: 3, icon: ['skull', '#a060ff', '#200040'], fx: { splinter: 0.2 }, noGear: 1, abs: ['wl_bolt'], desc: (r) => `Bone Lance bursts into splinters as it lands: every enemy fighting you in a line behind its target takes ${20 * r}% of its damage.` },
       { id: 'wl_devast', name: 'Deathly Focus', row: 0, max: 3, icon: ['burst', '#ff6040', '#300800'], fx: { scrit: 0.02 }, desc: (r) => `+${2 * r}% spell critical chance.` },
       { id: 'wl_ember', name: 'Bone Dust', row: 1, max: 3, icon: ['flame', '#ff6020', '#400800'], fx: { dmg_wl_bolt: 0.06, crit_wl_bolt: 0.02 }, desc: (r) => `Bone Lance deals ${6 * r}% more damage and has +${2 * r}% critical chance.` },
       { id: 'wl_mastery', name: 'Grave Mastery', row: 1, max: 2, icon: ['skull', '#8040c0', '#200830'], fx: { dmg_shadow: 0.06 }, desc: (r) => `Shadow damage +${6 * r}%.` },

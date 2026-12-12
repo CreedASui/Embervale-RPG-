@@ -89,6 +89,9 @@ function setBonusFx(p, T) {
 // Every level-30 hero spends the ranks its own way (ch.legend), on four tracks of up to 15 ranks
 // each; 50 ranks fill three tracks and part of a fourth. Past the last rank, every 25,000 XP is
 // paid out as Rift Shards. legendFx adds a hero's spent ranks to p.T (talentFx calls it).
+// The first rank is about 90 kills of ordinary level-30 creatures (fewer in the Rift), the fiftieth
+// about 230, all fifty some 1.4 million experience: the first ranks come at the road's own pace and
+// the last are a long chase. RIFT=scan,max in tools/fightsim.mjs counts 15/15/15/5 of them.
 const LEGEND = {
   max: 50, trackCap: 15, overflow: 25000, overflowShards: 10,
   tracks: {
@@ -135,7 +138,16 @@ function setTooltipHTML(it, p) {
 // hero's own bracket). Under par is a bronze medal, under three quarters of it silver, under half
 // gold; silver opens two tiers at once and gold three (riftOpenCache). Never a gate: any clear opens
 // the next tier.
-const RIFT = { rooms: 3, hp: 0.14, dmg: 0.09, shards: 10, shardsTier: 4, maxTier: 20, lvl: 30, par: 360 };
+// hp, dmg: what each tier adds to the creatures' health and damage up to tier `knee`; hpLate and
+// dmgLate: what each tier adds from there on. The first eight tiers climb steeply, so a hero in the
+// story's epics meets a wall worth gearing for about a third of the way up; after it the health
+// still grows and the blows hardly, so the rest of the ladder asks for the class set, Legend ranks
+// and empowered gear rather than for ever more of the same. Measured with RIFT=scan in
+// tools/fightsim.mjs: the median tree clears tier 7 in epics, 12 with its set and 20 with every
+// rank and every piece empowered (it was 11, 15 and 20 at +14% health and +9% damage a tier).
+// par stays at 6 minutes: a tree's clear at its best tier takes 2.5 to 6 (median about 4), so bronze
+// marks the edge of a hero's reach and gold, under 3, the tiers a little below it.
+const RIFT = { rooms: 3, hp: 0.22, dmg: 0.12, knee: 8, hpLate: 0.12, dmgLate: 0.025, shards: 10, shardsTier: 4, maxTier: 20, lvl: 30, par: 360 };
 const RIFT_MODS = {
   hastened: { name: 'Hastened', text: 'Creatures move and strike faster.' },
   bulwark: { name: 'Bulwark', text: 'Creatures have 30% more health.' },
@@ -153,7 +165,10 @@ function riftMods(tier) {
   const rng = makeRng('rift-' + tier + '-' + todayKey());
   return rng.shuffle(Object.keys(RIFT_MODS)).slice(0, riftModCount(tier));
 }
-function riftScale(tier) { return { hp: 1 + RIFT.hp * (tier - 1), dmg: 1 + RIFT.dmg * (tier - 1) }; }
+function riftScale(tier) {
+  const early = Math.min(tier, RIFT.knee) - 1, late = Math.max(0, tier - RIFT.knee);
+  return { hp: 1 + RIFT.hp * early + RIFT.hpLate * late, dmg: 1 + RIFT.dmg * early + RIFT.dmgLate * late };
+}
 function riftShards(tier) { return RIFT.shards + RIFT.shardsTier * tier; }
 const RIFT_MEDALS = ['', 'bronze', 'silver', 'gold'];
 function riftMedal(secs) { const par = RIFT.par; return secs <= par * 0.5 ? 3 : secs <= par * 0.75 ? 2 : secs <= par ? 1 : 0; }

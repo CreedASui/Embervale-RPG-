@@ -49,6 +49,23 @@ const LOOT = { drops: {}, n: {}, up: {}, bandN: {}, bandUp: {}, tl: 0, tlDead: 0
 const eqGap = () => { const g = Game.t - LOOT.lastEq; if (g > Math.max(0, ...LOOT.eqGaps)) LOOT.worst = `L${LOOT.lastEqL}-${Game.player.level}`; LOOT.eqGaps.push(g); };
 const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const rareFound = () => { LOOT.rareGaps.push(LOOT.since); LOOT.since = 0; };
+// The purse on reaching each level, and the levels at which the big purchases could first be paid for:
+// a mount from its level and Swift Riding from its own, each the moment the purse covers it after what
+// is already set aside (with --shop, the levels they were bought at).
+const ECO = { lvl: 0, purse: {}, mountL: 0, swiftL: 0, held: 0 };
+function ecoLevel() {
+  ECO.lvl = p.level; ECO.purse[p.level] = p.money;
+}
+function ecoAfford() {
+  if (SHOP) {
+    if (!ECO.mountL && G.ownMount('courser')) ECO.mountL = p.level;
+    if (!ECO.swiftL && p.ch.swift) ECO.swiftL = p.level;
+    return;
+  }
+  const c = G.MOUNTS.courser;
+  if (!ECO.mountL && p.level >= c.lvl && p.money - ECO.held >= c.price) { ECO.mountL = p.level; ECO.held += c.price; }
+  if (ECO.mountL && !ECO.swiftL && G.SWIFT && p.level >= G.SWIFT.lvl && p.money - ECO.held >= G.SWIFT.price) { ECO.swiftL = p.level; ECO.held += G.SWIFT.price; }
+}
 const _roll = G.rollLoot;
 G.rollLoot = function (m, p) {
   const out = _roll(m, p);
@@ -292,8 +309,9 @@ function fight(m) {
 // a pet master lets the pet carry the fight (the first talent of the pet trees)
 function petMaster() { return G.tal(p, 'lead') > 0; }
 // the share of the mana bar the bot sits down below, and the share it rests up to: a pet master's pet
-// does the work, and a hero whose weapon blows restore mana (CLASSES.swingMana) earns it back in the fight
-function manaRest() { return petMaster() ? [0.2, 0.5] : CLASSES[p.cls].swingMana ? [0.3, 0.7] : [0.45, 0.85]; }
+// does the work, a hero whose weapon blows restore mana (CLASSES.swingMana) earns it back in the fight,
+// and a hunter's bow shoots on with the mana gone (its shots are a burst on top, not the fight)
+function manaRest() { return petMaster() ? [0.2, 0.5] : CLASSES[p.cls].swingMana || p.cls === 'hunter' ? [0.3, 0.7] : [0.45, 0.85]; }
 function petHurt(below) { return petMaster() && p.pet && p.pet.alive && p.pet.hp / p.pet.st.maxHp < below; }
 function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
 
@@ -340,7 +358,8 @@ function spawnLvl(screen, mobs) {
   return lo;
 }
 const zoneOpen = (q) => ZONES[SCREENS[NPCS[q.giver].screen].zone].lvl[0] <= p.level;
-// a quest the hero keeps dying on (a boss, mostly) waits for the next level, or half an hour at the last one
+// a quest the hero keeps dying on (a boss, mostly, or a road to its giver through creatures above
+// the hero's level) waits for the next level, or half an hour at the last one
 const tooHard = new Map(), diedOn = {};
 const setAside = (q) => { const h = tooHard.get(q.id); return !!h && p.level <= h.lvl && Game.t - h.t < 1800; };
 
@@ -349,14 +368,14 @@ const stood = new Set();
 function plan() {
   const qs = Object.values(QUESTS);
   // 1. hand in completed quests
-  const ready = qs.filter((q) => G.questStatus(p, q) === 'complete').sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
+  const ready = qs.filter((q) => G.questStatus(p, q) === 'complete' && !setAside(q)).sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
   if (ready.length) return { kind: 'turnin', q: ready[0] };
   // 2. pick up quests (earliest zone first, nearest giver)
   // quests of every zone reached so far (not only the one stood in: a side country like Thunderfern
   // lies off an earlier zone's road, and the plan must not change with each step across a border)
   reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
   // (a bounty only from a town of a zone already stood in: not a march across the map, at level 2, to the other people's home)
-  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone)) && !setAside(q)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
   // 3. work on active objectives, nearest first
   const tasks = [];
@@ -370,7 +389,7 @@ function plan() {
   }
   const all = tasks.length;
   for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (setAside(t.q) || spawnLvl(t.screen, t.kind === 'hunt' ? t.mobs : null) > p.level) tasks.splice(i, 1); }
-  let waiting = all > tasks.length;
+  let waiting = all > tasks.length || qs.some((q) => setAside(q) && G.questStatus(p, q) !== 'done');
   tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
   // keep to the objective in hand while it stands: two equally near ones would otherwise swap at every map border
   const same = task && task.o && tasks.find((t) => t.q === task.q && t.o === task.o);
@@ -378,7 +397,7 @@ function plan() {
   if (tasks.length) return tasks[0];
   // 4. nothing in hand: take up the quests outgrown while busy in a side country (the road on may
   // hang on them) before falling back on grinding
-  const open = qs.filter((q) => G.questStatus(p, q) === 'available' && !q.daily).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const open = qs.filter((q) => G.questStatus(p, q) === 'available' && !q.daily && !setAside(q)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   const old = open.find((q) => q.lvl < p.level - 3);
   if (old) return { kind: 'accept', q: old };
   // 5. nothing left: grind near the next quest's level; with no such quest, any that is still open
@@ -439,6 +458,8 @@ while (Game.t < MAX_HOURS * 3600) {
     if (typeof G.buySwift === 'function' && !p.ch.swift && p.level >= G.SWIFT.lvl && G.heroMount(p.ch) && p.money >= G.SWIFT.price) { const m0 = p.money; G.buySwift(p); led('swift', p.money - m0); if (p.money < m0) log(`learned Swift Riding for ${G.fmtMoney(m0 - p.money)}`); }
   }
   if (p.done.has('sr_vhalor')) break;
+  if (p.level !== ECO.lvl) ecoLevel();
+  ecoAfford();
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
@@ -446,11 +467,11 @@ while (Game.t < MAX_HOURS * 3600) {
     stats.diedLvl.push(p.level);
     const last = recent.filter((r) => Game.t - r.t < 12);
     const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
-    if (task && task.q && (task.kind === 'hunt' || task.kind === 'gather')) {
+    if (task && task.q) { // on the way to a giver or back as much as on the hunt itself
       const k = task.q.id + ':' + p.level;
       if ((diedOn[k] = (diedOn[k] || 0) + 1) % 5 === 0) { tooHard.set(task.q.id, { lvl: p.level, t: Game.t }); stats.aside = (stats.aside || 0) + 1; log('set aside for now:', task.q.name); task = null; }
     }
-    log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by));
+    log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by), 'on', task ? `${task.kind} ${task.q ? task.q.id : task.mobs || ''} @${task.screen || ''}` : 'no task');
     G.UI.closeWin = () => {}; G.releaseSpirit(p); Game.update(dt); continue;
   }
   // zone tracking
@@ -569,6 +590,8 @@ const faucets = Object.entries(LED).filter(([, v]) => v > 0).sort((a, b) => b[1]
 const earned = faucets.reduce((a, [, v]) => a + v, 0);
 console.log(`ECONOMY faucets ${faucets.map(([k, v]) => `${k} ${money(v)} (${pc(v, earned)})`).join(', ')}`);
 console.log(`ECONOMY sinks ${sinks.map(([k, v]) => `${k} ${money(v)}`).join(', ') || 'none'}; purse ${G.fmtMoney(p.money)}`);
+console.log(`ECONOMY purse on reaching level ${[5, 10, 15, 20, 25, 30].filter((L) => ECO.purse[L] != null).map((L) => `${L} ${money(ECO.purse[L])}`).join(', ')}`);
+console.log(`ECONOMY ${SHOP ? 'bought' : 'could pay for'} a mount (sold from level ${G.MOUNTS.courser.lvl}) ${ECO.mountL ? 'at level ' + ECO.mountL : 'not by the end'}, Swift Riding (from level ${G.SWIFT ? G.SWIFT.lvl : '-'}) ${ECO.swiftL ? 'at level ' + ECO.swiftL : 'not by the end'}`);
 const potLeft = p.bags.reduce((n, it) => n + (it && it.kind === 'potion' ? it.count : 0), 0);
 // what is left that still matters: potions of a kind the hero drinks, of the two strongest tiers they can drink
 const useful = (it) => { const d = G.POTIONS[it.pid], tiers = Object.values(G.POTIONS).filter((x) => x.type === d.type && x.req <= p.level).map((x) => x.amount).sort((a, b) => b - a); return (d.type === 'hp' || p.resType === 'mana') && d.amount >= (tiers[1] || 0); };
@@ -592,6 +615,7 @@ if (ecoBad) console.log(`ECONOMY OUT OF BAND: ${spent < 0 ? '-' : ''}${money(spe
 // for mana, and on the road (travel and the rest), and the deaths, those of the first hour apart
 const rf = stats.restFor || {}, secs = (v) => Math.round(v || 0);
 console.log(JSON.stringify({ cls: CLS, tree: TREE, seed: SEED === '' ? null : /^\d+$/.test(SEED) ? +SEED : SEED, won, level: p.level, total: secs(Game.t), fight: secs(stats.tFight), restHp: secs(rf.health), restMana: secs(rf.mana), restPet: secs(rf.pet),
-  travel: secs(Game.t - (stats.tFight || 0) - (stats.tRest || 0)), deaths: stats.deaths, deathsL1to6: stats.diedLvl.filter((L) => L <= 6).length }));
+  travel: secs(Game.t - (stats.tFight || 0) - (stats.tRest || 0)), deaths: stats.deaths, deathsL1to6: stats.diedLvl.filter((L) => L <= 6).length,
+  purse: p.money, mountL: ECO.mountL || null, swiftL: ECO.swiftL || null, upPct: nDrops ? Math.round((nUp / nDrops) * 100) : null, thin: thin.length, dryMax: secs(dryMax) }));
 if (args.includes('--check') && !won) process.exit(1);
 if (args.includes('--bands') && (lootBad.length || ecoBad)) process.exit(2);
