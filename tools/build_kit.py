@@ -7,7 +7,7 @@ keys the magenta out (so the hero's own face and skin show where the armour leav
 and scales every piece so its bone stands upright at Q pixels per body unit, cleans the cut, packs
 the pieces into one small sheet and writes where each piece and its anchor are.
 
-Usage: python3 tools/build_kit.py ID... [--raw DIR] [--debug DIR]   |   --colours [ID...]   |   --check
+Usage: python3 tools/build_kit.py ID... [--raw DIR] [--debug DIR]   |   --colours [ID...]   |   --girth [ID...]   |   --check
 tools/kits.json lists every set: { "plate4": { "asset": "<SpriteCook asset id of the painted sheet>",
 "cloth": false, "parts": { ... } } } ("noglow": true, or a list of pieces, cuts painted haze and sparkles off; "colours": { piece: [main, trim, dark] }
 sets the drawn parts' colours by eye where the commonest material of a piece is not what it reads as). The painted sheet is read from DIR/<ID>.png (default: kits_raw).
@@ -330,6 +330,32 @@ def fixed_colours(kid):
     return json.load(open(os.path.join(ROOT, 'tools', 'kits.json'))).get(kid, {}).get('colours', {})
 
 
+def girth(sheet, entry):
+    """How thick each piece is painted, in body units, so the game can fit it to the body it is worn on
+    (js/render/herokit.js kitFit): how far the cuirass reaches in front of the shoulder line and behind
+    it, from the shoulder line to the belly (the furthest rows bar a few), and a robe's skirt at its hem;
+    the pauldron across, a limb piece across its middle. A painter adds a little
+    thickness to the mannequin; some add a lot, and the hero would look bulky in them."""
+    a = np.array(sheet)[:, :, 3] > 100
+    out = {}
+    for n in ('torso', 'skirt', 'pauldron', 'uarm', 'fore', 'thigh', 'shin'):
+        if n not in entry['p']: continue
+        x, y, w, h, ax, ay = entry['p'][n]
+        m = a[y:y + h, x:x + w]
+        if n == 'torso': r0, r1 = int(ay - 0.5 * Q), int(ay + 13 * Q)
+        elif n == 'skirt': r0, r1 = int(0.7 * h), h
+        elif n == 'pauldron': r0, r1 = 0, h
+        else: r0, r1 = int(0.15 * h), int(0.85 * h)
+        ws, fr, bk = [], [], []
+        for r in range(max(0, r0), min(h, r1)):
+            xs = np.where(m[r])[0]
+            if len(xs): ws.append(xs.max() - xs.min() + 1); fr.append(xs.max() + 1 - ax); bk.append(ax - xs.min())
+        if not ws: continue
+        if n in ('torso', 'skirt'): out[n] = [round(float(np.percentile(fr, 85)) / Q, 1), round(float(np.percentile(bk, 85)) / Q, 1)]  # in front of the shoulder line, and behind it
+        else: out[n] = round((max(ws) if n == 'pauldron' else float(np.percentile(ws, 85))) / Q, 1)
+    return out
+
+
 def outline(name, cloth):
     """The mannequin part's outline in body units about the piece's origin."""
     if name == 'helm': return [T.head()]
@@ -345,7 +371,7 @@ def outline(name, cloth):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_JS = os.path.join(ROOT, 'js', 'render', 'kitdata.js')
-HEAD = "'use strict';\n// Written by tools/build_kit.py: the painted armour sheets in assets/kits/. Per set: p, each piece's\n// [x, y, width, height, anchor x, anchor y] on its sheet (6 px per body unit); c, [main, trim, dark]\n// colours of the helmet, cuirass, cuisse, greave and vambrace for the parts that stay drawn; b, limbs\n// left bare (skin shows); hair, 1 for a band that leaves the crown bare, 2 for a cap the hair shows below.\nconst KIT_DATA = "
+HEAD = "'use strict';\n// Written by tools/build_kit.py: the painted armour sheets in assets/kits/. Per set: p, each piece's\n// [x, y, width, height, anchor x, anchor y] on its sheet (6 px per body unit); c, [main, trim, dark]\n// colours of the helmet, cuirass, cuisse, greave and vambrace for the parts that stay drawn; b, limbs\n// left bare (skin shows); hair, 1 for a band that leaves the crown bare, 2 for a cap the hair shows below;\n// w, how thick the cuirass and skirt (in front, behind), pauldron and limb pieces are painted, in body units (kitFit).\nconst KIT_DATA = "
 
 
 def read_data():
@@ -367,6 +393,12 @@ def main():
     specs = json.load(open(os.path.join(ROOT, 'tools', 'kits.json')))
     if '--colours' in args:  # only take the colours again, from the sheets as they are
         for kid in [a for a in args if a != '--colours'] or sorted(read_data()): repalette(kid)
+        return
+    if '--girth' in args:  # only measure the pieces again, from the sheets as they are
+        d = read_data()
+        for kid in [a for a in args if a != '--girth'] or sorted(d):
+            d[kid]['w'] = girth(Image.open(os.path.join(ROOT, 'assets', 'kits', kid + '.webp')).convert('RGBA'), d[kid])
+        write_data(d)
         return
     if '--check' in args:  # every piece of every sheet is one clean cut: nothing loose beside it, nothing outside the pieces
         bad = 0
@@ -456,6 +488,7 @@ def build(spec, dbg):
     entry = {'p': {n: data[n] for n in sorted(data)}, 'c': pal}
     if any(bare.values()): entry['b'] = {n: 1 for n in sorted(bare) if bare[n]}
     if hair: entry['hair'] = hair
+    entry['w'] = girth(sheet, entry)
     d = read_data(); d[spec['id']] = entry; write_data(d)
     print(f'wrote {out} {sheet.size} {os.path.getsize(out) // 1024} KB')
     if dbg:

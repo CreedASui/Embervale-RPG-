@@ -25,7 +25,7 @@ const HeroKit = {
     if (!d || typeof Image === 'undefined') return null;
     const im = new Image();
     im.onload = () => {
-      this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair };
+      this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair, w: d.w || null };
       if (typeof _heroCache !== 'undefined') _heroCache.clear(); // standing frames drawn before it came
       if (typeof UI !== 'undefined' && UI.dirty) UI.dirty();
       kitRedrawBusts();
@@ -119,6 +119,21 @@ function kitDraw(ctx, k, name, x, y, rot, s, far, w, keep) {
   ctx.drawImage(far ? k.far : k.img, p[0], p[1], p[2], p[3], -p[4], -oy, p[2], p[3]);
   ctx.restore();
   return true;
+}
+
+// Fitting a piece to the body (KIT_DATA's w: how thick each piece is painted). Painters add thickness to
+// the mannequin they paint over, some a great deal, and a hero in such a set looks bulky. A piece painted
+// thicker than the body has room for is worn a size smaller (scaled whole about its joint, never
+// squeezed): a cuirass to the drawn trunk and a little more (KIT_THICK body units) in front of the
+// shoulder line and behind it, the pauldron and the limb pieces to KIT_ROOM (body units at a man's
+// build; a woman's limbs are slighter). room2: the room behind, for the cuirass.
+const KIT_THICK = 0.7;
+const KIT_ROOM = { pauldron: 9.2, uarm: 6.4, fore: 5.9, thigh: 8.4, shin: 6.9 };
+function kitFit(k, name, room, room2) {
+  const w = k && k.w && k.w[name];
+  if (!w) return 1;
+  if (typeof w === 'number') return w > room ? room / w : 1;
+  return Math.min(1, room / w[0], room2 / w[1]);
 }
 
 // How much bigger a size the broad races wear (dwarf, orc, minotaur), 1 for the rest: limbs, and the trunk.

@@ -3294,5 +3294,37 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
 }
 
+// The hero worn slim and the names centred on their parchment: every painted set knows how thick its
+// pieces are painted (KIT_DATA w, tools/build_kit.py), a piece painted thicker than the body is worn a
+// size smaller and never larger, and both ribbons a name can be written on ship, the long one for long names.
+{
+  const K = loadGame(['js/render/kitdata.js', 'js/render/herokit.js']);
+  const limbs = ['pauldron', 'uarm', 'fore', 'thigh', 'shin'];
+  for (const [id, d] of Object.entries(K.KIT_DATA)) {
+    const w = d.w;
+    if (!w) { err(`kit ${id}: no girth (run tools/build_kit.py --girth)`); continue; }
+    const t = w.torso;
+    if (!(Array.isArray(t) && t.length === 2 && t.every((v) => v > 4 && v < 40))) err(`kit ${id}: torso girth ${JSON.stringify(t)}`);
+    if (w.skirt && !(Array.isArray(w.skirt) && w.skirt.length === 2 && w.skirt.every((v) => v > 4 && v < 60))) err(`kit ${id}: skirt girth ${JSON.stringify(w.skirt)}`);
+    for (const n of limbs) if (d.p && d.p[n] && !(w[n] > 1 && w[n] < 30)) err(`kit ${id}: ${n} girth ${w[n]}`);
+    const k = { w };
+    for (const n of limbs) if (w[n]) {
+      const f = K.kitFit(k, n, K.KIT_ROOM[n]);
+      if (!(f > 0.4 && f <= 1)) err(`kit ${id}: ${n} worn at ${f}`);
+      if (K.kitFit(k, n, w[n] + 1) !== 1) err(`kit ${id}: ${n} shrinks with room to spare`);
+    }
+    if (K.kitFit(k, 'torso', t[0] + 1, t[1] + 1) !== 1) err(`kit ${id}: cuirass shrinks with room to spare`);
+    if (!(K.kitFit(k, 'torso', t[0] / 2, t[1]) <= 0.5 + 1e-9)) err(`kit ${id}: a cuirass too deep in front is not worn smaller`);
+  }
+  if (K.kitFit(null, 'torso', 1, 1) !== 1 || K.kitFit({}, 'uarm', 1) !== 1) err('kitFit: a sheet without girths is worn as painted');
+  const ui = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const f of ['ribbon', 'ribbon_long']) if (!fs.existsSync(new URL(`../assets/ui/${f}.webp`, import.meta.url))) err(`assets/ui/${f}.webp is missing`);
+  if (!css.includes('ribbon_long.webp')) err('style.css puts long names on the long ribbon');
+  for (const hook of ['fitRibbon(el.firstElementChild, 34)', "fitLine($('.gm-name', w)"]) if (!ui.includes(hook)) err(`js/ui.js: ${hook} (names centred on their parchment)`);
+  const R = loadGame(['js/ui.js']);
+  for (const r of R.RIBBONS) if (!(r.room > 0.5 && r.room < 0.9 && r.cy > 0.5 && r.cy < 0.7 && r.w > r.h)) err(`ribbon ${r.cls}: ${JSON.stringify(r)}`);
+  if (!(R.RIBBONS[1].w / R.RIBBONS[1].h > R.RIBBONS[0].w / R.RIBBONS[0].h)) err('the long ribbon is longer than the short one');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);
