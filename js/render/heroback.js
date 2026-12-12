@@ -92,7 +92,7 @@ function drawHumanoidBack(ctx, L, P) {
   const chestCol = g.chest || tint(skin, -0.05);
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
-  const pq = heroPieceQ(L), q = pq.chest, trim = TRIM[q];
+  const pq = heroPieceQ(L), q = pq.chest, kt = L.kt || null, trim = (kt && kt.chest) || TRIM[q]; // a painted set brings its own trim
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const hipY = -H * 0.47, shY = -H * 0.795, th = hipY - shY;
   const fem = !!L.fem; // a woman's build: narrower shoulders, a waist, slighter limbs
@@ -132,7 +132,7 @@ function drawHumanoidBack(ctx, L, P) {
     if (plate) {
       const v0 = at(0.4), v1 = at(0.9);
       seg(ctx, v0.x, v0.y, v1.x, v1.y, armW * 1.0, armW * 0.86, tint(chestCol, dim + 0.04), true);
-      if (pq.hands >= 2) { const r0 = at(0.42), r1 = at(0.5); ctx.beginPath(); ctx.moveTo(r0.x - armW * 0.45, r0.y); ctx.lineTo(r0.x + armW * 0.45, r1.y); ctx.strokeStyle = tint(TRIM[pq.hands], dim); ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (pq.hands >= 2) { const r0 = at(0.42), r1 = at(0.5); ctx.beginPath(); ctx.moveTo(r0.x - armW * 0.45, r0.y); ctx.lineTo(r0.x + armW * 0.45, r1.y); ctx.strokeStyle = tint(((kt && kt.hands) || TRIM[pq.hands]), dim); ctx.lineWidth = 1.5; ctx.stroke(); }
       blob(ctx, ex, ey, armW * 0.62, armW * 0.54, tint(chestCol, dim + 0.08));
     } else if (leather || mail) {
       const b0 = at(0.45), b1 = at(0.88), bc = mail ? tint('#5a3a22', dim) : tint(chestCol, dim - 0.15);
@@ -169,7 +169,7 @@ function drawHumanoidBack(ctx, L, P) {
     seg(ctx, mx, my, ax, ay, legW * 0.8, legW * 0.72, boots, isPlateLeg);
     const cx2 = kx + (fx - kx) * 0.52, cy2 = ky + (fy - ky) * 0.52;
     seg(ctx, mx, my, cx2, cy2, legW * 0.9, legW * 0.88, tint(boots, 0.1), isPlateLeg); // the cuff
-    if (pq.feet >= 2) { ctx.beginPath(); ctx.moveTo(mx - legW * 0.42, my); ctx.lineTo(mx + legW * 0.42, my); ctx.strokeStyle = tint(TRIM[pq.feet], dim); ctx.lineWidth = 1.4; ctx.stroke(); }
+    if (pq.feet >= 2) { ctx.beginPath(); ctx.moveTo(mx - legW * 0.42, my); ctx.lineTo(mx + legW * 0.42, my); ctx.strokeStyle = tint(((kt && kt.feet) || TRIM[pq.feet]), dim); ctx.lineWidth = 1.4; ctx.stroke(); }
     // the heel, seen from behind, and the dark sole under it
     const bw = legW * 0.56, by = fy - legW * 0.36;
     const heel = () => { ctx.beginPath(); ctx.moveTo(fx - bw, by - legW * 0.3); ctx.quadraticCurveTo(fx - bw * 1.15, fy, fx - bw * 0.7, fy); ctx.lineTo(fx + bw * 0.7, fy); ctx.quadraticCurveTo(fx + bw * 1.15, fy, fx + bw, by - legW * 0.3); ctx.quadraticCurveTo(fx, by - legW * 0.5, fx - bw, by - legW * 0.3); ctx.closePath(); };
@@ -178,7 +178,7 @@ function drawHumanoidBack(ctx, L, P) {
     heel(); ink(ctx);
     if (isPlateLeg) { // the knee cop's wing shows at the side
       blob(ctx, kx + s * legW * 0.3, ky, legW * 0.3, legW * 0.42, tint(legCol, dim + 0.1));
-      if (pq.legs >= 4) { ctx.beginPath(); ctx.moveTo(kx + s * legW * 0.42, ky - legW * 0.2); ctx.lineTo(kx + s * legW * 0.95, ky - legW * 0.55); ctx.lineTo(kx + s * legW * 0.5, ky + legW * 0.2); ctx.closePath(); ctx.fillStyle = metal(ctx, kx, ky - legW, kx + s * legW, ky, tint(TRIM[pq.legs], dim)); ctx.fill(); ink(ctx, 0.8); }
+      if (pq.legs >= 4) { ctx.beginPath(); ctx.moveTo(kx + s * legW * 0.42, ky - legW * 0.2); ctx.lineTo(kx + s * legW * 0.95, ky - legW * 0.55); ctx.lineTo(kx + s * legW * 0.5, ky + legW * 0.2); ctx.closePath(); ctx.fillStyle = metal(ctx, kx, ky - legW, kx + s * legW, ky, tint(((kt && kt.legs) || TRIM[pq.legs]), dim)); ctx.fill(); ink(ctx, 0.8); }
     }
   };
   leg(cs > 0 ? 1 : -1); leg(cs > 0 ? -1 : 1); // the raised knee is the further one
@@ -431,7 +431,7 @@ function drawScarfTailsBack(ctx, col, shY, H, sx) {
 // The back of a head: skull, ears, hair by style, or the back of a helm, cap or hood.
 function drawHeroHeadBack(ctx, L, x, y, r, o) {
   const skin = L.skin || '#e0b090', race = L.race || 'human', hair = L.hair || '#3a2a1a';
-  const q = o.q, trim = TRIM[q], sx = -o.cs * r * 0.14;
+  const q = o.q, trim = (L.kt && L.kt.head) || TRIM[q], sx = -o.cs * r * 0.14;
   const hb = (x1, y1, x2, y2) => band(ctx, x1, y1, x2, y2, hair, 0.28, -0.35);
   ctx.save(); ctx.translate(x, y);
   const mino = race === 'minotaur';

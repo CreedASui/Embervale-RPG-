@@ -33,6 +33,8 @@ if (process.argv.includes('--artifact')) {
   // artSrc in js/util.js waits for its pack). Scenery goes first, so it is there soonest.
   const published = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'artifact-files.json'), 'utf8')));
   const loose = ['buildings', 'props', 'bg', 'mobs', 'mobs/anim'].flatMap((sub) => fs.readdirSync(path.join(ROOT, 'assets', sub)).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/${sub}/${f}`)).filter((p) => !published.has(p));
+  // the hero's painted armour sheets (js/render/herokit.js) lead the first pack: the hero is on screen from the start
+  loose.unshift(...fs.readdirSync(path.join(ROOT, 'assets', 'kits')).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/kits/${f}`));
   const packs = []; let cur = {}, size = 0;
   for (const p of loose) {
     const buf = fs.readFileSync(path.join(ROOT, p));

@@ -1606,6 +1606,7 @@ const UI = {
   // Head and shoulders of a hero, for the menu's portrait card.
   drawBust(cv, p, round) {
     if (!cv) return;
+    cv._bust = [p, round]; // drawn again when a painted armour sheet arrives (kitRedrawBusts)
     const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
     const g = ctx.createRadialGradient(W / 2, H * 0.4, 6, W / 2, H * 0.5, H * 0.7); g.addColorStop(0, '#5a6a80'); g.addColorStop(1, '#141820');

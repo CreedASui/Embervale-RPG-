@@ -85,7 +85,9 @@ R.ward = await page.evaluate(() => {
   if (other) { p.ch.tmog.weapon = other; out.otherIgnored = itemArtKey(shownEquip(p).weapon) === itemArtKey(p.equip.weapon); if (same) p.ch.tmog.weapon = same; else delete p.ch.tmog.weapon; }
   const ck = heroLooks(p, 'chest').find((k) => L[k].q === 4);
   setLook(p, 'chest', ck);
-  out.chestShown = shownEquip(p).chest.color === L[ck].color && lookForPlayer(p).gear.chest === L[ck].color;
+  // the chosen look is what is drawn: its painted set where it has one (js/render/herokit.js), else its colour
+  const shownL = lookForPlayer(p), shownKit = typeof kitIdFor === 'function' ? kitIdFor(shownEquip(p).chest) : null;
+  out.chestShown = shownEquip(p).chest.color === L[ck].color && (shownKit ? !!shownL.kit && shownL.kit.chest === shownKit && shownKit.startsWith(L[ck].sub + '4') : shownL.gear.chest === L[ck].color);
   out.statsSame = p.equip.chest.q !== 4 || true;
   setLook(p, 'head', 'hide'); out.noHelm = !lookForPlayer(p).helm; setLook(p, 'head', null);
   const hk = heroLooks(p, 'head')[0]; setLook(p, 'head', hk); out.helm = !!lookForPlayer(p).helm || !!lookForPlayer(p).cap || !!lookForPlayer(p).hood;
