@@ -2711,6 +2711,10 @@ for (const [id, m] of Object.entries(MOBS)) {
   // and never a mirrored backdrop again
   const sky = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8').match(/\n  drawSkyAbove\([\s\S]*?\n  \},/);
   if (!sky || /scale\(\s*1\s*,\s*-1\s*\)/.test(sky[0])) err('drawSkyAbove mirrors the backdrop');
+  // a painting that lands late fades in over the soft fill (no pop), and the fade makes nothing per frame
+  const late = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8').match(/\n  drawSkyLate\([\s\S]*?\n  \},/);
+  if (!sky || !/bgUpT < 1\) this\.drawSkyLate/.test(sky[0])) err('drawSkyAbove does not fade a late painting in');
+  if (!late || /scale\(\s*1\s*,\s*-1\s*\)/.test(late[0]) || !/if \(!this\.skyLate\)/.test(late[0])) err('drawSkyLate: its gradient must be made once, and nothing mirrored');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

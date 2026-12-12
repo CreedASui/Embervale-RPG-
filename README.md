@@ -82,7 +82,7 @@ tundra and Starfall. Each was outpainted from the top of the backdrop itself wit
 cut with `tools/backdrop_up.py`, which lines the two paintings up and fades the new one out
 across the backdrop's first rows where they agree best, so there is no seam to find. Only the
 current screen's is held in memory; while it loads, or on a backdrop without one, the top melts
-softly into the sky's own colour. Towns, lairs and fishing spots are flat and never rise that far.
+softly into the sky's own colour, and a painting that lands late fades in over it. Towns, lairs and fishing spots are flat and never rise that far.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
 of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb

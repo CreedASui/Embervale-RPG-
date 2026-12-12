@@ -145,10 +145,11 @@ const Render = {
     loadBackdropUp(sc, (key) => {
       const s = Game.screen;
       if (!s || this.bgFor !== s.id || backdropUpKey(s) !== key) return;
-      this.bg = buildBackdrop(s, this.k); this.bgUp = buildBackdropUp(s, this.k); this.skyTop = undefined;
+      this.bg = buildBackdrop(s, this.k); this.bgUp = buildBackdropUp(s, this.k);
+      this.bgUpT = 0; // it arrived after the screen was shown: drawSkyAbove fades it in over the soft fill
     });
     this.bg = buildBackdrop(sc, this.k);
-    this.bgUp = buildBackdropUp(sc, this.k);
+    this.bgUp = buildBackdropUp(sc, this.k); this.bgUpT = 1;
     if (this.bgFor !== sc.id) this.camY = 0;
     this.bgFor = sc.id; this.skyTop = undefined;
     const R = makeRng('clouds' + sc.id);
@@ -195,6 +196,7 @@ const Render = {
     const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
     // and the view climbs with the player, so a high ledge is not under the top bars
     const camY = this.camY = this.followY(dt);
+    if (this.bgUpT < 1) this.bgUpT = Math.min(1, this.bgUpT + dt * 4);
     ctx.translate(0, camY);
     if (this.bg) { ctx.drawImage(this.bg, -cam, 0, WORLD_W, VH); this.drawSkyAbove(ctx, cam, camY); }
     else { ctx.fillStyle = '#000'; ctx.fillRect(0, -VH, VW, VH * 2); }
@@ -278,6 +280,7 @@ const Render = {
       const top = up.h - up.pad;
       ctx.drawImage(up.cv, -cam, -top, WORLD_W, up.h);
       if (h > top) { ctx.fillStyle = up.top || this.skyColor(); ctx.fillRect(0, -h, VW, h - top + 1); }
+      if (this.bgUpT < 1) this.drawSkyLate(ctx, h);
       return;
     }
     const col = this.skyColor();
@@ -291,13 +294,26 @@ const Render = {
     ctx.fillStyle = this.skyFade; ctx.fillRect(0, 0, VW, CAM_SKY_FADE);
     ctx.globalAlpha = 1;
   },
+  // A painting that arrived after the view had already risen (a slow connection) does not pop in: the
+  // soft fill it replaces lies over it for a quarter of a second more and thins out (bgUpT runs 0..1).
+  // One gradient, the plain colour above the backdrop's edge and the fade below it, made once.
+  drawSkyLate(ctx, h) {
+    const col = this.skyColor(), H = CAM_UP_MAX + 16, t = 1 - this.bgUpT;
+    if (!this.skyLate) {
+      const g = this.skyLate = ctx.createLinearGradient(0, -H, 0, CAM_SKY_FADE);
+      g.addColorStop(0, col); g.addColorStop(H / (H + CAM_SKY_FADE), col); g.addColorStop(1, col.replace('rgb(', 'rgba(').replace(')', ',0)'));
+    }
+    ctx.globalAlpha = t * t * (3 - 2 * t);
+    ctx.fillStyle = this.skyLate; ctx.fillRect(0, -h, VW, h + CAM_SKY_FADE);
+    ctx.globalAlpha = 1;
+  },
   // The colour of the backdrop's upper edge as rgb(r,g,b): read off the backdrop where the canvas can
   // be read, else the theme's own sky or wall colour.
   skyColor() {
     if (this.skyTop === undefined) {
       const c = backdropTopColor(this.bg), th = sceneTheme(Game.screen);
       this.skyTop = c ? `rgb(${c})` : `rgb(${hexToRgb(th.sky ? th.sky[0] : th.wall || '#000000').join(',')})`;
-      this.skyFade = null;
+      this.skyFade = this.skyLate = null;
     }
     return this.skyTop;
   },
@@ -331,7 +347,7 @@ const Render = {
     for (const q of w) {
       if (th.snow) { q.y += q.v * dt; q.x += Math.sin(Game.t + q.ph) * 12 * dt; if (q.y > VH) { q.y = -10; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s, 'rgba(255,255,255,0.9)'); }
       else if (th.embers) { q.y -= q.v * dt; q.x += Math.sin(Game.t * 2 + q.ph) * 20 * dt; if (q.y < -10) { q.y = VH; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s * 0.8, q.ph > 3 ? '#ffb040' : '#ff5a20'); }
-      else { q.x += Math.sin(Game.t * 0.7 + q.ph) * 14 * dt; q.y += Math.cos(Game.t * 0.9 + q.ph) * 10 * dt; if (q.y < 0 || q.y > GROUND) q.y = rand(150, GROUND - 20); const a = 0.4 + Math.sin(Game.t * 3 + q.ph) * 0.4; circle(ctx, q.x, (q.y % GROUND) + 0, 1.8, sc.theme === 'graveyard' ? `rgba(160,200,255,${a})` : `rgba(220,255,140,${a})`); }
+      else { q.x += Math.sin(Game.t * 0.7 + q.ph) * 14 * dt; q.y += Math.cos(Game.t * 0.9 + q.ph) * 10 * dt; if (q.y < 0 || q.y > GROUND) q.y = rand(150, GROUND - 20); const a = 0.4 + Math.sin(Game.t * 3 + q.ph) * 0.4; circle(ctx, q.x, (q.y % GROUND) + (this.camY || 0), 1.8, sc.theme === 'graveyard' ? `rgba(160,200,255,${a})` : `rgba(220,255,140,${a})`); }
     }
   },
 
