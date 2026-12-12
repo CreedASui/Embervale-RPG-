@@ -119,6 +119,16 @@ const DECOR_BG = {
   town_skyport: { use: ['skyport', 'town_barrel', 'town_bench', 'town_pot', 'town_crates', 'sky_basin', 'sky_roses', 'sky_bells'], front: 0, tint: 'rgba(110,90,200,0.12)' },
   town_canopy: { use: ['canopy', 'jungle_leaves', 'jungle_hibiscus', 'jungle_grass', 'town_barrel', 'town_bench', 'tents_baskets'], front: 32 },
 };
+// Starscar Dunes (js/data/zone_starscar.js): the dune sea, the starfall crater, the raiders' arches, buried Halimar,
+// the Sunken Observatory and the oasis town of Mirrorwell
+Object.assign(DECOR_BG, {
+  dunes: { use: ['dunes', 'savanna_bones'], front: 30, rise: 2 },
+  crater: { use: ['crater'], front: 0, n: 0.8 },
+  arches: { use: ['arches', 'dunes_grass', 'dunes_boulder', 'dunes_bulb', 'savanna_bones'], front: 30, rise: 2 },
+  halimar: { use: ['halimar', 'dunes_grass', 'dunes_urn', 'dunes_boulder'], front: 28, rise: 2 },
+  observatory: { use: ['halimar_column', 'halimar_tablet', 'halimar_ring', 'halimar_head', 'crater_spikes'], front: 0, n: 0.8 },
+  town_oasis: { use: ['oasis', 'town_barrel', 'town_crates'], front: 0 },
+});
 
 // Hand placement and exceptions per screen. place: [piece, x, layer ('b' or 'f'), scale, mirrored].
 // keep: more x ranges to leave empty. use: other sets than the backdrop's. n: density. none: no scatter.
@@ -154,6 +164,7 @@ const DECOR_SCREEN = {
   df3: { not: ['swamp_boulder'] },
   fs4: { not: ['snow_marker'] },
   cp3: { not: ['volcanic_vent'] },
+  ss3: { not: ['crater_spikes'] },   // blue glass spikes read as the starglass gathered here
 };
 
 const DECOR_EDGE = 20;          // nothing this close to a screen's edge
@@ -166,6 +177,7 @@ const DECOR_DOOR_HALF = { cave: 112, crypt: 98, gate: 132, burrow: 86, temple: 1
 const DECOR_OBJ_HALF = { sign: 68, gather: 30, bank: 48, cookfire: 46, cache: 50, trophy: 50, node: 40 };
 // Landmark buildings (the same ranges the ledges keep clear of), the bridge, the canyon walls, the throne.
 const DECOR_FEAT_KEEP = { farm: [[540, 900]], camp: [[490, 830]], hut: [[630, 890]], ruins: [[140, 500]], wreck: [[330, 790]], bridge: [[236, 764]], canyon: [[0, 205], [755, 960]] };
+Object.assign(DECOR_FEAT_KEEP, { sandarch: [[70, 330]], digcamp: [[60, 390]] });   // Starscar Dunes landmarks
 
 function decorKey(sc) { return sc.town ? 'town_' + sc.town : sc.bg || sc.theme; }
 function decorPiece(id) {

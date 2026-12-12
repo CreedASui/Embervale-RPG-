@@ -2449,7 +2449,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   // bounties: up to four per warden, ids kept (the most common two are still _0 and _1), six or eight to slay
   const daily = Object.values(C.QUESTS).filter((q) => q.daily);
   const hubs = [...new Set(daily.map((q) => q.hub))];
-  if (hubs.length !== 9 || hubs.some((h) => !h)) err('every bounty names its warden\'s town');
+  if (hubs.length !== C.HUBS.length || hubs.some((h) => !h)) err('every bounty names its warden\'s town');
   for (const h of hubs) {
     const qs = daily.filter((q) => q.hub === h).sort((a, b) => (a.id < b.id ? -1 : 1));
     if (qs.length < 3 || qs.length > 4 || qs.some((q, i) => q.id !== `daily_${h}_${i}`)) err(`${h}: bounties should be daily_${h}_0.. up to _3, got ${qs.map((q) => q.id)}`);
@@ -3292,6 +3292,45 @@ for (const [id, m] of Object.entries(MOBS)) {
     const crabMobs = (sc.spawns || []).some(([m]) => D.MOBS[m] && D.MOBS[m].arch === 'crab');
     if (crabMobs && D.screenLife(sc).some((a) => a.t === 'crab')) err(`${id}: a scenery crab among the Shore Crabs`);
   }
+}
+
+// Starscar Dunes (25-29): reached by airship from Skyhaven and back, its quests pay the planned
+// share (16 of them, 7.30 in all), Sarqal waits behind the Starvault door until the lenses are found
+// and the dig is broken, every screen has painted art, decoration rules, life, ore and herbs, its own
+// music, and its lizards and blowing sand only where the sand is.
+{
+  const D = loadGame(), S = D.SCREENS, Z = 'starscar';
+  const scs = Object.entries(S).filter(([, sc]) => sc.zone === Z);
+  if (!D.ZONES[Z] || D.ZONES[Z].lvl[0] !== 25 || D.ZONES[Z].lvl[1] !== 29 || !D.ZONE_ORDER.includes(Z) || !D.HUBS.includes('ss1')) err('Starscar Dunes is a 25-29 zone with its town in the hub list');
+  if (scs.length !== 6) err(`Starscar Dunes has six screens, not ${scs.length}`);
+  const door = (from, to) => (S[from].objects || []).find((o) => o.t === 'door' && o.to === to);
+  if (!door('sr1', 'ss1') || !door('ss1', 'sr1') || !door('ss5', 'ss5c') || !door('ss5c', 'ss5')) err('Starscar Dunes: airship both ways between Skyhaven and Mirrorwell, and the Starvault door both ways');
+  if (door('ss5', 'ss5c').needs !== 'ss_lenses') err('Starscar Dunes: the Starvault opens only once the lenses are found');
+  const qs = Object.values(D.QUESTS).filter((q) => !q.daily && (S[D.NPCS[q.giver].screen].zone === Z || q.id === 'sr_mirrorwell'));
+  const sum = Math.round(qs.reduce((a, q) => a + q.xpf, 0) * 100) / 100;
+  if (qs.length !== 16 || sum !== 7.3) err(`Starscar Dunes: 16 quests paying 7.30 in all, not ${qs.length} and ${sum}`);
+  const boss = D.QUESTS.ss_sandcoil;
+  if (!boss || !['ss_lenses', 'ss_dig'].every((p) => [].concat(boss.pre).includes(p)) || !boss.obj.some((o) => o.m === 'sarqal')) err('Starscar Dunes: Sarqal\'s quest follows the lenses and the dig');
+  if (!(S.ss5c.spawns || []).some(([m]) => m === 'sarqal') || D.MOBS.sarqal.rank !== 'boss') err('Starscar Dunes: Sarqal is a boss and waits in the Starvault');
+  if (D.PLAT_BIOME.dunes !== 'desert') err('Starscar Dunes: its ledges are the desert ones');
+  const audio = fs.readFileSync('js/audio.js', 'utf8'), scen = fs.readFileSync('js/render/scenery.js', 'utf8'), rend = fs.readFileSync('js/render/render.js', 'utf8');
+  if (!/\n  dunes: \{ key/.test(audio) || !/\n  town_oasis: \{ key/.test(audio) || !/\n  dunes: \{ bed/.test(audio) || !/\n  town_oasis: \{ bed/.test(audio)) err('Starscar Dunes: music and ambience for the dunes and for Mirrorwell');
+  if (!scen.includes('THEMES.dunes = ') || !rend.includes('SIGN_FACE.dunes = ')) err('Starscar Dunes: sky colours and a signpost face for the dunes');
+  for (const [id, sc] of scs) {
+    const key = D.decorKey(sc);
+    if (!D.DECOR_BG[key] || !D.LIFE_BG[key]) err(`${id}: decoration and life for ${key}`);
+    if (sc.bg && !fs.existsSync(`assets/bg/${sc.bg}.webp`) && !fs.existsSync(`assets/bg/${sc.bg}.png`)) err(`${id}: painted backdrop ${sc.bg}`);
+    if (!sc.safe) {
+      const kinds = new Set(D.screenNodes(sc, null).map((n) => n.kind));
+      if (!kinds.has('ore') || (!sc.cave && !kinds.has('herb'))) err(`${id}: ore${sc.cave ? '' : ' and herbs'} to gather`);
+    }
+    const life = D.screenLife(sc);
+    if (life.some((a) => a.t === 'lizard' && (a.x1 <= a.x0 || a.x0 < 20 || a.x1 > (sc.w || D.VW) - 20))) err(`${id}: a lizard runs off its strip`);
+  }
+  for (const f of ['lizard1', 'lizard2', 'lizard3', 'lizard4', 'sand_curl', 'sand_streak']) if (!fs.existsSync(`assets/props/lf_${f}.webp`) || !D.LIFE_SPR[f]) err(`Starscar Dunes: scenery life sprite ${f}`);
+  for (const b of ['starvault', 'camp_duskhand', 'sandarch']) if (!fs.readdirSync('assets/buildings').some((n) => n.startsWith(b + '.'))) err(`Starscar Dunes: building art ${b}`);
+  if (!D.screenLife(S.ss2).some((a) => a.t === 'lizard') || !D.screenLife(S.ss2).some((a) => a.t === 'gust' && a.sand)) err('ss2: lizards and blowing sand on the open dunes');
+  if (D.screenLife(S.ss1).some((a) => a.t === 'lizard') || D.screenLife(S.ss5c).some((a) => a.t === 'gust')) err('Starscar Dunes: no lizards in town, no blowing sand under the roof');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

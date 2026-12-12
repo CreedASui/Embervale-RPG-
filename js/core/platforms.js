@@ -10,8 +10,10 @@ const JUMP_V = -715;            // a jump peaks about 150 high: one tier, with r
 const GRAVITY = 1700;
 const PLAT_W = { XL: 400, L: 260, S: 140 };  // drawn width of the three painted pieces
 const PLAT_BIOME = { meadow: 'meadow', forest: 'forest', swamp: 'swamp', savanna: 'savanna', beach: 'beach', snow: 'snow', volcanic: 'volcanic', sky: 'sky', jungle: 'forest' };
+PLAT_BIOME.dunes = 'desert';   // Starscar Dunes: sandstone slabs (plat_desert_*)
 // Landmark scenery a ledge must not hang in front of: screen x from..to.
 const PLAT_KEEP_OUT = { farm: [540, 900], camp: [490, 830], hut: [630, 890], ruins: [140, 500], wreck: [330, 790] };
+Object.assign(PLAT_KEEP_OUT, { sandarch: [70, 330], digcamp: [60, 390] });   // Starscar Dunes landmarks
 // The shapes: [piece, its centre's offset from the shape's centre, tier]. A higher piece always starts
 // over or right beside a lower one, so everything is climbed one tier at a time, and a short piece
 // is only ever a step or a perch on something bigger.

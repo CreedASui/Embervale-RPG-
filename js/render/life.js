@@ -11,6 +11,7 @@ const LIFE_ASKED = {};
 const LIFE_GLOW = { warm: '255,176,84', cool: '120,196,255', green: '176,232,96' };
 const LIFE_FALL_TOP = GROUND - 340;   // falling bits enter here
 const LIFE_TAU = Math.PI * 2;
+const LIZARD_RUN = ['lizard2', 'lizard3', 'lizard4'];   // a lizard's dash
 
 const Life = {
   sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW,
@@ -54,7 +55,8 @@ const Life = {
         else if (a.t === 'cr') K.fly.forEach((f) => this.ask(f));
         else if (a.t === 'crab') ['crab1', 'crab2', 'crab3', 'crab4'].forEach((f) => this.ask(f));
         else if (a.t === 'frog') { this.ask('frog1'); this.ask('frog2'); }
-        else if (a.t === 'gust') { this.ask('snow_streak'); this.ask('snow_curl'); }
+        else if (a.t === 'gust') { this.ask(a.sand ? 'sand_streak' : 'snow_streak'); this.ask(a.sand ? 'sand_curl' : 'snow_curl'); }
+        else if (a.t === 'lizard') LIZARD_RUN.concat('lizard1').forEach((f) => this.ask(f));
         else if (a.t === 'fa' || a.t === 'ri') this.ask(a.s);
         else if (a.t === 'smoke') ['smoke1', 'smoke2', 'smoke3', 'smoke4'].forEach((f) => this.ask(f));
         else if (a.t === 'fish') [a.spr, 'splash1', 'splash2', 'splash3', 'ripple'].forEach((f) => this.ask(f));
@@ -125,6 +127,7 @@ const Life = {
     for (const a of this.list) {
       if (a.t === 'fl') this.flutter(ctx, a, T, lo, hi);
       else if (a.t === 'crab') this.crab(ctx, a, T);
+      else if (a.t === 'lizard') this.lizard(ctx, a, T, lo, hi);
       else if (a.t === 'frog') this.frog(ctx, a, T);
     }
   },
@@ -155,7 +158,8 @@ const Life = {
         const u = ((T / 9 + a.ph) % 1) / 0.2;
         if (u >= 1) continue;
         ctx.globalAlpha = Math.sin(u * Math.PI) * 0.7;
-        this.spr(ctx, a.ph > 0.5 ? 'snow_streak' : 'snow_curl', cam - 90 + u * (VW + 180), a.y + Math.sin(u * 6 + a.ph * 9) * 7, a.ph > 0.5 ? 1.25 : 1, false, -0.12);
+        if (a.sand) this.spr(ctx, a.ph > 0.5 ? 'sand_streak' : 'sand_curl', cam - 90 + u * (VW + 180), a.y + Math.sin(u * 5 + a.ph * 9) * 4, a.ph > 0.5 ? 1.3 : 1.1, false, -0.04);
+        else this.spr(ctx, a.ph > 0.5 ? 'snow_streak' : 'snow_curl', cam - 90 + u * (VW + 180), a.y + Math.sin(u * 6 + a.ph * 9) * 7, a.ph > 0.5 ? 1.25 : 1, false, -0.12);
       }
     }
     ctx.globalAlpha = 1;
@@ -248,6 +252,14 @@ const Life = {
     const len = a.x1 - a.x0, per = len / 7 + 5, tt = (T / per + a.ph) % 1;
     const u = tt < 0.38 ? tt / 0.38 : tt < 0.5 ? 1 : tt < 0.88 ? 1 - (tt - 0.5) / 0.38 : 0, moving = (tt < 0.38) || (tt >= 0.5 && tt < 0.88);
     this.spr(ctx, moving ? 'crab' + (2 + Math.floor(T * 9) % 3) : 'crab1', a.x0 + len * u, a.y, 1, false, 0);
+  },
+  // A lizard: a quick dash out across the sand, a long still pause, a dash back the other way.
+  lizard(ctx, a, T, lo, hi) {
+    const len = a.x1 - a.x0, per = len / 45 + 7, tt = (T / per + a.ph) % 1;
+    const out = tt < 0.1, back = tt >= 0.5 && tt < 0.6, u = out ? tt / 0.1 : tt < 0.5 ? 1 : back ? 1 - (tt - 0.5) / 0.1 : 0;
+    const e = u * u * (3 - 2 * u), x = a.x0 + len * e;
+    if (x < lo || x > hi) return;
+    this.spr(ctx, out || back ? LIZARD_RUN[Math.floor(T * 16) % 3] : 'lizard1', x, a.y, 1, tt >= 0.5, 0);
   },
   // A frog: sits, and now and then leaps to its other spot.
   frog(ctx, a, T) {

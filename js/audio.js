@@ -336,6 +336,31 @@ const AMBIENT = {
   rustle: (S) => S.noise(0.35, 0.025, 3000, 0.8, 0, 'bandpass', 2000, 0.05, S.amb),
 };
 
+// The Starscar: a slow harmonic-minor reed over a hand-drum ostinato with glassy echoes on the
+// dunes, a lilting oud waltz at the Mirrorwell oasis; wind, hissing sand and glass chimes.
+Object.assign(DRUMS, {
+  dunes: { hand: 'x..x..x...x.x...', tek: '...o.....o...o.o', shaker: '..o...o...o...o.' },
+  dunesFight: { taiko: 'x.....x.x.......', hand: 'x..x..x.x.xx.x..', tek: '.o.o.o...o.o.o.o' },
+  oasis: { hand: 'x.....o.....', tamb: '....o.....o.' },
+});
+Object.assign(TUNES, {
+  dunes: { key: 62, mode: 'harmonic', bpm: 88, meter: 4, A: [1, 1, 7, 1, 6, 4, 7, 1], B: [6, 6, 4, 4, 1, 7, 5, 5], form: 'AABAR',
+    lead: { inst: 'reed', rhythm: 'lyrical', vel: 0.72, rest: 0.14 }, echo: { inst: 'celesta', oct: 12, vel: 0.2 },
+    acc: { inst: 'oud', pattern: 'broken', oct: -12, vel: 0.45 }, bass: { inst: 'pbass', pattern: 'drone', oct: -24, vel: 0.55 }, drums: 'dunes', fight: 'dunesFight' },
+  town_oasis: { key: 65, mode: 'dorian', bpm: 80, meter: 3, A: [1, 4, 1, 7, 1, 4, 5, 1], B: [4, 7, 1, 1, 4, 2, 5, 5], form: 'AABA',
+    lead: { inst: 'flute', rhythm: 'waltz', vel: 0.66, rest: 0.1 }, acc: { inst: 'oud', pattern: 'waltz', oct: -12, vel: 0.42 },
+    bass: { inst: 'bass', pattern: 'root', oct: -24, vel: 0.42 }, drums: 'oasis' },
+});
+Object.assign(TUNE_GAIN, { dunes: 1.1, town_oasis: 1 });
+Object.assign(AMBIENT, {
+  hiss: (S) => S.noise(1.8, 0.018, 4200, 0.7, 0, 'bandpass', 6500, 0.6, S.amb),
+  chime: (S) => { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) S.bell([1568, 1760, 2093, 2349, 2637][Math.floor(Math.random() * 5)], 1.6, 0.012, i * 0.16, 3.5, 1.2, S.amb); },
+});
+Object.assign(AMB, {
+  dunes: { bed: 'wind', ev: { hiss: 6, chime: 16, crow: 20 } },
+  town_oasis: { bed: 'breeze', ev: { bird: 3.5, splash: 14, chime: 22 } },
+});
+
 // One-shot effects.
 const SOUNDS = {
   // ---- weapons and hits

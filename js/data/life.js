@@ -14,17 +14,22 @@ const LIFE_SPR = { bfly_o1: [11.2, 11.8, 0.89, 0.56], bfly_o2: [11.0, 9.5, 0.88,
 Object.assign(LIFE_SPR, { lizard1: [25.0, 11.5, 0.5, 1], lizard2: [22.0, 11.8, 0.5, 1], lizard3: [25.0, 8.8, 0.5, 1], lizard4: [29.8, 6.8, 0.5, 1], sand_curl: [20.0, 12.8, 0.5, 0.5], sand_streak: [64.0, 11.2, 0.5, 0.5] });   // Starscar Dunes
 const DECOR_PERCH = { meadow_milestone: [0.48, 0.01], meadow_fence: [0.24, 0.25], meadow_stump: [0.33, 0.03], meadow_boulder: [0.54, 0.01], meadow_cairn: [0.52, 0.01], orchard_gatepost: [0.31, 0.01], orchard_wall: [0.25, 0.01], savanna_boulder: [0.38, 0.01], savanna_cairn: [0.5, 0.02], forest_stump: [0.41, 0.02], forest_boulder: [0.52, 0.01], forest_stake: [0.59, 0.01], graveyard_headstone: [0.38, 0.01], graveyard_cross: [0.46, 0.01], graveyard_angel: [0.33, 0.01], barrows_stone: [0.53, 0.01], barrows_marker: [0.57, 0.02], beach_rock: [0.38, 0.02], beach_post: [0.55, 0.01], beach_barrel: [0.57, 0.01], beach_anchor: [0.74, 0.11], swamp_post: [0.56, 0.02], swamp_stump: [0.55, 0.02], swamp_boulder: [0.35, 0.01], snow_cairn: [0.52, 0.01], snow_marker: [0.24, 0.01], snow_boulder: [0.45, 0.01], tundra_stone: [0.53, 0.01], town_barrel: [0.45, 0.0], town_crates: [0.4, 0.01], town_hay: [0.5, 0.03], set_skeleton: [0.49, 0.16], set_menhir: [0.25, 0.0], set_boat: [0.39, 0.05], town_well: [0.25, 0.01], port_nets: [0.4, 0.11], set_wagon: [0.31, 0.01], orchard_barrel: [0.49, 0.01] };
 const DECOR_LIGHT = { town_lamp: [0.75, 0.35, 'warm'], swamp_lantern: [0.76, 0.48, 'green'], graveyard_lantern: [0.73, 0.57, 'cool'], hold_lantern: [0.65, 0.49, 'warm'], cave_lantern: [0.77, 0.48, 'warm'], cave_torch: [0.52, 0.19, 'warm'], stilts_lantern: [0.8, 0.54, 'green'], forge_lamp: [0.62, 0.43, 'warm'], forge_brazier: [0.5, 0.14, 'warm'], lodge_lamp: [0.78, 0.42, 'warm'], skyport_lamp: [0.82, 0.4, 'cool'], canopy_lamp: [0.66, 0.32, 'warm'], tents_torch: [0.5, 0.1, 'warm'], citadel_brazier: [0.5, 0.14, 'warm'], citadel_candles: [0.52, 0.13, 'warm'], crypt_candelabra: [0.5, 0.14, 'cool'], rift_brazier: [0.5, 0.2, 'cool'], astral_brazier: [0.5, 0.12, 'cool'], zigg_brazier: [0.6, 0.1, 'warm'], sky_lantern: [0.52, 0.57, 'cool'], village_shrine: [0.54, 0.36, 'warm'], barrows_bowl: [0.5, 0.25, 'cool'] };
+// Starscar Dunes: perches, the oasis lamps, the grass that leans and the flowering cactus
+Object.assign(DECOR_PERCH, { dunes_boulder: [0.47, 0.01], dunes_urn: [0.61, 0.02], halimar_column: [0.59, 0.02], halimar_tablet: [0.53, 0.01], arches_hoodoo: [0.59, 0.01], crater_meteorite: [0.64, 0.01] });
+DECOR_LIGHT.oasis_lamp = [0.73, 0.35, 'warm'];
 
 // Decoration pieces that lean in the wind and bend when someone runs through them (drawn one by one
 // by js/render/life.js, not baked into the decoration strip).
 const DECOR_SWAY = { meadow_grass: 1, meadow_daisies: 1, meadow_poppies: 1, orchard_dandelions: 1, orchard_lavender: 1, savanna_grass: 1, savanna_flowers: 1, wallow_reeds: 1,
   forest_fern: 1, forest_bluebells: 1, barrows_thistles: 1, beach_grass: 1, swamp_reeds: 1, swamp_irises: 1, swamp_sedge: 1, stilts_reeds: 1, jungle_grass: 1, jungle_heliconia: 1,
   tundra_heather: 1, sky_grass: 1, sky_bells: 1, sky_cotton: 1, prism_foxglove: 1, temple_ferns: 1 };
+DECOR_SWAY.dunes_grass = 1;   // Starscar Dunes
 // Decoration pieces whose cloth moves: their painted frames (LIFE_SPR), in playing order, and frames a second.
 const DECOR_ANIM = { tents_pennant: [['pennant1', 'pennant2', 'pennant3', 'pennant4', 'pennant3', 'pennant2'], 4.5], snow_marker: [['marker4', 'marker1', 'marker2', 'marker3', 'marker2', 'marker1'], 6] };
 // Flowers: butterflies and bees keep to them.
 const DECOR_BLOOM = { meadow_daisies: 1, meadow_poppies: 1, orchard_dandelions: 1, orchard_lavender: 1, orchard_skep: 1, orchard_blackberry: 1, savanna_flowers: 1, forest_bluebells: 1,
   swamp_irises: 1, jungle_heliconia: 1, jungle_hibiscus: 1, sky_bells: 1, sky_roses: 1, sky_cotton: 1, prism_foxglove: 1, town_planter: 1, skyport_planter: 1, barrows_thistles: 1, tundra_heather: 1 };
+DECOR_BLOOM.dunes_bulb = 1;   // Starscar Dunes: the cactus in flower
 
 // The animals. frames: flight or walk frames; size is in LIFE_SPR.
 const LIFE_KIND = {
@@ -44,7 +49,7 @@ const LIFE_KIND = {
 // What lives on each painted backdrop (the key is decorKey(sc)).
 //   fl: flutterers [kind, how many]            pe: birds that sit until someone comes near [kind, how many]
 //   cr: flyers crossing the view [kind, how many, top, bottom, scale]
-//   crab, frog, wisp, gust: how many           fa: falling [[sprites], how many]
+//   crab, frog, wisp, gust, sandgust, lizard: how many    fa: falling [[sprites], how many]
 //   ri: rising glowing motes [[sprites], how many]
 //   smoke: chimneys [x, y, size, dark] and fish: water [x1, x2, y, scale, sprite], both in the painting's
 //   own 960 x 540 coordinates.
@@ -97,6 +102,15 @@ const LIFE_BG = {
   fish_fs: { gust: 2, fish: [[660, 930, 472, 1, 'fish1']] },
   fish_sr: { fl: [['moth', 2]], ri: [['star'], 7], fish: [[660, 930, 472, 1, 'fish1']] },
 };
+// The Starscar: crows over the dunes, sand blowing across the view, lizards dashing over the sand.
+Object.assign(LIFE_BG, {
+  dunes: { pe: [['crow', 1]], cr: [['crow', 2, 60, 170, 0.5]], sandgust: 3, lizard: 2 },
+  crater: { ri: [['star', 'shard'], 9], fa: [['ash'], 3], lizard: 1 },
+  arches: { pe: [['crow', 2]], sandgust: 2, lizard: 2 },
+  halimar: { fl: [['moth', 1]], ri: [['shard'], 4], sandgust: 2, lizard: 1 },
+  observatory: { ri: [['star', 'shard'], 10], cr: [['bat', 2, 110, 300, 0.85]] },
+  town_oasis: { fl: [['dfly', 3], ['bfly_o', 1]], pe: [['sparrow', 3]], fish: [[330, 690, 405, 0.6, 'fish1']] },
+});
 const LIFE_MAX = 34;           // the most moving sprites a screen may hold
 const LIFE_SPOOK = 62;         // a sitting bird takes off when someone comes this near
 
@@ -104,7 +118,7 @@ const LIFE_SPOOK = 62;         // a sitting bird takes off when someone comes th
 //   { t: 'fl', kind, x, y, p1, p2 }           a flutterer and the spot it keeps to
 //   { t: 'pe', kind, x, y, flip, on }         a sitting bird (on: the decoration piece it sits on)
 //   { t: 'cr', kind, y, s, dir, ph, wait }    a flyer crossing the view
-//   { t: 'crab', x0, x1, y, ph }  { t: 'frog', x, y, d, ph }  { t: 'gust', y, ph }
+//   { t: 'crab' | 'lizard', x0, x1, y, ph }  { t: 'frog', x, y, d, ph }  { t: 'gust', y, ph, sand }
 //   { t: 'fa' | 'ri', s, x, y, v, ph, k, box } one falling or rising bit (y: where it lands or starts)
 //   { t: 'smoke', x, y, s, dark, ph }  { t: 'fish', x1, x2, y, s, spr, ph }
 function screenLife(sc) {
@@ -169,6 +183,15 @@ function screenLife(sc) {
     }
   }
   for (let i = 0; i < (cfg.gust || 0); i++) out.push({ t: 'gust', y: Math.round(GROUND - R.r(6, 110)), ph: R.r(0, 1) });
+  for (let i = 0; i < (cfg.sandgust || 0); i++) out.push({ t: 'gust', y: Math.round(GROUND - R.r(4, 90)), ph: R.r(0, 1), sand: 1 });
+  // lizards: a quick dash across open sand, a long still pause, and a dash back
+  for (let i = 0; i < n(cfg.lizard || 0) && cfg.lizard; i++) {
+    for (let tries = 0; tries < 30; tries++) {
+      const x = Math.round(R.r(30, W - 80)), len = R.r(50, 110);
+      if (!free(x + len / 2, len + 8) || out.some((a) => a.t === 'lizard' && x < a.x1 + 80 && x + len > a.x0 - 80)) continue;
+      out.push({ t: 'lizard', x0: x, x1: Math.round(x + len), y: GROUND + 3, ph: R.r(0, 1) }); break;
+    }
+  }
   if (cfg.fa) {
     const [sprs, c, blown] = cfg.fa;
     for (let i = 0; i < n(c); i++) out.push({ t: 'fa', s: sprs[i % sprs.length], x: Math.round(R.r(0, W)), y: Math.round(GROUND + R.r(-6, 22)), v: R.r(16, 30), ph: R.r(0, 1), k: R.r(0.8, 1.15), blown: blown ? 1 : 0 });

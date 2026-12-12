@@ -16,6 +16,7 @@ const REP_CARRY = 2.5;
 // foe: added for a creature its land's town is at war with (mobs.js, foe: 1): bandits, raiders, cultists
 const REP_GAIN = { kill: 4, grey: 1, foe: 8, greyFoe: 3, elite: 14, boss: 60, rare: 90, quest: 90, bounty: 200, trial: 150 };
 const REP_ZONES = ['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'];
+REP_ZONES.push('starscar');   // Starscar Dunes (js/data/zone_starscar.js): renown, deeds, the Rift's echoes
 // the Citadel stands in Frostspire's shadow: what is done there is to the Lodge's credit
 function repZone(zone) { return zone === 'citadel' ? 'frostspire' : REP_ZONES.includes(zone) ? zone : null; }
 function repRank(v) { let r = 0; for (let i = 0; i < REP_RANKS.length; i++) if ((v || 0) >= REP_RANKS[i].at) r = i; return r; }
@@ -192,6 +193,7 @@ function empowerItem(it, to) {
 // and a class-set piece beside it (80% from tier 16). A relic's odds are RELIC_ODDS.rift.
 const RIFT_CACHE = { legendary: (tier) => 0.04 + 0.015 * tier, set: (tier) => Math.min(0.8, 0.18 + 0.04 * tier) };
 const ZONE_THEME = { brightvale: 'meadow', scorchfield: 'savanna', greywood: 'forest', saltmarsh: 'beach', duskfen: 'swamp', cinderpeak: 'volcanic', thunderfern: 'jungle', frostspire: 'snow', starfall: 'sky' };
+ZONE_THEME.starscar = 'dunes';   // Starscar Dunes: the Rift echoes the dune sea
 // The ordinary creatures of a zone's open maps, and the bosses of its lairs (the Citadel's count for Frostspire).
 const ZONE_CREATURES = {}, ZONE_BOSSES = {};
 for (const id in SCREENS) {
@@ -247,6 +249,7 @@ const RARES = {
   thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9, name: 'Crashing Horns' }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
   frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8, name: 'Rime Leap' }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
   starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, ab: [{ t: 'charge', cd: 8, name: 'Glimmer Rush' }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
+  starscar: { id: 'rare_glasstooth', base: 'glassback_basilisk', screen: 'ss3', name: 'Old Glasstooth', prefix: "Glasstooth's", affix: 'warded', lvl: 30, ab: [{ t: 'charge', cd: 9, name: 'Glass Rush' }, { t: 'stomp', name: 'Shard Burst', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
 };
 for (const z in RARES) {
   const r = RARES[z], b = MOBS[r.base];
@@ -294,6 +297,7 @@ const GLEAM_NAMES = {
   citadel_guard: 'Warden Krell', bone_colossus: 'The Ossuary',
   cloud_ray: 'Driftwing', star_stag: 'Silverpoint', aether_wisp: 'Little Star', rune_golem: 'Verse-in-Stone', eclipse_acolyte: 'Acolyte Umbrel', eclipse_knight: 'Dame Solenne',
   prism_stalker: 'Sevenshade', comet_drake: 'Tailspark',
+  star_scarab: 'Old Lapis', glassback_basilisk: 'Prismback', starsand_elemental: 'The Wandering Dune', duskhand_raider: 'Veiled Saresh', duskhand_glassbinder: 'Binder Oskeh',
 };
 // Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls.
 MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 2, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
@@ -321,6 +325,7 @@ const QUARTERMASTERS = {
   tb1: { name: 'Quartermaster Rhea', race: 'elf', x: 945, recipes: [] },
   fs2: { name: 'Quartermaster Ivar', race: 'human', x: 459, recipes: ['lw_satchel'] },
   sr1: { name: 'Quartermaster Pip', race: 'gnome', x: 277, recipes: ['tl_satchel'] },
+  ss1: { name: 'Quartermaster Zahra', race: 'human', x: 945, recipes: [] },
 };
 for (const hub in QUARTERMASTERS) {
   const q = QUARTERMASTERS[hub], sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'qm_' + hub;

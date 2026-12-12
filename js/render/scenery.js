@@ -20,6 +20,8 @@ const THEMES = {
   temple: { wall: '#2a3a34', wall2: '#3a4a40', top: '#5a6a5a', ground: '#34443a', dirt: '#1e2a24', inside: 1, bricks: 1, waterline: 1 },
   citadel: { wall: '#141418', wall2: '#22222a', top: '#3a3440', ground: '#1e1c24', dirt: '#121016', inside: 1, bricks: 1, banners: 1 },
 };
+// Starscar Dunes (js/data/zone_starscar.js): golden sand under a high blue sky (the dune sea's painting is named for the theme)
+THEMES.dunes = { sky: ['#5aa0d8', '#f8e0a8'], sun: '#fff4c8', far: '#d8a868', mid: '#c89050', top: '#e8c878', ground: '#d8b068', dirt: '#a87840', tree: 'rock', clouds: 1 };
 
 function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 
@@ -38,6 +40,7 @@ const PAINTED_BG = {
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
 const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87, canopy: 0.92 };
+PAINTED_TOWN.oasis = 0.88;   // Mirrorwell, Starscar Dunes
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -127,10 +130,12 @@ function buildBackdropUp(sc, k) {
 const ROPE_H = 300;
 const ROPE_CX = { rope_hemp: 0.473, rope_vine: 0.494, rope_chain: 0.471 };
 const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1, 'plat_meadow_XL': 0.162, 'plat_forest_XL': 0.308, 'plat_swamp_XL': 0.204, 'plat_savanna_XL': 0.285, 'plat_beach_XL': 0.084, 'plat_snow_XL': 0.098, 'plat_volcanic_XL': 0.056, 'plat_stone_XL': 0.069, 'plat_sky_XL': 0.091};
+Object.assign(PLAT_TOP, { plat_desert_S: 0.25, plat_desert_L: 0.185, plat_desert_XL: 0.28 });   // Starscar Dunes' sandstone slabs
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',
   ...Object.keys(PLAT_TOP), ...Object.keys(ROPE_CX)];
+BUILDING_ART.push('starvault', 'camp_duskhand', 'sandarch');   // Starscar Dunes: the Sunken Observatory's gate, the Duskhand dig camp, a sandstone arch
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -145,6 +150,8 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky', 'jungle'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic', 'sign_zone_jungle',
   // the legend systems: town standards carried on the back, the Rift gate and cache, the trial arch
   ...['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'].map((z) => 'std_' + z), 'riftgate', 'riftcache', 'trialarch'];
+// Starscar Dunes: quest items and gathering props, its signs and its town's standard
+PROP_ART.push(...['basilisk_spine', 'star_core', 'duskhand_orders'].map((k) => 'q_' + k), ...['caravan_cache', 'starglass', 'shackle', 'observatory_lens'].map((k) => 'g_' + k), 'signpost_dunes', 'sign_zone_dunes', 'std_starscar');
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
@@ -188,6 +195,8 @@ function featureBuildings(f, sc) {
   if (f === 'hut') return [['hut', 760, 240]];
   if (f === 'ruins') return sc.theme === 'snow' ? [['ruins_fort', 330, 340]] : (sc.objects || []).some((o) => o.kind === 'temple') ? [] : [['ruins_temple', 300, 300]];
   if (f === 'wreck') return [['wreck', 560, 430]];
+  if (f === 'sandarch') return [['sandarch', 200, 250]];       // Starscar Dunes: a wind-worn sandstone arch on the Glasswind
+  if (f === 'digcamp') return [['camp_duskhand', 225, 320]];   // and the Duskhand's dig camp in Halimar
   return null;
 }
 
@@ -237,6 +246,7 @@ function buildBackdrop(sc, k, bare) {
 
 // Landmarks drawn on top of a painting; the rest (sky, hills, trees) comes from the image.
 const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'canyon', 'bones', 'citadel', 'flowers'];
+PAINTED_FEATURES.push('sandarch', 'digcamp');
 
 function drawPainted(ctx, sc, th, R, img, feet, townPainted) {
   const W = img.naturalWidth, H = img.naturalHeight, fy = feet * H;

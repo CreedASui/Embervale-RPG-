@@ -4,8 +4,9 @@
 
 **A hand-painted, side-scrolling fantasy RPG for the browser and Android.**
 
-Quest across nine zones from level 1 to 30, master one of nine classes, gear up from village blades
-to legendary arms, storm the Obsidian Citadel, then follow the rift to the sky-islands of Starfall Reach.
+Quest across ten zones from level 1 to 30, master one of nine classes, gear up from village blades
+to legendary arms, storm the Obsidian Citadel, then follow the rift to the sky-islands of Starfall Reach
+and take the airship down to the Starscar Dunes.
 
 [**Download for Android**](../../releases/latest) · [Play in the browser](#play) · [Screenshots](#screenshots) · [Features](#features) · [For developers](#for-developers)
 
@@ -59,7 +60,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
 
 ## Features
 
-**A world to explore.** 80 painted screens across nine zones, each with its own town, quests,
+**A world to explore.** 86 painted screens across ten zones, each with its own town, quests,
 creatures, music and ambience, ending in a boss and a dungeon. Signposted side roads lead off the
 main path to extra maps with their own creatures and quests. One creature on each zone's side
 maps is worth a quarter more experience than its level says: an unmarked hunting ground to find.
@@ -73,8 +74,8 @@ between discovered towns. On a high ledge the view rises with the hero, so nobod
 stands under the health bar, and the sky goes on above the painted backdrop.
 
 **The sky above.** Jump from a top ledge and the view looks over the upper edge of the backdrop.
-What it finds there is painted: each of the 22 backdrops that carry a second tier of ledges (the
-nine zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
+What it finds there is painted: each of the 26 backdrops that carry a second tier of ledges (the
+ten zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
 its own scene continued upward (`assets/bg/<name>_up.webp`): the sunset's clouds climb on over the
 savanna, the canopy closes over the forest and the jungle, the cavern's roof hangs with more
 stalactites, the Citadel's vaults rise into the dark, the aurora and the stars go on over the
@@ -255,18 +256,18 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   zone, and Voidmaw the Star-Eater sleeps in a crater off Comet's Wake.
 - *Gleaming creatures.* About one ordinary creature in 250 comes into the world as its gleaming
   self: larger, more than twice as tough, sparkling, and named (Whitepaw the Young Wolf,
-  Silkmother the Greywood Spider; 77 kinds in all). It waits where you saw it until it is
+  Silkmother the Greywood Spider; 82 kinds in all). It waits where you saw it until it is
   felled, and leaves a rare or epic piece, a fat purse and four kills' worth of experience.
-  The bestiary marks each one you have found, and sixteen deeds follow the hunt.
-- *The Chronicle.* 151 deeds in nine categories and a bestiary of 101 creatures, shared by all
-  your heroes. Deeds award points (2,445 in all), titles shown with your name, and auras; filling
+  The bestiary marks each one you have found, and seventeen deeds follow the hunt.
+- *The Chronicle.* 156 deeds in nine categories and a bestiary of 108 creatures, shared by all
+  your heroes. Deeds award points (2,490 in all), titles shown with your name, and auras; filling
   a creature's bestiary page makes you hit that kind a little harder. A deed for each class taken
   to level 30, and The Nine Paths for all of them (the title of the Nine Paths and the Twilight
   Aura), reward the alts. Points buy rewards as they add up: the Frostflame, Gilded, Sea-glass,
   Garnet and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
   Chronicler, Keeper of Deeds and Keeper of the Chronicle at 1,300, 1,650 and 2,000; the Rewards
   tab shows the way to the next. The later auras are the first three in other colours.
-- *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
+- *Fishing and cooking.* Nearly every zone has a quiet fishing spot off one of its roads, painted in
   the zone's own look and free of creatures: a jetty, an angler who sells rods, worms and
   lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,
   45, 60, 75, 90). Cast, hook the fish when the float dips, then stop the marker in the green
@@ -415,10 +416,18 @@ dips under them.
 | Frostspire Heights | 22–24 | Frosthearth Lodge | Citadel Approach |
 | Obsidian Citadel | 24–25 | — | Malgrath the Undying |
 | Starfall Reach | 25–30 | Skyhaven | Vhalor, the Eclipse King |
+| Starscar Dunes (by airship from Skyhaven) | 25–29 | Mirrorwell | Sarqal the Sandcoil |
 
 Thunderfern Basin is a side country: a lost jungle crater of great lizards reached by a trail
 off Cinderpeak's Ashen Road, with 22 quests of its own, an elite in the Shrieking Roost and
 Tyrannox, the Basin King, behind a door that needs the Sun Key.
+
+Starscar Dunes is a golden desert under the cloud-sea, reached by the airship at Skyhaven's dock.
+From the oasis town of Mirrorwell the road runs over the Glasswind Dunes, through the glowing
+Starscar crater and the Windcarved Arches to Halimar, the Buried City, where the Duskhand raiders
+dig for fallen stars. Its 16 quests follow the stolen starglass to the Sunken Observatory, which
+opens once its lenses are found, and to Sarqal the Sandcoil coiled inside. Lizards dash over the
+sand, crows sit on the boulders and sand blows across the view.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it
