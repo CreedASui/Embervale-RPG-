@@ -321,7 +321,9 @@ function playerCost(p, ab) {
   const base = abilityCost(ab, p.kind === 'player' ? abilityLevel(p, ab) : p.level);
   if (!base || p.kind !== 'player') return base;
   const red = Math.min(0.9, tal(p, 'cost') + tal(p, 'cost_' + ab.id));
-  return Math.round(base * (1 - red));
+  // a tree whose pace is cut (TREE_PACE) spends mana in step with the damage it deals
+  const pace = p.resType === 'mana' && p.st && p.st.pace < 1 ? p.st.pace : 1;
+  return Math.round(base * (1 - red) * pace);
 }
 // The equip-effect share of a p.T key.
 function gearFx(p, k) {

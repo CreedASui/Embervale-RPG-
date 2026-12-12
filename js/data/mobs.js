@@ -7,15 +7,15 @@
 // one that flees runs to the next of its band for help (js/core/entities.js).
 
 // Health and damage by rank. Fights are meant to last: creatures soak more and hit a little
-// softer, and a boss has about four times a common creature's health: a story boss is a fight of
-// some 35-60 seconds for most talent trees, long enough to meet each of its phases and signature
+// softer, and a boss has three to four and a half times a common creature's health: a story boss is
+// a fight of some 30-60 seconds for most talent trees, long enough to meet each of its phases and signature
 // moves more than once (tools/fightsim.mjs). A boss's own hpMul evens them out: the two level-6
 // bosses, met with few talents and spells, are smaller and hit softer; the late ones, met with a
 // full kit, are larger.
 const RANK = {
   normal: { hp: 1.2, dmg: 0.9, xp: 1, label: '' },
   elite: { hp: 2.04, dmg: 0.9, xp: 2.5, label: 'Elite' },
-  boss: { hp: 5, dmg: 0.78, xp: 6, label: 'Boss' },
+  boss: { hp: 4.2, dmg: 0.78, xp: 6, label: 'Boss' },
 };
 
 function mobBaseHp(L) { return 70 + 33 * L; }
@@ -63,7 +63,7 @@ const MOBS = {
   ghoul: { name: 'Hungering Ghoul', arch: 'humanoid', look: { headType: 'ghoul', skin: '#8a9a80', hunch: 1, gear: { legs: '#4a4038' } }, speed: 1.1, money: 1, ab: [{ t: 'poison', chance: 0.2, mult: 0.6, dur: 9, name: 'Festering Bite' }] },
   hollow_brigand: { name: 'Hollow Brigand', foe: 1, arch: 'humanoid', look: { skin: '#a86f4c', hair: '#2a2320', mask: '#2a4a2a', gear: { chest: '#3a4a2a', legs: '#2a3020', hands: '#2a2020', feet: '#2a2020', weapon: { sub: 'axe', color: '#a0a0a0' } } }, social: 1, flee: 1, money: 1, ab: [{ t: 'bash', cd: 14, dur: 1.5, name: 'Haft Knock' }] },
   morvane: {
-    name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', hpMul: 0.9, size: 1.3, lootPrefix: "Morvane's",
+    name: 'Morvane the Gravecaller', arch: 'humanoid', rank: 'boss', hpMul: 0.85, size: 1.3, lootPrefix: "Morvane's",
     look: { headType: 'skull', skin: '#d8d4c0', bones: 1, hood: '#2a1a3a', robe: 1, glowEyes: '#a060ff', gear: { chest: '#2a1a3a', legs: '#2a1a3a', weapon: { sub: 'staff', color: '#3a3a3a', color2: '#a060ff' } } },
     ranged: { school: 'shadow', proj: 'shadow', range: 320 },
     ab: [{ t: 'stomp', name: 'Grave Burst', cd: 10, r: 105, mult: 1.6 }, { t: 'nova', name: 'Grave Pulse', cd: 12, r: 170, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'summon', at: [0.7, 0.4], mob: 'restless_skeleton', n: 1 }],
@@ -83,7 +83,7 @@ const MOBS = {
     ranged: { school: 'frost', proj: 'frost', range: 320 }, ab: [{ t: 'heal', cd: 12, mult: 0.15, cast: 2 }, { t: 'nova', name: 'Brine Swell', cd: 13, r: 150, mult: 1.6, cast: 2, school: 'frost' }],
   },
   bramm: {
-    name: 'Captain Bramm the Drowned', arch: 'humanoid', rank: 'boss', size: 1.4, lootPrefix: "Bramm's",
+    name: 'Captain Bramm the Drowned', arch: 'humanoid', rank: 'boss', hpMul: 0.95, size: 1.4, lootPrefix: "Bramm's",
     look: { headType: 'ghoul', skin: '#6a9a9a', hat: '#2a2a2a', beard: true, hair: '#2a3a3a', gear: { chest: '#5a1a1a', legs: '#2a2a3a', hands: '#2a2a2a', feet: '#1a1a1a', weapon: { sub: 'sword', color: '#d0c080' } } },
     ab: [{ t: 'stomp', name: 'Anchor Swing', cd: 8, r: 115, mult: 1.7 }, { t: 'charge', cd: 12, name: 'Boarding Rush' }, { t: 'summon', at: [0.6, 0.3], mob: 'drowned_sailor', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Captain Bramm bellows for the guns to be run out!', cdMul: 0.9,
@@ -113,7 +113,7 @@ const MOBS = {
   ogre_mystic: { name: 'Ogre Firemystic', band: 'ogre', foe: 1, arch: 'humanoid', look: { headType: 'ogre', skin: '#b09a7a', h: 1.25, w: 1.35, robe: 1, gear: { chest: '#8a2a1a', legs: '#8a2a1a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#ff6020' } } }, size: 1.05, ranged: { school: 'fire', proj: 'fire', range: 300 }, money: 1 },
   flamescale_drake: { name: 'Flamescale Drake', arch: 'drake', col: '#a03a20', col2: '#5a1a10', size: 1, ab: [{ t: 'nova', name: 'Flame Breath', cd: 14, r: 120, mult: 1.3, cast: 1.5, school: 'fire' }] },
   ignaroth: {
-    name: 'Ignaroth the Molten', arch: 'elemental', kind: 'magma', rank: 'boss', hpMul: 1.2, col: '#4a2a20', col2: '#ff7020', size: 1.7, lootPrefix: "Ignaroth's",
+    name: 'Ignaroth the Molten', arch: 'elemental', kind: 'magma', rank: 'boss', hpMul: 1.05, col: '#4a2a20', col2: '#ff7020', size: 1.7, lootPrefix: "Ignaroth's",
     ranged: { school: 'fire', proj: 'fire', range: 320 },
     ab: [{ t: 'nova', name: 'Eruption', cd: 12, r: 175, mult: 2.0, cast: 2.2, school: 'fire' }, { t: 'stomp', name: 'Magma Slam', cd: 9, r: 110, mult: 1.5 }, { t: 'summon', at: [0.65, 0.35], mob: 'cinder_imp', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Ignaroth splits open, and the sky above the peak glows red!', cdMul: 0.9,
@@ -134,7 +134,7 @@ const MOBS = {
     ab: [{ t: 'nova', name: 'Storm Shriek', cd: 13, r: 150, mult: 1.5, cast: 1.8, school: 'nature' }, { t: 'charge', cd: 11, name: 'Dive' }, { t: 'summon', at: [0.5], mob: 'skyscreamer', n: 2 }],
   },
   tyrannox: {
-    name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', hpMul: 1.15, col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
+    name: 'Tyrannox, the Basin King', arch: 'drake', rank: 'boss', hpMul: 1, col: '#4a5a3a', col2: '#80d0ff', size: 1.7, lootPrefix: "Tyrannox's",
     ab: [{ t: 'nova', name: 'Thunder Roar', cd: 12, r: 170, mult: 1.9, cast: 2.1, school: 'nature' }, { t: 'stomp', name: 'Earthshaker', cd: 9, r: 115, mult: 1.5 }, { t: 'charge', cd: 14, name: 'Kingstride' },
       { t: 'summon', at: [0.6, 0.3], mob: 'fern_raptor', n: 2 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.5, yell: 'Tyrannox stamps twice, and the whole basin shakes!', cdMul: 0.9,
@@ -162,8 +162,8 @@ const MOBS = {
   malgrath: {
     name: 'Malgrath the Undying', arch: 'humanoid', rank: 'boss', size: 1.6, lootPrefix: "Malgrath's",
     look: { headType: 'skull', skin: '#c8d0d8', bones: 1, crown: '#6a8aff', glowEyes: '#60a0ff', robe: 1, gear: { chest: '#141a2a', legs: '#141a2a', hands: '#2a3a5a', weapon: { sub: 'staff', color: '#2a2a3a', color2: '#60a0ff' } } },
-    ranged: { school: 'frost', proj: 'frost', range: 340 }, hpMul: 1.0,
-    ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 2 }, { t: 'enrage', hp: 0.15 }],
+    ranged: { school: 'frost', proj: 'frost', range: 340 }, hpMul: 0.9,
+    ab: [{ t: 'stomp', name: 'Soul Rend', cd: 8, r: 120, mult: 1.9 }, { t: 'nova', name: 'Death Wave', cd: 11, r: 185, mult: 2.0, cast: 2.2, school: 'shadow' }, { t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'summon', at: [0.7, 0.4], mob: 'frost_skeleton', n: 1 }, { t: 'enrage', hp: 0.15 }],
     phases: [{ at: 0.66, yell: 'Malgrath calls the winter of the grave about him!', cdMul: 0.9,
       add: [{ t: 'eye', sig: 1, name: 'Soul Gale', cd: 15, cast: 2.4, r: 100, mult: 2, school: 'frost' }] },
     { at: 0.33, yell: 'Malgrath shatters his dead, and their bones rain down!', cdMul: 0.9,

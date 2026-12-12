@@ -1042,7 +1042,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
   if (Math.abs(G.rareHpMul({ lvl: 7 }) - 1.125) > 1e-9 || !(G.rareHpMul({ lvl: 30 }) > G.rareHpMul({ lvl: 7 })) || G.rareHpMul({ lvl: 7, hp: 1.3 }) <= G.rareHpMul({ lvl: 7 })) err('rareHpMul: 1.125 in the first lands, more in later ones, a rare\'s own hp on top');
 }
-// a story boss has about four times a common creature's health at its level (35-60 s fights,
+// a story boss has three to four and a half times a common creature's health at its level (30-60 s fights,
 // tools/fightsim.mjs); the two level-6 bosses are the smallest. Voidmaw, the world boss, has some six.
 {
   const vm = G.mobStats(MOBS.voidmaw, 30).maxHp / G.mobStats({}, 30).maxHp;
@@ -1051,7 +1051,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (bosses.length < 10) err('story bosses: expected the eleven of them');
   for (const [id, m] of bosses) {
     const ratio = G.mobStats(m, 20).maxHp / G.mobStats({}, 20).maxHp;
-    if (!(ratio >= 3.5 && ratio <= 5.5)) err(`${id}: a boss should have 3.5-5.5 times a common creature's health, has ${ratio.toFixed(2)}`);
+    if (!(ratio >= 2.9 && ratio <= 4.8)) err(`${id}: a boss should have 2.9-4.8 times a common creature's health, has ${ratio.toFixed(2)}`);
   }
   if (!(MOBS.gnawbone.hpMul < 1 && MOBS.sizzrak.hpMul < 1 && MOBS.vhalor.hpMul > 1)) err('story bosses: the level-6 ones smaller, the last one larger');
 }

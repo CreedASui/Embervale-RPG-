@@ -316,8 +316,8 @@ const GLEAM_NAMES = {
   prism_stalker: 'Sevenshade', comet_drake: 'Tailspark',
 };
 // Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls. A world boss for a
-// full kit: some six times a common creature's health (hpMul 1.4 on the boss rank's 5).
-MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 1.4, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
+// full kit: some six times a common creature's health (hpMul 1.67 on the boss rank's 4.2).
+MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 1.67, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
   ab: [{ t: 'stomp', name: 'Starquake', cd: 9, r: 150, mult: 1.7 }, { t: 'nova', name: 'Void Breath', cd: 14, r: 210, mult: 2.1, cast: 2.4, school: 'shadow' },
     { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.15 }],
   phases: [{ at: 0.5, yell: 'Voidmaw howls, and the stars it swallowed come crashing down!', cdMul: 0.9,

@@ -362,15 +362,33 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(tal(beast.h, 'petSpeed') > 0 && tal(bone.h, 'petSpeed') > 0, 'the pets of both trees run their prey down');
   const blight = mk('warlock', 0);
   ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) / blight.h.st.pace - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
-  // the pace of a hero follows the trees its points are in
+  // the pace of a hero follows the tree that holds most of its points; spare points elsewhere change nothing
   const TP = G.TREE_PACE;
   for (const cls of G.CLASS_ORDER) for (const tree of [0, 1, 2]) {
     const h = hero(cls, 24); h.talents = {}; G.autoTalents(h, tree); recalcPlayer(h);
     const n = G.treePoints(h), all = n[0] + n[1] + n[2];
     // a cut grows with the tree's points and is whole from the row that teaches its spell; a boost is whole at once
     const at = (v, k) => (v < 1 ? 1 + (v - 1) * Math.min(1, k / G.TALENT_REQ[4]) : v);
-    const want = (n[0] * at(TP[cls][0], n[0]) + n[1] * at(TP[cls][1], n[1]) + n[2] * at(TP[cls][2], n[2])) / all;
+    const want = at(TP[cls][tree], n[tree]);
     ok(all === 23 && n[tree] === 18 && Math.abs(h.st.pace - want) < 1e-9, cls + ' tree ' + tree + ' pace ' + h.st.pace.toFixed(3) + ' points ' + n);
+    // the same main tree with its spares in any other tree fights at the same pace
+    for (const o of [0, 1, 2]) {
+      if (o === tree) continue;
+      const x = hero(cls, 30); x.talents = {};
+      for (const id of G.talentPlan(cls, tree, o)) x.talents[id] = (x.talents[id] || 0) + 1;
+      recalcPlayer(x);
+      ok(Math.abs(x.st.pace - TP[cls][tree]) < 1e-9, cls + ' tree ' + tree + ' with spares in tree ' + o + ' keeps its pace: ' + x.st.pace.toFixed(3));
+    }
+    // a hero whose pace is cut pays that much less mana for a spell; a boost leaves the cost alone
+    if (G.CLASSES[cls].res === 'mana') {
+      const ab = G.CLASSES[cls].abilities.find((a) => G.abilityCost(a, 24) > 0);
+      ok(ab, cls + ' has a spell that costs mana');
+      if (ab) {
+        const plain = Object.assign({}, h, { st: Object.assign({}, h.st, { pace: 1 }) });
+        const c1 = G.playerCost(plain, ab), c = G.playerCost(h, ab);
+        ok(c === Math.round(c1 * Math.min(1, h.st.pace)) || Math.abs(c - c1 * Math.min(1, h.st.pace)) <= 1, cls + ' tree ' + tree + ' pays ' + c + ' mana for ' + ab.id + ' at pace ' + h.st.pace.toFixed(2) + ' (' + c1 + ' at full pace)');
+      }
+    }
     if (n[tree] >= G.TALENT_REQ[4] && TP[cls][tree] < 1) ok(Math.abs(at(TP[cls][tree], n[tree]) - TP[cls][tree]) < 1e-9, cls + ' tree ' + tree + ' has its whole cut by its spell row');
   }
   const fresh = hero('mage', 1); fresh.talents = {}; recalcPlayer(fresh);

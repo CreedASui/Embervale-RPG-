@@ -69,12 +69,13 @@ function mobStats(tpl, L) {
 // Evens out how long the road takes, tree by tree (measured with whole playthroughs of all 27
 // talent trees, each played the way it is built): the trees that clear the road fastest give a
 // little, the slowest gain a little. These are the values of a built tree: a hero's damage
-// follows the trees its talent points are in, weighted by the points, and the pet of a hunter or
-// necromancer follows its master.
+// follows the tree that holds most of its talent points, and the pet of a hunter or necromancer
+// follows its master. A cut does not make a tree thirstier: a hero whose pace is below 1 pays
+// that much less mana for a spell (playerCost), so the cut is fought out, not sat out drinking.
 const TREE_PACE = {
-  warrior: [0.8, 0.49, 1.7], paladin: [1.06, 1.52, 0.66], hunter: [0.935, 0.72, 1.25],
-  rogue: [0.83, 0.98, 0.99], priest: [1.14, 0.72, 1.12], shaman: [1.06, 0.69, 1],
-  mage: [0.88, 1.03, 0.82], warlock: [1.2, 0.925, 0.89], druid: [0.68, 1.03, 1.03],
+  warrior: [0.79, 0.635, 1.59], paladin: [1.11, 1.47, 0.615], hunter: [0.9, 0.75, 1.18],
+  rogue: [0.85, 0.96, 1], priest: [1.105, 0.695, 1.14], shaman: [1.02, 0.705, 1.01],
+  mage: [0.91, 1.01, 0.815], warlock: [1.175, 0.895, 0.925], druid: [0.675, 1.035, 1],
 };
 // A tree's cut (a value below 1) comes in as its points build up and is whole from the row that
 // teaches the tree's spell. A boost applies from the first point. A hero with no points fights at
@@ -83,14 +84,15 @@ function treePaceAt(v, n) {
   const ramp = typeof TALENT_REQ !== 'undefined' ? TALENT_REQ[4] : 14;
   return v < 1 ? 1 + (v - 1) * Math.min(1, n / ramp) : v;
 }
+// The tree a hero has put the most points in sets the pace of the whole hero: spare points in a
+// tree that is given a boost (a tank's or a healer's) buy its talents, not its pace.
 function heroPace(p) {
   const tp = TREE_PACE[p.cls];
   if (!tp) return 1;
-  const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], all = n[0] + n[1] + n[2];
-  if (!all) return 1;
-  let s = 0;
-  for (let i = 0; i < 3; i++) if (n[i]) s += n[i] * treePaceAt(tp[i], n[i]);
-  return s / all;
+  const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], top = Math.max(n[0], n[1], n[2]);
+  if (!top) return 1;
+  const i = n.indexOf(top);
+  return treePaceAt(tp[i], top);
 }
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };

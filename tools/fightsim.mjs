@@ -452,27 +452,39 @@ if (runs('pack')) {
 
 // A story boss is meant to be a fight of BOSS_TIME seconds for the median tree: long enough for its
 // phases and signature moves to be met more than once. Times are reported against it, not failed.
-const BOSS_TIME = [35, 60];
-const bossMed = [];
-if (runs('boss')) {
-  const brow = [];
+// Every tree is held to a fair chance against every boss: with the 3 potions a hero carries it wins
+// at least BOSS_FLOOR of 5 (fewer fails --check; 3 of 5 is listed), and with none it wins at least
+// once (a boss a tree never beats without a potion fails --check; under 4 of 5 is listed). Pooled
+// over SEED 1-3 every tree wins every boss at least 4 of 5 times with 3 potions.
+const BOSS_TIME = [35, 60], BOSS_FLOOR = 3;
+const bossMed = [], bossLow = [];
+function bossTable(pots) {
+  const brow = [], med = [];
   for (const cls of CLASS_ORDER) {
     const r = { class: cls }, times = [];
     for (const [b, bl] of bosses) {
       const pl = Math.min(G.LEVEL_CAP, bl + (b === 'malgrath' ? -1 : 0));
       let wins = 0, tt = 0, hp = 0; const N = 5;
-      for (let i = 0; i < N; i++) { const f = fight(cls, pl, b, bl, 300, 1); wins += f.win; tt += f.t; hp += f.hpLeft; }
+      for (let i = 0; i < N; i++) { const f = fight(cls, pl, b, bl, 300, 1, { pots }); wins += f.win; tt += f.t; hp += f.hpLeft; }
       r[b] = `${wins}/${N} ${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%`;
       times.push(tt / N);
-      if (wins === 0) fails.push(`${cls} vs ${b}: never wins`);
+      const tag = `${cls} vs ${b} with ${pots} potions`;
+      if (wins === 0) fails.push(`${tag}: never wins`);
+      else if (pots >= 3 && wins < BOSS_FLOOR) fails.push(`${tag}: wins ${wins}/${N}, want ${BOSS_FLOOR} or more`);
+      else if (wins < N - 1) bossLow.push(`${tag}: ${wins}/${N}`);
     }
-    bossMed.push([cls, median(times)]);
+    med.push([cls, median(times)]);
     brow.push(r);
   }
-  console.log(`\nBoss fights at quest level with ${POTIONS} potions: wins, average time, health left (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):`);
+  console.log(`\nBoss fights at quest level with ${pots} potions: wins, average time, health left (the bot jumps slams, charges and shockwaves, steps out of novas and rings, goes behind sweeps, runs in under eyes, takes bashes):`);
   console.table(brow);
+  return med;
+}
+if (runs('boss')) {
+  bossMed.push(...bossTable(POTIONS));
   const all = median(bossMed.map(([, t]) => t)), [lo, hi] = BOSS_TIME;
   console.log(`median boss fight ${all.toFixed(0)}s (target ${lo}-${hi}s); each class's median: ` + bossMed.map(([c, t]) => `${c} ${t.toFixed(0)}s`).join(', '));
+  if (POTIONS > 0) bossTable(0);
 }
 
 // The named rares, each met by a hero one level under it with no potions (as one turns up on the
@@ -516,6 +528,7 @@ if (runs('mana')) {
 }
 fails.push(...manaFails);
 if (manaLow.length) console.log('\nShort mana bars (reported, not failing --check):\n  ' + manaLow.join('\n  '));
+if (bossLow.length) console.log('\nBosses won fewer than 4 of 5 times (reported, not failing --check):\n  ' + bossLow.join('\n  '));
 if (rareLow.length) console.log('\nRares won fewer than 3 of 5 times (reported, not failing --check):\n  ' + rareLow.join('\n  '));
 if (fails.length) console.log('\nProblems:\n  ' + fails.join('\n  '));
 if (packFails.length) console.log(`\nPack problems${PACK_GATE ? '' : ' (reported, not yet failing --check)'}:\n  ` + packFails.join('\n  '));
