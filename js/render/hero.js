@@ -1797,10 +1797,12 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     if (grip[4]) ctx.scale(-1, 1);
     ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));
     // a rare or better bow glows as other weapons do; a fifth-tier one in its own element
-    const bel = lookLight(key), bt = (P && P.t) || 0;
-    if (bel) { ctx.shadowColor = bel; ctx.shadowBlur = 8 + 4 * Math.sin(bt * 4.2); } else if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 7 + 5 * Math.sin(bt * 4); }
+    // (only faintly while it rests across the hips, so the light does not wash over the body)
+    const bel = lookLight(key), bt = (P && P.t) || 0, held = bowAim(P) > 0.5 || castRaise(P) > 0.5;
+    if (bel) { ctx.shadowColor = held ? bel : tintA(bel, 0.5); ctx.shadowBlur = held ? 8 + 4 * Math.sin(bt * 4.2) : 3; }
+    else if (w.q >= 3) { ctx.shadowColor = held ? QUALITY[w.q].color : tintA(QUALITY[w.q].color, 0.5); ctx.shadowBlur = held ? 7 + 5 * Math.sin(bt * 4) : 3; }
     ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
-    if (bel) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), bel, 'bow', vlen * s, bt); }
+    if (bel) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), bel, 'bow', vlen * s, bt, held ? 1 : 0.5); }
     ctx.restore();
     if (bowAim(P) > 0.5 && P.nock && P.atk < 0.5) {
       // arrow on the string, drawn back until it is loosed
@@ -1841,8 +1843,8 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   if (el && !back) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), el, w.sub, vlen * s, pt); }
   else if (w.q >= 4 && !back) {
     ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx));
-    const L = Math.hypot(tx - gx, ty - gy) * s;
-    for (let i = 0; i < 2; i++) { const k = ((pt * 0.7 + i * 0.5) % 1); sparkle(ctx, 0, -L * (0.35 + 0.6 * k), 1.5, QUALITY[w.q].color, Math.sin(k * Math.PI)); }
+    const L = Math.hypot(tx - gx, ty - gy) * s, sk = 1.5 * moteScale(w.sub, L); // (smaller on a short blade, so they do not hide it)
+    for (let i = 0; i < 2; i++) { const k = ((pt * 0.7 + i * 0.5) % 1); sparkle(ctx, 0, -L * (0.35 + 0.6 * k), sk, QUALITY[w.q].color, Math.sin(k * Math.PI)); }
   }
   ctx.restore();
 }
@@ -1855,7 +1857,10 @@ function drawShield(ctx, sh, x, y, H, back) {
   const key = sh.art || 'shield';
   const img = art ? (back && art[key + '_back']) || art[key] : null;
   if (!img) { drawShieldClassic(ctx, sh, x, y, H); return; }
-  const h = H * 0.4, w = (h * img.naturalWidth) / img.naturalHeight;
+  // a round shield stands 0.4 of the body high; a narrower one, kite or tower, stands taller, up to a
+  // half, so that it covers about as much of its bearer (measured on its face, so the back matches)
+  const face = art[key] || img, ratio = face.naturalWidth / face.naturalHeight;
+  const h = H * clamp(0.4 * Math.sqrt(0.9 / ratio), 0.4, 0.5), w = (h * img.naturalWidth) / img.naturalHeight;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.08);
@@ -1891,11 +1896,15 @@ const AURA_AT = { sword: 0.6, greatsword: 0.6, dagger: 0.62, axe: 0.8, mace: 0.8
 // rise off the head; frost: glints that settle down the blade; storm: quick flickers anywhere along it;
 // shadow and life: motes that circle the weapon; dawn: slow twinkles around the head.
 const AURA_LOOP = TAU / 2.992; // the idle breathing loop's length, so the motes loop with it
-function lookAura(ctx, el, col, sub, len, t) {
+// How large sparks and motes are on a weapon of this length: full on a sword or longer, smaller on a
+// dagger, a mace or an axe, so that a short blade is not hidden under them (a bow's play along its limbs).
+function moteScale(sub, len) { return sub === 'bow' ? 1 : clamp(len / 34, 0.55, 1); }
+// dim: how strong the light is (a bow at rest carries half of it)
+function lookAura(ctx, el, col, sub, len, t, dim) {
   if (typeof document === 'undefined') return;
-  const at = AURA_AT[sub] == null ? 0.6 : AURA_AT[sub], hy = -len * at, bow = sub === 'bow';
-  const r = clamp(len * 0.3, 7, 12) * (1 + 0.1 * Math.sin(t * AURA_LOOP * 2));
-  ctx.globalAlpha = 0.55; ctx.drawImage(glowSprite(col), -r, hy - r, r * 2, r * 2); ctx.globalAlpha = 1;
+  const at = AURA_AT[sub] == null ? 0.6 : AURA_AT[sub], hy = -len * at, bow = sub === 'bow', ms = moteScale(sub, len), da = dim == null ? 1 : dim;
+  const r = clamp(len * 0.3, 7 * ms, 12) * (1 + 0.1 * Math.sin(t * AURA_LOOP * 2));
+  ctx.globalAlpha = 0.55 * da; ctx.drawImage(glowSprite(col), -r, hy - r, r * 2, r * 2); ctx.globalAlpha = 1;
   const ph = t / 2.992;
   for (let i = 0; i < 3; i++) {
     const k = (ph * (el === 'storm' ? 3 : 2) + i / 3) % 1, a = Math.sin(k * Math.PI);
@@ -1907,7 +1916,7 @@ function lookAura(ctx, el, col, sub, len, t) {
     else if (el === 'storm') { const j = Math.floor(ph * 3 + i / 3) * 7 + i * 3; x = (((j * 37) % 11) / 11 - 0.5) * len * 0.16; y = bow ? (((j * 53) % 13) / 13 - 0.5) * len * 1.7 : -len * (0.3 + (((j * 53) % 13) / 13) * 0.68); sz = 1.9; }
     else if (el === 'dawn') { const an = i * 2.1 + ph * TAU; x = Math.cos(an) * len * 0.13; y = hy + span * 0.6 + Math.sin(an) * len * 0.13; sz = 1.6; }
     else { const an = k * TAU + i * 2.1; x = Math.sin(an) * len * 0.11; y = hy + span * 0.7 + (0.5 - k) * len * 0.34; sz = 1.3 + 0.4 * Math.cos(an); }
-    lookMote(ctx, x, y, sz, col, a);
+    lookMote(ctx, x, y, sz * ms, col, a * da);
   }
 }
 // One mote: a small light in the element's colour with a pale four-pointed glint in it.

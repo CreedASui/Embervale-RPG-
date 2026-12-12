@@ -72,8 +72,8 @@ const LOOK_TIERS = {
   ],
   orb: [
     ['orb9', 'orb10', 'orb11', 'orb12', 'orb13', 'orb14'],
-    ['orb', 'orb15', 'orb16', 'orb17', 'orb18', 'orb19'],
-    ['orb2', 'orb5', 'orb7', 'orb20', 'orb21'],
+    ['orb15', 'orb16', 'orb17', 'orb18', 'orb19'],
+    ['orb', 'orb2', 'orb5', 'orb7', 'orb20', 'orb21'],
     ['orb3', 'orb6', 'orb8', 'orb22', 'orb23', 'orb24'],
     ['orb4', 'orb25', 'orb26', 'orb27', 'orb28', 'orb29'],
   ],
@@ -89,6 +89,15 @@ const UNIQUE_LOOKS = {
   unspoken: 'dagger28', starlessnight: 'dagger29', thornkiss: 'dagger30', sleepingking: 'shield23', sunwall: 'shield4',
   tideturner: 'shield24', eyeninth: 'orb25', kindghosts: 'orb26', firstliar: 'orb27', greenheart: 'orb28',
 };
+// A few named legendaries come in a second painting for one of the classes that find them (each find of a
+// legendary is the same piece for its class): of the same element, and one the name fits as well.
+const UNIQUE_CLASS_LOOKS = {
+  lastoath: { paladin: 'greatsword8' }, // the winged blade of the old oaths, for a Dawnknight
+  reaversgrin: { shaman: 'axe4' }, // a burning double grin, for a Stormcaller
+  tideturner: { paladin: 'shield25' }, // the moon that turns the tide, for a Dawnknight
+};
+// The second painting a named legendary takes for a class, or null for its own (UNIQUE_LOOKS).
+function uniqueLook(id, cls) { return (UNIQUE_CLASS_LOOKS[id] && UNIQUE_CLASS_LOOKS[id][cls]) || null; }
 
 // Where the hand holds each look added with the ladder and where it points: grip and tip as fractions
 // of the image, as in WEAPON_GRIP (js/render/hero.js), which takes these in. All lie handle bottom-left,
@@ -224,7 +233,7 @@ function lookWord(it) {
 // and those of each theme. The fifth tier's named looks are kept for their legendaries.
 const LOOK_AT = {}, LOOK_POOLS = {};
 for (const type in LOOK_TIERS) {
-  const named = Object.values(UNIQUE_LOOKS);
+  const named = Object.values(UNIQUE_LOOKS).concat(...Object.values(UNIQUE_CLASS_LOOKS).map(Object.values));
   LOOK_POOLS[type] = LOOK_TIERS[type].map((looks, i) => {
     for (const k of looks) LOOK_AT[k] = i + 1;
     const spare = looks.filter((k) => !named.includes(k));

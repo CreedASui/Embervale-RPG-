@@ -2762,8 +2762,20 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const [id, name, slot, sub, , , , cls] of UNIQUE_LIST) {
     if (slot !== 'weapon' && slot !== 'offhand') continue;
     for (const c of cls.split(' ')) for (const l of [20, 32]) {
-      const it = genEquip({ ilvl: l, q: 5, cls: c, uq: id });
-      if (it.uq !== id || itemArtKey(it) !== UNIQUE_LOOKS[id]) err(`${name} for a ${c} looks like ${itemArtKey(it)}, not ${UNIQUE_LOOKS[id]}`);
+      const it = genEquip({ ilvl: l, q: 5, cls: c, uq: id }), want = G.uniqueLook(id, c) || UNIQUE_LOOKS[id];
+      if (it.uq !== id || itemArtKey(it) !== want) err(`${name} for a ${c} looks like ${itemArtKey(it)}, not ${want}`);
+      if (itemArtKey(JSON.parse(JSON.stringify(it))) !== want) err(`${name} for a ${c}: its look changes on a reload`);
+    }
+  }
+  // a second painting for a class: a fifth-tier look of the legendary's kind and element, for a class that finds it, worn by no other
+  {
+    const all = Object.values(UNIQUE_LOOKS);
+    for (const id in G.UNIQUE_CLASS_LOOKS) for (const c in G.UNIQUE_CLASS_LOOKS[id]) {
+      const u = G.UNIQUES[id], k = G.UNIQUE_CLASS_LOOKS[id][c];
+      if (!u || !u.cls.includes(c)) err(`second look for ${id} and ${c}: no such legendary for that class`);
+      else if (!LOOK_TIERS[u.sub][4].includes(k) || G.LOOK_ELEMENT[k] !== u.proc) err(`second look for ${u.name}: ${k} is not a fifth-tier ${u.sub} of ${u.proc}`);
+      if (all.includes(k)) err(`second look ${k} is a named legendary's own`);
+      all.push(k);
     }
   }
   // a legendary with no name of its own takes a spare fifth-tier look, never a named one's

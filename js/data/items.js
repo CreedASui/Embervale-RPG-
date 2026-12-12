@@ -601,6 +601,8 @@ function genEquip(opts) {
   if (opts.name) it.name = opts.name;
   // a shield or an off-hand piece is called what its painting shows (js/data/looks.js)
   else if (slot === 'offhand' && !uq && !opts.base && typeof lookWord === 'function') { const w = lookWord(it); if (w && w !== baseName) it.name = it.name.replace(baseName, w); }
+  // a few legendaries come in a second painting for one of the classes that find them (js/data/looks.js)
+  if (uq && typeof uniqueLook === 'function' && uniqueLook(uq.id, opts.fxCls || opts.cls)) it.look = uniqueLook(uq.id, opts.fxCls || opts.cls);
   // from the high teens on, some ordinary armor comes in a third painted style, by its name: plumeweave
   // cloth, raptorhide leather, hornback mail, sunstone plate (art keys <slot>_<armor>7)
   if (STYLE7_TINT[it.sub] && SLOTS_ARMOR7.includes(slot) && !it.look && q <= 3 && ilvl >= 16 && nameHash(it.name) % 100 < 30) { it.look = `${slot}_${it.sub}7`; it.color = STYLE7_TINT[it.sub]; }
