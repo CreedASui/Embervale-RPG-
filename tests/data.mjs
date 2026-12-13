@@ -3569,6 +3569,9 @@ for (const [id, m] of Object.entries(MOBS)) {
   const rj0 = () => fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8');
   const zo = D.ZONE_ORDER;
   if (zo.indexOf('amberfall') !== zo.indexOf('saltmarsh') + 1) err('Amberfall comes right after the Saltmarsh in ZONE_ORDER');
+  // (0.4 of the Saltmarsh's pay: the Wolds come on top of the main road, and the whole game keeps its pace)
+  { const qs = Object.values(D.QUESTS).filter((q) => !q.daily && (D.SCREENS[D.NPCS[q.giver].screen].zone === 'amberfall' || q.id === 'sm_lanterns')), sum = Math.round(qs.reduce((x, q) => x + q.xpf, 0) * 100) / 100;
+    if (qs.length !== 16 || sum !== 2.6) err(`Amberfall Wolds: 16 quests paying 2.60 in all, not ${qs.length} and ${sum}`); }
   if (af.length !== 7 || !D.HUBS.includes('af2') || !D.REP_ZONES.includes('amberfall') || D.ZONE_TIER.amberfall !== 4) err('Amberfall: seven maps, a hub, renown and a gathering tier');
   const road = (a, b) => (D.SCREENS[a].objects || []).find((o) => o.t === 'door' && o.to === b && o.kind === 'road');
   for (const [a, b] of [['sm3', 'af1'], ['af1', 'sm3'], ['df4', 'af4'], ['af4', 'df4']]) if (!road(a, b)) err(`Amberfall: no road from ${a} to ${b}`);
@@ -3659,7 +3662,8 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!['assets/bg/fish_ss.webp', 'assets/mobs/npc_angler_ss.webp', 'assets/mobs/anim/npc_angler_ss_idle.webp', ...D.FISHES.filter((f) => f.zone === Z).map((f) => `assets/icons/${f.id}.webp`)].every((f) => fs.existsSync(f)) || D.FISHES.filter((f) => f.zone === Z).length !== 4) err('Starscar Dunes: Starwell Spring has its painting, its angler and four painted fish');
   const qs = Object.values(D.QUESTS).filter((q) => !q.daily && (S[D.NPCS[q.giver].screen].zone === Z || q.id === 'sr_mirrorwell'));
   const sum = Math.round(qs.reduce((a, q) => a + q.xpf, 0) * 100) / 100;
-  if (qs.length !== 16 || sum !== 7.3) err(`Starscar Dunes: 16 quests paying 7.30 in all, not ${qs.length} and ${sum}`);
+  // (0.3 of Starfall's pay: the Dunes come on top of Starfall, and the whole game keeps its pace)
+  if (qs.length !== 16 || sum !== 2.22) err(`Starscar Dunes: 16 quests paying 2.22 in all, not ${qs.length} and ${sum}`);
   const boss = D.QUESTS.ss_sandcoil;
   if (!boss || !['ss_lenses', 'ss_dig'].every((p) => [].concat(boss.pre).includes(p)) || !boss.obj.some((o) => o.m === 'sarqal')) err('Starscar Dunes: Sarqal\'s quest follows the lenses and the dig');
   if (!(S.ss5c.spawns || []).some(([m]) => m === 'sarqal') || D.MOBS.sarqal.rank !== 'boss') err('Starscar Dunes: Sarqal is a boss and waits in the Starvault');
