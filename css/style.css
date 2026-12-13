@@ -761,10 +761,10 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .bank-tabs .tab.buy { margin-left: auto; color: #ffe9a8; }
 
 /* ---- Hero selection: the chosen hero on a dais in their own lands, the roster on the left, their story on the right */
-#title .logo { top: 6px; }
-#title .logo::before { width: 404px; height: 94px; top: -6px; }
-#title .logo-main { font-size: 38px; letter-spacing: 6px; text-indent: 6px; line-height: 1.12; margin-top: 5px; } /* the name sits inside its plate, centred despite the letter spacing */
-#title .logo-sub { font-size: 13px; letter-spacing: 12px; text-indent: 12px; margin-top: -2px; }
+#title .logo, #boot .logo { top: 6px; }
+#title .logo::before, #boot .logo::before { width: 404px; height: 94px; top: -6px; }
+#title .logo-main, #boot .logo-main { font-size: 38px; letter-spacing: 6px; text-indent: 6px; line-height: 1.12; margin-top: 5px; } /* the name sits inside its plate, centred despite the letter spacing */
+#title .logo-sub, #boot .logo-sub { font-size: 13px; letter-spacing: 12px; text-indent: 12px; margin-top: -2px; }
 .t-plate { position: absolute; left: 290px; right: 290px; top: 98px; text-align: center; pointer-events: none; padding-bottom: 27px; background: url(../assets/ui/gm_divider.webp) center bottom / 170px auto no-repeat; }
 .t-name { font-family: Georgia, serif; font-size: 32px; font-weight: bold; letter-spacing: 1.5px; line-height: 1.1; text-shadow: 0 2px 0 #1a0f06, 0 0 3px #000, 0 0 14px rgba(0, 0, 0, 0.9), 0 0 26px currentColor; }
 .t-sub { font-family: Georgia, serif; font-size: 13.5px; color: #f3e6c4; letter-spacing: 0.4px; text-shadow: 0 1px 2px #000, 0 0 8px #000; margin-top: 3px; }
@@ -1263,3 +1263,28 @@ body.calm .coached { filter: drop-shadow(0 0 6px rgba(255, 216, 96, 1)); }
 .cr-btns { display: flex; gap: 8px; }
 .cr-btns .gbtn { flex: 1; min-height: 46px; padding: 0 12px; font-size: 16px; }
 .cr-btns .gbtn.gold { flex: 1.35; font-size: 17px; letter-spacing: 0.5px; }
+
+/* ---- The loading screen (index.html #boot, js/boot.js): the valley painted edge to edge, and in the
+   game's stage box (scaled by --bs as the stage is for the menus) the title exactly where hero selection
+   wears it, then a line, the bar and a tip at the foot. It fades out over hero selection. */
+#boot { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: var(--bg); transition: opacity 0.45s ease; }
+#boot.calm { transition-duration: 0.2s; }
+#boot.out { opacity: 0; pointer-events: none; }
+#boot .boot-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.5s ease; }
+#boot .boot-art.on { opacity: 1; }
+#boot.calm .boot-art { transition: none; }
+/* the painting is darkened as hero selection darkens its backdrop: towards the edges, and under the foot for the words */
+#boot::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 70% 62% at 50% 46%, rgba(8, 6, 16, 0) 0%, rgba(8, 6, 16, 0.28) 62%, rgba(6, 4, 12, 0.7) 100%), linear-gradient(rgba(6, 4, 12, 0) 58%, rgba(6, 4, 12, 0.78) 100%); }
+#boot .boot-box { position: absolute; left: 50%; top: 50%; width: 960px; height: 540px; z-index: 1; transform: translate(-50%, -50%) scale(var(--bs, 0.76)); }
+#boot .boot-foot { position: absolute; left: 50%; bottom: 26px; width: 460px; transform: translateX(-50%); text-align: center; pointer-events: none; }
+#boot .boot-line { font-family: Georgia, serif; font-size: 16px; letter-spacing: 0.6px; color: #f3e6c4; text-shadow: 0 1px 2px #000, 0 0 10px #000; margin-bottom: 9px; }
+#boot .boot-bar { position: relative; height: 22px; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_track.webp) 0 17 fill / 0 11px stretch; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7)); }
+#boot .boot-fill { position: absolute; left: 3px; top: 4px; bottom: 4px; width: 0; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_fill.webp) 0 14 fill / 0 7px stretch; transition: width 0.25s linear; }
+#boot .boot-knob { position: absolute; left: 3px; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); background: url(../assets/ui/gm_knob.webp) center / contain no-repeat; filter: drop-shadow(0 0 6px rgba(255, 190, 80, 0.75)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); transition: left 0.25s linear; animation: bootGlow 1.8s ease-in-out infinite alternate; }
+@keyframes bootGlow { to { filter: drop-shadow(0 0 11px rgba(255, 200, 96, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); } }
+#boot .boot-tip { margin-top: 12px; min-height: 36px; font-size: 13.5px; line-height: 1.35; color: #e8dcc0; text-shadow: 0 1px 2px #000, 0 0 8px #000; }
+#boot .boot-tip-h { font-family: Georgia, serif; font-weight: bold; color: var(--gold); letter-spacing: 1px; margin-right: 7px; text-transform: uppercase; font-size: 12px; }
+#boot .boot-tip-t { transition: opacity 0.25s ease; }
+#boot .boot-tip-t.swap { opacity: 0; }
+#boot.calm .boot-fill, #boot.calm .boot-knob, #boot.calm .boot-tip-t { transition: none; animation: none; }

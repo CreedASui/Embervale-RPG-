@@ -221,6 +221,7 @@ const UI = {
     SFX.unlock(); SFX.play('questaccept');
     this.clearScreens();
     this.preview = null;
+    if (typeof Preload !== 'undefined') Preload.hero(c); // their spell effects are decoded in idle time
     Game.start(c);
     if (ch) Game.lastSaveAt = 0; // a hero handed in here never reached the store (createChar's 'Play anyway')
   },

@@ -65,7 +65,7 @@ function loadWrapFx(data) {
       if (WX_LIGHT.test(n)) WX_BODY[n] = wxBodied(img);
       if (n.startsWith('st_')) { WX_TAIL[n] = wxTailed(img); WX_TAILB[n] = wxTailed(WX_BODY[n]); }
     };
-    img.src = data && data['wx_' + n] ? data['wx_' + n] : 'assets/fx/wx_' + n + '.webp';
+    artSrc(img, 'assets/fx/wx_' + n + '.webp', data && data['wx_' + n]);
   }
 }
 

@@ -558,6 +558,24 @@ assets/             SpriteCook art (asset IDs in assets/spritecook-assets.json)
 android/            the Android app (a full-screen WebView around the same game files)
 ```
 
+**The loading screen.** Before hero selection the page shows a painted loading screen (`#boot` in
+`index.html`, `js/boot.js`, the painting `assets/ui/loading.webp`) with the title, a bar and a tip that
+changes every few seconds. It is there to do real work: a browser decodes a painting the first time it
+is drawn, on the game's own thread, and on a slow phone a backdrop costs a fifth of a second and a
+creature's animation sheet a twentieth, which used to show as stalls on every new screen. `js/preload.js`
+draws the paintings of the first minutes once while the bar fills, most needed first: the interface,
+the saved heroes' armour, the backdrop behind hero selection, the hero's screen and the screens next
+door (backdrop, ledges and landmarks, sky, creatures, townsfolk, decoration), the spell effects of the
+classes on the roster, the rest of the hero's zone and the two starting zones, and the first two armour
+tiers. The bar fills by what has really come (in the single-page build first by the bytes of the art
+packs fetched) and by what has been decoded. A decoded painting takes width x height x 4 bytes, so the
+work stops at a budget by the device's memory (`PRELOAD_MB`: 80 MB up to 2 GB, 144 MB up to 4 GB or when
+the browser does not say, 224 MB above); everything past it is decoded when first drawn, as before.
+The screen never stays more than 8 s from the page opening (`PRELOAD_MAX_MS`), or 5 s without progress: a slow phone hands
+over with the most needed part done, and the small paintings left are decoded in idle time. After
+the hand-over the rest of the world's art streams in a few files at a time. Reduce Motion stills the
+bar, the gem and the tips.
+
 Tests and tools (Node 18+):
 
 ```

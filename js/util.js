@@ -182,15 +182,83 @@ function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
 // Art that travels in packs on the single-page web build (tools/build.mjs --artifact names the
 // packed paths in ART_PACKED and the pack files in ART_PACKS): a packed image waits for its pack,
 // every other image loads from its own file.
-const ART_DATA = {}, ART_WAIT = [];
-function artSrc(im, path) {
-  if (typeof ART_PACKED === 'undefined' || !ART_PACKED[path]) { im.src = path; return; }
-  if (ART_DATA[path]) im.src = ART_DATA[path]; else ART_WAIT.push([im, path]);
+// data: an image's own data URL where the page carries it (the icons, the spell-effect pack).
+//   Every painting asked for here goes into a queue (ART_Q) before its file is asked for: at most
+// ART_Q.max files load at once, and the ones the loading screen wants (ART_Q.want gives their rank on its
+// list, js/preload.js) or that are asked for once the world is up go ahead of the whole world's art that
+// Render.init asks for at boot (ART_Q.bulk). So the first screen's paintings never wait behind a thousand others, and the
+// rest stream in behind them. While the loading screen is up (ART_Q.keep), each image is also kept by
+// its path (ART_IMG) so it can be decoded before it is first drawn; the list is let go at the hand-over.
+const ART_DATA = {}, ART_WAIT = [], ART_IMG = {};
+const ART_Q = { hot: [], cold: [], busy: 0, max: 8, bulk: false, keep: false, want: null };
+function artSrc(im, path, data) {
+  if (ART_Q.keep) ART_IMG[path] = im;
+  if (data) artQueue(im, data, path);
+  else if (typeof ART_PACKED === 'undefined' || !ART_PACKED[path]) artQueue(im, path, path);
+  else if (ART_DATA[path]) artQueue(im, ART_DATA[path], path);
+  else ART_WAIT.push([im, path]);
+}
+function artQueue(im, src, path) {
+  if (src.startsWith('data:')) { im.src = src; return; } // already in the page: nothing to fetch
+  const rank = ART_Q.want ? ART_Q.want(path) : 0; // the loading screen's order (0: not on its list)
+  if (ART_Q.bulk && !rank) ART_Q.cold.push([im, src, 0]);
+  else artHot([im, src, rank]);
+  artPump();
+}
+// Into the hot line by rank: what the loading screen needs first goes first; anything asked for
+// outside its list (a screen entered, a set of armour put on) goes ahead of all of it.
+function artHot(job) {
+  const H = ART_Q.hot;
+  let i = H.length;
+  while (i > 0 && H[i - 1][2] > job[2]) i--;
+  H.splice(i, 0, job);
+}
+function artPump() {
+  const Q = ART_Q;
+  while (Q.busy < Q.max && (Q.hot.length || Q.cold.length)) {
+    const [im, src] = Q.hot.length ? Q.hot.shift() : Q.cold.shift();
+    Q.busy++;
+    const done = () => { im.removeEventListener('load', done); im.removeEventListener('error', done); Q.busy--; artPump(); };
+    im.addEventListener('load', done); im.addEventListener('error', done);
+    im.src = src;
+  }
+}
+// Moves the queued images of these paths to the front (the loading screen's list, once it is known).
+function artHurry(want) {
+  const Q = ART_Q, keep = [];
+  for (const j of Q.cold) { const r = want(j[1]); if (r) { j[2] = r; artHot(j); } else keep.push(j); }
+  Q.cold = keep;
+}
+// The JSON packs beside the single-page build (the art packs and the spell-effect pack), fetched with
+// their bytes counted for the loading screen's bar (ART_LOAD: total from the build's own sizes, got so
+// far, files done or failed). A pack that fails is counted as done: the game carries on without it.
+const ART_LOAD = { total: 0, got: 0, files: 0, done: 0 };
+function artFetchJSON(url, bytes) {
+  const L = ART_LOAD;
+  L.files++; L.total += bytes || 0;
+  let got = 0;
+  const end = (d) => { L.done++; if (bytes) L.got += Math.max(0, bytes - got); return d; };
+  return fetch(url).then((r) => {
+    if (!r.ok) throw new Error(url + ' ' + r.status);
+    if (!r.body || !r.body.getReader || typeof TextDecoder === 'undefined') return r.json();
+    const rd = r.body.getReader(), parts = [];
+    const pump = () => rd.read().then(({ done, value }) => {
+      if (done) return;
+      parts.push(value); got += value.length; L.got += value.length;
+      return pump();
+    });
+    return pump().then(() => {
+      const all = new Uint8Array(got);
+      let at = 0;
+      for (const p of parts) { all.set(p, at); at += p.length; }
+      return JSON.parse(new TextDecoder().decode(all));
+    });
+  }).then(end, (e) => { end(); throw e; });
 }
 (function loadArtPacks() {
   if (typeof ART_PACKS === 'undefined' || typeof fetch === 'undefined') return;
-  for (const url of ART_PACKS) fetch(url).then((r) => r.json()).then((d) => {
+  ART_PACKS.forEach((url, i) => artFetchJSON(url, typeof ART_PACK_BYTES !== 'undefined' ? ART_PACK_BYTES[i] : 0).then((d) => {
     Object.assign(ART_DATA, d);
-    for (let i = ART_WAIT.length - 1; i >= 0; i--) { const [im, p] = ART_WAIT[i]; if (d[p]) { im.src = d[p]; ART_WAIT.splice(i, 1); } }
-  }).catch(() => {});
+    for (let i = ART_WAIT.length - 1; i >= 0; i--) { const [im, p] = ART_WAIT[i]; if (d[p]) { artQueue(im, d[p], p); ART_WAIT.splice(i, 1); } }
+  }).catch(() => {}));
 })();

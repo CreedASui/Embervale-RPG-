@@ -4289,5 +4289,70 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!/const heavy = [^\n]*TWO_HAND\[c\.equip\.weapon\.sub\]/.test(combat) || !/if \(heavy && done > 0\) shake\(/.test(combat)) err('two-handed: a two-hander\'s landed blow jolts the screen (combat.js meleeStrike)');
 }
 
+// The loading screen (index.html #boot, js/boot.js) and what it decodes before hero selection
+// (js/preload.js): the list covers the heroes' armour, the starting backdrops and the interface; the
+// tips are short and the game's own; the screen runs before the page's big script in both builds.
+{
+  const P = loadGame(['js/render/units.js', 'js/render/hero.js', 'js/render/kitdata.js', 'js/render/herokit.js', 'js/render/anims.js', 'js/render/spellfxmeta.js', 'js/render/scenery.js', 'js/render/life.js', 'js/preload.js', 'js/boot.js']);
+  for (const f of P.FISH_SPOTS) P.PAINTED_BG['fish_' + f.zz] = 1; // as js/render/angler.js adds the fishing spots' backdrops
+  const has = (plan, p) => plan.some((it) => it.path === p);
+  const onDisk = (p) => fs.existsSync(new URL('../' + p, import.meta.url));
+  const fresh = P.preloadPlan([], { ui: true, icons: true });
+  const hero = { id: 'h1', name: 'Tester', race: 'dwarf', cls: 'paladin', skin: '#e8b08c', hair: '#553322', body: 'm', level: 1, screen: 'sf1', equip: P.starterGear('paladin'), bags: [] };
+  const saved = P.preloadPlan([hero], { ui: true, icons: true });
+  for (const [who, plan] of [['a new player', fresh], ['a saved hero', saved]]) {
+    for (const it of plan) if (!/^data:/.test(it.path) && !onDisk(it.path)) err(`preload: ${who}'s list asks for ${it.path}, which is not there`);
+    if (new Set(plan.map((it) => it.path)).size !== plan.length) err(`preload: ${who}'s list names a file twice`);
+    for (const n of P.PRELOAD_UI) if (!has(plan, 'assets/ui/' + n + '.webp')) err(`preload: ${who}'s list misses the interface painting ${n}`);
+    for (const k in P.KIT_POOL) if (/^[a-z]+[12]$/.test(k)) for (const id of P.KIT_POOL[k]) if (!has(plan, 'assets/kits/' + id + '.webp')) err(`preload: ${who}'s list misses the first-tier armour ${id}`);
+    for (const z of P.PRELOAD_START) for (const id in P.SCREENS) {
+      const sc = P.SCREENS[id];
+      if (sc.zone !== z) continue;
+      const bg = sc.town ? 'assets/bg/town_' + sc.town + '.webp' : 'assets/bg/' + (sc.bg || sc.theme) + '.webp';
+      if (onDisk(bg) && !has(plan, bg)) err(`preload: ${who}'s list misses the backdrop of ${id} (${bg})`);
+      for (const s of P.allSpawns(sc)) { const m = P.MOBS[s.mob], f = 'assets/mobs/' + ((m && m.sprite) || s.mob) + '.webp'; if (onDisk(f) && !has(plan, f)) err(`preload: ${who}'s list misses ${s.mob} in ${id}`); }
+    }
+    const kinds = new Set(plan.map((it) => it.kind));
+    for (const k of kinds) if (!P.BOOT_LINES[k === 'prop' ? 'decor' : k]) err(`preload: the loading screen has no line for the kind ${k}`);
+  }
+  for (const cls of P.CLASS_ORDER) for (const id of P.heroKitIds({ race: 'human', cls, skin: '#e8b08c', hair: '#553322', body: 'm', equip: P.starterGear(cls) })) if (!has(fresh, 'assets/kits/' + id + '.webp')) err(`preload: hero creation does not decode the ${cls}'s starting armour ${id}`);
+  const kits = P.heroKitIds(hero);
+  if (!kits.length) err('preload: a saved hero in starting gear shows no armour kit');
+  for (const id of kits) if (!has(saved, 'assets/kits/' + id + '.webp')) err(`preload: a saved hero's armour ${id} is not on the list`);
+  for (const p of ['assets/bg/town_tents.webp', 'assets/props/dais.webp']) if (!has(saved, p)) err(`preload: a saved hero in Scorchfield does not decode ${p}`);
+  for (const p of ['assets/bg/meadow.webp', 'assets/bg/town_abbey.webp', 'assets/bg/town_tents.webp']) if (!has(fresh, p)) err(`preload: hero creation does not decode ${p}`);
+  if (!saved.some((it) => it.kind === 'fx') || saved.some((it) => it.kind === 'fx' && !P.CLASSES.paladin.abilities.some((a) => it.path === 'assets/fx/' + a.id + '.webp'))) err('preload: the spell effects decoded are not exactly the roster\'s classes\'');
+  if (fresh.some((it) => it.kind === 'fx')) err('preload: hero creation decodes spell effects before a class is chosen');
+  // the budget and the clock: a phone with little memory decodes less, and the screen never hangs
+  const MB = P.PRELOAD_MB;
+  if (!(MB.low < MB.mid && MB.mid < MB.high && MB.high <= 256)) err('preload: the decode budgets do not rise with the device\'s memory, or are past 256 MB');
+  if (!(P.PRELOAD_MAX_MS > 0 && P.PRELOAD_MAX_MS <= 12000 && P.PRELOAD_STALL_MS > 0 && P.PRELOAD_STALL_MS <= P.PRELOAD_MAX_MS)) err('preload: the loading screen can wait too long');
+  // every painting the stylesheet uses from assets/ui is decoded ahead
+  const css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const m of new Set([...css.matchAll(/assets\/ui\/([a-z0-9_]+)\.webp/g)].map((m) => m[1]))) if (m !== 'loading' && !P.PRELOAD_UI.includes(m)) err(`preload: the stylesheet's ${m}.webp is not on PRELOAD_UI`);
+  for (const n of P.PRELOAD_UI) if (!onDisk('assets/ui/' + n + '.webp')) err(`preload: PRELOAD_UI names ${n}, which is not in assets/ui`);
+  if (!onDisk('assets/ui/loading.webp')) err('preload: the loading screen\'s painting assets/ui/loading.webp is missing');
+  // the tips: 15 to 25, one short line each, none twice, in Embervale's own names
+  const tips = P.BOOT_TIPS;
+  if (!(tips.length >= 15 && tips.length <= 25)) err(`boot: ${tips.length} tips, not 15 to 25`);
+  if (new Set(tips).size !== tips.length) err('boot: a tip is listed twice');
+  for (const t of tips) if (!(t.length >= 20 && t.length <= 96) || !/[.!]$/.test(t)) err(`boot: the tip "${t}" is not one short sentence (20 to 96 letters)`);
+  const self = fs.readFileSync(new URL(import.meta.url), 'utf8');
+  const retired = new Function('return ' + /const RETIRED_NAMES = (\[[\s\S]*?\]);/.exec(self)[1])();
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const t of tips.concat(Object.values(P.BOOT_LINES))) for (const n of retired) if (new RegExp(`\\b${esc(n)}\\b`).test(t)) err(`boot: "${t}" uses the retired name ${n}`);
+  // the page: the loading screen's markup before the scripts, boot.js on its own ahead of the big
+  // script (the build inlines it in place), preload.js before main.js
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const at = (x) => html.indexOf(x);
+  if (!(at('id="boot"') > 0 && at('id="boot"') < at('<script src="js/boot.js">') && at('<script src="js/boot.js">') < at('<!-- build:scripts -->'))) err('boot: index.html does not show #boot and run js/boot.js ahead of the game\'s scripts');
+  if (!(at('<script src="js/preload.js">') > at('<!-- build:scripts -->') && at('<script src="js/preload.js">') < at('<script src="js/main.js">'))) err('boot: js/preload.js is not loaded before js/main.js');
+  if (!/aria-valuenow/.test(html.slice(at('id="boot"'), at('id="boot"') + 300))) err('boot: the loading bar is not a progressbar with a value');
+  const build = fs.readFileSync(new URL('../tools/build.mjs', import.meta.url), 'utf8');
+  if (!build.includes('html.replace(/<script src="(js\\/[\\w./-]+)"><\\/script>/g')) err('boot: tools/build.mjs does not inline js/boot.js into the single page');
+  if (!/ART_PACK_BYTES/.test(build) || !/FX_PACK_BYTES/.test(build)) err('boot: the single page does not know the packs\' sizes (the bar fills by the bytes fetched)');
+  if (!/Preload\.begin\(\)/.test(fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'))) err('boot: main.js does not start the preload before Render.init');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

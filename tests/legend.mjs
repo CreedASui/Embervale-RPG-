@@ -31,6 +31,7 @@ const R = {};
 const go = async (id, x) => { await page.evaluate(([id, x]) => window.__game.Game.goScreen(id, x, true), [id, x]); await wait(700); };
 
 await page.goto(`http://127.0.0.1:${port}/`);
+await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
 await wait(500);
 await page.click('.races .pick[data-r="orc"]');
 await page.click('.classes .pick[data-c="warrior"]');

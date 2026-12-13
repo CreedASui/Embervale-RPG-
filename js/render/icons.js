@@ -66,7 +66,7 @@ const Icons = {
       const im = new Image();
       im.onload = () => { this.art[key] = im; done(); };
       im.onerror = done;
-      im.src = typeof ICON_DATA !== 'undefined' && ICON_DATA[key] ? ICON_DATA[key] : 'assets/icons/' + key + '.webp';
+      artSrc(im, 'assets/icons/' + key + '.webp', typeof ICON_DATA !== 'undefined' && ICON_DATA[key]);
     }
   },
   hasArt(key) { return !!this.art[key]; },

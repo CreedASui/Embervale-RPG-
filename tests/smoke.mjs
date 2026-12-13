@@ -29,6 +29,7 @@ const shot = (n) => page.screenshot({ path: path.join(OUT, n + '.png') });
 const wait = (ms) => page.waitForTimeout(ms);
 
 await page.goto(`http://127.0.0.1:${port}/`);
+await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
 await wait(500);
 await shot('01-create');
 await page.click('.races .pick[data-r="dwarf"]');
@@ -153,6 +154,7 @@ const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, 
 const pp = await phone.newPage();
 pp.on('pageerror', (e) => errors.push(String(e)));
 await pp.goto(`http://127.0.0.1:${port}/`);
+await pp.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
 await pp.waitForTimeout(400);
 await pp.screenshot({ path: path.join(OUT, 'p1-create.png') });
 await pp.fill('#c-name', 'Pocket');
@@ -224,6 +226,7 @@ const ap = await app.newPage();
 ap.on('pageerror', (e) => errors.push('file:// ' + String(e)));
 ap.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('file:// ' + m.text()); });
 await ap.goto('file://' + path.join(ROOT, 'index.html'));
+await ap.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
 await ap.waitForTimeout(1200);
 await ap.evaluate(() => { const ch = newCharacter('Appy', 'dwarf', 'paladin', '#e8b08c', '#b5562a'); ch.level = 12; ch.intro = true; storeCharacter(ch); UI.sel = ch.id; UI.play(); });
 await ap.waitForTimeout(1200);

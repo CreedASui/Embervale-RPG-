@@ -19,11 +19,11 @@ function loadSpellFx() {
     for (const id in SPELL_FX_META) {
       const img = new Image();
       img.onload = () => { FX_IMG[id] = img; tintFx(id, img); };
-      img.src = data && data[id] ? data[id] : 'assets/fx/' + id + '.webp';
+      artSrc(img, 'assets/fx/' + id + '.webp', data && data[id]);
     }
   };
   // the single-page build ships every strip in one JSON file (FX_PACK)
-  if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') fetch(FX_PACK).then((r) => r.json()).then(load, () => load(null));
+  if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') artFetchJSON(FX_PACK, typeof FX_PACK_BYTES !== 'undefined' ? FX_PACK_BYTES : 0).then(load, () => load(null));
   else load(null);
 }
 // The later auras are earlier ones in other colours (TINTED_AURAS, js/data/legend.js): each is drawn

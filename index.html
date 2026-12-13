@@ -16,6 +16,19 @@
   <div id="ui"></div>
 </div>
 <div id="rotate"><div>↻</div><p>Turn your device sideways to play</p></div>
+<!-- the loading screen: shown from the first paint until the first minutes' art is ready (js/boot.js, js/preload.js) -->
+<div id="boot" role="progressbar" aria-label="Loading Embervale Legends" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <img class="boot-art" src="assets/ui/loading.webp" alt="">
+  <div class="boot-box">
+    <div class="logo"><div class="logo-main">EMBERVALE</div><div class="logo-sub">LEGENDS</div></div>
+    <div class="boot-foot">
+      <div class="boot-line">Unpacking the world...</div>
+      <div class="boot-bar"><div class="boot-fill"></div><div class="boot-knob"></div></div>
+      <div class="boot-tip"><span class="boot-tip-h">Tip</span><span class="boot-tip-t"></span></div>
+    </div>
+  </div>
+</div>
+<script src="js/boot.js"></script>
 <!-- build:scripts -->
 <script src="js/util.js"></script>
 <script src="js/data/races.js"></script>
@@ -73,6 +86,7 @@
 <script src="js/ui_angler.js"></script>
 <script src="js/ui_wardrobe.js"></script>
 <script src="js/ui_intro.js"></script>
+<script src="js/preload.js"></script>
 <script src="js/main.js"></script>
 <!-- /build:scripts -->
 </body>

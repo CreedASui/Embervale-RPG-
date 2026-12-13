@@ -77,6 +77,9 @@ const BG_UP = {
 };
 // Only the current screen's is held (each is about 3 MB decoded): { key, img, ok }.
 const BG_UP_NOW = { key: null, img: null, ok: false };
+// A painting the loading screen fetched and decoded ahead (js/preload.js: the first screens' skies), taken
+// by the first screen that wants it and let go with it like any other.
+const BG_UP_PRE = {};
 function backdropUpKey(sc) { const key = sc && !sc.town && (sc.bg || sc.theme); return key && BG_UP[key] ? key : null; }
 // Asks for the screen's painting (dropping the last screen's); onLoad(key) when it is ready.
 function loadBackdropUp(sc, onLoad) {
@@ -84,9 +87,12 @@ function loadBackdropUp(sc, onLoad) {
   if (N.key === key || typeof Image === 'undefined') return;
   N.key = key; N.img = null; N.ok = false;
   if (!key) return;
-  const img = N.img = new Image();
+  const pre = BG_UP_PRE[key];
+  delete BG_UP_PRE[key];
+  const img = N.img = pre || new Image();
+  if (pre && pre.complete && pre.naturalWidth) { N.ok = true; return; } // ready now: the screen is built with it
   img.onload = () => { if (N.img === img) { N.ok = true; onLoad(key); } };
-  artSrc(img, 'assets/bg/' + key + '_up.webp');
+  if (!pre) artSrc(img, 'assets/bg/' + key + '_up.webp');
 }
 // The screen's painting, if it is the one held and loaded: { img, vs, lap, rows }: vs is the scale
 // drawPainted gives the backdrop above its floor (stage pixels per image row), lap the image rows
@@ -144,6 +150,10 @@ BUILDING_ART.push('hollowroot'); // the Heart of the Old Amber's way in
 BUILDING_ART.push('starvault', 'camp_duskhand', 'sandarch');   // Starscar Dunes: the Sunken Observatory's gate, the Duskhand dig camp, a sandstone arch
 const BLD = {};
 const BLD_TINT = {};
+// The buildings a screen asked for before their paintings came: only one of these, landing, has the
+// screen built again (the rest of the world's arrive unseen, as the game streams them in).
+const BLD_MISS = new Set();
+function bld(id) { const img = BLD[id]; if (!img) BLD_MISS.add(id); return img; }
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
 const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => ['node_ore' + t, 'node_herb' + t]),
   // quest items on the ground and quest gather nodes
@@ -165,18 +175,18 @@ function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
     const img = new Image();
-    img.onload = () => { BLD[id] = img; onLoad('*'); };
+    img.onload = () => { BLD[id] = img; if (BLD_MISS.has(id)) { BLD_MISS.delete(id); onLoad('*'); } };
     artSrc(img, 'assets/buildings/' + id + '.webp');
   }
   for (const id of PROP_ART) {
     const img = new Image();
-    img.onload = () => { BLD[id] = img; };
+    img.onload = () => { BLD[id] = img; if (BLD_MISS.has(id)) { BLD_MISS.delete(id); onLoad('*'); } };
     artSrc(img, 'assets/props/' + id + '.webp');
   }
 }
 // The image for a building, recoloured once per filter (e.g. a cave mouth in red rock).
 function buildingImage(id, filter) {
-  const img = BLD[id];
+  const img = bld(id);
   if (!img || !filter) return img;
   const key = id + '|' + filter;
   if (BLD_TINT[key]) return BLD_TINT[key];
@@ -238,14 +248,14 @@ function buildBackdrop(sc, k, bare) {
   if (bare) return cv; // a view of the place alone, for the menus
   // ledges, each drawn at its painted proportions with its walking surface on the footing line
   for (const p of screenPlats(sc)) {
-    const img = BLD[p.art];
+    const img = bld(p.art);
     if (!img) { ctx.fillStyle = 'rgba(40,30,20,0.85)'; rr(ctx, p.x1, p.y, p.x2 - p.x1, 12, 5); ctx.fill(); continue; }
     const h = p.w * img.naturalHeight / img.naturalWidth;
     ctx.drawImage(img, p.cx - p.w / 2, p.y - (PLAT_TOP[p.art] || 0.1) * h, p.w, h);
   }
   // ropes hang over a ledge's lip down to the floor below, at the painted proportions (ROPE_H tall), cut off at the floor
   for (const r of screenRopes(sc)) {
-    const img = BLD[r.art], top = r.top - 10, len = r.bot - top + 4;
+    const img = bld(r.art), top = r.top - 10, len = r.bot - top + 4;
     if (!img) { ctx.fillStyle = '#8a6a3a'; ctx.fillRect(r.x - 2, r.top, 4, r.bot - r.top); continue; }
     const s = ROPE_H / img.naturalHeight, w = img.naturalWidth * s;
     ctx.drawImage(img, 0, 0, img.naturalWidth, Math.min(img.naturalHeight, len / s), r.x - w * ROPE_CX[r.art], top, w, Math.min(ROPE_H, len));
@@ -388,8 +398,8 @@ function drawTree(ctx, kind, x, y, s, th, R) {
 
 function drawFeature(ctx, f, sc, th, R) {
   const bl = featureBuildings(f, sc);
-  if (bl && bl.every(([id]) => BLD[id])) { for (const [id, x, w] of bl) drawBuildingArt(ctx, id, x, w, 8); return; }
-  if (f === 'flowers' && BLD.flowers1) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink); // the spots: DECOR_SCATTER (js/data/decor.js)
+  if (bl && bl.map(([id]) => bld(id)).every(Boolean)) { for (const [id, x, w] of bl) drawBuildingArt(ctx, id, x, w, 8); return; }
+  if (f === 'flowers' && bld('flowers1')) for (const [id, x, w, sink] of featureScatter(f, R)) drawBuildingArt(ctx, id, x, w, sink); // the spots: DECOR_SCATTER (js/data/decor.js)
   else if (f === 'flowers') for (let i = 0; i < 60; i++) circle(ctx, R.r(0, VW), GROUND - R.r(0, 6), 2.2, R.pick(['#ffe060', '#ff80c0', '#ffffff', '#c080ff']));
   if (f === 'farm') {
     ctx.strokeStyle = '#8a6a40'; ctx.lineWidth = 4;

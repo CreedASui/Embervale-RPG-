@@ -15,6 +15,27 @@ const LIFE_BEND = 0.85;    // how far a plant's top gives for the lean of the ol
 const LIFE_BANDS = 6;      // at most this many sheared bands in a bending plant
 const LIZARD_RUN = ['lizard2', 'lizard3', 'lizard4'];   // a lizard's dash
 
+// The sprites a screen's life (screenLife) draws: what Life.prepare asks for, and what the loading screen
+// decodes ahead for the first screens (js/preload.js).
+function lifeSprites(list) {
+  const out = [];
+  for (const a of list) {
+    const K = LIFE_KIND[a.kind];
+    if (a.t === 'fl') K.frames.forEach((f) => out.push(f));
+    else if (a.t === 'pe') { [K.stand, K.peck, K.hop, K.rise].concat(K.fly).forEach((f) => out.push(f)); }
+    else if (a.t === 'cr') K.fly.forEach((f) => out.push(f));
+    else if (a.t === 'crab') ['crab1', 'crab2', 'crab3', 'crab4'].forEach((f) => out.push(f));
+    else if (a.t === 'frog') out.push('frog1', 'frog2');
+    else if (a.t === 'squirrel') ['squirrel1', 'squirrel2', 'squirrel3', 'squirrel4'].forEach((f) => out.push(f));
+    else if (a.t === 'gust') out.push(a.sand ? 'sand_streak' : 'snow_streak', a.sand ? 'sand_curl' : 'snow_curl');
+    else if (a.t === 'lizard') LIZARD_RUN.concat('lizard1').forEach((f) => out.push(f));
+    else if (a.t === 'fa' || a.t === 'ri') out.push(a.s);
+    else if (a.t === 'smoke') ['smoke1', 'smoke2', 'smoke3', 'smoke4'].forEach((f) => out.push(f));
+    else if (a.t === 'fish') [a.spr, 'splash1', 'splash2', 'splash3', 'ripple'].forEach((f) => out.push(f));
+  }
+  return out;
+}
+
 const Life = {
   sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW, K: 0, oy: 0,
 
@@ -50,20 +71,7 @@ const Life = {
       this.sc = sc; this.W = sc.w || VW;
       this.list = screenLife(sc); this.lights = screenLights(sc);
       this.birds = this.list.filter((a) => a.t === 'pe').map((a) => ({ a, st: 0, t: 0, x: a.x, y: a.y, dir: 1, x0: 0, y0: 0 }));
-      for (const a of this.list) {
-        const K = LIFE_KIND[a.kind];
-        if (a.t === 'fl') K.frames.forEach((f) => this.ask(f));
-        else if (a.t === 'pe') { [K.stand, K.peck, K.hop, K.rise].concat(K.fly).forEach((f) => this.ask(f)); }
-        else if (a.t === 'cr') K.fly.forEach((f) => this.ask(f));
-        else if (a.t === 'crab') ['crab1', 'crab2', 'crab3', 'crab4'].forEach((f) => this.ask(f));
-        else if (a.t === 'frog') { this.ask('frog1'); this.ask('frog2'); }
-        else if (a.t === 'squirrel') ['squirrel1', 'squirrel2', 'squirrel3', 'squirrel4'].forEach((f) => this.ask(f));
-        else if (a.t === 'gust') { this.ask(a.sand ? 'sand_streak' : 'snow_streak'); this.ask(a.sand ? 'sand_curl' : 'snow_curl'); }
-        else if (a.t === 'lizard') LIZARD_RUN.concat('lizard1').forEach((f) => this.ask(f));
-        else if (a.t === 'fa' || a.t === 'ri') this.ask(a.s);
-        else if (a.t === 'smoke') ['smoke1', 'smoke2', 'smoke3', 'smoke4'].forEach((f) => this.ask(f));
-        else if (a.t === 'fish') [a.spr, 'splash1', 'splash2', 'splash3', 'ripple'].forEach((f) => this.ask(f));
-      }
+      for (const f of lifeSprites(this.list)) this.ask(f);
     }
     // banners: every painted frame of the cloth on a canvas of its own, washed like the strip
     this.anim = [];

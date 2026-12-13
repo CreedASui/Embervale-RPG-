@@ -5,8 +5,12 @@
 const FRAME_MIN_MS = 10;
 
 function boot(resume) {
+  // the loading screen's list first (js/preload.js), so its art is asked for ahead of the whole world's
+  if (typeof Preload !== 'undefined') Preload.begin();
   SFX.init();
+  ART_Q.bulk = true; // what Render.init asks for at boot streams in behind the loading screen's list
   Render.init(document.getElementById('game'));
+  ART_Q.bulk = false;
   Input.init();
   UI.init();
   // after a live update of the hosted page, drop the player back into their character
@@ -48,6 +52,8 @@ function boot(resume) {
   // the same hero saved from another tab or window: this one stops saving it (Game.checkStale)
   window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY) { try { Game.checkStale(e.newValue); } catch (err) { /* ignore */ } } });
   window.__game = { Game, UI, Render };
+  // decode the first minutes' art under the loading screen, then hand over to hero selection
+  if (typeof Preload !== 'undefined') Preload.run(); else if (typeof Boot !== 'undefined') Boot.done();
 }
 
 (function start() {

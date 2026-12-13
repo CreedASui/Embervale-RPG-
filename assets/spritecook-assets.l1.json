@@ -1,0 +1,12 @@
+[
+ {
+  "asset_id": "74502584-75af-4844-b80d-1abdfc5f42bd",
+  "sha12": "7eb29eb2a07a",
+  "label": "Embervale loading screen: the valley at golden hour",
+  "file": "assets/ui/loading.webp",
+  "model": "gemini-nano-banana-2.1",
+  "credits": 18,
+  "style_refs": ["assets/bg/meadow.webp", "assets/bg/town_abbey.webp", "assets/bg/sky.webp", "assets/bg/autumn.webp"],
+  "note": "generated at 2752x1536, resized to 1280x714 (webp q70) so the loading screen paints at once"
+ }
+]

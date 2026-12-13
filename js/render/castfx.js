@@ -25,7 +25,7 @@ function loadCastFx(data) {
   const one = (key) => {
     const img = new Image();
     img.onload = () => { CFX_IMG[key] = img; CFX_BODY[key] = typeof wxBodied === 'function' ? wxBodied(img) : img; if (key[1] === 'x' && key[0] === 'c') CFX_DARK[key] = cfxDarkened(CFX_BODY[key]); };
-    img.src = data && data[key] ? data[key] : 'assets/fx/' + key + '.webp';
+    artSrc(img, 'assets/fx/' + key + '.webp', data && data[key]);
   };
   for (const n of CFX_CIRCLES) one('cx_' + n);
   for (const n of CFX_BURSTS) one('ix_' + n);

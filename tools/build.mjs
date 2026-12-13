@@ -26,7 +26,10 @@ if (process.argv.includes('--artifact')) {
   inline = `const TALENT_DATA = ${JSON.stringify(pack('talents'))};\nconst SPELL_DATA = ${JSON.stringify(pack('spells'))};\nconst ICON_DATA = ${JSON.stringify(pack('icons', ';i=1'))};\nconst FX_PACK = 'fxpack.json';\n`;
   // the spell-effect strips are too big to inline (the page caps at 16 MB): one JSON file beside the page
   fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'dist', 'fxpack.json'), JSON.stringify(pack('fx')));
+  const fxJson = JSON.stringify(pack('fx'));
+  fs.writeFileSync(path.join(ROOT, 'dist', 'fxpack.json'), fxJson);
+  // the packs' sizes, so the loading screen's bar can count their bytes before the first one answers
+  inline += `const FX_PACK_BYTES = ${Buffer.byteLength(fxJson)};\n`;
   // The host also caps how many files one artifact may hold. tools/artifact-files.json lists the
   // backdrops and creature art published one file each; every other one, and all the props,
   // buildings and ledges, travel in a few JSON packs beside the page (ART_PACKED names them;
@@ -43,13 +46,19 @@ if (process.argv.includes('--artifact')) {
   }
   if (size) packs.push(cur);
   for (const f of fs.readdirSync(path.join(ROOT, 'dist'))) if (/^artpack\d+\.json$/.test(f)) fs.unlinkSync(path.join(ROOT, 'dist', f));
-  packs.forEach((pk, i) => fs.writeFileSync(path.join(ROOT, 'dist', `artpack${i + 1}.json`), JSON.stringify(pk)));
-  inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(loose.map((p) => [p, 1])))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\n`;
+  const packJson = packs.map((pk) => JSON.stringify(pk));
+  packJson.forEach((j, i) => fs.writeFileSync(path.join(ROOT, 'dist', `artpack${i + 1}.json`), j));
+  inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(loose.map((p) => [p, 1])))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\nconst ART_PACK_BYTES = ${JSON.stringify(packJson.map((j) => Buffer.byteLength(j)))};\n`;
   console.log(`art packs: ${loose.length} images in ${packs.length} files (${packs.map((pk) => (JSON.stringify(pk).length / 1048576).toFixed(1) + ' MB').join(', ')})`);
   const ui = pack('ui');
   html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
+  // and the loading screen's own painting, so it shows with the page's first paint
+  html = html.replace(/src="assets\/ui\/([\w-]+)\.webp"/g, (m, id) => (ui[id] ? `src="${ui[id]}"` : m));
 }
 html = html.replace(block[0], () => `<script>\n${inline}${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+// a script outside the block (the loading screen's, js/boot.js) is inlined where it stands: it runs
+// before the page's big script has even arrived
+html = html.replace(/<script src="(js\/[\w./-]+)"><\/script>/g, (m, f) => `<script>\n${fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/<\/script/gi, '<\\/script')}\n</script>`);
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
 const out = path.join(ROOT, 'dist', 'embervale.html');
 fs.writeFileSync(out, html);

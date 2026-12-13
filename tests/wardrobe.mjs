@@ -30,6 +30,7 @@ const R = {};
 const go = async (id, x) => { await page.evaluate(([id, x]) => window.__game.Game.goScreen(id, x, true), [id, x]); await wait(700); };
 
 await page.goto(`http://127.0.0.1:${port}/`);
+await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
 await wait(500);
 R.crests = await page.evaluate(() => [...document.querySelectorAll('.classes .pick img')].every((im) => /cls_/.test(im.src) && im.naturalWidth > 0) && document.querySelectorAll('.classes .pick img').length === 9);
 await page.click('.races .pick[data-r="human"]');
