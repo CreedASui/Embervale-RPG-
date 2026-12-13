@@ -68,7 +68,8 @@ R.rod = await page.evaluate(() => { const p = window.__game.Game.player; return 
 await page.evaluate(() => UI.closeAll());
 // skill gates: the pond is open at 1, the frozen lake needs 75
 R.gate = await page.evaluate(() => { const G = window.__game.Game, p = G.player; const a = fishBlock(p); const sc = G.screen; G.screen = SCREENS.fsf; const b = fishBlock(p); G.screen = sc; return a === null && /Requires Fishing 75/.test(b); });
-R.reqs = await page.evaluate(() => FISH_SPOTS.map((s) => s.req).join(','));
+// the first nine spots keep their skill; a spot added since asks for its land's material tier like the rest
+R.reqs = await page.evaluate(() => ['bvf', 'sff', 'gwf', 'smf', 'dff', 'cpf', 'tbf', 'fsf', 'srf'].map((id) => FISH_SPOTS.find((s) => s.id === id).req).join(',') + (FISH_SPOTS.every((s) => s.req === TIER_REQ[ZONE_TIER[s.zone] - 1]) ? '' : ' (a spot off its tier)'));
 
 // ---- a cast: wait, bite, hook, reel
 await page.evaluate(() => { const G = window.__game.Game; G.player.x = 570; G.player.facing = 1; });

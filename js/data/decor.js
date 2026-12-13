@@ -58,6 +58,12 @@ const DECOR_SETS = {
   lodge: { barrels: [60, 'bm'], furs: [82, 'bm'], sledge: [40, 'bm'], lamp: [122, 'bm'], hay: [50, 'bm'], post: [92, 'b'], trough: [30, 'b'], bench: [42, 'bm'] },
   skyport: { lamp: [120, 'bm'], planter: [56, 'b'], bollard: [44, 'bm'] },
   canopy: { lamp: [112, 'bm'], fruit: [50, 'bm'], pot: [62, 'bm'], cloth: [76, 'bm'] },
+  // Starscar Dunes
+  dunes: { grass: [40, 'bfm'], starglass: [36, 'bfm'], urn: [50, 'bm'], boulder: [52, 'bm'], bulb: [60, 'bm'], wheel: [44, 'bm'], shell: [44, 'bm'] },
+  crater: { spikes: [62, 'bm'], meteorite: [50, 'bm'], rock: [40, 'bfm'], sheet: [24, 'bfm'] },
+  arches: { hoodoo: [96, 'bm'], thorn: [40, 'bm'], picks: [52, 'bm'], pulley: [90, 'b'] },
+  halimar: { column: [80, 'bm'], head: [56, 'bm'], tablet: [66, 'bm'], ring: [60, 'bm'], sundial: [56, 'b'] },
+  oasis: { jars: [50, 'bm'], stall: [80, 'b1'], sacks: [40, 'bm'], lamp: [100, 'bm'], palm: [70, 'bm'] },
   // landmark set pieces, one or two screens each (DECOR_SCREEN)
   set: { shrine: [112, 'x'], wagon: [76, 'x'], hollowlog: [78, 'x'], skeleton: [72, 'x'], boat: [62, 'x'], statue: [104, 'x'], icewarrior: [132, 'x'], catapult: [104, 'x'],
     stargazer: [138, 'x'], menhir: [120, 'x'], hand: [108, 'x'], lanterntree: [150, 'x'] },
@@ -65,6 +71,7 @@ const DECOR_SETS = {
 
 // Width over height of every piece's image, written by the art pipeline (tools: the slicer's sizes).
 const DECOR_ASPECT = { astral_brazier: 0.294, astral_drum: 1.789, astral_sphere: 0.495, astral_telescope: 0.558, barrows_boulder: 1.619, barrows_bowl: 0.814, barrows_fallen: 1.658, barrows_marker: 0.669, barrows_stone: 0.904, barrows_thistles: 0.814, beach_anchor: 1.049, beach_barrel: 1.417, beach_boat: 1.177, beach_driftwood: 1.62, beach_grass: 1.033, beach_kelp: 1.577, beach_net: 1.775, beach_palm: 1.057, beach_pool: 2.022, beach_post: 0.671, beach_rock: 1.375, canopy_cloth: 1.094, canopy_fruit: 1.086, canopy_lamp: 0.477, canopy_pot: 0.777, cave_barrel: 0.792, cave_bones: 1.508, cave_cart: 1.2, cave_dripstone: 0.962, cave_lantern: 0.613, cave_mushrooms: 0.964, cave_pool: 1.568, cave_spire: 0.531, cave_stalagmites: 0.827, cave_torch: 0.477, citadel_banner: 0.992, citadel_barricade: 1.038, citadel_brazier: 0.443, citadel_cage: 0.485, citadel_candles: 0.317, citadel_column: 0.746, citadel_obelisk: 0.56, citadel_plinth: 0.755, citadel_skulls: 1.423, citadel_urn: 1.238, crypt_bench: 1.889, crypt_bricks: 1.592, crypt_cage: 0.515, crypt_candelabra: 0.492, crypt_drum: 1.761, crypt_gargoyle: 1.312, crypt_lectern: 0.889, crypt_lid: 0.969, crypt_skulls: 1.226, crypt_urn: 0.689, falls_boulder: 1.278, forest_bluebells: 1.429, forest_boulder: 1.239, forest_fern: 1.182, forest_firewood: 1.524, forest_holly: 1.196, forest_log: 1.655, forest_nest: 0.915, forest_roots: 1.22, forest_stake: 0.585, forest_stump: 1.0, forest_toadstool: 1.05, forge_brazier: 0.822, forge_coal: 1.076, forge_grindstone: 1.11, forge_lamp: 0.459, glass_ash: 1.61, glass_spikes: 0.862, glass_splash: 0.968, glass_tree: 0.713, graveyard_angel: 0.767, graveyard_cross: 0.653, graveyard_fence: 0.971, graveyard_headstone: 0.885, graveyard_lantern: 0.568, graveyard_skulls: 1.759, graveyard_urn: 0.638, hold_amphora: 0.69, hold_balls: 1.31, hold_cannon: 1.303, hold_chain: 1.162, hold_kegs: 0.738, hold_lantern: 0.543, hold_mast: 0.551, hold_planks: 1.202, hold_post: 0.57, hold_rope: 1.228, hold_sail: 1.105, hold_wheel: 0.932, jungle_bamboo: 0.897, jungle_boulder: 1.114, jungle_grass: 1.034, jungle_heliconia: 0.943, jungle_hibiscus: 1.152, jungle_leaves: 1.025, jungle_log: 1.369, jungle_treefern: 1.176, lodge_barrels: 1.071, lodge_bench: 1.534, lodge_furs: 1.151, lodge_hay: 1.375, lodge_lamp: 0.387, lodge_post: 0.513, lodge_sledge: 1.893, lodge_trough: 2.238, meadow_boulder: 1.371, meadow_bramble: 1.217, meadow_cairn: 1.052, meadow_daisies: 1.559, meadow_fence: 1.186, meadow_grass: 0.845, meadow_log: 1.5, meadow_milestone: 0.867, meadow_poppies: 1.413, meadow_sheaf: 0.631, meadow_stump: 1.278, meadow_wheel: 1.34, orchard_barrel: 0.742, orchard_barrow: 1.543, orchard_birdhouse: 0.384, orchard_blackberry: 0.914, orchard_dandelions: 1.06, orchard_gatepost: 0.722, orchard_lavender: 1.13, orchard_sapling: 0.54, orchard_skep: 0.828, orchard_stump: 0.929, orchard_wall: 1.676, port_nets: 1.035, port_pots: 1.238, prism_boulder: 1.07, prism_bush: 0.99, prism_crystals: 0.908, prism_foxglove: 0.786, rift_arch: 1.398, rift_balustrade: 1.286, rift_brazier: 0.484, rift_obelisk: 0.709, rift_pillar: 0.564, rift_slabs: 1.25, rift_thorn: 0.873, rotwood_bramble: 1.102, rotwood_puffballs: 1.179, rotwood_stump: 0.823, savanna_acacia: 1.134, savanna_agave: 0.825, savanna_bones: 1.684, savanna_boulder: 1.312, savanna_cairn: 1.175, savanna_flowers: 1.814, savanna_grass: 1.113, savanna_jar: 1.619, savanna_log: 1.8, savanna_stake: 0.475, savanna_termite: 0.856, savanna_thorn: 1.193, set_boat: 1.538, set_catapult: 0.986, set_hand: 0.63, set_hollowlog: 1.0, set_icewarrior: 0.581, set_lanterntree: 0.616, set_menhir: 0.5, set_shrine: 0.519, set_skeleton: 2.305, set_stargazer: 0.503, set_statue: 0.775, set_wagon: 1.425, shoals_anemones: 1.359, shoals_coral: 0.808, shoals_urchins: 1.393, sky_balustrade: 1.287, sky_basin: 0.972, sky_bells: 0.835, sky_capital: 1.363, sky_column: 0.842, sky_cotton: 0.95, sky_grass: 1.452, sky_lantern: 0.689, sky_obelisk: 0.755, sky_roses: 1.181, sky_sapling: 0.912, skyport_bollard: 0.913, skyport_lamp: 0.488, skyport_planter: 0.949, snow_berries: 1.062, snow_boulder: 1.239, snow_bush: 1.05, snow_cairn: 1.04, snow_drift: 1.746, snow_firewood: 1.452, snow_log: 1.732, snow_marker: 0.47, snow_pine: 0.684, snow_ribs: 1.901, snow_sled: 1.658, stilts_barrel: 0.788, stilts_lantern: 0.581, stilts_post: 0.687, stilts_rack: 1.071, stilts_reeds: 1.053, stilts_traps: 1.102, swamp_boat: 1.284, swamp_boulder: 1.294, swamp_irises: 1.273, swamp_lantern: 0.668, swamp_pool: 2.136, swamp_post: 0.637, swamp_reeds: 0.748, swamp_roots: 1.131, swamp_sedge: 0.848, swamp_skull: 0.381, swamp_stump: 0.985, swamp_traps: 0.884, temple_bowl: 1.0, temple_burner: 0.742, temple_ferns: 1.282, temple_pillar: 0.878, temple_slab: 0.897, temple_urn: 0.72, tents_baskets: 1.162, tents_hide: 0.911, tents_jars: 1.197, tents_pennant: 0.48, tents_rugs: 0.994, tents_torch: 0.284, town_barrel: 0.773, town_bench: 1.688, town_board: 0.878, town_cart: 1.44, town_crates: 1.102, town_hay: 1.425, town_lamp: 0.377, town_planter: 1.326, town_pot: 0.738, town_stall: 1.072, town_trough: 2.441, town_well: 0.806, tundra_birch: 0.949, tundra_heather: 1.357, tundra_stone: 0.755, tundra_tusk: 0.969, village_shrine: 0.45, village_woodpile: 1.231, volcanic_ash: 1.762, volcanic_basalt: 1.068, volcanic_obsidian: 0.942, volcanic_spike: 0.869, volcanic_thorn: 1.093, volcanic_totem: 0.477, volcanic_trunk: 0.586, volcanic_vent: 1.23, volcanic_wheel: 1.511, wallow_mud: 1.197, wallow_nest: 0.852, wallow_reeds: 0.734, wallow_ribs: 0.878, zigg_blocks: 1.293, zigg_brazier: 0.81, zigg_head: 1.39, zigg_pillar: 0.789, zigg_stele: 0.892, zigg_urn: 0.906 };
+Object.assign(DECOR_ASPECT, { dunes_grass: 0.905, dunes_starglass: 1.092, dunes_urn: 1.181, dunes_boulder: 1.202, dunes_bulb: 1.032, dunes_wheel: 1.37, dunes_shell: 1.576, crater_spikes: 0.731, crater_meteorite: 1.267, crater_rock: 1.917, crater_sheet: 2.3, arches_hoodoo: 0.698, arches_thorn: 1.179, arches_picks: 1.0, arches_pulley: 0.735, halimar_column: 0.827, halimar_head: 1.449, halimar_tablet: 0.892, halimar_ring: 1.405, halimar_sundial: 0.737, oasis_jars: 1.0, oasis_stall: 0.94, oasis_sacks: 1.274, oasis_lamp: 0.524, oasis_palm: 0.857 });   // Starscar Dunes
 
 // Where decoration may stand on each painted backdrop (the key is the screen's town painting,
 // its bg, or its theme). use: the sets (or single pieces) scattered there. front: how far below
@@ -112,6 +119,16 @@ const DECOR_BG = {
   town_skyport: { use: ['skyport', 'town_barrel', 'town_bench', 'town_pot', 'town_crates', 'sky_basin', 'sky_roses', 'sky_bells'], front: 0, tint: 'rgba(110,90,200,0.12)' },
   town_canopy: { use: ['canopy', 'jungle_leaves', 'jungle_hibiscus', 'jungle_grass', 'town_barrel', 'town_bench', 'tents_baskets'], front: 32 },
 };
+// Starscar Dunes (js/data/zone_starscar.js): the dune sea, the starfall crater, the raiders' arches, buried Halimar,
+// the Sunken Observatory and the oasis town of Mirrorwell
+Object.assign(DECOR_BG, {
+  dunes: { use: ['dunes', 'savanna_bones'], front: 30, rise: 2 },
+  crater: { use: ['crater'], front: 0, n: 0.8 },
+  arches: { use: ['arches', 'dunes_grass', 'dunes_boulder', 'dunes_bulb', 'savanna_bones'], front: 30, rise: 2 },
+  halimar: { use: ['halimar', 'dunes_grass', 'dunes_urn', 'dunes_boulder'], front: 28, rise: 2 },
+  observatory: { use: ['halimar_column', 'halimar_tablet', 'halimar_ring', 'halimar_head', 'crater_spikes'], front: 0, n: 0.8 },
+  town_oasis: { use: ['oasis', 'town_barrel', 'town_crates'], front: 0 },
+});
 
 // Hand placement and exceptions per screen. place: [piece, x, layer ('b' or 'f'), scale, mirrored].
 // keep: more x ranges to leave empty. use: other sets than the backdrop's. n: density. none: no scatter.
@@ -147,6 +164,7 @@ const DECOR_SCREEN = {
   df3: { not: ['swamp_boulder'] },
   fs4: { not: ['snow_marker'] },
   cp3: { not: ['volcanic_vent'] },
+  ss3: { not: ['crater_spikes'] },   // blue glass spikes read as the starglass gathered here
 };
 
 const DECOR_EDGE = 20;          // nothing this close to a screen's edge
@@ -159,6 +177,7 @@ const DECOR_DOOR_HALF = { cave: 112, crypt: 98, gate: 132, burrow: 86, temple: 1
 const DECOR_OBJ_HALF = { sign: 68, gather: 30, bank: 48, cookfire: 46, cache: 50, trophy: 50, node: 40 };
 // Landmark buildings (the same ranges the ledges keep clear of), the bridge, the canyon walls, the throne.
 const DECOR_FEAT_KEEP = { farm: [[540, 900]], camp: [[490, 830]], hut: [[630, 890]], ruins: [[140, 500]], wreck: [[330, 790]], bridge: [[236, 764]], canyon: [[0, 205], [755, 960]] };
+Object.assign(DECOR_FEAT_KEEP, { sandarch: [[70, 330]], digcamp: [[60, 390]] });   // Starscar Dunes landmarks
 
 function decorKey(sc) { return sc.town ? 'town_' + sc.town : sc.bg || sc.theme; }
 function decorPiece(id) {

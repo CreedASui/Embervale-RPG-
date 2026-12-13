@@ -21,6 +21,8 @@ const THEMES = {
   temple: { wall: '#2a3a34', wall2: '#3a4a40', top: '#5a6a5a', ground: '#34443a', dirt: '#1e2a24', inside: 1, bricks: 1, waterline: 1 },
   citadel: { wall: '#141418', wall2: '#22222a', top: '#3a3440', ground: '#1e1c24', dirt: '#121016', inside: 1, bricks: 1, banners: 1 },
 };
+// Starscar Dunes (js/data/zone_starscar.js): golden sand under a high blue sky (the dune sea's painting is named for the theme)
+THEMES.dunes = { sky: ['#5aa0d8', '#f8e0a8'], sun: '#fff4c8', far: '#d8a868', mid: '#c89050', top: '#e8c878', ground: '#d8b068', dirt: '#a87840', tree: 'rock', clouds: 1 };
 
 function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 
@@ -29,6 +31,7 @@ function sceneTheme(sc) { return THEMES[sc.theme] || THEMES.meadow; }
 // floor. That row is mapped to GROUND so feet always land on the floor.
 // A theme without a loaded image falls back to the procedural scenery below.
 const PAINTED_BG = {
+  dunes: 0.89, crater: 0.87, arches: 0.9, halimar: 0.9, observatory: 0.885,  // Starscar Dunes
   meadow: 0.84, savanna: 0.85, forest: 0.92, forest_river: 0.9, graveyard: 0.84, beach: 0.86, swamp: 0.89, volcanic: 0.88,
   snow: 0.9, cave: 0.87, crypt: 0.87, hold: 0.88, temple: 0.84, citadel: 0.93, sky: 0.89, astral: 0.81,  // the side roads' own paintings (a screen picks one with bg:)
   orchard: 0.89, wallow: 0.89, barrows: 0.89, shoals: 0.9, rotwood: 0.9, glass: 0.9, tundra: 0.9, prism: 0.9,
@@ -40,6 +43,7 @@ const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
 const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87, canopy: 0.92 };
 PAINTED_TOWN.lantern = 0.9; // Lanternfold, Amberfall Wolds
+PAINTED_TOWN.oasis = 0.88;   // Mirrorwell, Starscar Dunes
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -65,6 +69,7 @@ function loadPaintedBackdrops(onLoad) {
 // ledges and landmarks), so the two paintings cross-fade where they agree best. The number here is
 // how many image rows lie over the backdrop, as tools/backdrop_up.py printed it for that painting.
 const BG_UP = {
+  dunes: 56, crater: 168, arches: 92, halimar: 200,  // Starscar Dunes
   meadow: 208, orchard: 96, forest: 56, graveyard: 56, barrows: 56, beach: 128, cave: 56, shoals: 156,
   savanna: 200, wallow: 160, swamp: 56, rotwood: 212, volcanic: 56, glass: 60, jungle: 156, zigg: 64,
   falls: 208, snow: 216, citadel: 128, tundra: 68, sky: 108, prism: 56,
@@ -130,11 +135,13 @@ const ROPE_H = 300;
 const ROPE_CX = { rope_hemp: 0.473, rope_vine: 0.494, rope_chain: 0.471 };
 const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1, 'plat_meadow_XL': 0.162, 'plat_forest_XL': 0.308, 'plat_swamp_XL': 0.204, 'plat_savanna_XL': 0.285, 'plat_beach_XL': 0.084, 'plat_snow_XL': 0.098, 'plat_volcanic_XL': 0.056, 'plat_stone_XL': 0.069, 'plat_sky_XL': 0.091};
 Object.assign(PLAT_TOP, { plat_autumn_L: 0.19, plat_autumn_S: 0.17, plat_autumn_XL: 0.175 }); // Amberfall Wolds
+Object.assign(PLAT_TOP, { plat_desert_S: 0.25, plat_desert_L: 0.185, plat_desert_XL: 0.28 });   // Starscar Dunes' sandstone slabs
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',
   ...Object.keys(PLAT_TOP), ...Object.keys(ROPE_CX)];
 BUILDING_ART.push('hollowroot'); // the Heart of the Old Amber's way in
+BUILDING_ART.push('starvault', 'camp_duskhand', 'sandarch');   // Starscar Dunes: the Sunken Observatory's gate, the Duskhand dig camp, a sandstone arch
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -152,6 +159,8 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
 // Amberfall Wolds: its quest finds and things on the ground, its signs and its town standard
 PROP_ART.push(...['amber_drop', 'lynx_pelt', 'moth_dust', 'coven_ledger'].map((k) => 'q_' + k), ...['waylamp', 'coven_tap', 'bellwether', 'witch_charm'].map((k) => 'g_' + k),
   'signpost_autumn', 'sign_zone_autumn', 'std_amberfall');
+// Starscar Dunes: quest items and gathering props, its signs and its town's standard
+PROP_ART.push(...['basilisk_spine', 'star_core', 'duskhand_orders'].map((k) => 'q_' + k), ...['caravan_cache', 'starglass', 'shackle', 'observatory_lens'].map((k) => 'g_' + k), 'signpost_dunes', 'sign_zone_dunes', 'std_starscar');
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {
@@ -195,6 +204,8 @@ function featureBuildings(f, sc) {
   if (f === 'hut') return [['hut', 760, 240]];
   if (f === 'ruins') return sc.theme === 'snow' ? [['ruins_fort', 330, 340]] : (sc.objects || []).some((o) => o.kind === 'temple') ? [] : [['ruins_temple', 300, 300]];
   if (f === 'wreck') return [['wreck', 560, 430]];
+  if (f === 'sandarch') return [['sandarch', 200, 250]];       // Starscar Dunes: a wind-worn sandstone arch on the Glasswind
+  if (f === 'digcamp') return [['camp_duskhand', 225, 320]];   // and the Duskhand's dig camp in Halimar
   return null;
 }
 
@@ -244,6 +255,7 @@ function buildBackdrop(sc, k, bare) {
 
 // Landmarks drawn on top of a painting; the rest (sky, hills, trees) comes from the image.
 const PAINTED_FEATURES = ['farm', 'camp', 'webs', 'bridge', 'reef', 'wreck', 'mushrooms', 'hut', 'ruins', 'lava', 'canyon', 'bones', 'citadel', 'flowers'];
+PAINTED_FEATURES.push('sandarch', 'digcamp');
 
 function drawPainted(ctx, sc, th, R, img, feet, townPainted) {
   const W = img.naturalWidth, H = img.naturalHeight, fy = feet * H;

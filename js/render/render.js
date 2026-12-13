@@ -8,6 +8,7 @@ const SIGN_FACE = {
   jungle: { cx: 0.47, cy: 0.2, mw: 0.56, ink: '#f4e8c0', lip: 'rgba(0,0,0,0.7)' },          // a dark vine-hung board
   autumn: { cx: 0.475, cy: 0.238, mw: 0.66, ink: '#2a1608', lip: 'rgba(255,225,170,0.35)' }, // a pale maple board between two nails
 };
+SIGN_FACE.dunes = { cx: 0.487, cy: 0.545, mw: 0.38, ink: '#f6ead0', lip: 'rgba(30,12,0,0.75)' };   // Starscar Dunes: a plank board in a sandstone frame
 // The view's rise on high ledges: room kept between the stage's top edge and the hero's head when
 // standing (the top bars are about 70 high) and in a jump, the most it rises, and how many of a
 // backdrop's last rows melt into one colour where no painting continues it upward.
@@ -418,7 +419,7 @@ const Render = {
     const x = o.x, y = GROUND;
     ctx.save();
     // painted entrances
-    const art = o.art ? [o.art, o.artW || 240] : { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280] }[o.kind];
+    const art = o.art ? [o.art, o.artW || 240] : { cave: ['cave', 210], crypt: ['crypt', 180], gate: ['gate', 250], burrow: ['burrow', 150], temple: ['ruins_temple', 280] }[o.kind]; // (a door may name its own painting)
     let artH = 0;
     if (art && BLD[art[0]]) {
       artH = drawBuildingArt(ctx, art[0], x, art[1], 8, o.kind === 'cave' ? THEME_ROCK[Game.screen.theme] : null);

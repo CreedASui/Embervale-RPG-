@@ -17,6 +17,7 @@ const FISH_SPOTS = [
   { zz: 'tb', zone: 'thunderfern', id: 'tbf', name: 'Lotus Lagoon', from: 'tb2', npc: ['Old Baku', 'minotaur', 'Slow water, slow fish, slow me. Sit. Nothing down here is in a hurry except the things that eat you.'] },
   { zz: 'fs', zone: 'frostspire', id: 'fsf', name: 'Frostmirror Lake', from: 'fs1', npc: ['Ingrid Icehook', 'human', 'The ice sings before a big one bites. Listen for it.'] },
   { zz: 'sr', zone: 'starfall', id: 'srf', name: 'Cloudfall Pool', from: 'sr2', npc: ['Nib', 'gnome', 'They swim down from the stars! I have charts. Many charts.'] },
+  { zz: 'ss', zone: 'starscar', id: 'ssf', name: 'Starwell Spring', from: 'ss3', npc: ['Old Ashkel', 'undead', 'I died of thirst a hundred paces from this water. I have not gone far from it since. Sit. The fish do not mind me.'] },
 ];
 const FISH_SPOT_BY_ZONE = {};
 const FISH_DOOR_X = 130, FISH_JETTY = 592; // the door on the road; how far out the jetty lets you walk
@@ -31,6 +32,7 @@ const FISH_NAMES = {
   tb: ['Fernfin Guppy', 'Lotus Gourami', 'Sailfin Snapper', 'The Old Fossil'],
   fs: ['Icefin Smelt', 'Glacier Char', 'Rimescale Salmon', 'The White Pike'],
   sr: ['Cloud Darter', 'Starscale Ray', 'Comet Koi', 'The Wishing Fish'],
+  ss: ['Spring Pupfish', 'Glassfin Barb', 'Starspeckled Catfish', 'The Glass Leviathan'],
 };
 const FISH_GRADES = ['c', 'u', 'r', 't'];
 const FISH_GRADE = {

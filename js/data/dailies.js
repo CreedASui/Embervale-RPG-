@@ -25,6 +25,7 @@ const plural = (n) => (/olf$/.test(n) ? n.replace(/olf$/, 'olves') : /y$/.test(n
   const WARDEN = [['bv1', 'Bounty Warden Hale', 'human'], ['sf1', 'Bounty Warden Grukk', 'orc'], ['gw3', 'Bounty Warden Fenna', 'elf'], ['sm2', 'Bounty Warden Brask', 'dwarf'],
     ['df2', 'Bounty Warden Mire', 'troll'], ['cp2', 'Bounty Warden Kolt', 'dwarf'], ['tb1', 'Bounty Warden Tamsin', 'human'], ['fs2', 'Bounty Warden Sig', 'human'], ['sr1', 'Bounty Warden Lark', 'human']];
   WARDEN.push(['af2', 'Bounty Warden Rowan', 'human']);
+  WARDEN.push(['ss1', 'Bounty Warden Sabeen', 'human']);   // Starscar Dunes
   for (const [hub, name, race] of WARDEN) {
     const sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'warden_' + hub;
     NPCS[id] = { id, name, title: 'Daily Bounties', screen: hub, x: (sc.w || VW) - 120, bounty: 1,

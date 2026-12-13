@@ -328,7 +328,10 @@ function mobScreens(mobId) {
   return Object.keys(SCREENS).filter((s) => (SCREENS[s].spawns || []).some(([m]) => m === mobId)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b));
 }
 function gatherScreen(g) { return Object.keys(SCREENS).filter((s) => (SCREENS[s].objects || []).some((o) => o.t === 'gather' && o.g === g)).sort((a, b) => dist(Game.screen.id, a) - dist(Game.screen.id, b))[0]; }
-function zoneIdx(q) { return ZONE_ORDER.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
+// the order a player takes the lands in: Starscar Dunes, the airship ride off Skyhaven's dock, before Starfall's own roads
+const ROUTE = ZONE_ORDER.filter((z) => z !== 'starscar');
+if (ZONE_ORDER.includes('starscar')) ROUTE.splice(ROUTE.indexOf('starfall'), 0, 'starscar');
+function zoneIdx(q) { return ROUTE.indexOf(SCREENS[NPCS[q.giver].screen].zone); }
 // A player grinds until the hero's level matches what a quest asks to fight. The level of a place:
 // the lowest level of the creatures hunted there (or, for a gathering, of all that stand around it).
 function spawnLvl(screen, mobs) {
@@ -351,7 +354,7 @@ function plan() {
   // 2. pick up quests (earliest zone first, nearest giver)
   // quests of every zone reached so far (not only the one stood in: a side country like Thunderfern
   // lies off an earlier zone's road, and the plan must not change with each step across a border)
-  reached = Math.max(reached, ZONE_ORDER.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
+  reached = Math.max(reached, ROUTE.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
   // (a bounty only from a town of a zone already stood in: not a march across the map, at level 2, to the other people's home)
   const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
