@@ -139,6 +139,9 @@ function petSource(c) {
 }
 
 // ----------------------------------------------------------------- mounts
+// The two stable mounts cost what a hero has to spare soon after level 10: the purse holds 2 gold on
+// reaching 10 and 5 to 6 on reaching 12 (tools/autoplay.mjs, every tree), so the offer at 10 is two
+// levels of saving away (at 25 gold it was seven or eight). Swift Riding is the late purchase.
 const MOUNT_SPEED = 1.5;
 // Swift Riding: learned once by each hero (mounts are the account's, the skill to ride them fast
 // is the hero's own), at a stable master from level 25. It lifts every mount's pace.
@@ -146,8 +149,8 @@ const SWIFT = { lvl: 25, price: 750000, speed: 1.75 };
 function mountSpeed(p) { return p && p.ch && p.ch.swift ? SWIFT.speed : MOUNT_SPEED; }
 // face: where the head is in the painting (centre x, centre y, width of the crop, as shares of the image).
 const MOUNTS = {
-  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 250000, lvl: 10, how: 'Sold by stable masters for 25 gold, from level 10.' },
-  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 250000, lvl: 10, how: 'Sold by stable masters for 25 gold, from level 10.' },
+  courser: { name: 'Sorrel Courser', size: 1.68, seat: [0.02, 0.6], face: [0.9, 0.2, 0.3], price: 50000, lvl: 10, how: 'Sold by stable masters for 5 gold, from level 10.' },
+  wolf: { name: 'Ashmane Dire Wolf', size: 1.45, seat: [0.02, 0.62], face: [0.88, 0.27, 0.3], price: 50000, lvl: 10, how: 'Sold by stable masters for 5 gold, from level 10.' },
   strider: { name: 'Riftstrider', size: 1.8, seat: [-0.02, 0.55], face: [0.86, 0.2, 0.32], shards: 300, how: 'The Riftwarden trades it for 300 Rift Shards.' },
   raptor: { name: 'Fernclaw Runner', size: 1.6, seat: [0.0, 0.58], face: [0.86, 0.2, 0.32], how: 'Handler Okka raises one for you in Thunderfern Basin: bring her eggs from Thunder Flats.' },
   stag: { name: 'Starfall Stag', size: 1.9, seat: [0, 0.5], face: [0.87, 0.33, 0.34], how: 'A rare prize from Voidmaw, the world boss.' },

@@ -274,7 +274,8 @@ function dropRelic(p, at) {
 }
 // Called at the end of dealDamage: what the hero's relics add to a hit of their ability.
 function relicAfterHit(src, tgt, amt, raw, school, o) {
-  if (!src || src.kind !== 'player' || !src.T || o.relic || !AB_CTX || !(amt > 0)) return;
+  // the ability's own hits only: not the relic's, nor a Holy Nova's ring around a bolt
+  if (!src || src.kind !== 'player' || !src.T || o.relic || o.nova || !AB_CTX || !(amt > 0)) return;
   const T = src.T, ab = AB_CTX;
   let v = T['rlleech_' + ab];
   if (v && src.alive) healUnit(src, src, amt * v, { hot: true, relic: true });

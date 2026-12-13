@@ -40,6 +40,9 @@ function isTwoHand(it) { return !!(it && it.slot === 'weapon' && (TWO_HAND[it.su
 // the game has no hit chance on gear to offset one.
 const DUAL_OFF_MULT = 0.5;
 function offWeapon(p) { const o = p.equip && p.equip.offhand; return o && o.slot === 'weapon' ? o : null; }
+// Whether a hero fights with a weapon in the off hand: one is held there, or the class holds
+// nothing else there (a rogue). Aimed finds for that hand are then one-handed weapons, not shields.
+function dualHand(p) { const cls = CLASSES[p.cls]; return !!(cls.dualOff && (offWeapon(p) || !cls.offhand)); }
 function canOffhandWeapon(p, it) {
   const cls = CLASSES[p.cls];
   if (!it || it.kind !== 'equip' || it.slot !== 'weapon') return 'That is not a weapon';
@@ -923,21 +926,47 @@ function gearTree(p) {
   return top > 0 ? (TREE_GEAR[p.cls] || [])[n.indexOf(top)] || null : null;
 }
 
-// The slot a bad-luck rare find is aimed at: an empty slot first, otherwise the one whose piece
-// is worth least beside a plain uncommon piece of that slot at the hero's level (so an old piece
-// counts as weak, and a ring is not held to a chest piece's numbers). Rings fill either finger;
-// the off hand counts only for a class that holds something there beside a one-handed weapon.
-function weakestSlot(p) {
-  const cls = CLASSES[p.cls], two = isTwoHand(p.equip.weapon);
+// The slot where a hero is weakest: an empty slot first, otherwise the one whose piece is worth
+// least beside a plain rare piece of that slot at the find's level (`ilvl`: the hero's own unless
+// given), which is what a find will be (so an old piece counts as weak, a ring is not held to a
+// chest piece's numbers, and a weapon, whose worth is mostly its damage, is not called weak while
+// a rare one of the level would still be a step down). Rings fill either finger; the off hand
+// counts only for a class that holds something there beside a one-handed weapon.
+function weakestSlot(p, ilvl = p.level) {
+  const cls = CLASSES[p.cls], two = isTwoHand(p.equip.weapon), dual = dualHand(p);
   let best = null, low = Infinity;
   for (const s of EQUIP_SLOTS) {
     const slot = s === 'ring2' ? 'ring' : s;
-    if (slot === 'offhand' && (!cls.offhand || two)) continue;
+    if (slot === 'offhand' && ((!cls.offhand && !dual) || two)) continue;
     const it = p.equip[s];
     if (!it) return slot;
-    const ref = genEquip({ ilvl: p.level, q: 2, cls: p.cls, slot, sub: slot === 'weapon' ? it.sub : undefined, rng: makeRng('weakest:' + p.cls + ':' + slot + ':' + p.level), noSide: true });
-    const v = itemScore(p, it) / Math.max(1, itemScore(p, ref));
+    const off = slot === 'offhand' && dual, rng = makeRng('weakest:' + p.cls + ':' + slot + ':' + ilvl);
+    const ref = genEquip({ ilvl, q: 3, cls: p.cls, slot: off ? 'weapon' : slot, sub: slot === 'weapon' || off ? (off && it.slot !== 'weapon' ? cls.dualOff[0] : it.sub) : undefined, rng, noSide: true });
+    const v = off ? offhandScore(p, it) / Math.max(1, offhandScore(p, ref)) : itemScore(p, it) / Math.max(1, itemScore(p, ref));
     if (v < low) { low = v; best = slot; }
+  }
+  return best;
+}
+
+// The piece an aimed rare find becomes (`spec`: what genEquip is asked for, without the slot). An
+// empty slot is filled first. Otherwise one piece is rolled for every slot the hero uses, and the
+// find is the one that betters what is worn there the most, by the hero's own measure; a weapon
+// comes for the hand they fight with (a two-hander for a two-hander). With an old piece worn that
+// is the weakest slot. Late on, when no slot stands out, it is whichever roll came out best: a
+// find aimed at the weakest slot alone kept coming for boots no rare could better while a ring that
+// could have been bettered went begging, and three aimed finds in four were no upgrade.
+function aimedFind(p, spec) {
+  const cls = CLASSES[p.cls], held = p.equip.weapon, two = isTwoHand(held), dual = dualHand(p);
+  let best = null, top = -Infinity;
+  for (const s of EQUIP_SLOTS) {
+    if (s === 'ring2' || (s === 'offhand' && ((!cls.offhand && !dual) || two))) continue;
+    // a hero who fights with a second weapon gets a one-hander of a kind the off hand takes
+    const off = s === 'offhand' && dual;
+    const hand = off ? cls.dualOff : s === 'weapon' && held ? cls.weapons.filter((w) => isTwoHand({ slot: 'weapon', sub: w }) === two) : null;
+    const it = genEquip(Object.assign({}, spec, { slot: off ? 'weapon' : s, sub: hand && hand.length ? pick(hand) : undefined }));
+    if (!p.equip[s] || (s === 'ring' && !p.equip.ring2)) return it;
+    const v = off ? offhandScore(p, it) / Math.max(1, offhandScore(p, p.equip.offhand)) : itemScore(p, it) / Math.max(1, wornScore(p, it));
+    if (v > top) { top = v; best = it; }
   }
   return best;
 }

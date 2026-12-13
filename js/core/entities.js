@@ -160,11 +160,13 @@ function moveToward(u, tx, speed, dt) {
   return false;
 }
 
+// A blow the hero dodged still stokes a warrior's Rage, as much as if it had struck (rageFromBlow).
+function dodgedBlow(m, t, dmg) { if (t.kind === 'player' && t.resType === 'rage') rageFromBlow(t, dmg * (m.st.dmgMult || 1) * levelScale(m, t)); }
 // tag: { what, kind } names a special blow for the hero's hurt log (the death recap)
 function mobHit(m, t, mult, tag) {
   const st = m.st;
   let dmg = rand(st.hitMin, st.hitMax) * (mult || 1) * aMod(m, 'dmg');
-  if (rollDodge(m, t)) return 0;
+  if (rollDodge(m, t)) { dodgedBlow(m, t, dmg); return 0; }
   const crit = Math.random() < 0.05;
   m.anim.atk = 0;
   const done = dealDamage(m, t, dmg, 'physical', { melee: true, crit, what: tag && tag.what, kind: tag && tag.kind });
@@ -492,7 +494,7 @@ function finishMobCast(m, c, t) {
   if (c.kind === 'bolt') {
     const rg = m.tpl.ranged;
     const dmg = rand(m.st.hitMin, m.st.hitMax) * (rg.school === 'physical' ? 0.85 : 1.05) * aMod(m, 'dmg');
-    if (rg.school === 'physical') fireProjectile(m, t, rg.proj, (tt) => { if (!rollDodge(m, tt)) dealDamage(m, tt, dmg, 'physical', { what: 'Shot' }); });
+    if (rg.school === 'physical') fireProjectile(m, t, rg.proj, (tt) => { if (!rollDodge(m, tt)) dealDamage(m, tt, dmg, 'physical', { what: 'Shot' }); else dodgedBlow(m, tt, dmg); });
     else fireProjectile(m, t, rg.proj, (tt) => dealDamage(m, tt, dmg, rg.school, { crit: Math.random() < 0.05, what: 'Bolt' }));
     m.anim.atk = 0; m.anim.wind = 0.5; // the attack animation's second half: the throw
   } else if (c.kind === 'nova') {
@@ -664,6 +666,11 @@ function updatePet(pet, dt) {
   // pick a target: owner's target, or whatever is attacking the owner or the pet
   let t = null;
   if (o.target && o.target.alive && isHostile(pet, o.target) && (o.autoAttack || inCombat(o.target))) t = o.target;
+  // a wolf or a skeleton guards its owner from a pack: a second foe at the owner's throat that two of
+  // its blows would turn on itself (one the owner has hardly struck) is pulled off first, then the pet
+  // goes back to the owner's own foe. One the owner's own blows hold (a splash, a cleave) stays with
+  // the owner, and an imp, which shoots from afar, keeps to the owner's foe.
+  if (t && !pet.tpl.ranged) for (const u of Game.units) if (u !== t && u.kind === 'mob' && u.alive && u.state === 'chase' && mobTarget(u) === o && (u.threat.get(o) || 0) - (u.threat.get(pet) || 0) < 2 * pet.st.hitMax * petThreat(pet)) { t = u; break; }
   if (!t) for (const u of Game.units) if (u.kind === 'mob' && u.alive && u.state === 'chase' && (u.threat.has(o) || u.threat.has(pet))) { t = u; break; }
   if (!o.alive) t = null;
   if (!t) {

@@ -362,15 +362,42 @@ ok(Math.abs(G.tal(p, 'offDmg') - 0.3) < 1e-6, 'Blade Specialization raises the o
   ok(tal(beast.h, 'petSpeed') > 0 && tal(bone.h, 'petSpeed') > 0, 'the pets of both trees run their prey down');
   const blight = mk('warlock', 0);
   ok(!tal(blight.h, 'petSp') && Math.abs(avg(blight.pet) / blight.h.st.pace - own(blight.pet)) < 1.5, 'a Blight necromancer\'s skeleton strikes for its own strength');
-  // the pace of a hero follows the trees its points are in
+  // the pace of a hero follows the tree that holds most of its points; spare points elsewhere change nothing
   const TP = G.TREE_PACE;
   for (const cls of G.CLASS_ORDER) for (const tree of [0, 1, 2]) {
     const h = hero(cls, 24); h.talents = {}; G.autoTalents(h, tree); recalcPlayer(h);
-    const n = G.treePoints(h), all = n[0] + n[1] + n[2], want = (n[0] * TP[cls][0] + n[1] * TP[cls][1] + n[2] * TP[cls][2]) / all;
+    const n = G.treePoints(h), all = n[0] + n[1] + n[2];
+    // a cut grows with the tree's points and is whole from the row that teaches its spell; a boost is whole at once
+    const at = (v, k) => (v < 1 ? 1 + (v - 1) * Math.min(1, k / G.TALENT_REQ[4]) : v);
+    const want = at(TP[cls][tree], n[tree]);
     ok(all === 23 && n[tree] === 18 && Math.abs(h.st.pace - want) < 1e-9, cls + ' tree ' + tree + ' pace ' + h.st.pace.toFixed(3) + ' points ' + n);
+    // the same main tree with its spares in any other tree fights at the same pace
+    for (const o of [0, 1, 2]) {
+      if (o === tree) continue;
+      const x = hero(cls, 30); x.talents = {};
+      for (const id of G.talentPlan(cls, tree, o)) x.talents[id] = (x.talents[id] || 0) + 1;
+      recalcPlayer(x);
+      ok(Math.abs(x.st.pace - TP[cls][tree]) < 1e-9, cls + ' tree ' + tree + ' with spares in tree ' + o + ' keeps its pace: ' + x.st.pace.toFixed(3));
+    }
+    // a hero whose pace is cut pays that much less mana for a spell; a boost leaves the cost alone
+    if (G.CLASSES[cls].res === 'mana') {
+      const ab = G.CLASSES[cls].abilities.find((a) => G.abilityCost(a, 24) > 0);
+      ok(ab, cls + ' has a spell that costs mana');
+      if (ab) {
+        const plain = Object.assign({}, h, { st: Object.assign({}, h.st, { pace: 1 }) });
+        const c1 = G.playerCost(plain, ab), c = G.playerCost(h, ab);
+        ok(c === Math.round(c1 * Math.min(1, h.st.pace)) || Math.abs(c - c1 * Math.min(1, h.st.pace)) <= 1, cls + ' tree ' + tree + ' pays ' + c + ' mana for ' + ab.id + ' at pace ' + h.st.pace.toFixed(2) + ' (' + c1 + ' at full pace)');
+      }
+    }
+    if (n[tree] >= G.TALENT_REQ[4] && TP[cls][tree] < 1) ok(Math.abs(at(TP[cls][tree], n[tree]) - TP[cls][tree]) < 1e-9, cls + ' tree ' + tree + ' has its whole cut by its spell row');
   }
   const fresh = hero('mage', 1); fresh.talents = {}; recalcPlayer(fresh);
-  ok(Math.abs(fresh.st.pace - TP.mage[G.TALENT_MAIN.mage]) < 1e-9, 'a hero without talents keeps its class\'s usual pace');
+  ok(fresh.st.pace === 1, 'a hero without talents fights at full pace');
+  // a level-2 warrior with its first point in Weaponmaster gives up a fourteenth of the tree's cut, not all of it
+  const w2 = hero('warrior', 2); w2.talents = {}; G.autoTalents(w2, 0); recalcPlayer(w2);
+  ok(G.treePoints(w2)[0] === 1 && Math.abs(w2.st.pace - (1 + (TP.warrior[0] - 1) / G.TALENT_REQ[4])) < 1e-9, 'one point brings in a share of a cut: ' + w2.st.pace.toFixed(3));
+  const pal = hero('paladin', 2); pal.talents = {}; G.autoTalents(pal, 1); recalcPlayer(pal);
+  ok(Math.abs(pal.st.pace - TP.paladin[1]) < 1e-9, 'and a boost is whole from the first point: ' + pal.st.pace.toFixed(3));
   Game.units = [];
 }
 console.log(bad ? `dual: ${bad} failed` : 'dual: all ok');

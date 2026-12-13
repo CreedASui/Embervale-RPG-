@@ -222,6 +222,7 @@ function executeAbility(p, ab, t, free) {
   if (typeof spellFxCast === 'function') spellFxCast(p, ab, t);
   p.lastSchool = ab.school;
   p.res = Math.max(0, p.res - cost);
+  if (cost > 0 && p.resType === 'rage' && tal(p, 'seethe')) stokeSeething(p); // Seething
   if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);
   if (ab.id === 'r_shroud' && tal(p, 'ambush') && inCombat(p)) { talentVanish(p); p.vanishReady = Game.t + 30; }
   if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
@@ -388,7 +389,11 @@ function updateAutoAttack(p, dt) {
     if (!inMelee(p, t)) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
     p.swing = p.st.wspd;
-    meleeStrike(p, t, { auto: true, mult: 1 });
+    const done = meleeStrike(p, t, { auto: true, mult: 1 });
+    // a Dawnknight buys its spells with its blows: a swing that lands restores mana in step with
+    // the weapon's speed (the main hand's swing only; a talent's extra strikes do not count)
+    const sm = CLASSES[p.cls].swingMana;
+    if (sm && done > 0 && p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * sm * p.st.wspd);
     talentSwingProc(p, t);
     SFX.play('swing');
     enterCombat(p);
@@ -453,7 +458,6 @@ function updatePlayer(p, dt) {
     if (p.tonic.left <= 0) { const name = p.tonic.name; p.tonic = null; recalcPlayer(p); UI.toast(`${name} has worn off.`, 'info'); UI.dirty(); }
   }
   if (tal(p, 'pom') && Game.t >= (p.pomReady || 0) && !p.auras.some((a) => a.id === 'pom')) addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 600, instant: '*', icon: ['eye', '#ffc0ff', '#600060'] }, p);
-  if (p.seetheAura || tal(p, 'seethe')) updateSeething(p);
   runQueue(p);
 
   const I = Input;

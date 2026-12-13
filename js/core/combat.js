@@ -67,6 +67,31 @@ function levelScale(src, tgt) {
   return clamp(1 + 0.03 * d, 0.7, 1.15);
 }
 
+// How much a pet's damage counts toward a creature's anger, against its owner's 1: a wolf or a
+// skeleton draws it on itself, an imp keeps out of it.
+function petThreat(pet) { return (pet.tpl.id === 'pet_wolf' ? 2.2 : pet.tpl.id === 'pet_skeleton' ? 1.8 : 0.6) * (1 + tal(pet.owner, 'petThreat')); }
+
+// Rage from a creature's blow: a steady amount, at most once a second, more for a crushing blow.
+// `hit` is the blow as the creature struck it, before the warrior's armor, shields and talents, so
+// a well-armored tank (or one whose shield or dodge stops the blow) is not starved of Rage.
+function rageFromBlow(p, hit) {
+  if (Game.t < (p.rageHitT || 0)) return;
+  p.rageHitT = Game.t + 1;
+  p.res = Math.min(p.st.maxRes, p.res + Math.max(4, (40 * hit) / p.st.maxHp) * (1 + tal(p, 'rage')));
+}
+// A creature's blow that reaches a hero (not damage over time): it feeds a warrior's Rage, and
+// Plated Faith gives a Dawnknight mana back, once a second. Gear that lifts Plated Faith past its
+// three ranks lifts only its armor: the mana it gives back stops at MANA_GUARD_MAX of the bar.
+const MANA_GUARD_MAX = 0.078;
+function blowStruck(tgt, src, o) { return tgt.kind === 'player' && src && src.kind === 'mob' && !o.dot; }
+function heroStruck(tgt, hit) {
+  if (tgt.resType === 'rage') rageFromBlow(tgt, hit);
+  else if (tgt.resType === 'mana' && tal(tgt, 'manaGuard') && Game.t >= (tgt.mgT || 0)) {
+    tgt.mgT = Game.t + 1;
+    tgt.res = Math.min(tgt.st.maxRes, tgt.res + tgt.st.maxRes * Math.min(MANA_GUARD_MAX, tal(tgt, 'manaGuard')));
+  }
+}
+
 function dealDamage(src, tgt, amt, school, o = {}) {
   if (!tgt || !tgt.alive) return 0;
   if (tgt.kind === 'mob' && tgt.state === 'evade') { ftext(tgt, 'Evade', '#ffffff', 0.85, 'status'); return 0; }
@@ -80,12 +105,15 @@ function dealDamage(src, tgt, amt, school, o = {}) {
     amt *= levelScale(src, tgt);
     if (src.kind === 'player' && hasFlag(src, 'stealth') && !o.dot) removeAura(src, 'stealth');
   }
+  const critK = o.crit ? (school === 'physical' || o.melee ? 2 : tal(talentOwner(src), 'ruin') ? 2 : 1.5) : 1;
+  const struck = blowStruck(tgt, src, o), hit = amt * critK; // the blow as struck, before the target's defences
   if (school === 'physical') amt *= 1 - armorDR(tgt.st.armor || 0, src ? src.level : 1);
   amt *= aMod(tgt, 'taken');
   if (tgt.T && tgt.T.taken) amt *= 1 - Math.min(0.3, tgt.T.taken);
   if (tgt.kind === 'player' && tgt.race === 'undead' && school === 'shadow') amt *= 0.88;
-  if (o.crit) amt *= school === 'physical' || o.melee ? 2 : tal(talentOwner(src), 'ruin') ? 2 : 1.5;
+  amt *= critK;
   amt = Math.max(1, Math.round(amt));
+  if (struck) heroStruck(tgt, hit); // a shield that soaks the blow still takes it
 
   // absorb shields
   let absorbed = 0;
@@ -113,12 +141,9 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   // threat & aggro
   if (tgt.kind === 'mob' && src) {
     const k = src.kind === 'totem' ? src.owner : src;
-    const mult = src.kind === 'pet' ? (src.tpl.id === 'pet_wolf' ? 2.2 : src.tpl.id === 'pet_skeleton' ? 1.8 : 0.6) * (1 + tal(src.owner, 'petThreat')) : 1;
-    tgt.threat.set(k, (tgt.threat.get(k) || 0) + amt * mult);
+    tgt.threat.set(k, (tgt.threat.get(k) || 0) + amt * (src.kind === 'pet' ? petThreat(src) : 1));
     if (tgt.state === 'idle') aggroMob(tgt, k);
   }
-  // rage from taking damage
-  if (tgt.kind === 'player' && tgt.resType === 'rage') tgt.res = Math.min(tgt.st.maxRes, tgt.res + (amt / tgt.st.maxHp) * 55 * (1 + tal(tgt, 'rage')));
   // breakable crowd control
   for (const a of tgt.auras) if (a.breakDmg) { a.dmgTaken = (a.dmgTaken || 0) + amt; if (a.dmgTaken > a.breakDmg * tgt.st.maxHp) a.dur = 0; }
   if (tgt.kind === 'player' && hasFlag(tgt, 'stealth')) removeAura(tgt, 'stealth');

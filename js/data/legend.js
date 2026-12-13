@@ -91,6 +91,9 @@ function setBonusFx(p, T) {
 // Every level-30 hero spends the ranks its own way (ch.legend), on four tracks of up to 15 ranks
 // each; 50 ranks fill three tracks and part of a fourth. Past the last rank, every 25,000 XP is
 // paid out as Rift Shards. legendFx adds a hero's spent ranks to p.T (talentFx calls it).
+// The first rank is about 90 kills of ordinary level-30 creatures (fewer in the Rift), the fiftieth
+// about 230, all fifty some 1.4 million experience: the first ranks come at the road's own pace and
+// the last are a long chase. RIFT=scan,max in tools/fightsim.mjs counts 15/15/15/5 of them.
 const LEGEND = {
   max: 50, trackCap: 15, overflow: 25000, overflowShards: 10,
   tracks: {
@@ -137,7 +140,16 @@ function setTooltipHTML(it, p) {
 // hero's own bracket). Under par is a bronze medal, under three quarters of it silver, under half
 // gold; silver opens two tiers at once and gold three (riftOpenCache). Never a gate: any clear opens
 // the next tier.
-const RIFT = { rooms: 3, hp: 0.14, dmg: 0.09, shards: 10, shardsTier: 4, maxTier: 20, lvl: 30, par: 360 };
+// hp, dmg: what each tier adds to the creatures' health and damage up to tier `knee`; hpLate and
+// dmgLate: what each tier adds from there on. The first eight tiers climb steeply, so a hero in the
+// story's epics meets a wall worth gearing for about a third of the way up; after it the health
+// still grows and the blows hardly, so the rest of the ladder asks for the class set, Legend ranks
+// and empowered gear rather than for ever more of the same. Measured with RIFT=scan in
+// tools/fightsim.mjs: the median tree clears tier 7 in epics, 12 with its set and 20 with every
+// rank and every piece empowered (it was 11, 15 and 20 at +14% health and +9% damage a tier).
+// par stays at 6 minutes: a tree's clear at its best tier takes 2.5 to 6 (median about 4), so bronze
+// marks the edge of a hero's reach and gold, under 3, the tiers a little below it.
+const RIFT = { rooms: 3, hp: 0.22, dmg: 0.12, knee: 8, hpLate: 0.12, dmgLate: 0.025, shards: 10, shardsTier: 4, maxTier: 20, lvl: 30, par: 360 };
 const RIFT_MODS = {
   hastened: { name: 'Hastened', text: 'Creatures move and strike faster.' },
   bulwark: { name: 'Bulwark', text: 'Creatures have 30% more health.' },
@@ -155,7 +167,10 @@ function riftMods(tier) {
   const rng = makeRng('rift-' + tier + '-' + todayKey());
   return rng.shuffle(Object.keys(RIFT_MODS)).slice(0, riftModCount(tier));
 }
-function riftScale(tier) { return { hp: 1 + RIFT.hp * (tier - 1), dmg: 1 + RIFT.dmg * (tier - 1) }; }
+function riftScale(tier) {
+  const early = Math.min(tier, RIFT.knee) - 1, late = Math.max(0, tier - RIFT.knee);
+  return { hp: 1 + RIFT.hp * early + RIFT.hpLate * late, dmg: 1 + RIFT.dmg * early + RIFT.dmgLate * late };
+}
 function riftShards(tier) { return RIFT.shards + RIFT.shardsTier * tier; }
 const RIFT_MEDALS = ['', 'bronze', 'silver', 'gold'];
 function riftMedal(secs) { const par = RIFT.par; return secs <= par * 0.5 ? 3 : secs <= par * 0.75 ? 2 : secs <= par ? 1 : 0; }
@@ -239,24 +254,29 @@ for (const o of SCREENS.fs5.objects) if (o.t === 'door' && o.to === 'oc1') o.her
 // ----------------------------------------------------------------- rare creatures and the world boss
 // One named rare per zone, on its far side map. It wears the painting of a creature that lives there,
 // larger; it is not always about (js/core/legend.js rolls for it when you walk in). Each has an affix
-// of its own (AFFIXES, below) that suits it.
+// of its own (AFFIXES, below) that suits it. A rare is a fair fight for any talent tree one level under
+// it without potions (tools/fightsim.mjs, the rares table): it hits about as hard as an elite, and its
+// health grows with its level a little faster than a creature's, since the hero who meets a late one
+// has a fuller kit (rareHpMul); its own `hp` sets one apart from the rest. Those that enrage do so
+// at a fifth of their health.
 const RARE = { chance: 0.45, retry: 150, gap: 600 };
 const RARES = {
-  brightvale: { id: 'rare_strawjack', base: 'scarecrow', screen: 'bv7', name: 'Old Strawjack', prefix: "Strawjack's", affix: 'swift', lvl: 7, ab: [{ t: 'stomp', name: 'Scythe Sweep', cd: 9, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.3 }] },
-  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", affix: 'bloodthirsty', lvl: 7, ab: [{ t: 'charge', cd: 9, name: 'Carrion Dive' }, { t: 'enrage', hp: 0.3 }] },
-  greywood: { id: 'rare_thane', base: 'barrow_wight', screen: 'gw8', name: 'The Hollow Thane', prefix: "Thane's", affix: 'warded', lvl: 11, ab: [{ t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'stomp', name: 'Barrow Cleave', cd: 10, r: 110, mult: 1.6 }] },
-  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", affix: 'warded', lvl: 15, ab: [{ t: 'bash', cd: 11, dur: 2, name: 'Shell Ram' }, { t: 'enrage', hp: 0.25 }] },
+  brightvale: { id: 'rare_strawjack', base: 'scarecrow', screen: 'bv7', name: 'Old Strawjack', prefix: "Strawjack's", affix: 'swift', lvl: 7, ab: [{ t: 'stomp', name: 'Scythe Sweep', cd: 9, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.2 }] },
+  scorchfield: { id: 'rare_gorefeather', base: 'carrion_vulture', screen: 'sf7', name: 'Gorefeather', prefix: "Gorefeather's", affix: 'bloodthirsty', lvl: 7, ab: [{ t: 'charge', cd: 9, name: 'Carrion Dive' }, { t: 'enrage', hp: 0.2 }] },
+  greywood: { id: 'rare_thane', base: 'barrow_wight', screen: 'gw8', name: 'The Hollow Thane', prefix: "Thane's", affix: 'warded', lvl: 11, hp: 1.15, ab: [{ t: 'web', cd: 13, dur: 3, name: 'Grave Chill' }, { t: 'stomp', name: 'Barrow Cleave', cd: 10, r: 110, mult: 1.6 }] },
+  saltmarsh: { id: 'rare_ironshell', base: 'snapper', screen: 'sm7', name: 'Ironshell', prefix: "Ironshell's", affix: 'warded', lvl: 15, hp: 0.9, ab: [{ t: 'bash', cd: 11, dur: 2, name: 'Shell Ram' }, { t: 'enrage', hp: 0.2 }] },
   duskfen: { id: 'rare_rot', base: 'rot_treant', screen: 'df7', name: 'Grandfather Rot', prefix: "Grandfather's", affix: 'packleader', lvl: 19, ab: [{ t: 'stomp', name: 'Root Slam', cd: 9, r: 120, mult: 1.6 }, { t: 'heal', cd: 14, mult: 0.12, cast: 2 }] },
-  cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", affix: 'smoldering', lvl: 23, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
-  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9, name: 'Crashing Horns' }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
-  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8, name: 'Rime Leap' }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.3 }] },
-  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, ab: [{ t: 'charge', cd: 8, name: 'Glimmer Rush' }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
-  starscar: { id: 'rare_glasstooth', base: 'glassback_basilisk', screen: 'ss3', name: 'Old Glasstooth', prefix: "Glasstooth's", affix: 'warded', lvl: 30, ab: [{ t: 'charge', cd: 9, name: 'Glass Rush' }, { t: 'stomp', name: 'Shard Burst', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.3 }] },
+  cinderpeak: { id: 'rare_widow', base: 'ash_wraith', screen: 'cp7', name: 'The Ashen Widow', prefix: "Widow's", affix: 'smoldering', lvl: 23, hp: 1.3, ab: [{ t: 'nova', name: 'Cinder Veil', cd: 12, r: 150, mult: 1.7, cast: 2, school: 'fire' }] },
+  thunderfern: { id: 'rare_grandhorn', base: 'hornback', screen: 'tb7', name: 'Grandhorn', prefix: "Grandhorn's", affix: 'stormcalled', lvl: 25, ab: [{ t: 'charge', cd: 9, name: 'Crashing Horns' }, { t: 'stomp', name: 'Earthshaker', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.2 }] },
+  frostspire: { id: 'rare_rimefang', base: 'rime_cat', screen: 'fs7', name: 'Rimefang the White', prefix: "Rimefang's", affix: 'frostbound', lvl: 25, ab: [{ t: 'charge', cd: 8, name: 'Rime Leap' }, { t: 'poison', chance: 0.25, mult: 0.7, dur: 8, name: 'Frostbite' }, { t: 'enrage', hp: 0.2 }] },
+  starfall: { id: 'rare_glimmerclaw', base: 'prism_stalker', screen: 'sr7', name: 'Glimmerclaw', prefix: "Glimmerclaw's", affix: 'swift', lvl: 30, hp: 1.3, ab: [{ t: 'charge', cd: 8, name: 'Glimmer Rush' }, { t: 'nova', name: 'Prism Burst', cd: 13, r: 150, mult: 1.6, cast: 1.8, school: 'arcane' }] },
+  starscar: { id: 'rare_glasstooth', base: 'glassback_basilisk', screen: 'ss3', name: 'Old Glasstooth', prefix: "Glasstooth's", affix: 'warded', lvl: 30, ab: [{ t: 'charge', cd: 9, name: 'Glass Rush' }, { t: 'stomp', name: 'Shard Burst', cd: 10, r: 115, mult: 1.6 }, { t: 'enrage', hp: 0.2 }] },
 };
-RARES.amberfall = { id: 'rare_emberpelt', base: 'bracken_lynx', screen: 'af5', name: 'Emberpelt', prefix: "Emberpelt's", affix: 'swift', lvl: 19, ab: [{ t: 'charge', cd: 8, name: 'Ember Pounce' }, { t: 'stomp', name: 'Raking Fury', cd: 10, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.3 }] };
+RARES.amberfall = { id: 'rare_emberpelt', base: 'bracken_lynx', screen: 'af5', name: 'Emberpelt', prefix: "Emberpelt's", affix: 'swift', lvl: 19, ab: [{ t: 'charge', cd: 8, name: 'Ember Pounce' }, { t: 'stomp', name: 'Raking Fury', cd: 10, r: 105, mult: 1.5 }, { t: 'enrage', hp: 0.2 }] };
+function rareHpMul(r) { return (1.125 + 0.0375 * (r.lvl - 7)) * (r.hp || 1); }
 for (const z in RARES) {
   const r = RARES[z], b = MOBS[r.base];
-  MOBS[r.id] = Object.assign({}, b, { name: r.name, rank: 'elite', rare: z, sprite: b.sprite || r.base, size: (b.size || 1) * 1.35, hpMul: 1.5, dmgMul: 1.1, xp: 2, social: 0, neutral: 0, flee: 0, ab: r.ab, lootPrefix: r.prefix, money: 1 });
+  MOBS[r.id] = Object.assign({}, b, { name: r.name, rank: 'elite', rare: z, sprite: b.sprite || r.base, size: (b.size || 1) * 1.35, hpMul: rareHpMul(r), dmgMul: 0.95, xp: 2, social: 0, neutral: 0, flee: 0, ab: r.ab, lootPrefix: r.prefix, money: 1 });
 }
 // Affixes: a named trait shown in gold over a creature's name. Rift champions carry them (one from
 // tier 3, two from tier 8, three from tier 14), as do the Heroic Citadel's Dreadguards (one each),
@@ -303,8 +323,9 @@ const GLEAM_NAMES = {
   star_scarab: 'Old Lapis', glassback_basilisk: 'Prismback', starsand_elemental: 'The Wandering Dune', duskhand_raider: 'Veiled Saresh', duskhand_glassbinder: 'Binder Oskeh',
 };
 Object.assign(GLEAM_NAMES, { leafdrift_sprite: 'Scarletwhirl', bracken_lynx: 'Copperjaw', duskwing_moth: 'Lanternwing', coven_tapper: 'Tapper Grudge' });
-// Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls.
-MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 2, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
+// Voidmaw sleeps in a crater off Comet's Wake and is back a while after it falls. A world boss for a
+// full kit: some six times a common creature's health (hpMul 1.67 on the boss rank's 4.2).
+MOBS.voidmaw = { name: 'Voidmaw, the Star-Eater', arch: 'bear', rank: 'boss', size: 2.1, col: '#2a1a4a', col2: '#a060ff', hpMul: 1.67, dmgMul: 1.12, world: 1, respawn: 1200, lootPrefix: "Voidmaw's",
   ab: [{ t: 'stomp', name: 'Starquake', cd: 9, r: 150, mult: 1.7 }, { t: 'nova', name: 'Void Breath', cd: 14, r: 210, mult: 2.1, cast: 2.4, school: 'shadow' },
     { t: 'summon', at: [0.66, 0.33], mob: 'comet_drake', n: 2 }, { t: 'enrage', hp: 0.15 }],
   phases: [{ at: 0.5, yell: 'Voidmaw howls, and the stars it swallowed come crashing down!', cdMul: 0.9,

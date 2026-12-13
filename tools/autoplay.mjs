@@ -7,7 +7,10 @@
 // upgrades when they fell, dry spells, rare-find gaps, gold by source and sink, and potions.
 // --shop buys a mount at 10 and Swift Riding at 25; --bands fails a run whose ledger is out of band.
 // --boon plays an alt with Heir's Boon (the player already has a level-30 hero): creatures give 40% more.
+// --seed N (or SEED=N) makes the run repeatable: the same seed plays the same game (tools/load.mjs).
+// Unseeded is the default, as CI runs it. The last line is the run as JSON, for tools/scorecard.mjs.
 import { loadGame } from './load.mjs';
+import { treeOf, specOf, NEAR, holdFirst } from './spec.mjs';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
@@ -16,8 +19,9 @@ const QUIET = args.includes('--quiet');
 const MAX_HOURS = +arg('hours', 45);
 // TALENTS=none plays without talents, 0/1/2 (or --tree n) a tree; otherwise the class's main tree
 const TAL = process.env.TALENTS || arg('tree', 'main');
+const SEED = arg('seed', process.env.SEED || '');
 
-const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+const G = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js'], { seed: SEED });
 G.Input = { left: false, right: false, jumpPressed: false, dropPressed: false };
 G.Store.get = (k, f) => f; G.Store.set = () => true;
 const { Game, SCREENS, NPCS, QUESTS, MOBS, ZONES, ZONE_ORDER, CLASSES } = G;
@@ -45,6 +49,23 @@ const LOOT = { drops: {}, n: {}, up: {}, bandN: {}, bandUp: {}, tl: 0, tlDead: 0
 const eqGap = () => { const g = Game.t - LOOT.lastEq; if (g > Math.max(0, ...LOOT.eqGaps)) LOOT.worst = `L${LOOT.lastEqL}-${Game.player.level}`; LOOT.eqGaps.push(g); };
 const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const rareFound = () => { LOOT.rareGaps.push(LOOT.since); LOOT.since = 0; };
+// The purse on reaching each level, and the levels at which the big purchases could first be paid for:
+// a mount from its level and Swift Riding from its own, each the moment the purse covers it after what
+// is already set aside (with --shop, the levels they were bought at).
+const ECO = { lvl: 0, purse: {}, mountL: 0, swiftL: 0, held: 0 };
+function ecoLevel() {
+  ECO.lvl = p.level; ECO.purse[p.level] = p.money;
+}
+function ecoAfford() {
+  if (SHOP) {
+    if (!ECO.mountL && G.ownMount('courser')) ECO.mountL = p.level;
+    if (!ECO.swiftL && p.ch.swift) ECO.swiftL = p.level;
+    return;
+  }
+  const c = G.MOUNTS.courser;
+  if (!ECO.mountL && p.level >= c.lvl && p.money - ECO.held >= c.price) { ECO.mountL = p.level; ECO.held += c.price; }
+  if (ECO.mountL && !ECO.swiftL && G.SWIFT && p.level >= G.SWIFT.lvl && p.money - ECO.held >= G.SWIFT.price) { ECO.swiftL = p.level; ECO.held += G.SWIFT.price; }
+}
 const _roll = G.rollLoot;
 G.rollLoot = function (m, p) {
   const out = _roll(m, p);
@@ -154,20 +175,12 @@ function goTo(screen, x) {
 }
 
 // ------------------------------------------------------------ fighting
-// How each talent tree is played. style: 'caster' holds back and casts, 'melee' closes in and keeps
-// swinging, 'bear' fights in Elderbark Form. hands: what the tree arms itself with.
-const SPEC = {
-  warrior: [{ hands: '2h' }, { hands: 'dual' }, { hands: 'shield' }],
-  paladin: [{ hands: 'shield' }, { hands: 'shield' }, { hands: '2h' }],
-  shaman: [{ style: 'caster' }, { style: 'melee', hands: '2h' }, { style: 'caster', hands: 'shield' }],
-  druid: [{ style: 'caster' }, { style: 'bear' }, { style: 'caster' }],
-};
-const TREE = TAL === 'none' ? -1 : TAL === 'main' ? G.TALENT_MAIN[CLS] : +TAL;
-const spec = (SPEC[CLS] || [])[TREE] || {};
+// How each talent tree is played and armed: tools/spec.mjs, shared with tools/fightsim.mjs.
+const TREE = treeOf(G, CLS, TAL);
+const spec = specOf(CLS, TREE);
 const HEALS = ['p_heal', 'pr_mend', 's_heal'];
 const BIG_HEALS = ['p_sunburst', 's_tide', 'd_grove']; // the healing trees' own spells
 const DOTS = { w_rend: 'rend', h_venom: 'venom', pr_blight: 'blight', wl_curse: 'wither', d_moon: 'moonbeam' };
-const NEAR = ['p_consec', 'w_slam', 'm_burst', 'r_whirl', 'd_tempest', 'pr_terrify', 'm_ring', 'w_cyclone', 'pr_nova', 'p_dawnwall']; // around the hero: only with a foe at hand
 // The abilities a hero's talents improve are used first, the tree's own spell before all.
 let favKey = '', fav = new Set();
 function favored() {
@@ -185,12 +198,12 @@ function favored() {
 // Faith...), and what the cast costs with it.
 const instant = (a) => (a.cast ? G.instantAura(p, a) : null);
 const costOf = (a) => { const i = instant(a); return i && i.free ? 0 : G.playerCost(p, a); };
-const seething = (a) => G.tal(p, 'seethe') > 0 && p.resType === 'rage' && !['w_finish', 'w_iron', 'w_charge'].includes(a.id) && p.res - costOf(a) < G.SEETHE_RAGE;
 function useAbilities(m) {
   const f = favored(), hp = p.hp / p.st.maxHp, near = G.inMelee(p, m), foes = attackers().length;
   // a cast an aura has just made instant goes first, then the tree's spell, then what the talents improve
   const rank = (a) => { const i = instant(a); return i && i.instant !== '*' ? 3 : a.talent ? 2 : f.has(a.id) ? 1 : 0; };
-  const abil = CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl);
+  // (a pack at hand is frozen or stunned first: spec.mjs holdFirst)
+  const abil = holdFirst(G, p, CLASSES[p.cls].abilities.filter((a) => a.lvl <= p.level && G.knowsAbility(p, a)).sort((a, b) => rank(b) - rank(a) || b.lvl - a.lvl));
   // the Wildwarden's Elderbark tree fights in its form; the other trees take it only against the strong
   if (p.cls === 'druid' && G.knowsAbility(p, G.ABIL.d_bear)) {
     const want = spec.style === 'bear' || (spec.style !== 'caster' && m.rank !== 'normal');
@@ -219,12 +232,12 @@ function useAbilities(m) {
     if (a.id === 'd_vines' && near) continue;
     if (['w_iron', 'p_ward', 'r_blur'].includes(a.id) && hp > 0.4) continue;
     if (a.id === 'w_charge' && Math.abs(p.x - m.x) < 80) continue;
-    // Seething: a Warrior keeps its Rage above the line and spends only what is over it
-    if (seething(a) && hp > 0.35) continue;
     if (a.id === 's_totem' && Game.units.some((u) => u.kind === 'totem')) continue;
     if (NEAR.includes(a.id) && !near) continue;
-    // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon)
-    if (spec.style === 'melee' && a.cast && near && !HEALS.includes(a.id)) continue;
+    // a melee tree keeps swinging: no long casts with the foe at hand (a cast stops the weapon; one an
+    // aura has made instant does not), once it knows an instant strike to swing between (before that,
+    // its bolt is all it has)
+    if (spec.style === 'melee' && a.cast && !instant(a) && near && !HEALS.includes(a.id) && abil.some((b) => !b.cast && b.range === 'melee')) continue;
     const before = p.res, gcd = p.gcd;
     G.useAbility(p, a);
     if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
@@ -297,24 +310,32 @@ function fight(m) {
 }
 // a pet master lets the pet carry the fight (the first talent of the pet trees)
 function petMaster() { return G.tal(p, 'lead') > 0; }
+// the share of the mana bar the bot sits down below, and the share it rests up to: a pet master's pet
+// does the work, a hero whose weapon blows restore mana (CLASSES.swingMana) earns it back in the fight,
+// and a hunter's bow shoots on with the mana gone (its shots are a burst on top, not the fight)
+function manaRest() { return petMaster() ? [0.2, 0.5] : CLASSES[p.cls].swingMana || p.cls === 'hunter' ? [0.3, 0.7] : [0.45, 0.85]; }
 function petHurt(below) { return petMaster() && p.pet && p.pet.alive && p.pet.hp / p.pet.st.maxHp < below; }
 function attackers() { return Game.units.filter((u) => u.kind === 'mob' && u.alive && u.state === 'chase'); }
 
 // ------------------------------------------------------------ gear & bags
 // Does a piece suit the way the hero's tree arms itself? A two-hander tree passes one-handers and
-// shields by, a shield or dual-wield tree passes two-handers by, a dual-wield tree shields too.
+// shields by once it holds a two-hander (until then a better one-hander is still a better weapon),
+// a shield or dual-wield tree passes two-handers by, a dual-wield tree shields too.
 function suits(it) {
   if (!spec.hands || !it) return true;
-  if (it.slot === 'weapon') return spec.hands === '2h' ? G.isTwoHand(it) : !G.isTwoHand(it);
+  if (it.slot === 'weapon') return spec.hands === '2h' ? G.isTwoHand(it) || !G.isTwoHand(p.equip.weapon) : !G.isTwoHand(it);
   if (it.slot === 'offhand') return spec.hands === 'shield';
   return true;
 }
 function tidyBags() {
   for (let i = 0; i < p.bags.length; i++) if (p.bags[i] && p.bags[i].kind === 'bag') G.equipBag(p, i);
   // twice over: a one-hander taken up in place of a staff frees the hand for an orb passed by earlier
+  // (a weapon the tree does not fight with is swapped out at once, and so is a two-hander tree's
+  // one-hander when its first two-hander turns up)
   for (let pass = 0; pass < 2; pass++) for (let i = 0; i < p.bags.length; i++) {
     const it = p.bags[i];
-    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p, it) > G.wornScore(p, it) + 0.01 || (it.slot === 'weapon' && !suits(p.equip.weapon)))) { G.equipItem(p, i); stats.upgrades++; }
+    const swap = it && it.slot === 'weapon' && (!suits(p.equip.weapon) || (spec.hands === '2h' && G.isTwoHand(it) && !G.isTwoHand(p.equip.weapon)));
+    if (it && it.kind === 'equip' && !G.canEquip(p, it) && suits(it) && (G.itemScore(p, it) > G.wornScore(p, it) + 0.01 || swap)) { G.equipItem(p, i); stats.upgrades++; }
   }
   // who can wield two weapons keeps the best spare one-hander in the off hand, if it beats what is there
   if (G.CLASSES[p.cls].dualOff && spec.hands !== 'shield' && spec.hands !== '2h') for (let i = 0; i < p.bags.length; i++) {
@@ -342,7 +363,8 @@ function spawnLvl(screen, mobs) {
   return lo;
 }
 const zoneOpen = (q) => ZONES[SCREENS[NPCS[q.giver].screen].zone].lvl[0] <= p.level;
-// a quest the hero keeps dying on (a boss, mostly) waits for the next level, or half an hour at the last one
+// a quest the hero keeps dying on (a boss, mostly, or a road to its giver through creatures above
+// the hero's level) waits for the next level, or half an hour at the last one
 const tooHard = new Map(), diedOn = {};
 const setAside = (q) => { const h = tooHard.get(q.id); return !!h && p.level <= h.lvl && Game.t - h.t < 1800; };
 
@@ -351,14 +373,14 @@ const stood = new Set();
 function plan() {
   const qs = Object.values(QUESTS);
   // 1. hand in completed quests
-  const ready = qs.filter((q) => G.questStatus(p, q) === 'complete').sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
+  const ready = qs.filter((q) => G.questStatus(p, q) === 'complete' && !setAside(q)).sort((a, b) => dist(Game.screen.id, NPCS[G.questFinisher(a)].screen) - dist(Game.screen.id, NPCS[G.questFinisher(b)].screen));
   if (ready.length) return { kind: 'turnin', q: ready[0] };
   // 2. pick up quests (earliest zone first, nearest giver)
   // quests of every zone reached so far (not only the one stood in: a side country like Thunderfern
   // lies off an earlier zone's road, and the plan must not change with each step across a border)
   reached = Math.max(reached, ROUTE.indexOf(Game.screen.zone)); stood.add(Game.screen.zone);
   // (a bounty only from a town of a zone already stood in: not a march across the map, at level 2, to the other people's home)
-  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone))).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const avail = qs.filter((q) => G.questStatus(p, q) === 'available' && q.lvl >= p.level - 3 && zoneOpen(q) && zoneIdx(q) <= Math.max(reached, 2) && (!q.daily || stood.has(SCREENS[NPCS[q.giver].screen].zone)) && !setAside(q)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   if (avail.length) return { kind: 'accept', q: avail[0] };
   // 3. work on active objectives, nearest first
   const tasks = [];
@@ -372,7 +394,7 @@ function plan() {
   }
   const all = tasks.length;
   for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (setAside(t.q) || spawnLvl(t.screen, t.kind === 'hunt' ? t.mobs : null) > p.level) tasks.splice(i, 1); }
-  let waiting = all > tasks.length;
+  let waiting = all > tasks.length || qs.some((q) => setAside(q) && G.questStatus(p, q) !== 'done');
   tasks.sort((a, b) => dist(Game.screen.id, a.screen) - dist(Game.screen.id, b.screen));
   // keep to the objective in hand while it stands: two equally near ones would otherwise swap at every map border
   const same = task && task.o && tasks.find((t) => t.q === task.q && t.o === task.o);
@@ -380,7 +402,7 @@ function plan() {
   if (tasks.length) return tasks[0];
   // 4. nothing in hand: take up the quests outgrown while busy in a side country (the road on may
   // hang on them) before falling back on grinding
-  const open = qs.filter((q) => G.questStatus(p, q) === 'available' && !q.daily).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
+  const open = qs.filter((q) => G.questStatus(p, q) === 'available' && !q.daily && !setAside(q)).sort((a, b) => zoneIdx(a) - zoneIdx(b) || dist(Game.screen.id, NPCS[a.giver].screen) - dist(Game.screen.id, NPCS[b.giver].screen));
   const old = open.find((q) => q.lvl < p.level - 3);
   if (old) return { kind: 'accept', q: old };
   // 5. nothing left: grind near the next quest's level; with no such quest, any that is still open
@@ -404,7 +426,7 @@ function plan() {
 }
 
 // ------------------------------------------------------------ main loop
-const stats = { deaths: 0, upgrades: 0, grindKills: 0, zones: {}, stuck: 0 };
+const stats = { deaths: 0, upgrades: 0, grindKills: 0, zones: {}, stuck: 0, diedLvl: [] };
 let lastProgress = 0, lastKey = '';
 const zoneLog = [];
 let curZone = null;
@@ -441,17 +463,20 @@ while (Game.t < MAX_HOURS * 3600) {
     if (typeof G.buySwift === 'function' && !p.ch.swift && p.level >= G.SWIFT.lvl && G.heroMount(p.ch) && p.money >= G.SWIFT.price) { const m0 = p.money; G.buySwift(p); led('swift', p.money - m0); if (p.money < m0) log(`learned Swift Riding for ${G.fmtMoney(m0 - p.money)}`); }
   }
   if (p.done.has('sr_vhalor')) break;
+  if (p.level !== ECO.lvl) ecoLevel();
+  ecoAfford();
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
   if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
   if (!p.alive) {
     stats.deaths++; stats.diedAt = stats.diedAt || {}; stats.diedAt[Game.screen.id] = (stats.diedAt[Game.screen.id] || 0) + 1;
+    stats.diedLvl.push(p.level);
     const last = recent.filter((r) => Game.t - r.t < 12);
     const by = {}; for (const r of last) by[r.src + ' ' + r.school] = (by[r.src + ' ' + r.school] || 0) + r.d;
-    if (task && task.q && (task.kind === 'hunt' || task.kind === 'gather')) {
+    if (task && task.q) { // on the way to a giver or back as much as on the hunt itself
       const k = task.q.id + ':' + p.level;
       if ((diedOn[k] = (diedOn[k] || 0) + 1) % 5 === 0) { tooHard.set(task.q.id, { lvl: p.level, t: Game.t }); stats.aside = (stats.aside || 0) + 1; log('set aside for now:', task.q.name); task = null; }
     }
-    log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by));
+    log('died in', Game.screen.name, 'maxHp', p.st.maxHp, 'armor', p.st.armor, JSON.stringify(by), 'on', task ? `${task.kind} ${task.q ? task.q.id : task.mobs || ''} @${task.screen || ''}` : 'no task');
     G.UI.closeWin = () => {}; G.releaseSpirit(p); Game.update(dt); continue;
   }
   // zone tracking
@@ -463,11 +488,11 @@ while (Game.t < MAX_HOURS * 3600) {
   if (foes.length && !Game.transition) {
     foes.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
     fight(p.target && p.target.alive && foes.includes(p.target) ? p.target : foes[0]);
-  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.2 : 0.45)) || petHurt(0.5)) && !Game.transition) {
-    // rest until mostly topped up, like a player would; a pet master waits for the pet, and needs less mana
+  } else if ((resting || p.hp / p.st.maxHp < 0.6 || (p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[0]) || petHurt(0.5)) && !Game.transition) {
+    // rest until mostly topped up, like a player would; a pet master waits for the pet (manaRest)
     stop();
-    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.5 : 0.85)) || petHurt(0.85);
-    const why = p.hp / p.st.maxHp < 0.92 ? 'health' : p.resType === 'mana' && p.res / p.st.maxRes < (petMaster() ? 0.5 : 0.85) ? 'mana' : 'pet';
+    resting = p.hp / p.st.maxHp < 0.92 || (p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[1]) || petHurt(0.85);
+    const why = p.hp / p.st.maxHp < 0.92 ? 'health' : p.resType === 'mana' && p.res / p.st.maxRes < manaRest()[1] ? 'mana' : 'pet';
     if (resting) (stats.restFor || (stats.restFor = {}))[why] = ((stats.restFor || {})[why] || 0) + dt;
     if (petHurt(0.6) && !p.cast && !G.inCombat(p)) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']); // the call mends it at once
     if ((p.cls === 'hunter' || p.cls === 'warlock') && G.knowsAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']) && !(p.pet && p.pet.alive) && !p.cast) G.useAbility(p, G.ABIL[p.cls === 'hunter' ? 'h_wolf' : 'wl_imp']);
@@ -570,6 +595,8 @@ const faucets = Object.entries(LED).filter(([, v]) => v > 0).sort((a, b) => b[1]
 const earned = faucets.reduce((a, [, v]) => a + v, 0);
 console.log(`ECONOMY faucets ${faucets.map(([k, v]) => `${k} ${money(v)} (${pc(v, earned)})`).join(', ')}`);
 console.log(`ECONOMY sinks ${sinks.map(([k, v]) => `${k} ${money(v)}`).join(', ') || 'none'}; purse ${G.fmtMoney(p.money)}`);
+console.log(`ECONOMY purse on reaching level ${[5, 10, 15, 20, 25, 30].filter((L) => ECO.purse[L] != null).map((L) => `${L} ${money(ECO.purse[L])}`).join(', ')}`);
+console.log(`ECONOMY ${SHOP ? 'bought' : 'could pay for'} a mount (sold from level ${G.MOUNTS.courser.lvl}) ${ECO.mountL ? 'at level ' + ECO.mountL : 'not by the end'}, Swift Riding (from level ${G.SWIFT ? G.SWIFT.lvl : '-'}) ${ECO.swiftL ? 'at level ' + ECO.swiftL : 'not by the end'}`);
 const potLeft = p.bags.reduce((n, it) => n + (it && it.kind === 'potion' ? it.count : 0), 0);
 // what is left that still matters: potions of a kind the hero drinks, of the two strongest tiers they can drink
 const useful = (it) => { const d = G.POTIONS[it.pid], tiers = Object.values(G.POTIONS).filter((x) => x.type === d.type && x.req <= p.level).map((x) => x.amount).sort((a, b) => b - a); return (d.type === 'hp' || p.resType === 'mana') && d.amount >= (tiers[1] || 0); };
@@ -589,5 +616,11 @@ const spent = p.money - owed;
 const ecoBad = spent < 200000 || spent > 800000;
 if (lootBad.length) console.log(`LOOT OUT OF BAND: ${lootBad.join('; ')}`);
 if (ecoBad) console.log(`ECONOMY OUT OF BAND: ${spent < 0 ? '-' : ''}${money(spent)} left after a mount${G.SWIFT ? ' and Swift Riding' : ''}${SHOP ? '' : ' (reckoned)'} (want 20g to 80g)`);
+// the run in one line, for tools/scorecard.mjs: game seconds spent fighting, resting for health and
+// for mana, and on the road (travel and the rest), and the deaths, those of the first hour apart
+const rf = stats.restFor || {}, secs = (v) => Math.round(v || 0);
+console.log(JSON.stringify({ cls: CLS, tree: TREE, seed: SEED === '' ? null : /^\d+$/.test(SEED) ? +SEED : SEED, won, level: p.level, total: secs(Game.t), fight: secs(stats.tFight), restHp: secs(rf.health), restMana: secs(rf.mana), restPet: secs(rf.pet),
+  travel: secs(Game.t - (stats.tFight || 0) - (stats.tRest || 0)), deaths: stats.deaths, deathsL1to6: stats.diedLvl.filter((L) => L <= 6).length,
+  purse: p.money, mountL: ECO.mountL || null, swiftL: ECO.swiftL || null, upPct: nDrops ? Math.round((nUp / nDrops) * 100) : null, thin: thin.length, dryMax: secs(dryMax) }));
 if (args.includes('--check') && !won) process.exit(1);
 if (args.includes('--bands') && (lootBad.length || ecoBad)) process.exit(2);

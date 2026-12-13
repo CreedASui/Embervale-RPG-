@@ -321,16 +321,22 @@ function playerCost(p, ab) {
   const base = abilityCost(ab, p.kind === 'player' ? abilityLevel(p, ab) : p.level);
   if (!base || p.kind !== 'player') return base;
   const red = Math.min(0.9, tal(p, 'cost') + tal(p, 'cost_' + ab.id));
-  return Math.round(base * (1 - red));
+  // a tree whose pace is cut (TREE_PACE) spends mana in step with the damage it deals
+  const pace = p.resType === 'mana' && p.st && p.st.pace < 1 ? p.st.pace : 1;
+  return Math.round(base * (1 - red) * pace);
 }
 // The equip-effect share of a p.T key.
+// Ranks that gear lifts a talent by count as gear too: Lance of the Just lifted to eight ranks
+// would otherwise take 24 sec off a 20 sec cooldown.
 function gearFx(p, k) {
   let v = 0;
   for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx[k]) v += it.fx[k]; }
+  for (const id in p.talents || {}) { const t = TALENT_BY_ID[id]; if (t && t.fx && t.fx[k]) v += t.fx[k] * talentBonus(p, id); }
   return v;
 }
-// Gear can at most halve a cooldown or a cast time; talents keep their full cut.
-function cutBy(p, key, base) { const g = gearFx(p, key); return tal(p, key) - g + Math.min(g, base * 0.5); }
+// Talents keep their full cut of a cooldown or a cast time, and gear can at most halve what they
+// leave: Solar Lance, cut to 11 sec by Lance of the Just, comes down to 5.5 sec with gear, not 1.
+function cutBy(p, key, base) { const g = gearFx(p, key), t = tal(p, key) - g; return t + Math.min(g, Math.max(0, base - t) * 0.5); }
 function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - cutBy(p, 'cd_' + ab.id, ab.cd)) : 0; }
 function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - cutBy(p, 'cast_' + ab.id, ab.cast)) : 0; }
 
@@ -405,23 +411,27 @@ function staticCharge(op, o) {
   ftext(op, 'Static Build-up!', '#a0d0ff', 0.9);
 }
 
-// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant. The count goes
-// on while one waits, so a Mend saved for later stays ready.
+// Kindled Faith: every few Hallowed Bolts that land make the next Mend instant, and the bolt that
+// does gives back part of its cost (ECHO_REFUND). The count goes on while one waits, so a Mend saved
+// for later stays ready.
 function kindleCharge(op) {
   op.kindleN = (op.kindleN || 0) + 1;
   if (op.kindleN < Math.max(2, 5 - op.T.kindle)) return;
   op.kindleN = 0;
+  if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.pr_bolt) * ECHO_REFUND);
   addAura(op, { id: 'kindle_up', name: 'Kindled Faith', dur: 10, instant: 'pr_mend', desc: 'Your next Mend is instant.', icon: ['heart', '#ffe0a0', '#804020'] }, op);
 }
 
 // Marrow Splinters: a Bone Lance bursts into splinters that strike every enemy behind its
-// target, on its footing, within 300 px.
+// target, on its footing, within 300 px, that is already in the fight. A creature standing idle
+// behind is spared: the splinters of a first-row talent must not pull the next camp into every
+// fight (a Deathcaller died 50-70 times on the road to 30 when they did, and 2-6 times since).
 function splinterBehind(op, tgt, amt) {
   const dir = Math.sign(tgt.x - op.x) || op.facing, hit = [];
   for (const e of Game.units) {
-    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e)) continue;
+    if (e === tgt || !e.alive || e.kind === 'totem' || !isHostile(op, e) || !sameLevel(tgt, e) || (e.kind === 'mob' && e.state !== 'chase')) continue;
     const d = (e.x - tgt.x) * dir;
-    if (d > 0 && d <= 300) hit.push(e);
+    if (d >= 0 && d <= 300) hit.push(e); // one standing at its very spot (a pack bunches up) is struck too
   }
   for (const e of hit) {
     spawnFx('drain', tgt.x, tgt.y - tgt.h * 0.5, { tx: e.x, ty: e.y - e.h * 0.5, color: SCHOOL_COLOR.shadow });
@@ -445,15 +455,16 @@ function swarmLeap(c, dead) {
   });
 }
 
-// Seething: a Warrior's attacks quicken while its Rage is at SEETHE_RAGE or more (updatePlayer).
-const SEETHE_RAGE = 60;
-function updateSeething(p) {
-  const v = tal(p, 'seethe'), want = v > 0 && p.resType === 'rage' && p.res >= SEETHE_RAGE;
-  const a = p.seetheAura && p.auras.includes(p.seetheAura) ? p.seetheAura : null;
-  // it lasts as long as the Rage does: a duration past 1e4 shows no countdown
-  if (want && !a) p.seetheAura = addAura(p, { id: 'seethe', name: 'Seething', dur: 1e5, mods: { haste: 1 + v }, tal: 'w_fury', desc: `Rage at ${SEETHE_RAGE} or more quickens your attacks.`, icon: ['fist', '#e05030', '#300800'] }, p);
-  else if (a && !want) { removeAura(p, 'seethe'); p.seetheAura = null; }
-  else if (a) { a.mods.haste = 1 + v; a.dur = 1e5; }
+// Seething: every ability that spends Rage stokes a Warrior's fury, and its attacks quicken for
+// SEETHE_DUR seconds (executeAbility). Spending is what feeds it, so a Warrior fights as it always
+// would: the old rule (faster while Rage was held at 60) made holding Rage cost more than it gave.
+const SEETHE_DUR = 6;
+function stokeSeething(p) {
+  const v = tal(p, 'seethe');
+  if (!(v > 0) || p.resType !== 'rage') return;
+  const a = p.auras.find((x) => x.id === 'seethe');
+  if (a) { a.dur = a.max = SEETHE_DUR; a.mods.haste = 1 + v; return; }
+  addAura(p, { id: 'seethe', name: 'Seething', dur: SEETHE_DUR, mods: { haste: 1 + v }, tal: 'w_fury', desc: 'Spent Rage quickens your attacks.', icon: ['fist', '#e05030', '#300800'] }, p);
 }
 
 // After a hit landed: leech, procs and capstones.
@@ -482,18 +493,22 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       addAura(op, { id: 'nightfall', name: "Night's Harvest", dur: 12, instant: 'wl_bolt', icon: ['moon', '#a060ff', '#200040'] }, op);
       ftext(op, "Night's Harvest!", '#c080ff', 0.9);
     }
-    // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again
+    // Echoing Thunder: a Lightning Bolt, or any strike of a Skyfall Chain, may strike again, and
+    // each echo gives back part of a Lightning Bolt's cost (ECHO_REFUND)
     if (T.overload && (AB_CTX === 's_bolt' || AB_CTX === 's_fork') && !o.echo && Math.random() < 0.35) {
       setTimeout0(0.25, () => {
         if (!tgt.alive || !op.alive) return;
         spawnFx('lightning', tgt.x, tgt.y - 260, { tx: tgt.x, ty: tgt.y - tgt.h * 0.5 });
         dealDamage(op, tgt, raw * 0.7, 'nature', { echo: true, crit: Math.random() < op.st.scrit });
+        if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.s_bolt) * ECHO_REFUND);
       });
     }
+    // Seedfall: a Thornshot may plant a free Starseed, and gives back part of its own cost when it does
     if (T.eclipse && AB_CTX === 'd_thorn' && !o.dot && Math.random() < 0.35) {
+      if (op.resType === 'mana') op.res = Math.min(op.st.maxRes, op.res + playerCost(op, ABIL.d_thorn) * ECHO_REFUND);
       setTimeout0(0.15, () => { if (tgt.alive && op.alive) withAbCtx('d_moon', () => ABIL.d_moon.run(op, tgt)); });
     }
-    if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot) {
+    if (T.holyNova && AB_CTX === 'pr_bolt' && !o.nova && !o.dot && !o.relic) { // (not off a relic's splash: the two would feed each other forever)
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }

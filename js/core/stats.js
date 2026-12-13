@@ -7,15 +7,15 @@ const QUEST_XP_SCALE = 0.28;
 const KILL_XP_SCALE = 0.6;
 
 // The base curve: a level is worth roughly (14 + 4.3*L) same-level kills at full kill XP,
-// and quest rewards are measured against it. Each level then takes LEVEL_PACE times the
-// base, from about 2x at level 1 to 3.5x near the cap, so the road to the end is 22 to 23
-// hours of play for a hero who grinds until its level matches each quest's creatures (tank and
-// healer trees take a few hours longer): a zone's quests carry part of its levels, and the rest comes
-// from its creatures, daily bounties, gathering and crafting. That leaves the time to
-// work each zone's materials up to the next zone's tier before moving on.
+// and quest rewards are measured against it. Each level then takes levelPace(L) times the
+// base: the first six levels ease in from 0.75x to 2.2x, so the first session brings a new level
+// every few minutes and the step up is gentle, and from level 7 the pace grows from 2.3x to about
+// 3.5x near the cap. A zone's quests carry part of its levels, and the rest comes from its
+// creatures, daily bounties, gathering and crafting, which leaves the time to work each zone's
+// materials up to the next zone's tier before moving on (tools/balance.mjs models the road).
 function baseXP(L) { return Math.round((mobXP(L) * (14 + 4.3 * L)) / 10) * 10; }
-// (the first three levels go by quickly: a hero is at its weakest before its second spell)
-function levelPace(L) { return L <= 3 ? 1.2 : 1.95 + 0.053 * L; }
+const EARLY_PACE = [0, 0.75, 1.0, 1.35, 1.65, 1.95, 2.2];
+function levelPace(L) { return L <= 6 ? EARLY_PACE[L] : 1.95 + 0.053 * L; }
 function xpToNext(L) { return L >= LEVEL_CAP ? 0 : Math.round((baseXP(L) * levelPace(L)) / 10) * 10; }
 function mobXP(L) { return 20 + 6 * L; }
 function grayGap(pL) { return pL < 10 ? 4 : 5; }
@@ -68,18 +68,31 @@ function mobStats(tpl, L) {
 
 // Evens out how long the road takes, tree by tree (measured with whole playthroughs of all 27
 // talent trees, each played the way it is built): the trees that clear the road fastest give a
-// little, the slowest gain a little. A hero's damage follows the trees its talent points are in,
-// and the pet of a hunter or necromancer follows its master.
+// little, the slowest gain a little. These are the values of a built tree: a hero's damage
+// follows the tree that holds most of its talent points, and the pet of a hunter or necromancer
+// follows its master. A cut does not make a tree thirstier: a hero whose pace is below 1 pays
+// that much less mana for a spell (playerCost), so the cut is fought out, not sat out drinking.
 const TREE_PACE = {
-  warrior: [0.85, 0.65, 1.28], paladin: [1.06, 1.44, 0.825], hunter: [0.935, 0.955, 1.3],
-  rogue: [0.83, 0.9, 0.99], priest: [1.04, 0.95, 1.12], shaman: [1.21, 0.745, 1],
-  mage: [0.88, 1.03, 0.85], warlock: [1.2, 0.955, 0.89], druid: [1.025, 1.12, 1.03],
+  warrior: [0.79, 0.6, 1.69], paladin: [1.11, 1.47, 0.42], hunter: [0.9, 0.695, 0.9],
+  rogue: [0.82, 0.96, 1], priest: [1.2, 0.62, 1.18], shaman: [0.957, 0.62, 1.01],
+  mage: [0.91, 1.07, 0.78], warlock: [1.175, 0.84, 0.91], druid: [0.675, 1.035, 1.045],
 };
+// A tree's cut (a value below 1) comes in as its points build up and is whole from the row that
+// teaches the tree's spell. A boost applies from the first point. A hero with no points fights at
+// full pace.
+function treePaceAt(v, n) {
+  const ramp = typeof TALENT_REQ !== 'undefined' ? TALENT_REQ[4] : 14;
+  return v < 1 ? 1 + (v - 1) * Math.min(1, n / ramp) : v;
+}
+// The tree a hero has put the most points in sets the pace of the whole hero: spare points in a
+// tree that is given a boost (a tank's or a healer's) buy its talents, not its pace.
 function heroPace(p) {
   const tp = TREE_PACE[p.cls];
   if (!tp) return 1;
-  const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], all = n[0] + n[1] + n[2];
-  return all ? (n[0] * tp[0] + n[1] * tp[1] + n[2] * tp[2]) / all : tp[TALENT_MAIN[p.cls]];
+  const n = typeof treePoints === 'function' ? treePoints(p) : [0, 0, 0], top = Math.max(n[0], n[1], n[2]);
+  if (!top) return 1;
+  const i = n.indexOf(top);
+  return treePaceAt(tp[i], top);
 }
 
 const FIST = { dmin: 1, dmax: 2, speed: 2.0 };

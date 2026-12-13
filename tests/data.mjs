@@ -2,7 +2,8 @@
 // at something that exists, and every quest must be completable in the world.
 // Run: node tests/data.mjs
 import fs from 'node:fs';
-import { loadGame } from '../tools/load.mjs';
+import { loadGame, SEED_DATE } from '../tools/load.mjs';
+import { SPEC } from '../tools/spec.mjs';
 
 const G = loadGame();
 const { SCREENS, NPCS, QUESTS, MOBS, GATHER, ZONES, HUBS, CLASSES, CLASS_ORDER, RACES } = G;
@@ -1030,6 +1031,29 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const [k, a] of Object.entries(AFFIXES)) if (!a.name || !['off', 'ctl', 'def'].includes(a.cat)) err(`affix ${k}: needs a name and a category`);
   if (!AFFIX_BAN.some((b) => b.includes('frostbound') && b.includes('stormcalled'))) err('affixes: frost rings must never roll with the storm');
   for (const z in RARES) if (!AFFIXES[RARES[z].affix]) err(`rare ${RARES[z].id}: no affix of its own`);
+  // a rare is a fair fight for a hero a level under it with no potions (tools/fightsim.mjs, the rares
+  // table): an elite whose health grows with its land, its blows a little under an elite's, enraging
+  // (if it does) only at a fifth of its health
+  for (const z in RARES) {
+    const r = RARES[z], m = G.MOBS[r.id];
+    if (Math.abs(m.hpMul - G.rareHpMul(r)) > 1e-9 || m.dmgMul !== 0.95) err(`rare ${r.id}: health should follow rareHpMul and blows 0.95`);
+    const en = (r.ab || []).find((a) => a.t === 'enrage');
+    if (en && en.hp !== 0.2) err(`rare ${r.id}: should enrage at a fifth of its health`);
+  }
+  if (Math.abs(G.rareHpMul({ lvl: 7 }) - 1.125) > 1e-9 || !(G.rareHpMul({ lvl: 30 }) > G.rareHpMul({ lvl: 7 })) || G.rareHpMul({ lvl: 7, hp: 1.3 }) <= G.rareHpMul({ lvl: 7 })) err('rareHpMul: 1.125 in the first lands, more in later ones, a rare\'s own hp on top');
+}
+// a story boss has three to four and a half times a common creature's health at its level (30-60 s fights,
+// tools/fightsim.mjs); the two level-6 bosses are the smallest. Voidmaw, the world boss, has some six.
+{
+  const vm = G.mobStats(MOBS.voidmaw, 30).maxHp / G.mobStats({}, 30).maxHp;
+  if (!(vm > 5.6 && vm < 6.1)) err(`Voidmaw: some six times a common creature's health, has ${vm.toFixed(2)}`);
+  const bosses = Object.entries(MOBS).filter(([, m]) => m.rank === 'boss' && !m.world);
+  if (bosses.length < 10) err('story bosses: expected the eleven of them');
+  for (const [id, m] of bosses) {
+    const ratio = G.mobStats(m, 20).maxHp / G.mobStats({}, 20).maxHp;
+    if (!(ratio >= 2.9 && ratio <= 4.8)) err(`${id}: a boss should have 2.9-4.8 times a common creature's health, has ${ratio.toFixed(2)}`);
+  }
+  if (!(MOBS.gnawbone.hpMul < 1 && MOBS.sizzrak.hpMul < 1 && MOBS.vhalor.hpMul > 1)) err('story bosses: the level-6 ones smaller, the last one larger');
 }
 {
   const E = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
@@ -1367,14 +1391,36 @@ for (const [id, m] of Object.entries(MOBS)) {
       H.dealDamage(p, m, 10, 'physical', {});
       if (Math.abs(p.cds.h_quick - 4.1) > 1e-9) err('Steady Draw: one auto shot should take 0.9 sec off Quick Shot, got ' + p.cds.h_quick);
     }
-    // Marrow Splinters: a Bone Lance hurts every enemy in a line behind its target, within 300 px, and no other
+    // Marrow Splinters: a Bone Lance hurts every enemy in the fight in a line behind its target, within
+    // 300 px, and no other; one standing idle behind is spared (the splinters do not pull the next camp)
     {
       const p = hero('warlock', { wl_bane: 3 }, 10);
-      const front = mob(300), tgt = mob(400), b1 = mob(550), b2 = mob(650), far = mob(750);
+      const inFight = (x) => { const m = mob(x); m.state = 'chase'; return m; };
+      const front = inFight(300), tgt = inFight(400), b1 = inFight(550), idle = mob(600), b2 = inFight(650), far = inFight(750);
       ctx('wl_bolt', () => H.dealDamage(p, tgt, 100, 'shadow', {}));
       const lost = (u) => 1e9 - u.hp;
       if (!(lost(b1) > 0 && lost(b2) > 0) || lost(front) || lost(far)) err(`Marrow Splinters: hit ${[front, b1, b2, far].map(lost)}`);
       if (lost(b1) >= lost(tgt)) err('Marrow Splinters: a splinter should deal a share of the bolt, not more');
+      if (idle.state !== 'idle' || lost(idle)) err(`Marrow Splinters: a creature standing idle behind the target should be spared (state ${idle.state}, lost ${lost(idle)})`);
+      // a pack bunches up: one standing on its target's very spot is struck too
+      const twin = inFight(400), aim = inFight(400);
+      ctx('wl_bolt', () => H.dealDamage(p, aim, 100, 'shadow', {}));
+      if (!(lost(twin) > 0)) err('Marrow Splinters: a creature at its target\'s very spot should be struck');
+    }
+    // A pet guards its owner from a pack: a second foe at the owner's throat is pulled off first, then
+    // the pet goes back to the owner's own foe; a foe the owner's own blows hold stays with the owner
+    {
+      const p = hero('hunter', {}, 30);
+      H.summonPet(p, 'wolf');
+      const pet = p.pet, a = mob(260), b = mob(262);
+      for (const u of [a, b]) H.aggroMob(u, p);
+      p.target = a; p.autoAttack = true; pet.x = 250; pet.facing = 1;
+      const bit = () => { const ha = a.hp, hb = b.hp; pet.swing = 0; H.updatePet(pet, 1 / 30); return ha > a.hp ? 'a' : hb > b.hp ? 'b' : '-'; };
+      const first = bit();
+      if (first !== 'b' || H.mobTarget(b) !== pet) err(`pet guard: it should bite the foe its owner is not fighting and turn it, got ${first}`);
+      if (bit() !== 'a') err('pet guard: with the second foe on itself, the pet should go back to its owner\'s foe');
+      const c = mob(264); H.aggroMob(c, p); c.threat.set(p, 1e6);
+      if (bit() !== 'a') err('pet guard: a foe its owner\'s own blows hold should stay with the owner');
     }
     // Pinned Prey: Pinning Shuriken marks its target; the next Gouging Strike on it is a critical hit, and spends the mark
     {
@@ -1403,14 +1449,23 @@ for (const [id, m] of Object.entries(MOBS)) {
       ctx('h_hobble', () => H.spellDamage(p, m, 10, 'physical'));
       if (snares() !== 2) err("Hunter's Instinct: a second snare after 10 sec");
     }
-    // Seething: 12% faster attacks (3 ranks) while Rage is at 60 or more
+    // Seething: an ability that spends Rage quickens attacks by 12% (3 ranks) for SEETHE_DUR sec; holding
+    // Rage gives nothing, a free ability (the leap) does not stoke it, and a reset takes it away
     {
-      const p = hero('warrior', { w_fury: 3 }, 10);
-      p.res = 70; H.updatePlayer(p, 0.02);
-      if (!has(p, 'seethe') || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9) err('Seething: at 70 Rage attacks should be 12% faster');
-      p.res = 40; H.updatePlayer(p, 0.02);
-      if (has(p, 'seethe')) err('Seething: below 60 Rage it should fade');
-      p.res = 80; H.updatePlayer(p, 0.02); H.resetTalents(p); H.updatePlayer(p, 0.02);
+      const p = hero('warrior', { w_fury: 3 }, 10), m = mob(230);
+      p.target = m; p.res = 90; H.updatePlayer(p, 0.02);
+      if (has(p, 'seethe')) err('Seething: held Rage alone should not quicken attacks');
+      p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      const a = has(p, 'seethe');
+      if (!a || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9 || a.dur !== H.SEETHE_DUR) err('Seething: spending Rage should give 12% faster attacks for ' + H.SEETHE_DUR + ' sec');
+      if (!/6 sec/.test(G.TALENT_BY_ID.w_fury.desc(3)) || H.SEETHE_DUR !== 6) err('Seething: its text should name its time');
+      a.dur = 1; p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      if (has(p, 'seethe').dur !== H.SEETHE_DUR || p.auras.filter((x) => x.id === 'seethe').length !== 1) err('Seething: a second spend should refresh the one aura');
+      for (let i = 0; i < 7 / 0.1; i++) H.updateAuras(p, 0.1);
+      if (has(p, 'seethe')) err('Seething: it should fade 6 sec after the last spend');
+      const q = hero('warrior', {}, 10), m2 = mob(230); q.target = m2; q.res = 90; q.gcd = 0; H.useAbility(q, ABIL.w_blow);
+      if (has(q, 'seethe')) err('Seething: a warrior without the talent should not seethe');
+      p.gcd = 0; H.useAbility(p, ABIL.w_blow); H.resetTalents(p); H.updatePlayer(p, 0.02);
       if (has(p, 'seethe')) err('Seething: a reset should take it away');
     }
     // a reworked talent counts steps, so gear no longer raises it: an old roll goes inert
@@ -1593,6 +1648,90 @@ for (const [id, m] of Object.entries(MOBS)) {
     if (C.weakestSlot(p) !== 'offhand') err('an empty shield hand is the weakest slot');
     p.equip.weapon = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'weapon', sub: 'greatsword', rng: C.makeRng('2h') });
     if (C.weakestSlot(p) === 'offhand') err('with a two-hander the off hand is no slot to aim at');
+    // a piece is weak beside a rare of the hero's level (what the find will be), not beside a green: an
+    // epic weapon a few levels old, which a rare of the level would not better, is not the weakest slot
+    // while gloves a rare would better are worn (most of a weapon's worth is its damage, which grows less
+    // with quality than a piece's stats do)
+    {
+      const lv = p.level;
+      p.level = 28;
+      for (const s of C.EQUIP_SLOTS) p.equip[s] = s === 'offhand' ? null : C.genEquip({ ilvl: 28, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, rng: C.makeRng('late' + s) });
+      p.equip.weapon = C.genEquip({ ilvl: 25, q: 4, cls: 'warrior', slot: 'weapon', sub: 'greatmace', rng: C.makeRng('late-epic') });
+      p.equip.hands = C.genEquip({ ilvl: 24, q: 3, cls: 'warrior', slot: 'hands', rng: C.makeRng('late-old') });
+      const rare = C.genEquip({ ilvl: 28, q: 3, cls: 'warrior', slot: 'weapon', sub: 'greatmace', rng: C.makeRng('late-rare'), noSide: true });
+      if (!(C.itemScore(p, rare) < C.itemScore(p, p.equip.weapon))) err('test setup: a level-28 rare greatmace should not better a level-25 epic one');
+      if (C.weakestSlot(p) !== 'hands') err(`an epic weapon a rare would not better is not the weakest slot while old gloves are worn, got ${C.weakestSlot(p)}`);
+      p.level = lv;
+    }
+    // an aimed find is cut to better what the hero wears: one piece is rolled for every slot the hero uses
+    // and the find is the one that betters its slot the most. An old piece draws it to its slot, an empty
+    // slot is filled first, and a hero with a two-hander is offered a two-hander and never an off hand
+    {
+      const lv = p.level; p.level = 22;
+      const gear = () => { for (const s of C.EQUIP_SLOTS) p.equip[s] = s === 'offhand' ? null : C.genEquip({ ilvl: 22, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? 'greatsword' : undefined, rng: C.makeRng('af' + s) }); };
+      const spec = { ilvl: 22, req: 21, q: 3, cls: 'warrior' };
+      gear(); p.equip.legs = C.genEquip({ ilvl: 8, q: 2, cls: 'warrior', slot: 'legs', rng: C.makeRng('af-old') });
+      let legs = 0;
+      for (let i = 0; i < 40; i++) if (C.aimedFind(p, spec).slot === 'legs') legs++;
+      if (legs !== 40) err(`an aimed find should come for the old leggings every time, got ${legs} of 40`);
+      gear();
+      let off = 0, oneH = 0, wrong = 0, up = 0, upAny = 0;
+      for (let i = 0; i < 120; i++) {
+        const it = C.aimedFind(p, spec), any = C.genEquip(spec);
+        if (it.slot === 'offhand') off++;
+        if (it.slot === 'weapon' && !C.isTwoHand(it)) oneH++;
+        if (it.ilvl !== 22 || it.q !== 3 || it.req !== 21 || C.canEquip(p, it)) wrong++;
+        if (C.itemScore(p, it) > C.wornScore(p, it) + 0.01) up++;
+        if (!C.canEquip(p, any) && C.itemScore(p, any) > C.wornScore(p, any) + 0.01) upAny++;
+      }
+      if (off || oneH) err(`a hero with a two-hander was offered ${off} off-hand pieces and ${oneH} one-handed weapons`);
+      if (wrong) err(`${wrong} aimed finds were not the rare piece of the level asked for, or could not be worn`);
+      if (up < 96 || up <= upAny) err(`an aimed find should better what is worn far more often than a find for any slot: ${up} against ${upAny} of 120`);
+      p.equip.neck = null;
+      if (C.aimedFind(p, spec).slot !== 'neck') err('an aimed find fills an empty slot first');
+      // and it is made at the hero's own level when the creature stood a level or two below (never more
+      // than two above the creature, never below it)
+      gear();
+      const lm = { tpl: m.tpl, rank: 'normal' };
+      for (const [heroL, mobL, want] of [[22, 20, 22], [21, 20, 21], [23, 20, 22], [20, 20, 20], [20, 22, 22]]) {
+        p.level = heroL; lm.level = mobL;
+        if (!(C.xpLevelMult(mobL, heroL) > 0)) { err(`test setup: a level ${mobL} creature should not be grey to a level ${heroL} hero`); continue; }
+        for (let i = 0; i < 12; i++) {
+          p.ch.lootDry = 1e6; // far into a dry spell: the find is sure, and aimed
+          const d = C.rollLoot(lm, p).find((x) => x.item && x.item.kind === 'equip' && x.item.q >= 3 && x.item.q < 5);
+          if (!d) continue; // a legendary keeps its own rules
+          const base = d.item.ilvl - (d.item.q >= 4 ? 1 : 0);
+          if (base !== want || d.item.req !== C.itemReq(want)) { err(`an aimed find from a level ${mobL} creature for a level ${heroL} hero should be of level ${want}, got ${base} (asks level ${d.item.req})`); break; }
+        }
+      }
+      p.ch.lootDry = 0; p.level = lv;
+    }
+    // an aimed find for the off hand of a hero who fights with two weapons is a one-hander of a kind that
+    // hand takes, never a shield: a warrior with an axe there, and a rogue (who holds nothing else there)
+    {
+      const r0 = Math.random; Math.random = rnd;
+      for (const [cls, main, off] of [['warrior', 'sword', 'axe'], ['rogue', 'dagger', 'dagger']]) {
+        const dch = C.newCharacter('D', 'human', cls, '#fff', '#000'); dch.level = 22;
+        const d = C.makePlayer(dch); d.level = 22;
+        for (const s of C.EQUIP_SLOTS) d.equip[s] = s === 'offhand' ? null : C.genEquip({ ilvl: 22, q: 3, cls, slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? main : undefined, rng: C.makeRng('dw' + s) });
+        d.equip.offhand = C.genEquip({ ilvl: 6, q: 2, cls, slot: 'weapon', sub: off, rng: C.makeRng('dw-old') });
+        const spec = { ilvl: 22, req: 21, q: 3, cls };
+        let bad = 0, off1 = 0;
+        for (let i = 0; i < 60; i++) {
+          const it = C.aimedFind(d, spec);
+          if (it.slot === 'offhand') bad++;
+          else if (it.slot === 'weapon' && C.CLASSES[cls].dualOff.includes(it.sub) && !C.canOffhandWeapon(d, it)) off1++;
+        }
+        if (bad || off1 < 50) err(`${cls} with an old off-hand ${off}: aimed finds should be off-hand weapons, got ${off1} of 60 and ${bad} shields`);
+        if (C.weakestSlot(d) !== 'offhand') err(`${cls} with an old off-hand ${off}: the off hand should be the weakest slot, got ${C.weakestSlot(d)}`);
+        // with the off hand as good as the rest, it no longer draws every find
+        d.equip.offhand = C.genEquip({ ilvl: 22, q: 3, cls, slot: 'weapon', sub: off, rng: C.makeRng('dw-new') });
+        let still = 0;
+        for (let i = 0; i < 60; i++) if (C.aimedFind(d, spec).slot === 'weapon') still++;
+        if (still > 45) err(`${cls} with a fresh off-hand weapon: ${still} of 60 aimed finds were still weapons`);
+      }
+      Math.random = r0;
+    }
     // potions: one ordinary kill in about 65
     let pots = 0;
     for (let i = 0; i < 6000; i++) if (C.rollLoot(Object.assign({}, m, { level: 8 }), Object.assign(p, { level: 8 })).some((d) => d.item && d.item.kind === 'potion')) pots++;
@@ -1601,7 +1740,10 @@ for (const [id, m] of Object.entries(MOBS)) {
     const it = C.genEquip({ ilvl: 20, q: 3, cls: 'warrior', slot: 'chest', rng: C.makeRng('price') });
     if (C.itemPrice(it) !== Math.round((Math.pow(20, 1.6) * 8 + 10) * 5 * C.VENDOR_GEAR) || C.VENDOR_GEAR !== 0.75) err(`gear sells for ${C.itemPrice(it)}`);
     if (C.itemPrice(C.makePotion('hp3', 1)) !== Math.floor(C.POTIONS.hp3.price / 4)) err('potion sale price changed');
-    if (C.MOUNTS.courser.price !== 250000 || C.MOUNTS.wolf.price !== 250000 || !/25 gold/.test(C.MOUNTS.courser.how)) err('the stable sells its mounts for 25 gold');
+    // the stable's mounts cost what a hero has to spare soon after level 10 (5 gold: the purse holds 2 on
+    // reaching 10 and 5 to 6 on reaching 12); Swift Riding is the late purchase, fifteen times as dear
+    if (C.MOUNTS.courser.price !== 50000 || C.MOUNTS.wolf.price !== 50000 || C.MOUNTS.courser.lvl !== 10 || !/5 gold/.test(C.MOUNTS.courser.how) || /25 gold/.test(C.MOUNTS.wolf.how)) err('the stable sells its mounts for 5 gold from level 10');
+    if (C.SWIFT.price !== 750000 || C.SWIFT.lvl !== 25) err('Swift Riding costs 75 gold at level 25');
     // Swift Riding: level 25, 75 gold and a mount; once per hero, and it lifts the mount's pace
     if (C.mountSpeed(p) !== C.MOUNT_SPEED || C.mountSpeed(null) !== C.MOUNT_SPEED) err('without Swift Riding a mount runs half again as fast');
     p.level = 25; p.money = C.SWIFT.price + 5;
@@ -1792,15 +1934,19 @@ for (const [id, m] of Object.entries(MOBS)) {
       for (const s of C.EQUIP_SLOTS) p.equip[s] = s === 'offhand' && (two || !C.CLASSES[cls].offhand) ? null : C.genEquip({ ilvl: 21, q: 3, cls, slot: s === 'ring2' ? 'ring' : s, rng: C.makeRng('fw' + cls + s) });
       p.equip.weapon = C.genEquip({ ilvl: 10, q: 3, cls, slot: 'weapon', sub, rng: C.makeRng('fw-old' + cls) });
       if (C.weakestSlot(p) !== 'weapon') { err(`${cls} with an old ${sub}: the weakest slot should be the weapon, got ${C.weakestSlot(p)}`); continue; }
-      let n = 0;
+      // (the find is the roll that betters its slot the most, so now and then a piece that rolled
+      // well beats the old weapon; a weapon always comes for the hand the hero fights with)
+      let n = 0, wpn = 0;
       for (let i = 0; i < 40; i++) {
         p.ch.lootDry = 89;
         const d = C.rollLoot(mob, p).find((x) => x.item && x.item.kind === 'equip');
         if (!d || d.item.q >= 5) continue; // a legendary is the unique it is
         n++;
-        if (d.item.slot !== 'weapon' || C.isTwoHand(d.item) !== two) err(`${cls} with a ${sub}: the sure find should be a ${two ? 'two' : 'one'}-handed weapon, got ${d.item.slot} ${d.item.sub}`);
+        if (d.item.slot === 'weapon') wpn++;
+        if (d.item.slot === 'weapon' && C.isTwoHand(d.item) !== two) err(`${cls} with a ${sub}: the sure find should be a ${two ? 'two' : 'one'}-handed weapon, got ${d.item.sub}`);
       }
       if (n < 30) err(`${cls}: too few sure finds to judge (${n})`);
+      else if (wpn < n * 0.8) err(`${cls} with an old ${sub}: only ${wpn} of ${n} sure finds came for the weapon`);
     }
     // every rare find ends a dry spell: a hoard, a gleaming creature and a named rare
     const p = hero('warrior', 20);
@@ -1897,7 +2043,7 @@ for (const [id, m] of Object.entries(MOBS)) {
     const ob = sig(C.questRewards(old, qx)); old.talents = { [tals[1]]: 2 };
     if (sig(C.questRewards(old, qx)) !== ob || !old.quests[qx.id].bt) err('an old save\'s quest should keep the offer it first showed');
     if (JSON.parse(JSON.stringify(old.quests[qx.id])).bt.ids.join() !== tals[0]) err('the kept build should survive a save');
-    // late rare finds: about half come for the weakest slot (the rest anywhere)
+    // late rare finds: about three in four are aimed, and with an old piece worn they come for its slot (the rest anywhere)
     {
       const w = hero('warrior', 22);
       for (const s of C.EQUIP_SLOTS) w.equip[s] = C.genEquip({ ilvl: 23, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? 'sword' : s === 'offhand' ? 'shield' : undefined, rng: C.makeRng('aim' + s) });
@@ -1909,7 +2055,21 @@ for (const [id, m] of Object.entries(MOBS)) {
         const d = C.rollLoot(lm, w).find((x) => x.item && x.item.kind === 'equip' && x.item.q >= 3 && x.item.q < 5);
         if (d) { n++; if (d.item.slot === 'feet') feet++; }
       }
-      if (C.weakestSlot(w) !== 'feet' || n < 60 || feet / n < 0.4 || feet / n > 0.75) err(`late rare finds: ${feet} of ${n} for the weakest slot (want about half)`);
+      if (C.weakestSlot(w) !== 'feet' || n < 60 || feet / n < 0.65 || feet / n > 0.92) err(`late rare finds: ${feet} of ${n} for the weakest slot (want about three in four)`);
+    }
+    // and so are those of the middle levels, from RARE_FIND.aimLvl (10); below it a rare find comes for any slot
+    for (const [L, lo, hi] of [[C.RARE_FIND.aimLvl + 2, 0.65, 0.92], [C.RARE_FIND.aimLvl - 2, 0, 0.35]]) {
+      const w = hero('warrior', L);
+      for (const s of C.EQUIP_SLOTS) w.equip[s] = C.genEquip({ ilvl: L, q: 3, cls: 'warrior', slot: s === 'ring2' ? 'ring' : s, sub: s === 'weapon' ? 'sword' : s === 'offhand' ? 'shield' : undefined, rng: C.makeRng('mid' + s) });
+      w.equip.feet = C.genEquip({ ilvl: 2, q: 1, cls: 'warrior', slot: 'feet', rng: C.makeRng('mid-old') });
+      const lm = { tpl: mob.tpl, level: L, rank: 'normal' };
+      let n = 0, feet = 0;
+      for (let i = 0; i < 30000 && n < 200; i++) {
+        w.ch.lootDry = 150; // a dry spell, short of the sure find (180 kills below level 18)
+        const d = C.rollLoot(lm, w).find((x) => x.item && x.item.kind === 'equip' && x.item.q >= 3 && x.item.q < 5);
+        if (d) { n++; if (d.item.slot === 'feet') feet++; }
+      }
+      if (n < 60 || feet / n < lo || feet / n > hi) err(`level ${L} rare finds: ${feet} of ${n} for the weakest slot (want ${lo ? 'about three in four' : 'no aim'})`);
     }
     // the beams: a column in the quality's colour around a pale core, never a black one, edged dark
     const stops = [], g = { createLinearGradient: () => ({ addColorStop: (o, c) => stops.push(c) }), save() {}, restore() {}, translate() {}, fillRect() {} };
@@ -2508,6 +2668,16 @@ for (const [id, m] of Object.entries(MOBS)) {
   const fresh = () => { store = {}; C.Chron.data = null; };
   // a run of `tier` won after `secs` seconds, its cache opened (emp: paid to be empowered)
   const clear = (p, tier, secs, emp) => { Game.rift = { tier, mods: [], zones: [], t0: 0, wonT: secs, won: true, looted: false, empowered: !!emp }; const sh = p.shards || 0; C.riftOpenCache(p, { x: 400 }); return p.shards - sh; };
+  // the climb: steep up to the knee (tier 8), gentler after it, never easier from one tier to the next
+  {
+    const near = (a, b) => Math.abs(a - b) < 1e-9, s1 = C.riftScale(1), s8 = C.riftScale(RIFT.knee), s20 = C.riftScale(RIFT.maxTier);
+    if (s1.hp !== 1 || s1.dmg !== 1) err('Rift tier 1 fights as the world does');
+    if (!near(s8.hp, 1 + RIFT.hp * (RIFT.knee - 1)) || !near(s8.dmg, 1 + RIFT.dmg * (RIFT.knee - 1))) err(`Rift tier ${RIFT.knee}: ${JSON.stringify(s8)}`);
+    if (!near(s20.hp, s8.hp + RIFT.hpLate * (RIFT.maxTier - RIFT.knee)) || !near(s20.dmg, s8.dmg + RIFT.dmgLate * (RIFT.maxTier - RIFT.knee))) err(`Rift tier ${RIFT.maxTier}: ${JSON.stringify(s20)}`);
+    if (!(RIFT.hpLate < RIFT.hp && RIFT.dmgLate < RIFT.dmg && RIFT.knee > 1 && RIFT.knee < RIFT.maxTier)) err('the Rift climbs steeply to its knee and gently after it');
+    for (let t = 2; t <= RIFT.maxTier; t++) { const a = C.riftScale(t - 1), b = C.riftScale(t); if (!(b.hp > a.hp && b.dmg > a.dmg)) err(`Rift tier ${t} should be harder than tier ${t - 1}`); }
+    if (!(s8.dmg > 1.8 && s8.dmg < 2 && s20.dmg < 2.3 && s20.hp > 3.8 && s20.hp < 4.2)) err(`Rift scaling moved: tier 8 ${JSON.stringify(s8)}, tier 20 ${JSON.stringify(s20)} (rerun RIFT=scan in tools/fightsim.mjs)`);
+  }
   // the medals: inside par bronze, inside three quarters silver, inside half gold
   for (const [s, m] of [[RIFT.par * 0.5, 3], [RIFT.par * 0.5 + 1, 2], [RIFT.par * 0.75, 2], [RIFT.par * 0.75 + 1, 1], [RIFT.par, 1], [RIFT.par + 1, 0]]) if (C.riftMedal(s) !== m) err(`a clear in ${s}s should earn medal ${m}, got ${C.riftMedal(s)}`);
   fresh(); let p = hero('mage', 30, 'm1'); let L = C.Chron.get();
@@ -3687,6 +3857,185 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const b of ['starvault', 'camp_duskhand', 'sandarch']) if (!fs.readdirSync('assets/buildings').some((n) => n.startsWith(b + '.'))) err(`Starscar Dunes: building art ${b}`);
   if (!D.screenLife(S.ss2).some((a) => a.t === 'lizard') || !D.screenLife(S.ss2).some((a) => a.t === 'gust' && a.sand)) err('ss2: lizards and blowing sand on the open dunes');
   if (D.screenLife(S.ss1).some((a) => a.t === 'lizard') || D.screenLife(S.ss5c).some((a) => a.t === 'gust')) err('Starscar Dunes: no lizards in town, no blowing sand under the roof');
+}
+
+// The tuning tools: a seed makes a run repeatable (its own random stream and a stopped clock), and
+// without one the game keeps the real Math and Date the tests have always used
+{
+  const a = loadGame([], { seed: 7 }), b = loadGame([], { seed: 7 }), c = loadGame([], { seed: 8 });
+  const draw = (X) => [0, 1, 2, 3].map(() => X.Math.random());
+  const da = draw(a), db = draw(b), dc = draw(c);
+  if (da.join() !== db.join() || da.join() === dc.join() || da.some((v) => !(v >= 0 && v < 1))) err(`a seed gives its own repeatable stream: ${da} / ${db} / ${dc}`);
+  if (a.Date.now() !== SEED_DATE || new a.Date().getTime() !== SEED_DATE || new a.Date(0).getTime() !== 0) err('a seeded game reads a stopped clock, and a date it is given as it is');
+  if (a.todayKey() !== b.todayKey()) err('two seeded games share the same day (the Rift\'s modifiers and the bounty board)');
+  if (a.genEquip({ ilvl: 10, q: 2, slot: 'chest', cls: 'mage' }).name !== b.genEquip({ ilvl: 10, q: 2, slot: 'chest', cls: 'mage' }).name) err('seeded games roll the same loot');
+  if (!process.env.SEED && (G.Math !== Math || G.Date !== Date)) err('without a seed the game runs on the real Math and Date');
+  if (loadGame([], { seed: 'rift' }).Math.random() === loadGame([], { seed: 'tier' }).Math.random()) err('a word seeds a stream of its own');
+}
+// How the bots arm and play each tree (tools/spec.mjs): what a tree asks for, its class can hold
+{
+  for (const [cls, trees] of Object.entries(SPEC)) {
+    const c = CLASSES[cls];
+    if (!c) { err(`SPEC: no class ${cls}`); continue; }
+    if (trees.length > 3) err(`SPEC ${cls}: more than three trees`);
+    trees.forEach((sp, i) => {
+      const at = `SPEC ${cls} ${G.TALENTS[cls][i].name}`;
+      if (sp.style && !['caster', 'melee', 'bear'].includes(sp.style)) err(`${at}: unknown style ${sp.style}`);
+      if (sp.style === 'bear' && !c.abilities.some((a) => a.id === 'd_bear')) err(`${at}: fights in a form its class does not have`);
+      if (sp.hands === '2h' && !c.weapons.some((w) => G.isTwoHand({ slot: 'weapon', sub: w }))) err(`${at}: a two-hander tree of a class without one`);
+      if (sp.hands === 'dual' && !(c.dualOff && c.weapons.some((w) => !G.isTwoHand({ slot: 'weapon', sub: w })))) err(`${at}: two weapons for a class that cannot hold them`);
+      if (sp.hands === 'shield' && c.offhand !== 'shield') err(`${at}: a shield for a class without one`);
+      if (sp.hands && !['2h', 'dual', 'shield'].includes(sp.hands)) err(`${at}: unknown hands ${sp.hands}`);
+      // a melee tree swings between its strikes: it has an instant melee strike to swing with
+      if (sp.style === 'melee' && !c.abilities.some((a) => !a.cast && a.range === 'melee')) err(`${at}: a melee tree with no instant strike`);
+    });
+  }
+}
+// Holy Nova (Radiant Soul) and the Choirbell Charm's splash: each feeds on a bolt's own hits, never on
+// the other's, so a Lightbearer with the relic hitting a pack ends its blow (they once fed each other
+// until the stack gave out)
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game } = H;
+  Object.assign(Game, { mode: 'play', t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], hazards: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+  const ch = H.newCharacter('T', 'human', 'priest', '#fff', '#000');
+  ch.level = 30; delete ch.ranks; delete ch.slots;
+  const p = H.makePlayer(ch); Game.player = p;
+  H.autoTalents(p, 1);
+  p.equip.ring = H.makeRelic('priest1');
+  H.recalcPlayer(p);
+  const foes = [500, 530, 560].map((x) => { const m = H.makeMob('timber_wolf', 30, x, null); m.st.maxHp = m.hp = 1e7; Game.units.push(m); return m; });
+  let hits = 0;
+  const _deal = H.dealDamage;
+  H.dealDamage = function (...a) { if (++hits > 200) throw new Error('runaway'); return _deal.apply(this, a); };
+  try {
+    H.withAbCtx('pr_bolt', () => H.dealDamage(p, foes[0], 200, 'holy', {}));
+    if (!(p.T.holyNova && p.T.rlsplash_pr_bolt)) err('the test hero has Radiant Soul and the Choirbell Charm');
+    if (hits > 12 || !foes.slice(1).every((m) => m.hp < m.st.maxHp)) err(`a bolt into a pack: ${hits} hits, its neighbours struck ${foes.slice(1).map((m) => m.st.maxHp - m.hp)}`);
+  } catch (e) { err('a Hallowed Bolt with Radiant Soul and the Choirbell Charm runs away: ' + e.message); }
+  H.dealDamage = _deal;
+}
+// The first hour: the first six levels ease in with no cliff (the first two quick ones at most
+// twice the one before, then at most 1.7 times), and join the formula at level 7 without a step
+// back. A hero saved under the older, steeper curve with a level's worth of experience in hand
+// takes that level on loading.
+{
+  const r = [];
+  for (let L = 1; L < 8; L++) r.push(G.xpToNext(L + 1) / G.xpToNext(L));
+  if (r.some((x, i) => x > (i < 2 ? 2 : 1.7) || x < 1)) err(`each early level asks a little more than the last: ${r.map((x) => x.toFixed(2))}`);
+  if (!(G.levelPace(6) < G.levelPace(7) && G.levelPace(7) - G.levelPace(6) < 0.2)) err(`the early pace joins the formula at level 7: ${G.levelPace(6)} then ${G.levelPace(7)}`);
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const ch = H.newCharacter('T', 'human', 'warrior', '#fff', '#000');
+  ch.level = 4; ch.xp = 2900; ch.intro = true; // 2960 to level 5 before the curve eased
+  H.Game.start(ch);
+  const p = H.Game.player;
+  if (p.level !== 5 || p.xp !== 2900 - H.xpToNext(4)) err(`an old save over the new threshold levels on loading: level ${p.level}, xp ${p.xp}`);
+  const ch2 = H.newCharacter('T', 'human', 'mage', '#fff', '#000'); ch2.level = 9; ch2.xp = 100; ch2.intro = true;
+  H.Game.start(ch2);
+  if (H.Game.player.level !== 9 || H.Game.player.xp !== 100) err('a hero under its threshold loads as it was saved');
+}
+// Resources from blows: a warrior's Rage from a creature's blow is a steady amount counted before its
+// defences (dodged and soaked blows too), once a second; a Dawnknight's swings restore mana, and
+// Plated Faith adds mana from blows taken; the refunds of Echoing Thunder, Seedfall and Kindled Faith.
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Input = { left: false, right: false, jumpPressed: false };
+  H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game, ABIL } = H;
+  const rnd = Math.random;
+  Math.random = () => 0.99; // no dodges, crits or procs unless a check asks for one
+  try {
+    const hero = (cls, talents, level = 30, tree = null) => {
+      Object.assign(Game, { mode: 'play', transition: null, t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+      const ch = H.newCharacter('T', 'human', cls, '#fff', '#000');
+      ch.level = level; delete ch.ranks; delete ch.slots; ch.talents = talents || {};
+      const p = H.makePlayer(ch); Game.player = p;
+      if (tree != null) H.autoTalents(p, tree);
+      p.x = 200; p.facing = 1; p.res = 0;
+      return p;
+    };
+    const mob = (p, hit) => { const m = H.makeMob('meadow_boar', p.level, p.x + 30, null); m.st.maxHp = m.hp = 1e9; if (hit) m.st.hitMin = m.st.hitMax = hit; Game.units.push(m); return m; };
+    const near = (a, b) => Math.abs(a - b) < 0.01;
+
+    // Rage: 40 for a blow of the whole health bar, at least 4, counted before armor; once a second
+    const w = hero('warrior', {}), wm = mob(w, Math.round(w.st.maxHp * 0.2)), want = 40 * wm.st.hitMin / w.st.maxHp;
+    w.st.armor = 1e6; // the tank's own defences do not shrink it
+    H.mobHit(wm, w, 1);
+    if (!near(w.res, want)) err(`a creature's blow gives a warrior ${want.toFixed(1)} Rage before armor: ${w.res}`);
+    H.mobHit(wm, w, 1);
+    if (!near(w.res, want)) err(`and only once a second: ${w.res}`);
+    Game.t += 1; Math.random = () => 0; H.mobHit(wm, w, 1); Math.random = () => 0.99; // dodged
+    if (!near(w.res, 2 * want)) err(`a dodged blow still gives Rage: ${w.res}`);
+    Game.t += 1; H.addAura(w, { id: 'soak', name: 'Soak', dur: 10, absorb: 1e6 }, w); const hp0 = w.hp; H.mobHit(wm, w, 1);
+    if (!near(w.res, 3 * want) || w.hp !== hp0) err(`and so does one a shield soaks whole: ${w.res}`);
+    Game.t += 1; wm.st.hitMin = wm.st.hitMax = 1; H.mobHit(wm, w, 1);
+    if (!near(w.res, 3 * want + 4)) err(`a feeble blow still gives 4 Rage: ${w.res}`);
+    Game.t += 1; const before = w.res; H.dealDamage(wm, w, 100, 'nature', { dot: true });
+    if (w.res !== before) err('damage over time gives no Rage');
+
+    // a Dawnknight's swing: a share of the bar (CLASSES.swingMana) per second of weapon speed, only when it lands
+    const dk = hero('paladin', {}, 20), dm = mob(dk);
+    dk.target = dm; dk.autoAttack = true; dk.swing = 0;
+    H.updateAutoAttack(dk, 0.001);
+    const per = dk.st.maxRes * H.CLASSES.paladin.swingMana * dk.st.wspd;
+    if (!(per > 0) || !near(dk.res, per)) err(`a Dawnknight's swing restores ${per.toFixed(1)} mana: ${dk.res}`);
+    dk.res = 0; dk.swing = 0; Math.random = () => 0; H.updateAutoAttack(dk, 0.001); Math.random = () => 0.99; // dodged
+    if (dk.res !== 0) err(`a swing that misses restores none: ${dk.res}`);
+    const sh = hero('shaman', {}, 20), sm = mob(sh); sh.target = sm; sh.autoAttack = true; sh.swing = 0; H.updateAutoAttack(sh, 0.001);
+    if (sh.res !== 0) err('only a Dawnknight\'s swings restore mana');
+    if (!/Weapon blows restore mana/.test(H.CLASSES.paladin.desc)) err('the Dawnknight\'s description tells of its mana from blows');
+
+    // Plated Faith: a blow that strikes restores 2.6% of the mana per rank, once a second
+    const bw = hero('paladin', { p_tough: 3 }, 20), bm = mob(bw, 10);
+    H.mobHit(bm, bw, 1); H.mobHit(bm, bw, 1);
+    if (!near(bw.res, bw.st.maxRes * 0.026 * 3)) err(`Plated Faith gives ${(bw.st.maxRes * 0.078).toFixed(1)} mana a second from blows: ${bw.res}`);
+    const nf = hero('paladin', {}, 20), nm = mob(nf, 10); H.mobHit(nm, nf, 1);
+    if (nf.res !== 0) err('without Plated Faith blows taken give no mana');
+    // gear that lifts Plated Faith past its ranks lifts the armor, not the mana it gives back
+    const gw = hero('paladin', { p_tough: 3 }, 20), gm = mob(gw, 10);
+    gw.equip.neck = { uid: 'pf', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { tl_p_tough: 5 } };
+    H.recalcPlayer(gw); gw.res = 0;
+    if (!(H.tal(gw, 'manaGuard') > 0.1) || !(H.tal(gw, 'armor') > 0.5)) err(`test setup: gear should lift Plated Faith to 8 ranks: ${H.tal(gw, 'manaGuard')}`);
+    H.mobHit(gm, gw, 1);
+    if (!near(gw.res, gw.st.maxRes * H.MANA_GUARD_MAX) || H.MANA_GUARD_MAX !== 0.078) err(`Plated Faith lifted by gear still gives back at most 7.8% of the bar: ${gw.res} of ${gw.st.maxRes}`);
+    // ranks gear lifts a talent by count as gear: with the gear's own cuts they can at most halve
+    // what the learned ranks leave of a cooldown (Lance of the Just at eight ranks would take 24 sec
+    // off Solar Lance's 20)
+    const lj = hero('paladin', { p_tough: 3, p_vigor: 2, p_just: 3 }, 20), lance = H.ABIL.p_hammer;
+    if (H.playerCd(lj, lance) !== lance.cd - 9) err(`three ranks of Lance of the Just take 9 sec off Solar Lance: ${H.playerCd(lj, lance)}`);
+    lj.equip.neck = { uid: 'lj', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { tl_p_just: 5 } };
+    H.recalcPlayer(lj);
+    if (!(H.tal(lj, 'cd_p_hammer') >= 24)) err(`test setup: gear should lift Lance of the Just to 8 ranks: ${H.tal(lj, 'cd_p_hammer')}`);
+    if (H.playerCd(lj, lance) !== (lance.cd - 9) / 2) err(`gear-lifted ranks take at most half of what the talent's own ranks leave of Solar Lance's cooldown: ${H.playerCd(lj, lance)}`);
+    // and so does a cooldown cut rolled on gear: it halves what the talents leave, not the base
+    lj.equip.neck = { uid: 'lj', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { cd_p_hammer: 15 } };
+    H.recalcPlayer(lj);
+    if (H.playerCd(lj, lance) !== (lance.cd - 9) / 2) err(`gear's cooldown cut halves at most what talents leave of Solar Lance: ${H.playerCd(lj, lance)}`);
+    lj.equip.neck.fx = { cd_p_hammer: 3 }; H.recalcPlayer(lj);
+    if (H.playerCd(lj, lance) !== lance.cd - 12) err(`a small cooldown cut on gear counts in full: ${H.playerCd(lj, lance)}`);
+
+    // the refunds: 30% of the spell's cost (ECHO_REFUND)
+    const flush = () => { for (const tm of Game.timers.splice(0)) H.withAbCtx(tm.ab, tm.fn); };
+    const th = hero('shaman', {}, 30, 0), tm1 = mob(th);
+    if (!th.T.overload) err('the Thunderhead plan holds Echoing Thunder');
+    Math.random = () => 0.1; H.withAbCtx('s_bolt', () => H.dealDamage(th, tm1, 100, 'nature', {})); flush(); Math.random = () => 0.99;
+    if (!near(th.res, H.playerCost(th, ABIL.s_bolt) * H.ECHO_REFUND)) err(`an echo of Echoing Thunder gives back 30% of a Lightning Bolt's cost: ${th.res}`);
+    const sw = hero('druid', {}, 30, 0), dm2 = mob(sw);
+    Math.random = () => 0.1; H.withAbCtx('d_thorn', () => H.dealDamage(sw, dm2, 100, 'nature', {})); flush(); Math.random = () => 0.99;
+    if (!sw.T.eclipse || !near(sw.res, H.playerCost(sw, ABIL.d_thorn) * H.ECHO_REFUND)) err(`a Thornshot that plants a Seedfall Starseed gives back 30% of its cost: ${sw.res}`);
+    const lb = hero('priest', {}, 30, 1), lm = mob(lb);
+    lb.kindleN = 0;
+    for (let i = 0; i < 2; i++) H.withAbCtx('pr_bolt', () => H.dealDamage(lb, lm, 100, 'holy', {}));
+    if (lb.T.kindle !== 3 || !near(lb.res, H.playerCost(lb, ABIL.pr_bolt) * H.ECHO_REFUND)) err(`the Hallowed Bolt that readies a Kindled Faith Mend gives back 30% of its cost: ${lb.res}`);
+    // Starweaver and Lightbearer: cheaper spells and a deeper bar from their first rows
+    for (const [cls, tree] of [['druid', 0], ['priest', 1]]) {
+      const h = hero(cls, {}, 30, tree);
+      if (!(h.T.cost >= 0.12 && h.T.mana >= 0.15)) err(`${cls} tree ${tree}: its plan makes spells 12% cheaper and the bar 15% deeper (cost ${h.T.cost}, mana ${h.T.mana})`);
+    }
+    if (!(H.abilityCost(ABIL.s_fork, 30) < H.abilityCost(ABIL.s_bolt, 30) * 1.3)) err('Skyfall Chain costs at most 30% more than a Lightning Bolt');
+  } finally { Math.random = rnd; }
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

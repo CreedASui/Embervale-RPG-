@@ -31,7 +31,8 @@ const SCREENS = {
     spawns: [['ratkin_digger', [320, 500], [5, 6]], ['gnawbone', [770], [6, 6]]],
     objects: [{ t: 'door', x: 50, to: 'bv3', tx: 300, label: 'Hollow Farm', kind: 'exit' }] },
   bv4: { zone: 'brightvale', name: "Thieves' Copse", theme: 'meadow', left: 'bv3', right: 'bv5', feat: ['camp', 'trees'],
-    spawns: [['redk_bandit', [360, 540, 720], [3, 5]], ['redk_lookout', [800], [3, 5]]] },
+    // spread so that one pull is one bandit, but for the last, whose lookout stands by it: a hero meets it at level 3
+    spawns: [['redk_bandit', [240, 480, 720], [3, 4]], ['redk_lookout', [820], [3, 4]]] },
   bv5: { zone: 'brightvale', name: 'Eastern Road', theme: 'meadow', left: 'bv4', right: 'gw1', feat: ['trees'],
     spawns: [['ridge_wolf', [360, 560, 780], [5, 6]], ['redk_bandit', [660], [5, 6]]],
     objects: [{ t: 'sign', x: 900, text: 'Greywood Forest' }] },
@@ -44,7 +45,7 @@ const SCREENS = {
     spawns: [['razorback', [440, 620, 820], [2, 3]]],
     objects: [{ t: 'gather', g: 'crate', x: 520 }, { t: 'gather', g: 'crate', x: 700 }, { t: 'gather', g: 'crate', x: 880 }] },
   sf4: { zone: 'scorchfield', name: 'Raider Camp', theme: 'savanna', left: 'sf3', right: 'sf5', feat: ['camp'],
-    spawns: [['sandscale_raider', [400, 580, 740], [3, 5]], ['sandscale_seer', [810], [3, 5]]],
+    spawns: [['sandscale_raider', [240, 480, 720], [3, 4]], ['sandscale_seer', [820], [3, 4]]],
     objects: [{ t: 'door', x: 250, to: 'sf4c', tx: 90, label: 'Sandscale Den', kind: 'cave' }] },
   sf4c: { zone: 'scorchfield', name: 'Sandscale Den', theme: 'cave', cave: 1, tint: '#5a3a20',
     spawns: [['sandscale_raider', [320, 500], [5, 6]], ['sizzrak', [770], [6, 6]]],

@@ -39,6 +39,10 @@ const Game = {
     this.enterScreen(ch.screen in SCREENS ? ch.screen : FACTIONS[RACES[ch.race].faction].start, this.player.x);
     if (this.player.petAlive && (this.player.cls === 'hunter' || this.player.cls === 'warlock') && this.player.level >= 3) summonPet(this.player, this.player.cls === 'hunter' ? 'wolf' : 'skeleton');
     UI.enterWorld(this.player);
+    // a hero saved under an older, steeper curve may already hold a level's worth of experience
+    const was = this.player.level;
+    for (const p = this.player; p.level < LEVEL_CAP && p.xp >= xpToNext(p.level);) { p.xp -= xpToNext(p.level); levelUp(p); }
+    if (this.player.level > was) UI.log(`The early road is shorter now: you rise to level ${this.player.level}.`, 'xp');
     if (ch.handsNote) { UI.log(`${this.player.equip.weapon && this.player.equip.weapon.sub === 'staff' ? 'A staff needs both hands now' : 'Your weapon needs both hands'}: your ${escapeHTML(ch.handsNote)} is in your bags. A one-handed weapon leaves a hand free for it.`, 'sys', true); delete ch.handsNote; }
     coachStart(ch); // a hero who has played before gets no coach tips
     if (!ch.intro) { ch.intro = true; const p = this.player; if (UI.story) UI.story(p, () => UI.intro(p)); else UI.intro(p); } // the opening story, then the welcome
@@ -484,9 +488,13 @@ function collectDrop(p, d, silent) {
 // With a hero given (`p`), a dry spell raises the chance of a rare find until one
 // is certain (p.ch.lootDry counts the kills since the last one; grey creatures do
 // not count and get no help); the list is then marked `forced`. `aim` is the share of the
-// late rare finds (when they are all an ordinary creature drops) that come for the hero's
-// weakest slot, as the sure find of a dry spell always does.
-const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, start: 0.7, sure: 1.8, aim: 0.5 };
+// rare finds from creatures of level `aimLvl` up that are aimed: cut to better what the hero wears
+// (aimedFind), as the sure find of a dry spell always is. (From level 10 a hero wears quest rewards
+// a green seldom betters, and the levels 13 to 16 went by with one upgrade or none.)
+// `reach`: an aimed find is cut for the hero, so it is made at the hero's own level when the creature
+// stood a level or two below it (a hero mostly hunts at or just under their level, and a piece of the
+// creature's level was then a step down from what they wore).
+const RARE_FIND = { early: 0.01, late: 0.02, lateLvl: 18, aimLvl: 10, start: 0.7, sure: 1.8, aim: 0.75, reach: 2 };
 function gearDropQualities(rank, L, tpl, p) {
   const r = Math.random;
   if (rank === 'boss') {
@@ -542,20 +550,29 @@ function rollLoot(m, p) {
   const clsFor = () => (Math.random() < 0.75 ? p.cls : pick(CLASS_ORDER));
   // a summoned add or an echo drops no gear: it neither counts toward a rare find nor ends a dry spell
   const real = !m.summoned && !m.echo, qs = gearDropQualities(rank, L, tpl, real ? p : null);
-  // a find that ends a long dry spell comes for the slot where the hero is weakest, and so do half
-  // the late ones; a weapon comes for the hand they fight with (a two-hander for a two-hander)
-  const aimed = real && rank === 'normal' && qs.some((q) => q >= 3) && (qs.forced || (L >= RARE_FIND.lateLvl && Math.random() < RARE_FIND.aim));
-  const aim = aimed ? weakestSlot(p) : undefined, held = aim === 'weapon' && p.equip.weapon;
-  const aimSub = held ? pick(CLASSES[p.cls].weapons.filter((s) => isTwoHand({ slot: 'weapon', sub: s }) === isTwoHand(held))) : undefined;
+  // a find that ends a long dry spell is aimed: cut to better what the hero wears (aimedFind), and
+  // so are three in four of those from level 10 on; a legendary, which is one of a kind, comes for the weakest slot
+  const aimed = real && rank === 'normal' && qs.some((q) => q >= 3) && (qs.forced || (L >= RARE_FIND.aimLvl && Math.random() < RARE_FIND.aim));
+  const cut = aimed ? Math.max(L, Math.min(p.level, L + RARE_FIND.reach)) : L;
   for (const q of qs) {
     const own = rank !== 'normal' || q >= 3; // bosses, elites and rare finds fit your class
-    const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(L) : L);
-    const cls = own ? p.cls : clsFor(), ilvl = L + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0);
+    const lv = aimed && q >= 3 ? cut : L;
+    const req = Math.min(LEVEL_CAP, rank === 'normal' ? itemReq(lv) : L);
+    const cls = own ? p.cls : clsFor(), ilvl = lv + (rank === 'normal' ? 0 : 1) + (q >= 4 ? 1 : 0);
     // a legendary passes over the ones the hero already has, and over the others in this haul
     const notUq = out.map((d) => d.item && d.item.uq).filter(Boolean);
     if (q >= 5) notUq.push(...ownedUniques(p, ilvl));
     // the talent effects of a find for the hero's own class favour the talents they have learned
-    out.push({ item: genEquip({ ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, slot: aim && q >= 3 ? aim : undefined, sub: aim && q >= 3 ? aimSub : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined }) });
+    const spec = { ilvl, req, q, cls, build: q >= 3 && cls === p.cls ? heroBuild(p) : undefined, notUq, prefix: rank === 'boss' && !out.some((d) => d.item && d.item.kind === 'equip') ? tpl.lootPrefix : undefined };
+    if (aimed && q >= 3 && q < 5) { out.push({ item: aimedFind(p, spec) }); continue; }
+    if (aimed && q >= 5) {
+      spec.slot = weakestSlot(p, cut);
+      const held = spec.slot === 'weapon' && p.equip.weapon;
+      if (held) spec.sub = pick(CLASSES[p.cls].weapons.filter((s) => isTwoHand({ slot: 'weapon', sub: s }) === isTwoHand(held)));
+      // the off hand of a hero who fights with two weapons takes a one-hander, not a shield
+      if (spec.slot === 'offhand' && dualHand(p)) { spec.slot = 'weapon'; spec.sub = pick(CLASSES[p.cls].dualOff); }
+    }
+    out.push({ item: genEquip(spec) });
   }
   if (real && p.ch && out.some((d) => d.item && d.item.q >= 3)) p.ch.lootDry = 0;
   // crafting materials: beasts drop hides, humanoids cloth, elementals ore
