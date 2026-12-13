@@ -426,8 +426,11 @@ Starscar Dunes is a golden desert under the cloud-sea, reached by the airship at
 From the oasis town of Mirrorwell the road runs over the Glasswind Dunes, through the glowing
 Starscar crater and the Windcarved Arches to Halimar, the Buried City, where the Duskhand raiders
 dig for fallen stars. Its 16 quests follow the stolen starglass to the Sunken Observatory, which
-opens once its lenses are found, and to Sarqal the Sandcoil coiled inside. Lizards dash over the
-sand, crows sit on the boulders and sand blows across the view.
+opens once its lenses are found, and to Sarqal the Sandcoil coiled inside. Sarqal slams its
+coils (step out of the red circle), lunges from under the sand, breathes glass (interrupt it or
+get away), calls up starsand elementals, and at half health raises a sandstorm whose only calm is
+the eye at its feet. The last quest carries the freed Lodestar's light up to Stargazer Ilyra.
+Lizards dash over the sand, crows sit on the boulders and sand blows across the view.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it
