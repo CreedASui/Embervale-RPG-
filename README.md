@@ -48,7 +48,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
     <td><img src="docs/screenshots/skyhaven.jpg" alt="Skyhaven"><br><sub><b>Skyhaven</b> — the airship port above the clouds, reached through the rift</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs</sub></td>
+    <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs, a dozen beards and moustaches</sub></td>
     <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a choice in each, one capstone per hero, two saved builds</sub></td>
   </tr>
   <tr>
@@ -106,6 +106,16 @@ A row never asks for points in an ability the hero cannot have learned yet: what
 sits in a late row, and a talent whose ability is not on the skill wheel says so, with one tap to put it
 there. A tree's button spends the free points in that tree along a ready-made build, and every hero keeps
 two builds, each with its own wheel, to swap between outside a fight.
+
+**Make your hero.** Race and class sit on the left, the hero stands on a dais in the middle under a
+plate that names the pick, its role, its faction and its racial traits, with what the class does written
+on the ground below, and the look sits on the right as a column of rows, each showing its value between
+two arrows: body, skin, hair colour, hairstyle (horns for a minotaur) and facial hair. Facial hair has
+twelve styles, from stubble and a handlebar moustache to mutton chops and braided or forked beards; a
+new hero starts with the race's own (a full beard on a dwarf man, a bare face on everyone else). Any
+body can wear any style; a minotaur's muzzle skips the five that need a bare lip or cheek. The beard is
+drawn in every view, moustache over the mouth and long beards swaying as the hero moves, and Random
+rolls it too (a beard for most dwarf men, clean-shaven for most women).
 
 **Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)

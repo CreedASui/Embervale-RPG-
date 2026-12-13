@@ -1195,6 +1195,11 @@ function drawHumanoid(ctx, L, P) {
     ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.stroke(); ctx.strokeStyle = '#6a4220'; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.lineCap = 'round';
   }
+  // a long beard hangs over the drawn collar and the quiver's strap
+  if (FH_LONG[L.fhair] && !P.dead && (((plate || mail) && !kc) || cls === 'hunter')) {
+    ctx.save(); ctx.beginPath(); ctx.rect(hx - H, shY + 1 - H * 0.03, 2 * H, H); ctx.clip();
+    ctx.translate(hx, hy); drawFacialHair(ctx, L, hr, P, L.fhair, true); ctx.restore();
+  }
 
   // the cape folds over the back of the shoulders and ties at the collar
   if (L.cape && !P.dead) {
@@ -1357,6 +1362,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   const covered = L.helm || L.hood || L.hat;
   const fem = !!L.fem;
   const t = P.t || 0;
+  const fh = L.fhair !== undefined ? L.fhair : L.beard ? 'full' : null; // facial hair (an NPC's look has only L.beard)
   ctx.save(); ctx.translate(x, y);
 
   // ---- behind the head: horns
@@ -1408,6 +1414,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
     // under the nose
     ctx.beginPath(); ctx.moveTo(r * 0.88, r * 0.44); ctx.quadraticCurveTo(r * 1.0, r * 0.5, noseX * 0.86, r * 0.38);
     ctx.strokeStyle = tintA(tint(skin, -0.5), 0.55); ctx.lineWidth = 0.8; ctx.stroke();
+    if (fh === 'stubble') drawStubble(ctx, r, hair);
     ctx.restore();
     rim(ctx, headPath, r * 0.9, -r * 0.9, -r * 0.6, r * 0.9, 1);
     ink(ctx, 1.05);
@@ -1427,12 +1434,8 @@ function drawHeroHead(ctx, L, x, y, r, P) {
       const lip = race === 'orc' || race === 'troll' ? tintA(tint(skin, -0.42), 0.85) : 'rgba(188,70,78,0.82)';
       ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.655); ctx.quadraticCurveTo(r * 0.76, r * 0.6, r * 0.88, r * 0.635); ctx.quadraticCurveTo(r * 0.78, r * 0.78, r * 0.62, r * 0.655); ctx.closePath();
       ctx.fillStyle = lip; ctx.fill();
-    } else if (race !== 'undead' && !L.beard) { ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.76, r * 0.09, r * 0.035, -0.1, 0, TAU); ctx.fillStyle = tintA(tint(skin, -0.2), 0.6); ctx.fill(); }
-    if (L.tusks) {
-      const tl = (L.tusks === 'long' ? r * 0.62 : r * 0.38) * (fem ? 0.68 : 1);
-      ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.78); ctx.quadraticCurveTo(r * 0.68, r * 0.7 - tl * 0.5, r * 0.82, r * 0.75 - tl); ctx.quadraticCurveTo(r * 0.82, r * 0.6, r * 0.78, r * 0.8); ctx.closePath();
-      ctx.fillStyle = '#f2ecd6'; ctx.fill(); ink(ctx, 0.9);
-    }
+    } else if (race !== 'undead' && !FH_CHIN[fh]) { ctx.beginPath(); ctx.ellipse(r * 0.75, r * 0.76, r * 0.09, r * 0.035, -0.1, 0, TAU); ctx.fillStyle = tintA(tint(skin, -0.2), 0.6); ctx.fill(); }
+    if (L.tusks && !FH_JAW[fh]) drawTusks(ctx, L, r, fem); // through a beard they are drawn after it
     // eye, brow
     if (L.glowEyes) {
       const gg = ctx.createRadialGradient(r * 0.52, -r * 0.08, 0, r * 0.52, -r * 0.08, r * 0.32);
@@ -1471,20 +1474,8 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   if (kcap) { ctx.save(); ctx.beginPath(); ctx.rect(-r * 3, -r * 0.92, r * 6, r * 6); ctx.clip(); drawHeroHair(ctx, L, r, race, hair, t); ctx.restore(); }
   else if (!covered) drawHeroHair(ctx, L, r, race, hair, t);
   if ((L.ears === 'long' || L.ears === 'big') && !L.helm && !L.hood && race !== 'minotaur') drawHeroEar(ctx, L, r, race, skin);
-  if (L.beard) {
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.05, r * 0.25);
-    ctx.quadraticCurveTo(r * 0.45, r * 0.95, r * 1.0, r * 0.55);
-    ctx.quadraticCurveTo(r * 1.15, r * 1.3, r * 0.75, r * 1.9);
-    ctx.quadraticCurveTo(r * 0.45, r * 2.1, r * 0.3, r * 1.75);
-    ctx.quadraticCurveTo(-r * 0.15, r * 1.4, -r * 0.05, r * 0.25);
-    ctx.closePath();
-    ctx.fillStyle = band(ctx, r, r * 0.4, 0, r * 2, hair); ctx.fill(); ink(ctx);
-    ctx.strokeStyle = tintA(tint(hair, -0.4), 0.6); ctx.lineWidth = 0.8;
-    for (const k of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(r * k, r * 0.8); ctx.quadraticCurveTo(r * (k + 0.1), r * 1.3, r * (k + 0.05), r * 1.75); ctx.stroke(); }
-    // moustache over the mouth
-    ctx.beginPath(); ctx.ellipse(r * 0.78, r * 0.62, r * 0.28, r * 0.12, -0.2, 0, TAU); ctx.fillStyle = tint(hair, 0.05); ctx.fill(); ink(ctx, 0.9);
-  }
+  if (fh && fh !== 'stubble') drawFacialHair(ctx, L, r, P, fh);
+  if (L.tusks && FH_JAW[fh]) drawTusks(ctx, L, r, fem); // the tusks come up through the beard
   if (L.mask) {
     ctx.beginPath(); ctx.moveTo(r * 0.15, r * 0.2); ctx.lineTo(r * 1.15, r * 0.15); ctx.lineTo(r * 1.0, r * 0.85); ctx.lineTo(r * 0.3, r * 0.95); ctx.closePath();
     ctx.fillStyle = band(ctx, r, 0, 0, r, L.mask); ctx.fill(); ink(ctx);
@@ -1571,6 +1562,135 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   }
   ctx.restore();
 }
+
+// An orc's or troll's tusks, rising from the lower jaw.
+function drawTusks(ctx, L, r, fem) {
+  const tl = (L.tusks === 'long' ? r * 0.62 : r * 0.38) * (fem ? 0.68 : 1);
+  ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.78); ctx.quadraticCurveTo(r * 0.68, r * 0.7 - tl * 0.5, r * 0.82, r * 0.75 - tl); ctx.quadraticCurveTo(r * 0.82, r * 0.6, r * 0.78, r * 0.8); ctx.closePath();
+  ctx.fillStyle = '#f2ecd6'; ctx.fill(); ink(ctx, 0.9);
+}
+
+// ------------------------------------------------------------------ facial hair
+// Every style of FACIAL_HAIR (js/data/races.js) in the same inked, banded manner as the hair, in the
+// hair's colour. Shapes are in head radii with the face to +x, in the frame of the dwarf's own beard
+// (which is 'full' here, unchanged); fhFit moves them onto each race's face: below the mouth the
+// jaw's length scales them, and a minotaur's beard hangs from under its muzzle. Long beards sway as
+// the hero walks. The helpers write straight to the path: nothing is allocated per frame.
+const FH_CHIN = { goatee: 1, short: 1, full: 1, long: 1, braided: 1, forked: 1 }; // hides the lower lip
+const FH_JAW = { goatee: 1, short: 1, full: 1, long: 1, braided: 1, forked: 1, chops: 1 }; // tusks come through it
+const FH_LONG = { long: 1, braided: 1, forked: 1 }; // hangs over the chest
+let _fr = 1, _fox = 0, _foy = 0, _fjk = 1, _fk = 0;
+function fhFit(L, r) {
+  const race = L.race || 'human', fem = !!L.fem;
+  _fr = r;
+  // a bull's beard is a shade lighter than its fur, so the two read apart
+  if (race === 'minotaur') { _fox = 0.36; _foy = 0.2; _fjk = 1.1; _fk = 0.14; return; }
+  _fox = 0; _foy = 0; _fk = 0;
+  _fjk = (race === 'orc' || race === 'troll' ? 1.15 : race === 'dwarf' ? 1.05 : race === 'gnome' ? 0.85 : 1) * (fem ? 0.94 : 1) / 1.05;
+}
+function fX(x) { return (x + _fox) * _fr; }
+function fY(y) { return ((y > 0.62 ? 0.62 + (y - 0.62) * _fjk : y) + _foy) * _fr; }
+function fM(ctx, x, y) { ctx.moveTo(fX(x), fY(y)); }
+function fQ(ctx, cx, cy, x, y) { ctx.quadraticCurveTo(fX(cx), fY(cy), fX(x), fY(y)); }
+function fStrand(ctx, x0, y0, cx, cy, x1, y1) { ctx.beginPath(); fM(ctx, x0, y0); fQ(ctx, cx, cy, x1, y1); ctx.stroke(); }
+function fFill(ctx, hair, y1, k) { ctx.fillStyle = band(ctx, fX(1), fY(0.4), fX(0), fY(y1), tint(hair, (k || 0) + _fk)); ctx.fill(); ink(ctx); ctx.strokeStyle = tintA(tint(hair, -0.4), 0.6); ctx.lineWidth = 0.8; }
+
+// Close-cropped shadow over the jaw and the upper lip, inside the face's clip.
+const STUBBLE_DOTS = []; // [x, y] in head radii, spread once over the jaw and the lip
+for (let i = 0; i < 46; i++) { const x = -0.06 + ((i * 0.618034) % 1) * 1.04, y = 0.5 + ((i * 0.381966 + 0.13) % 1) * 0.55; if (y > 0.5 + Math.max(0, 0.3 - x) * 0.4 && !(x > 0.55 && y < 0.72 && y > 0.6)) STUBBLE_DOTS.push([x, y]); }
+function drawStubble(ctx, r, hair) {
+  ctx.beginPath(); ctx.moveTo(r * 0.03, r * 0.1); ctx.quadraticCurveTo(r * 0.1, r * 0.42, r * 0.45, r * 0.47); ctx.quadraticCurveTo(r * 0.72, r * 0.5, r * 0.8, r * 0.44);
+  ctx.quadraticCurveTo(r * 0.9, r * 0.4, r * 1.0, r * 0.43); ctx.lineTo(r * 1.4, r * 0.43); ctx.lineTo(r * 1.4, r * 1.6); ctx.lineTo(-r * 0.5, r * 1.6); ctx.lineTo(-r * 0.5, r * 0.9);
+  ctx.quadraticCurveTo(-r * 0.15, r * 0.7, -r * 0.06, r * 0.4); ctx.closePath();
+  ctx.fillStyle = tintA(tint(hair, -0.1), 0.26); ctx.fill();
+  ctx.fillStyle = tintA(tint(hair, -0.3), 0.3);
+  ctx.beginPath(); for (const d of STUBBLE_DOTS) { ctx.moveTo(r * d[0] + r * 0.014 + 0.1, r * d[1]); ctx.arc(r * d[0], r * d[1], r * 0.014 + 0.1, 0, TAU); } ctx.fill();
+}
+
+// A moustache over the mouth: 'plain' (bushy), with a curl at the front ('handlebar') or long
+// ends hanging past the chin ('droop'); sw sways the hanging ends.
+function fhMoustache(ctx, hair, kind, sw) {
+  if (kind === 'droop') { // the far end in front of the chin, the near one at the corner of the mouth
+    ctx.beginPath(); fM(ctx, 0.9, 0.6); fQ(ctx, 1.02, 0.95, 0.96 + sw, 1.42); fQ(ctx, 0.88 + sw, 1.34, 0.86, 1.0); fQ(ctx, 0.84, 0.78, 0.84, 0.64); ctx.closePath(); fFill(ctx, hair, 1.4, -0.22);
+    ctx.beginPath(); fM(ctx, 0.5, 0.62); fQ(ctx, 0.44, 0.98, 0.5 + sw, 1.5); fQ(ctx, 0.6 + sw, 1.42, 0.61, 1.0); fQ(ctx, 0.63, 0.78, 0.62, 0.66); ctx.closePath(); fFill(ctx, hair, 1.5);
+    fStrand(ctx, 0.54, 0.75, 0.53, 1.1, 0.53 + sw, 1.4);
+  }
+  if (kind === 'handlebar') { // waxed ends: one curls up in front of the lip, the near one, smaller, at the corner of the mouth
+    ctx.beginPath(); fM(ctx, 0.94, 0.58); fQ(ctx, 1.2, 0.68, 1.24, 0.47); fQ(ctx, 1.25, 0.34, 1.13, 0.35); fQ(ctx, 1.2, 0.42, 1.14, 0.51); fQ(ctx, 1.06, 0.56, 0.95, 0.52); ctx.closePath(); fFill(ctx, hair, 0.7, -0.15);
+    ctx.beginPath(); fM(ctx, 0.62, 0.61); fQ(ctx, 0.47, 0.69, 0.45, 0.56); fQ(ctx, 0.45, 0.46, 0.53, 0.46); fQ(ctx, 0.5, 0.5, 0.52, 0.55); fQ(ctx, 0.56, 0.6, 0.64, 0.55); ctx.closePath(); fFill(ctx, hair, 0.7);
+  }
+  ctx.beginPath(); fM(ctx, 0.5, 0.66); fQ(ctx, 0.56, 0.51, 0.78, 0.49); fQ(ctx, 0.98, 0.47, 1.01, 0.58); fQ(ctx, 1.01, 0.68, 0.9, 0.67);
+  fQ(ctx, 0.8, 0.64, 0.72, 0.7); fQ(ctx, 0.6, 0.77, 0.5, 0.66); ctx.closePath();
+  ctx.fillStyle = band(ctx, fX(0.8), fY(0.48), fX(0.7), fY(0.74), tint(hair, 0.05)); ctx.fill(); ink(ctx, 0.9);
+  ctx.strokeStyle = tintA(tint(hair, -0.4), 0.6); ctx.lineWidth = 0.7;
+  fStrand(ctx, 0.66, 0.56, 0.64, 0.62, 0.6, 0.68); fStrand(ctx, 0.84, 0.53, 0.84, 0.6, 0.8, 0.64);
+}
+// The dwarf's own moustache over a full beard.
+function fhMoustacheBeard(ctx, hair) { ctx.beginPath(); ctx.ellipse(fX(0.78), fY(0.62), _fr * 0.28, _fr * 0.12, -0.2, 0, TAU); ctx.fillStyle = tint(hair, 0.05); ctx.fill(); ink(ctx, 0.9); }
+
+// below: only the part that hangs over the chest (the overlay on a drawn collar), no moustache.
+function drawFacialHair(ctx, L, r, P, fh, below) {
+  const hair = L.hair || '#3a2a1a', mino = L.race === 'minotaur';
+  fhFit(L, r);
+  // the long ends sway with the stride, and drift a little standing
+  const sw = P.dead || P.ride ? 0 : P.moving ? Math.sin(P.walk || 0) * 0.1 : Math.sin((P.t || 0) * 1.3) * 0.025;
+  if (fh === 'moustache' || fh === 'handlebar' || fh === 'droop') { fhMoustache(ctx, hair, fh === 'moustache' ? 'plain' : fh, sw); return; }
+  ctx.beginPath();
+  if (fh === 'goatee') { // a pointed tuft on the chin
+    fM(ctx, 0.42, 0.86); fQ(ctx, 0.62, 0.82, 0.86, 0.74); fQ(ctx, 0.96, 0.98, 0.82, 1.24); fQ(ctx, 0.74, 1.42, 0.68 + sw * 0.5, 1.62); fQ(ctx, 0.6, 1.36, 0.5, 1.18); fQ(ctx, 0.4, 1.02, 0.42, 0.86);
+    ctx.closePath(); fFill(ctx, hair, 1.6);
+    fStrand(ctx, 0.6, 0.92, 0.66, 1.2, 0.67, 1.45); fStrand(ctx, 0.76, 0.86, 0.8, 1.05, 0.74, 1.3);
+  } else if (fh === 'short' && mino) { // a bull's trimmed tuft, square under the muzzle
+    fM(ctx, 0.5, 0.84); fQ(ctx, 0.8, 0.74, 1.14, 0.8); fQ(ctx, 1.2, 1.04, 1.04, 1.2); fQ(ctx, 0.86, 1.34, 0.66, 1.22); fQ(ctx, 0.46, 1.08, 0.5, 0.84);
+    ctx.closePath(); fFill(ctx, hair, 1.3);
+    fStrand(ctx, 0.66, 0.9, 0.7, 1.05, 0.72, 1.16); fStrand(ctx, 0.88, 0.86, 0.92, 1.02, 0.9, 1.18);
+  } else if (fh === 'short') { // trimmed close along the jaw and round the chin
+    fM(ctx, 0.03, 0.08); fQ(ctx, -0.07, 0.62, 0.15, 0.9); fQ(ctx, 0.4, 1.2, 0.72, 1.17); fQ(ctx, 1.02, 1.12, 0.99, 0.86); fQ(ctx, 0.98, 0.74, 0.92, 0.7);
+    fQ(ctx, 0.78, 0.77, 0.62, 0.72); fQ(ctx, 0.46, 0.64, 0.4, 0.5); fQ(ctx, 0.24, 0.38, 0.15, 0.08);
+    ctx.closePath(); fFill(ctx, hair, 1.2);
+    fStrand(ctx, 0.1, 0.4, 0.12, 0.7, 0.28, 0.92); fStrand(ctx, 0.45, 0.85, 0.55, 0.98, 0.68, 1.04); fStrand(ctx, 0.85, 0.8, 0.92, 0.9, 0.88, 1.02);
+  } else if (fh === 'chops') { // broad sideburns down to the jaw, joined to the moustache; the chin bare
+    fM(ctx, 0.02, 0.0); fQ(ctx, 0.14, 0.04, 0.2, 0.22); fQ(ctx, 0.34, 0.46, 0.58, 0.6); fQ(ctx, 0.58, 0.82, 0.4, 0.92); fQ(ctx, 0.1, 1.02, -0.06, 0.78); fQ(ctx, -0.12, 0.42, 0.02, 0.0);
+    ctx.closePath(); fFill(ctx, hair, 1.0);
+    fStrand(ctx, 0.06, 0.2, 0.08, 0.5, 0.14, 0.78); fStrand(ctx, 0.18, 0.35, 0.26, 0.6, 0.32, 0.82);
+  } else if (fh === 'long') { // past the collar to the chest
+    fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.22, 1.5, 1.0 + sw, 2.55); fQ(ctx, 0.86 + sw, 3.15, 0.6 + sw * 1.2, 3.25); fQ(ctx, 0.3 + sw, 2.6, 0.18, 1.9); fQ(ctx, -0.18, 1.3, -0.05, 0.25);
+    ctx.closePath(); fFill(ctx, hair, 3.0);
+    for (const k of FH_STRANDS) fStrand(ctx, k, 0.8, k + 0.12, 1.9, k + 0.1 + sw, 2.9);
+  } else if (fh === 'braided') { // a full beard gathered into one braid, ringed and beaded
+    fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.12, 1.15, 0.82, 1.5); fQ(ctx, 0.64, 1.66, 0.46, 1.52); fQ(ctx, -0.12, 1.3, -0.05, 0.25);
+    ctx.closePath(); fFill(ctx, hair, 1.6);
+    for (const k of FH_STRANDS) fStrand(ctx, k, 0.8, k + 0.1, 1.2, 0.64, 1.5);
+    // the braid's plaits: one gradient in the plait's own frame serves all four
+    const pg = band(ctx, r * 0.17, -r * 0.24, -r * 0.17, r * 0.24, tint(hair, _fk));
+    for (let i = 0; i < 4; i++) {
+      const px = fX(0.64 + sw * (i + 1) / 4), py = fY(1.6 + i * 0.3), a = i % 2 ? 0.5 : -0.5;
+      ctx.translate(px, py); ctx.rotate(a);
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.17, r * 0.24, 0, 0, TAU); ctx.fillStyle = pg; ctx.fill(); ink(ctx, 0.9);
+      ctx.rotate(-a); ctx.translate(-px, -py);
+    }
+    const bx = fX(0.64 + sw * 0.55), by = fY(1.92); // a gold ring round the braid, a bead at its end
+    ctx.beginPath(); ctx.rect(bx - r * 0.19, by - r * 0.07, r * 0.38, r * 0.14); ctx.fillStyle = metal(ctx, bx, by - r * 0.07, bx, by + r * 0.07, '#d8a840'); ctx.fill(); ink(ctx, 0.8);
+    ctx.beginPath(); ctx.arc(fX(0.64 + sw), fY(2.62), r * 0.1, 0, TAU); ctx.fillStyle = '#d8a840'; ctx.fill(); ink(ctx, 0.8);
+    ctx.beginPath(); ctx.arc(fX(0.61 + sw), fY(2.58), r * 0.035, 0, TAU); ctx.fillStyle = '#fff0b8'; ctx.fill();
+  } else if (fh === 'forked') { // long, parted into two points
+    fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.26, 1.4, 1.08 + sw, 2.45); fQ(ctx, 0.9, 1.95, 0.74, 1.66); fQ(ctx, 0.62, 2.0, 0.36 + sw, 2.4); fQ(ctx, 0.0, 1.5, -0.05, 0.25);
+    ctx.closePath(); fFill(ctx, hair, 2.3);
+    fStrand(ctx, 0.72, 0.8, 0.9, 1.5, 1.0 + sw, 2.25); fStrand(ctx, 0.45, 0.8, 0.46, 1.5, 0.42 + sw, 2.2); fStrand(ctx, 0.2, 0.7, 0.26, 1.2, 0.36, 1.6);
+  } else { // 'full': the dwarf's own beard
+    fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.15, 1.3, 0.75, 1.9); fQ(ctx, 0.45, 2.1, 0.3, 1.75); fQ(ctx, -0.15, 1.4, -0.05, 0.25);
+    ctx.closePath(); fFill(ctx, hair, 2);
+    for (const k of FH_STRANDS) fStrand(ctx, k, 0.8, k + 0.1, 1.3, k + 0.05, 1.75);
+  }
+  if (below) return;
+  if (mino) { // the nose ring hangs over the beard
+    ctx.beginPath(); ctx.arc(r * 1.3, r * 0.7, r * 0.3, 0.4, 2.2); ctx.strokeStyle = '#d0b050'; ctx.lineWidth = r * 0.09; ctx.stroke();
+    return;
+  }
+  if (fh === 'goatee' || fh === 'short' || fh === 'chops') fhMoustache(ctx, hair, 'plain', sw);
+  else fhMoustacheBeard(ctx, hair);
+}
+const FH_STRANDS = [0.25, 0.5, 0.75];
 
 // A minotaur's horn, seen from the side with the face to +x. Shapes are [back of the root, outer
 // control, tip, inner control, front of the root] in head radii. Both horns of a pair are the same

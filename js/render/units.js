@@ -43,6 +43,9 @@ function lookForPlayer(p) {
   if (style) { // the player's chosen hairstyle replaces the race's
     L.hairStyle = style; L.longHair = style === 'long' || style === 'wavy'; L.mohawk = style === 'mohawk';
   }
+  // facial hair: the chosen style, or the race's own (a dwarf man's full beard); null for a bare face
+  L.fhair = typeof facialHairOf === 'function' ? facialHairOf(p.race, p.facialHair, L.fem) : L.beard && !L.fem ? 'full' : null;
+  L.beard = !!L.fhair;
   // warriors, dawnknights, hunters and stormcallers wear a cape over plate or mail; any class gets one with a rare or better chest piece
   if (e.chest && CAPE_COLOR[p.cls] && (CAPE_CLASS[p.cls] ? e.chest.sub === 'plate' || e.chest.sub === 'mail' || e.chest.q >= 3 : e.chest.q >= 3)) {
     L.cape = CAPE_COLOR[p.cls];
@@ -72,6 +75,27 @@ function lookForNpc(npc) {
   L.longHair = L.race === 'elf';
   if (L.helm) { L.cape = '#2a3a6a'; L.chestType = 'plate'; L.legsType = 'plate'; }
   return L;
+}
+
+// The small, flat head's facial hair (any style of FACIAL_HAIR, or L.beard alone: a full beard), in a few
+// plain shapes: how far down it hangs, and whether it is only on the lip or only on the cheeks.
+function fhLipSimple(ctx, r) { ctx.beginPath(); ctx.ellipse(r * 0.78, r * 0.5, r * 0.3, r * 0.12, -0.15, 0, TAU); ctx.fill(); }
+function drawFacialHairSimple(ctx, L, r, hair) {
+  const fh = L.fhair || 'full';
+  if (fh === 'stubble') { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.3); ctx.quadraticCurveTo(r * 0.5, r * 0.45, r * 1.0, r * 0.4); ctx.quadraticCurveTo(r * 0.8, r * 1.0, r * 0.1, r * 0.95); ctx.closePath(); ctx.fill(); return; }
+  ctx.fillStyle = hair;
+  if (fh === 'moustache' || fh === 'handlebar' || fh === 'droop') {
+    fhLipSimple(ctx, r);
+    if (fh === 'handlebar') { ctx.beginPath(); ctx.moveTo(r * 0.95, r * 0.45); ctx.quadraticCurveTo(r * 1.25, r * 0.55, r * 1.2, r * 0.25); ctx.lineTo(r * 1.1, r * 0.45); ctx.closePath(); ctx.fill(); }
+    if (fh === 'droop') { ctx.fillRect(r * 0.5, r * 0.5, r * 0.14, r * 0.85); ctx.fillRect(r * 0.92, r * 0.5, r * 0.14, r * 0.8); }
+    return;
+  }
+  if (fh === 'chops') { ctx.beginPath(); ctx.moveTo(-r * 0.2, r * 0.05); ctx.quadraticCurveTo(r * 0.5, r * 0.3, r * 0.6, r * 0.55); ctx.quadraticCurveTo(r * 0.3, r * 1.0, -r * 0.3, r * 0.7); ctx.closePath(); ctx.fill(); fhLipSimple(ctx, r); return; }
+  const len = fh === 'goatee' ? 1.4 : fh === 'short' ? 1.1 : fh === 'long' || fh === 'braided' ? 2.4 : fh === 'forked' ? 1.9 : 1.5;
+  ctx.beginPath();
+  if (fh === 'goatee') { ctx.moveTo(r * 0.4, r * 0.7); ctx.quadraticCurveTo(r * 0.9, r * 0.7, r * 0.7, r * len); ctx.closePath(); }
+  else { ctx.moveTo(r * 0.0, r * 0.35); ctx.quadraticCurveTo(r * 1.1, r * 0.4, r * 0.8, r * len); ctx.quadraticCurveTo(r * 0.2, r * (len + 0.4), -r * 0.3, r * 0.8); ctx.closePath(); }
+  ctx.fill(); fhLipSimple(ctx, r);
 }
 
 // ------------------------------------------------------------------ humanoid
@@ -298,7 +322,7 @@ function drawHead(ctx, L, x, y, r, H, P) {
       if (L.mohawk) { for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-r * 0.6 + i * r * 0.4, -r * 0.75); ctx.lineTo(-r * 0.75 + i * r * 0.4, -r * 1.6 - (i === 1 ? r * 0.3 : 0)); ctx.lineTo(-r * 0.25 + i * r * 0.4, -r * 0.85); ctx.fill(); } }
       else if (!L.horns || true) { ctx.beginPath(); ctx.arc(-r * 0.05, -r * 0.08, r * 1.04, Math.PI * 0.92, Math.PI * 1.85); ctx.quadraticCurveTo(r * 0.1, -r * 0.55, -r * 0.35, -r * 0.1); ctx.closePath(); ctx.fill(); if (L.race === 'elf' || L.race === 'human') { ctx.fillRect(-r * 1.0, -r * 0.2, r * 0.45, r * 1.1); } }
     }
-    if (L.beard) { ctx.fillStyle = hair; ctx.beginPath(); ctx.moveTo(r * 0.0, r * 0.35); ctx.quadraticCurveTo(r * 1.1, r * 0.4, r * 0.8, r * 1.5); ctx.quadraticCurveTo(r * 0.2, r * 1.9, -r * 0.3, r * 0.8); ctx.closePath(); ctx.fill(); }
+    if (L.beard) drawFacialHairSimple(ctx, L, r, hair);
     if (L.mask) { ctx.fillStyle = L.mask; ctx.fillRect(r * 0.0, r * 0.15, r * 1.25, r * 0.55); ctx.beginPath(); ctx.moveTo(-r * 0.2, r * 0.3); ctx.lineTo(-r * 0.9, r * 0.9); ctx.lineTo(-r * 0.6, r * 0.2); ctx.fill(); }
   }
   // headgear (any head type)

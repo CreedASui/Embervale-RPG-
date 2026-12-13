@@ -23,6 +23,42 @@ const HORN_STYLES = [
 function stylesFor(race) { return race === 'minotaur' ? HORN_STYLES : HAIR_STYLES; }
 const FEM_HAIR = { human: 'ponytail', dwarf: 'braid', gnome: 'pigtails' };
 
+// Facial hair a player can pick at creation: [key, label]. Drawn in code with the hair's colour
+// (js/render/hero.js drawFacialHair). 'default' keeps the race's own look: a dwarf man's full beard,
+// everyone else clean-shaven. Keys are stored on saved heroes: never rename one.
+const FACIAL_HAIR = [
+  ['default', 'Race style'], ['none', 'Clean-shaven'], ['stubble', 'Stubble'], ['moustache', 'Moustache'],
+  ['handlebar', 'Handlebar'], ['droop', 'Long moustache'], ['goatee', 'Goatee'], ['short', 'Short beard'],
+  ['chops', 'Mutton chops'], ['full', 'Full beard'], ['long', 'Long beard'], ['braided', 'Braided beard'], ['forked', 'Forked beard'],
+];
+// A minotaur's face is a furred muzzle with a ring through the nose: there is no bare lip for a
+// moustache or stubble to sit on, and its cheeks are fur already (mutton chops only smudge them), so
+// those are left out. A bull's beard hangs from under its jaw.
+const FACIAL_MINO = FACIAL_HAIR.filter(([k]) => !['stubble', 'moustache', 'handlebar', 'droop', 'chops'].includes(k));
+function facialFor(race) { return race === 'minotaur' ? FACIAL_MINO : FACIAL_HAIR; }
+const FACIAL_KEYS = {}, FACIAL_MINO_KEYS = {};
+for (const [k] of FACIAL_HAIR) FACIAL_KEYS[k] = 1;
+for (const [k] of FACIAL_MINO) FACIAL_MINO_KEYS[k] = 1;
+// The style a hero's face shows (a key of FACIAL_HAIR), or null for a bare face. fem: a woman's build.
+function facialHairOf(race, id, fem) {
+  if (id && id !== 'default' && FACIAL_KEYS[id] && (race !== 'minotaur' || FACIAL_MINO_KEYS[id])) return id === 'none' ? null : id;
+  return !fem && RACES[race] && RACES[race].look.beard ? 'full' : null;
+}
+
+// The creation screen's Random: a whole new look, rnd() in [0, 1). Women are clean-shaven most of the
+// time and dwarf men bearded most of the time; every index is within its list.
+function randomCreate(rnd) {
+  const ri = (n) => Math.min(n - 1, Math.floor(rnd() * n));
+  const race = RACE_ORDER[ri(RACE_ORDER.length)], R = RACES[race], body = BODIES[ri(BODIES.length)][0];
+  const fl = facialFor(race), key = (k) => fl.findIndex(([x]) => x === k);
+  const beards = ['short', 'full', 'long', 'braided', 'forked'];
+  let facial;
+  if (body === 'f') facial = rnd() < 0.9 ? key('none') : ri(fl.length);
+  else if (race === 'dwarf') facial = rnd() < 0.85 ? key(beards[ri(beards.length)]) : ri(fl.length);
+  else facial = ri(fl.length);
+  return { race, cls: CLASS_ORDER[ri(CLASS_ORDER.length)], body, skin: ri(R.skins.length), hair: ri(R.hairs.length), style: ri(stylesFor(race).length), facial };
+}
+
 // Racial traits are applied in js/core/stats.js (flat bonuses) and by the race* hooks in
 // js/core/talents.js (the ones that react to a fight).
 const RACES = {
