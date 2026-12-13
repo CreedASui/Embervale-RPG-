@@ -157,7 +157,7 @@ function route(from, to) {
   return null;
 }
 function dist(a, b) { const r = route(a, b); return r ? r.length : 999; }
-function stop() { G.Input.left = G.Input.right = false; }
+function stop() { G.Input.left = G.Input.right = G.Input.up = false; }
 // (the ground's height: GROUND shares a const line, so loadGame does not expose it; footY of a unit on no ledge gives it)
 const GROUND_Y = G.footY({});
 function walkTo(x) { stop(); if (G.footY(p) < GROUND_Y - 10 && !p.air) G.Input.dropPressed = true; if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
@@ -243,18 +243,20 @@ function useAbilities(m) {
     if (p.cast || p.res !== before || p.cds[a.id] > 0 || p.gcd > gcd) break; // a free instant spends only the global cooldown
   }
 }
-// Close in on a creature, climbing to its ledge or dropping to its level like a player.
+// Close in on a creature, climbing the ropes to its ledge or dropping to its level like a player.
 function approach(m) {
   const my = G.footY(p), ty = G.footY(m), toward = () => { if (m.x > p.x) G.Input.right = true; else G.Input.left = true; };
   // a flier that is after the hero glides to its height; one that idles over a ledge is climbed to
   if ((m.fly && m.state === 'chase') || p.air || Math.abs(my - ty) < 40) return toward();
+  // one already coming for the hero (up a rope, or down off its ledge) is waited for, as a player would:
+  // setting off toward it as well only passes it on the way (one that shoots keeps to its ledge)
+  if (m.climb || (m.state === 'chase' && !m.tpl.ranged && G.mobTarget(m) === p)) return;
   if (ty > my) { G.Input.dropPressed = true; return; }
-  const up = G.platToward(my - G.PLAT_STEP, m.x, ty);
-  if (!up) return toward();
-  const own = my < G.GROUND ? G.platUnder(p.x, my) : null;
-  const lx = G.clamp(m.x, up.x1 + 16, up.x2 - 16), gx = own ? G.clamp(lx, own.x1 + 4, own.x2 - 4) : lx;
-  if ((p.x > up.x1 + 8 && p.x < up.x2 - 8) || Math.abs(gx - p.x) < 6) G.Input.jumpPressed = true;
-  else if (gx > p.x) G.Input.right = true; else G.Input.left = true;
+  // the rope that leads up there (one after another: onto a ledge, then up the rope standing on it)
+  const r = G.ropeRoute(p.x, my, m.x, ty);
+  if (!r) { if (my < GROUND_Y - 10) G.Input.dropPressed = true; else toward(); return; }
+  if (Math.abs(r.x - p.x) < 10) G.Input.up = true; // at its foot: Up takes hold
+  else if (r.x > p.x) G.Input.right = true; else G.Input.left = true;
 }
 // A boss's signature moves, met as a player meets them: jump a shockwave about to arrive, run in under
 // an eye, go round behind a sweep, step out of a ring about to burst. True when it is moving.
@@ -280,6 +282,8 @@ function sigDodge() {
 }
 function fight(m) {
   G.setTarget(p, m);
+  // halfway up a rope: on to the top first, as a player would
+  if (p.climb) { stop(); G.Input.up = true; return; }
   // dodge like a player
   if (sigDodge()) return;
   for (const u of Game.units) {

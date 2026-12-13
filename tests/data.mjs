@@ -735,10 +735,10 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   p.x = 700; p.y = p.gy = GROUND; p.air = false; p.vy = 0; C.Input.jumpPressed = true; C.updatePlayer(p, 1 / 60);
   { let twice = false; for (let i = 0; i < 60; i++) { if (i === 5 || i === 30) C.Input.jumpPressed = true; const v = p.vy; C.updatePlayer(p, 1 / 60); if (p.air && p.vy < v - 100) twice = true; }
     if (twice) err('jump: never a second jump in the air'); }
-  // a hop up onto a ledge lands softly: no puff
+  // a jump from under a ledge does not reach it (its rope is the way up), and lands back on the floor
   p.x = 400; p.y = p.gy = GROUND; p.air = false; p.vy = 0; p.anim.land = 0; Game.particles = []; C.Input.jumpPressed = true;
   for (let i = 0; i < 60; i++) C.updatePlayer(p, 1 / 60);
-  if (p.gy !== LEDGE || p.anim.land > 0 || Game.particles.length) err('jump: a hop up onto a ledge lands without a puff');
+  if (p.gy !== GROUND || p.air) err('jump: a jump from under a ledge falls short of it and lands on the floor');
   Game.plats = [];
 
   // after a kill the nearest creature already fighting becomes the target, one on the hero's footing before a
@@ -3018,8 +3018,9 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (rise(GROUND) > 14) err('a jump from the ground looks over the backdrop: flat screens would need a painting above too');
   // a Rift room borrows a zone's backdrop under ledges of any shape
   for (const z of G.REP_ZONES) if (!BG_UP[G.ZONE_THEME[z]]) err(`Rift rooms of ${z}: backdrop ${G.ZONE_THEME[z]} has no painting above it`);
+  // (from the highest ledge the view still rises over the backdrop's top edge, past the 14 px of a shake)
   const most = rise(GROUND - 2 * G.PLAT_STEP);
-  if (!(most > 60 && most < 140)) err(`the most the view looks over a backdrop is ${most} px`);
+  if (!(most > 14 && most < 140)) err(`the most the view looks over a backdrop is ${most} px`);
   if (Object.values(G.PLAT_LAYOUTS).some((l) => l.some(([, , tier]) => tier > 2))) err('a ledge above the second tier: check the paintings above are tall enough');
   for (const [k, lap] of Object.entries(BG_UP)) {
     if (!PAINTED[k]) { err(`BG_UP ${k}: not a painted backdrop`); continue; }
@@ -4036,6 +4037,118 @@ for (const [id, m] of Object.entries(MOBS)) {
     }
     if (!(H.abilityCost(ABIL.s_fork, 30) < H.abilityCost(ABIL.s_bolt, 30) * 1.3)) err('Skyfall Chain costs at most 30% more than a Lightning Bolt');
   } finally { Math.random = rnd; }
+}
+
+// ---- The lower jump: it peaks at half its old height, the ledges stay where they were, and the ropes are
+// the way up: every ledge on every map has one reaching it from the floor or the ledge below, clear of what
+// stands on the floor; a gap between two ledges at one height is jumped or climbed round; creatures and
+// pets climb the ropes; and a jump clears a slam, a charge or a shockwave for as long as it always did.
+{
+  const H = loadGame(['js/core/combat.js', 'js/core/entities.js', 'js/core/events.js', 'js/core/player.js', 'js/core/quests.js', 'js/core/legend.js', 'js/core/angler.js', 'js/core/game.js']);
+  H.Input = { left: false, right: false, up: false, down: false, jumpPressed: false, dropPressed: false }; H.Store.get = (k, f) => f; H.Store.set = () => true;
+  const { Game } = H, GROUND = H.footY({}), OLD_PEAK = (715 * 715) / (2 * 1700);   // the jump was v 715 under a pull of 1700
+  const hop = H.JUMP_PEAK / OLD_PEAK;
+  if (!(hop > 0.45 && hop < 0.55)) err(`jump: it peaks at ${H.JUMP_PEAK.toFixed(1)}, ${Math.round(hop * 100)}% of the old ${OLD_PEAK.toFixed(1)}: about half`);
+  if (H.PLAT_STEP !== 128) err(`ledges: one tier is still 128 high, not ${H.PLAT_STEP}`);
+  if (!(H.JUMP_PEAK < H.PLAT_STEP - 30)) err('jump: it must not reach a ledge (the ropes are the way up)');
+  // every ledge of every map where it was: the layouts and each map's pieces, to the pixel
+  const shapes = JSON.stringify(H.PLAT_LAYOUTS) + JSON.stringify(H.PLAT_W);
+  if (shapes !== '{"causeway":[["XL",0,1]],"summit":[["XL",0,1],["L",0,2]],"towers":[["XL",0,1],["S",-130,2],["S",130,2]],"overlook":[["XL",0,1],["S",135,2]],"highroad":[["S",-255,1],["XL",0,2]],"stairs":[["L",-120,1],["L",120,2]],"arch":[["L",-185,1],["S",0,2],["L",185,1]],"terraces":[["L",-250,1],["L",0,2],["L",250,1]],"gap":[["L",-165,1],["L",165,1]],"knoll":[["L",0,1],["S",0,2]],"shelf":[["L",0,1]]}{"XL":400,"L":260,"S":140}') err('ledges: a layout or a piece size changed');
+  {
+    const all = Object.keys(H.SCREENS).sort().map((id) => { const sc = H.SCREENS[id]; sc.id = sc.id || id; return [id, H.screenPlats(sc).map((q) => [q.k, q.x1, q.x2, q.y, q.art])]; }).filter(([, l]) => l.length);
+    const str = JSON.stringify(all); let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0;
+    if (all.length !== 62 || h.toString(16) !== 'f4d48e5') err(`ledges: the 62 maps' ledges moved (${all.length} maps, ${h.toString(16)})`);
+  }
+  // a hero's jump, frame by frame: how high, how long, how far at a walk, and how long it counts as clear
+  const ch = H.newCharacter('T', 'human', 'warrior', '#fff', '#000'); ch.level = 20;
+  Object.assign(Game, { mode: 'play', t: 100, units: [], projectiles: [], ground: [], waves: [], timers: [], drops: [], fx: [], particles: [], texts: [], plats: [], ropes: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
+  const p = H.makePlayer(ch); Game.player = p;
+  const run = (n, fn) => { for (let i = 0; i < n; i++) { if (fn) fn(i); H.updatePlayer(p, 1 / 60); Game.t += 1 / 60; } };
+  const stand = (x, y) => { Object.assign(p, { x, y, gy: y, vy: 0, air: false, climb: null, hop: false, hopLandT: null, jumpBuf: 0, coyote: 0, dropT: 0 }); Object.assign(H.Input, { left: false, right: false, up: false, down: false, jumpPressed: false, dropPressed: false }); };
+  stand(300, GROUND); H.Input.jumpPressed = true; H.Input.right = true;
+  let peak = 0, air = 0, clear = 0, landX = null;
+  run(120, (i) => { if (p.air) air++; if (i > 2 && landX == null && !p.air) landX = p.x; peak = Math.max(peak, GROUND - p.y); if (H.jumpedClear(p)) clear++; });
+  H.Input.right = false;
+  if (!(peak > 65 && peak < 80)) err(`jump: a hero's jump peaks at ${peak.toFixed(1)}, about 75`);
+  if (!(air / 60 > 0.58 && air / 60 < 0.75)) err(`jump: ${(air / 60).toFixed(2)} s in the air: quick, not floaty, not a hop`);
+  // (the old jump spent 46 frames more than 22 over the floor: a slam, a charge or a crest found it clear that long)
+  if (clear < 46) err(`jump: it counts as clear of a blow along the floor for ${clear} frames, less than the 46 it always had`);
+  const reach = landX - 300;
+  // gaps: two ledges at one height with a gap between are jumped from lip to lip at a walk, or each has a
+  // rope route up from the floor; on every map every ledge has a rope reaching it from the footing below,
+  // and the climb reaches every one from the floor
+  const rift = H.SCREENS.rift1, maps = Object.values(H.SCREENS).filter((sc) => H.screenPlats(sc).length).map((sc) => [sc.id, sc]);
+  for (let i = 0; i < 60; i++) { // the Rift's echo rooms draw a shape of any kind, anywhere it fits
+    const sc = { id: 'rift-test' + i, zone: 'rift', theme: H.ZONE_THEME[H.REP_ZONES[i % H.REP_ZONES.length]], spawns: rift.spawns || [], objects: rift.objects || [] };
+    sc._plats = H.riftPlats(sc); if (sc._plats.length) maps.push([sc.id, sc]);
+  }
+  let checked = 0;
+  for (const [id, sc] of maps) {
+    const ps = H.screenPlats(sc), rs = H.screenRopes(sc);
+    Game.plats = ps; Game.ropes = rs; checked++;
+    for (const q of ps) if (q.y !== GROUND - H.PLAT_STEP * q.tier || !(q.tier === 1 || q.tier === 2)) err(`${id}: a ledge at ${q.y}, not a whole tier up`);
+    for (const r of rs) {
+      const own = ps.find((q) => q.y === r.top && r.x >= q.x1 && r.x <= q.x2);
+      if (!own) { err(`${id}: the rope at ${r.x} hangs from no ledge`); continue; }
+      const under = ps.filter((q) => q.y > r.top && r.x >= q.x1 + 6 && r.x <= q.x2 - 6).sort((a, b) => a.y - b.y)[0];
+      if (r.bot !== (under ? under.y : GROUND)) err(`${id}: the rope at ${r.x} stops at ${r.bot}, not on the footing below it`);
+      if (ps.some((q) => q.y > r.top && q.y < r.bot && Math.abs(r.x - q.cx) <= q.w / 2 + 4)) err(`${id}: the rope at ${r.x} hangs down through a lower ledge's painting`);
+      if (rs.some((o) => o !== r && Math.abs(o.x - r.x) <= 40)) err(`${id}: two ropes side by side at ${r.x}`);
+      for (const o of sc.objects || []) if (o.t === 'door' && Math.abs(o.x - r.x) < 100) err(`${id}: the rope at ${r.x} hangs by a door`);
+      for (const n of sc.npcs || []) if (Math.abs(H.NPCS[n].x - r.x) < 60) err(`${id}: the rope at ${r.x} hangs by ${n}`);
+      if (r.bot === GROUND) {
+        for (const o of sc.objects || []) if (o.t !== 'door' && !o.y && Math.abs(o.x - r.x) < 20) err(`${id}: the rope at ${r.x} hangs onto the ${o.t} at ${o.x}`);
+        for (const [m, xs] of sc.spawns || []) for (const x of xs) if (Math.abs(x - r.x) < 20) err(`${id}: the rope at ${r.x} hangs onto ${m}'s spawn point at ${x}`);
+      }
+    }
+    for (const [pid, x, , k] of (H.DECOR_SCREEN[sc.id] || {}).place || []) { const d = H.decorPiece(pid), half = d.h * (k || 1) * d.aspect * 0.4; for (const r of rs) if (Math.abs(r.x - x) < half + 22) err(`${id}: the rope at ${r.x} hangs in front of ${pid}`); }
+    // every ledge: a rope up to it, and a climb that gets there from the floor (rope after rope)
+    for (const q of ps) {
+      if (!rs.some((r) => r.top === q.y && r.x >= q.x1 && r.x <= q.x2)) err(`${id}: the ${q.k} ledge at ${Math.round(q.cx)} has no rope`);
+      const gx = Math.round(q.cx), r0 = H.ropeRoute(60, GROUND, gx, q.y);
+      if (!r0 || r0.bot !== GROUND) err(`${id}: no climb from the floor up to the ${q.k} ledge at ${gx}`);
+    }
+    for (const a of ps) for (const b of ps) {
+      if (a === b || a.y !== b.y || b.x1 <= a.x2 + 8) continue;
+      const gap = b.x1 - a.x2;
+      if (gap > reach && !(H.ropeRoute(60, GROUND, a.cx, a.y) && H.ropeRoute(60, GROUND, b.cx, b.y))) err(`${id}: a ${Math.round(gap)} gap the jump cannot cross, and no rope up to both sides`);
+    }
+    // a creature on the floor climbs to every ledge, and back down
+    for (const q of ps) {
+      const m = H.makeMob(Object.keys(H.MOBS).find((k) => !H.MOBS[k].rank && !H.MOBS[k].fly && H.MOBS[k].arch === 'wolf'), 10, 60, null);
+      m.y = m.gy = GROUND; Game.units = [m];
+      const goal = { x: Math.round(q.cx), gy: q.y };
+      let got = false, climbed = false;
+      for (let i = 0; i < 60 * 20 && !got; i++) { H.stepFall(m, 1 / 60); if (m.climb) climbed = true; if (!m.climb) got = H.pathToward(m, goal, 150, 1 / 60); }
+      if (!got || !climbed) err(`${id}: a creature does not climb from the floor to the ${q.k} ledge at ${goal.x}`);
+      got = false;
+      for (let i = 0; i < 60 * 10 && !got; i++) { H.stepFall(m, 1 / 60); if (!m.climb) got = H.pathToward(m, { x: 120, gy: GROUND }, 150, 1 / 60); }
+      if (!got) err(`${id}: a creature on the ${q.k} ledge at ${goal.x} does not come back down`);
+    }
+  }
+  if (checked < 100) err(`ropes: only ${checked} maps with ledges checked`);
+  // the hero takes a rope: Up at it, or (out of a fight) a jump at its foot; climbs a tier in about two
+  // thirds of a second and steps off onto the ledge at the top; in a fight a jump is a jump
+  Game.plats = [{ k: 'L', cx: 400, w: 260, tier: 1, x1: 280, x2: 520, y: GROUND - 128 }];
+  Game.ropes = [{ x: 298, top: GROUND - 128, bot: GROUND, art: 'rope_hemp' }];
+  stand(298 + H.ROPE_REACH - 2, GROUND); H.Input.up = true; run(1);
+  if (!p.climb) err('rope: Up beside a rope takes hold of it');
+  let t = 0; run(120, () => { if (p.climb) t++; });
+  if (p.climb || p.gy !== GROUND - 128 || p.air || p.x !== 298) err(`rope: the climb ends standing on the ledge at its top (gy ${p.gy})`);
+  if (!(t / 60 > 0.55 && t / 60 < 0.8)) err(`rope: one tier is climbed in ${(t / 60).toFixed(2)} s`);
+  stand(304, GROUND); H.Input.jumpPressed = true; run(1);
+  if (!p.climb) err('rope: a jump at a rope\'s foot takes hold of it');
+  stand(304, GROUND); p.combatT = 0; Game.units = []; H.enterCombat(p); H.Input.jumpPressed = true; run(1);
+  if (p.climb || !(p.vy < 0)) err('rope: in a fight a jump at a rope is a jump');
+  // dodging: a jump taken as a slam lands still clears it in the jump's last moment, a step later does not
+  stand(600, GROUND); Game.units = []; Game.plats = []; Game.ropes = []; p.combatT = 0;
+  H.Input.jumpPressed = true; run(2); for (let i = 0; i < 80 && p.air; i++) run(1);
+  if (p.air || !H.jumpedClear(p)) err('dodge: just down from a jump still counts as clear');
+  run(12); if (H.jumpedClear(p)) err('dodge: 0.2 s after landing the hero is on the floor again');
+  stand(600, GROUND); if (H.jumpedClear(p)) err('dodge: standing on the floor is not clear');
+  // the README says how the ledges are climbed
+  const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  if (!/climbed by (?:the|their) ropes/i.test(readme)) err('README: say that the ledges are climbed by their ropes');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

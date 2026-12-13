@@ -1,13 +1,26 @@
 'use strict';
-// Platforms: ledges above the ground that you jump onto from below and drop from
-// with Down. Every unit stands on a footing (u.gy): the ground, or a ledge's top.
+// Platforms: ledges above the ground that you climb to by the rope hanging from each, and drop
+// from with Down. Every unit stands on a footing (u.gy): the ground, or a ledge's top.
 // Ledges come in three painted sizes per biome (assets/buildings/plat_<biome>_<XL|L|S>.webp)
 // and are laid out in named shapes: every wild map of a zone gets a different one, placed
 // clear of doors, townsfolk and landmark scenery. Towns, bridges and boss lairs stay flat.
 
 const PLAT_STEP = 128;          // height of one tier above the one below
-const JUMP_V = -715;            // a jump peaks about 150 high: one tier, with room to spare
-const GRAVITY = 1700;
+// A jump peaks at JUMP_PEAK (about 75: half a tier, so the ropes are the way up) and is off the ground
+// for JUMP_AIR (0.66 s). The pull is a little softer than a full-height jump's would be, so the shorter
+// jump keeps most of its time in the air and still feels quick, not a hop.
+const JUMP_V = -459;
+const GRAVITY = 1400;
+const JUMP_PEAK = (JUMP_V * JUMP_V) / (2 * GRAVITY), JUMP_AIR = (-2 * JUMP_V) / GRAVITY;
+// What counts as having jumped clear of a blow along the floor (a slam, a charge's lane, a shockwave's
+// crest): in the air at least DODGE_UP over the footing, or touching down from a jump less than
+// DODGE_GRACE ago. The jump spends 0.63 s that high and the grace adds 0.15: the 0.78 s a jump has
+// always had to clear one (when it peaked at 150, it spent 0.78 s more than 22 up).
+const DODGE_UP = 6, DODGE_GRACE = 0.15;
+function jumpedClear(u) {
+  if (u.climb) return false;
+  return u.y < footY(u) - DODGE_UP || (u.hopLandT != null && Game.t - u.hopLandT >= 0 && Game.t - u.hopLandT < DODGE_GRACE);
+}
 const PLAT_W = { XL: 400, L: 260, S: 140 };  // drawn width of the three painted pieces
 const PLAT_BIOME = { meadow: 'meadow', forest: 'forest', swamp: 'swamp', savanna: 'savanna', beach: 'beach', snow: 'snow', volcanic: 'volcanic', sky: 'sky', jungle: 'forest' };
 PLAT_BIOME.autumn = 'autumn'; // Amberfall Wolds
@@ -95,33 +108,53 @@ function screenPlats(sc) {
   return out;
 }
 
-// Ropes: every ledge has one hanging from near an end down to the floor below it, the longest
-// drop first, so a ledge that is a long way up can always be climbed to.
-const CLIMB_V = 165;
+// Ropes: the way up. The jump reaches half a tier, so every ledge has a rope hanging from near one of its
+// ends down to the footing below it: onto the top of the piece it stands over (a peak climbs from its
+// base), else to the floor. A rope hangs clear of the spots that creatures spawn on and the things on the
+// floor (a quest's herbs, a sign, a chest), never down through another piece's painting, never beside
+// another rope, and as far from doors and townsfolk as it can. The lower pieces choose first.
+const CLIMB_V = 190;
 const ROPE_ART = { forest: 'rope_vine', swamp: 'rope_vine', volcanic: 'rope_chain', stone: 'rope_chain' };
+const ROPE_IN = [18, 32, 46, 60, 74, 88];   // how far in from a ledge's end a rope may hang
+const ROPE_CLEAR = 30;                       // and how far it keeps from a spawn point or a thing on the floor,
+const ROPE_ROOM = 110;                       // and from a door or a townsperson
 function screenRopes(sc) {
   if (sc._ropes) return sc._ropes;
   const out = (sc._ropes = []), plats = screenPlats(sc);
   const busy = (sc.objects || []).filter((o) => o.t === 'door').map((o) => o.x).concat((sc.npcs || []).map((n) => NPCS[n].x));
+  const marks = (sc.objects || []).filter((o) => o.t !== 'door' && !o.y).map((o) => o.x).concat(...(sc.spawns || []).map(([, xs]) => xs));
+  // the landmark pieces set by hand on this map (js/data/decor.js DECOR_SCREEN), with the room decoration keeps from a rope
+  const lands = [];
+  if (typeof DECOR_SCREEN !== 'undefined' && typeof decorPiece === 'function') for (const [pid, x, , k] of (DECOR_SCREEN[sc.id] || {}).place || []) {
+    const d = decorPiece(pid); if (d) lands.push([x, d.h * (k || 1) * d.aspect * 0.4 + 24]);
+  }
   const art = ROPE_ART[platBiome(sc)] || 'rope_hemp';
-  for (const p of plats) {
-    const ends = [p.x1 + 18, p.x2 - 18].map((x) => {
-      x = Math.round(x);
+  const order = plats.slice().sort((a, b) => b.y - a.y || a.x1 - b.x1);
+  for (const p of order) {
+    const ends = [];
+    for (const side of [-1, 1]) for (const d of ROPE_IN) {
+      const x = Math.round(side < 0 ? p.x1 + d : p.x2 - d);
       let bot = GROUND;
       for (const q of plats) if (q.y > p.y && q.y < bot && x >= q.x1 + 6 && x <= q.x2 - 6) bot = q.y;
+      // down through a lower piece's painting (past its lip, where there is nothing to stand on)
+      const through = plats.some((q) => q.y > p.y && q.y < bot && Math.abs(x - q.cx) <= q.w / 2 + 4);
+      const land = lands.some(([lx, half]) => Math.abs(x - lx) < half);
+      const clear = bot < GROUND ? 1e9 : Math.min(1e9, ...marks.map((m) => Math.abs(m - x)));
       const room = Math.min(1e9, ...busy.map((b) => Math.abs(b - x)));
-      return { x, top: p.y, bot, art, room };
-    }).filter((r) => out.every((o) => Math.abs(o.x - r.x) > 40));
-    ends.sort((a, b) => (b.bot - b.top) - (a.bot - a.top) || b.room - a.room);
-    if (ends[0]) out.push(ends[0]);
+      if (out.every((o) => Math.abs(o.x - x) > 40)) ends.push({ x, top: p.y, bot, art, room, through, land, clear, d });
+    }
+    const rank = (r) => [r.through ? 1 : 0, r.land ? 1 : 0, Math.max(0, ROPE_ROOM - r.room), Math.max(0, ROPE_CLEAR - r.clear), r.bot < GROUND ? 0 : 1, r.d, -r.room];
+    ends.sort((a, b) => { const A = rank(a), B = rank(b); for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return A[i] - B[i]; return 0; });
+    if (ends[0]) { const { through, land, clear, d, ...r } = ends[0]; out.push(r); }
   }
   return out;
 }
 function ropesNow() { return (typeof Game !== 'undefined' && Game.ropes) || []; }
 // The rope a unit at (x, feet y) can take hold of: going up from anywhere along it, or down from its top.
+const ROPE_REACH = 22;
 function ropeAt(x, y, down) {
   for (const r of ropesNow()) {
-    if (Math.abs(x - r.x) > 18) continue;
+    if (Math.abs(x - r.x) > ROPE_REACH) continue;
     if (down ? Math.abs(y - r.top) < 4 : y > r.top + 2 && y <= r.bot + 2) return r;
   }
   return null;
@@ -164,8 +197,9 @@ function platsNow() { return (typeof Game !== 'undefined' && Game.plats) || []; 
 function platUnder(x, y) { for (const p of platsNow()) if (Math.abs(p.y - y) < 3 && x >= p.x1 && x <= p.x2) return p; return null; }
 // Which footing a unit stands on: 0 for the floor, else a number shared by a ledge and any ledge that
 // abuts it at the same height (those read as one walkway).
-function footOf(u) {
-  const ps = platsNow(); let p = platUnder(u.x, footY(u));
+function footOf(u) { return footAt(u.x, footY(u)); }
+function footAt(x, y) {
+  const ps = platsNow(); let p = platUnder(x, y);
   if (!p) return 0;
   for (let again = true; again;) { again = false; for (const q of ps) if (q !== p && q.y === p.y && q.x1 < p.x1 && q.x2 >= p.x1 - 8) { p = q; again = true; } }
   return ps.indexOf(p) + 1;
@@ -194,6 +228,16 @@ function sameLevel(a, b) {
 function stepFall(u, dt) {
   if (u.dropT > 0) u.dropT -= dt;
   if (u.fly) { u.gy = u.y; u.air = false; return; }
+  if (u.climb && u.kind !== 'player') { // a creature or a pet on a rope climbs on up to its top (the hero's climb is updatePlayer's)
+    const r = u.climb;
+    if (u.alive && ropesNow().includes(r)) {
+      u.y = Math.max(r.top, u.y - CLIMB_V * dt); u.gy = u.y; u.vy = 0; u.air = false;
+      if (u.anim) u.anim.walk += CLIMB_V * dt * 0.055;
+      if (u.y <= r.top) u.climb = null;
+      return;
+    }
+    u.climb = null; // struck down (or the map changed): it lets go
+  }
   const y0 = u.y;
   u.vy = (u.vy || 0) + GRAVITY * dt;
   u.y += u.vy * dt;
@@ -202,41 +246,46 @@ function stepFall(u, dt) {
   if (u.y >= floor) { u.y = floor; u.vy = 0; u.gy = floor; u.air = false; } else u.air = true;
 }
 
-// The ledge at height y that leads toward a goal standing at (tx, tgy).
-function platToward(y, tx, tgy) {
-  const goalPlat = tgy < y - 30 ? platUnder(tx, tgy) : null; // goal two tiers up: aim under its ledge
-  const ax = goalPlat ? clamp(tx, goalPlat.x1, goalPlat.x2) : tx;
+// The first rope on the way up from a unit at (x, feet y) to the footing of a goal at (tx, tgy): ropes
+// climbed one after another (onto a ledge, then up the rope that stands on it), the least walking and
+// climbing first. Null when the goal is on the unit's own footing, or no rope from here leads there.
+function ropeRoute(x, y, tx, tgy) {
+  const rs = ropesNow(), goal = footAt(tx, tgy);
   let best = null, bd = 1e9;
-  for (const p of platsNow()) {
-    if (Math.abs(p.y - y) > 3) continue;
-    const d = ax < p.x1 ? p.x1 - ax : ax > p.x2 ? ax - p.x2 : 0;
-    if (d < bd) { bd = d; best = p; }
-  }
+  const go = (f, fx, cost, first, depth) => {
+    if (f === goal) { cost += Math.abs(tx - fx); if (cost < bd) { bd = cost; best = first; } return; }
+    if (depth > 3) return;
+    for (const r of rs) {
+      if (footAt(r.x, r.bot) !== f) continue;
+      const nf = footAt(r.x, r.top);
+      if (nf !== f) go(nf, r.x, cost + Math.abs(r.x - fx) + (r.bot - r.top), first || r, depth + 1);
+    }
+  };
+  go(footAt(x, y), x, 0, null, 0);
   return best;
 }
-
-// Walk toward a goal (a unit, or { x, gy }): hop up one tier at a time, drop when the goal is
-// below. Fliers glide to the goal's height. True once it stands at the goal's x on its footing.
+// Walk toward a goal (a unit, or { x, gy }): up a ledge by its rope (the jump does not reach one), down
+// by dropping when the goal is below. Fliers glide to the goal's height. True once it stands at the
+// goal's x on its footing.
 function pathToward(u, goal, speed, dt) {
   const tx = goal.x, tgy = footY(goal);
   if (u.fly) {
     u.y += clamp(tgy - u.y, -240 * dt, 240 * dt); u.gy = u.y;
     return moveToward(u, tx, speed, dt) && Math.abs(tgy - u.y) < 4;
   }
+  if (u.climb) return false; // on its way up a rope (stepFall)
   const my = footY(u);
-  if (u.air) { moveToward(u, u.leapX != null ? u.leapX : tx, speed, dt); return false; }
-  u.leapX = null;
+  if (u.air) { moveToward(u, tx, speed, dt); return false; }
   if (tgy < my - 30 && u.rank !== 'boss') {
-    const up = platToward(my - PLAT_STEP, tx, tgy);
-    if (up) {
-      const own = my < GROUND ? platUnder(u.x, my) : null;
-      const lx = clamp(tx, up.x1 + 14, up.x2 - 14);
-      const gx = own ? clamp(lx, own.x1 + 4, own.x2 - 4) : lx;
-      // under the next ledge, or at the lip of its own with a gap to leap: jump
-      if ((u.x > up.x1 + 6 && u.x < up.x2 - 6) || Math.abs(gx - u.x) < 3) { u.vy = JUMP_V; u.air = true; u.leapX = lx; return false; }
-      moveToward(u, gx, speed, dt);
+    const r = ropeRoute(u.x, my, tx, tgy);
+    if (r) {
+      // at the foot of the rope that leads there: take hold and climb
+      if (Math.abs(r.x - u.x) < 3) { u.climb = r; u.x = r.x; u.vx = 0; u.vy = 0; u.air = false; return false; }
+      moveToward(u, r.x, speed, dt);
       return false;
     }
+    // no rope from this ledge leads there: down to the floor first
+    if (my < GROUND) { u.dropT = 0.3; u.air = true; return false; }
   } else if (tgy > my + 30 && my < GROUND) { u.dropT = 0.3; u.air = true; return false; }
   return moveToward(u, tx, speed, dt) && Math.abs(tgy - my) < 30;
 }

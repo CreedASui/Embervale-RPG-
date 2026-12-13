@@ -428,9 +428,9 @@ function updateRegen(p, dt) {
 }
 
 // Jumping: JUMP_BUFFER and COYOTE in seconds (see updatePlayer). A landing faster than LAND_V (a flat
-// jump comes down at 715, a hop up onto a ledge at about 270) puffs dust, thuds and bends the hero's knees a
+// jump comes down at 459, a drop from a ledge at 600) puffs dust, thuds and bends the hero's knees a
 // little, more after a longer fall.
-const JUMP_BUFFER = 0.12, COYOTE = 0.1, LAND_V = 500, LAND_T = 0.12;
+const JUMP_BUFFER = 0.12, COYOTE = 0.1, LAND_V = 245, LAND_T = 0.12;
 function heroLanded(p, k) {
   p.anim.land = LAND_T; p.anim.landK = k;
   const th = typeof sceneTheme === 'function' && Game.screen ? sceneTheme(Game.screen) : null;
@@ -469,23 +469,28 @@ function updatePlayer(p, dt) {
   if (feared) dir = p.facing;
   if (rooted || stunned) dir = 0;
   const speed = p.st.speed * aMod(p, 'speed') * (p.mounted ? mountSpeed(p) : 1);
-  // Ropes: hold Up at one (or Down at its top) to take hold, climb with Up and Down, and step off at
-  // either end; Left or Right lets go, Jump leaps off.
+  // Ropes, the way up to the ledges: hold Up at one (or Down at its top) to take hold, or out of a fight
+  // jump at one (from its foot with no Left or Right held, or pressing Jump again as a jump reaches it);
+  // climb with Up and Down, and step off at either end; Left or Right lets go, Jump leaps off.
   if (!p.climb && !stunned && !rooted && !feared && !Game.transition && !UI.blocking()) {
-    const r = (I.up && ropeAt(p.x, p.y, false)) || (I.down && !p.air && ropeAt(p.x, footY(p), true));
+    const held = (I.up && ropeAt(p.x, p.y, false)) || (I.down && !p.air && ropeAt(p.x, footY(p), true));
+    const r = held || (I.jumpPressed && (p.air || !dir) && !inCombat(p) && ropeAt(p.x, p.y, false));
     if (r) {
-      p.climb = r; p.x = r.x; p.vx = 0; p.vy = 0; p.air = false; p.dropT = 0;
+      p.climb = r; p.x = r.x; p.vx = 0; p.vy = 0; p.air = false; p.dropT = 0; p.hop = false;
+      p.climbUp = !held; // taken with a jump: the hero climbs on up by itself (Down stops it)
       if (p.y < r.top + 6) p.y = r.top + 6;
       I.jumpPressed = false; I.dropPressed = false; p.jumpBuf = 0; p.coyote = 0;
       if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
     }
   }
   if (p.climb) {
-    const r = p.climb, v = stunned || feared ? 0 : (I.up ? -1 : 0) + (I.down ? 1 : 0);
-    if (I.jumpPressed && !stunned && !UI.blocking()) { p.climb = null; p.vy = JUMP_V * 0.6; p.air = true; p.vx = dir * speed; if (dir) p.facing = dir; SFX.play('jump'); }
+    const r = p.climb;
+    if (I.down || dir) p.climbUp = false;
+    const v = stunned || feared ? 0 : (I.up || p.climbUp ? -1 : 0) + (I.down ? 1 : 0);
+    if (I.jumpPressed && !stunned && !UI.blocking()) { p.climb = null; p.vy = JUMP_V * 0.6; p.air = true; p.hop = true; p.vx = dir * speed; if (dir) p.facing = dir; SFX.play('jump'); }
     else if (dir !== 0 && v === 0) { p.climb = null; p.air = true; p.vy = 0; p.facing = dir; }
     else {
-      p.y += v * CLIMB_V * dt; p.anim.walk += Math.abs(v) * dt * 6;
+      p.y += v * CLIMB_V * dt; p.anim.walk += Math.abs(v) * dt * 6.9; // the hands keep pace with the climb (CLIMB_V)
       if (p.y <= r.top) { p.y = r.top; p.climb = null; }        // up onto the ledge
       else if (p.y >= r.bot) { p.y = r.bot; p.climb = null; }   // down on the floor below
       p.gy = p.y; p.vy = 0; p.air = false;
@@ -504,7 +509,7 @@ function updatePlayer(p, dt) {
   I.jumpPressed = false;
   p.coyote = !p.air ? COYOTE : Math.max(0, (p.coyote || 0) - dt);
   if (p.jumpBuf > 0 && (!p.air || (p.coyote > 0 && p.vy >= 0)) && !stunned && !rooted && !feared && !UI.blocking()) {
-    p.vy = JUMP_V; p.air = true; p.jumpBuf = 0; p.coyote = 0; SFX.play('jump');
+    p.vy = JUMP_V; p.air = true; p.hop = true; p.jumpBuf = 0; p.coyote = 0; SFX.play('jump');
     if (p.cast) cancelCast(p, p.cast.gather ? null : 'Interrupted');
   } else p.jumpBuf = Math.max(0, (p.jumpBuf || 0) - dt);
   // Down on a ledge: drop through it
@@ -514,6 +519,7 @@ function updatePlayer(p, dt) {
   const air0 = p.air, vy0 = p.vy;
   stepFall(p, dt);
   if (air0 && !p.air && vy0 > LAND_V && !p.mounted) heroLanded(p, clamp((vy0 - LAND_V) / 600, 0.2, 1));
+  if (air0 && !p.air) { if (p.hop) p.hopLandT = Game.t; p.hop = false; } // a jump's last moment still clears a blow (jumpedClear)
   if (dir !== 0) p.anim.walk += Math.abs(p.vx) * dt * 0.041 / (RACES[p.race].look.h || 1); // a stride is as long as the legs: short folk take more steps
   }
 

@@ -1976,8 +1976,8 @@ const UI = {
     const F = FACTIONS[RACES[p.race].faction];
     $('.wt', el).textContent = helpOnly ? 'Controls & Help' : `Welcome, ${p.name}`;
     const keys = Input.touch
-      ? `<div>Drag on the left half of the screen to move (drag up to jump, down to drop from a ledge). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
-      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>S / ↓</b> drop from a ledge · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
+      ? `<div>Drag on the left half of the screen to move (drag up to jump or to climb a rope, down to drop from a ledge). Bottom right: the big button attacks, the four circles around it are your abilities, <b>▲</b> jumps, <b>◎</b> picks the next target, and a hand appears near people and doors.</div><div>Tap a creature to target it, tap again to attack. Choose which four abilities sit on the wheel in Spells.</div>`
+      : `<div><b>A / D</b> or <b>← →</b> move · <b>W / Space</b> jump · <b>W</b> at a rope climbs · <b>S / ↓</b> drop from a ledge · <b>E</b> talk, enter, gather</div><div><b>1-4</b> the abilities on your skill wheel · <b>R</b> attack · <b>Tab</b> next target · <b>7 / 8</b> potions · click creatures to target</div><div><b>C</b> character · <b>B</b> bags · <b>L</b> quests · <b>P</b> abilities · <b>T</b> talents · <b>O</b> professions · <b>M</b> map · <b>Esc</b> menu</div>`;
     // the welcome says only what the first minute needs; the rest is told as it comes (UI.coach) and
     // kept here, under Controls & Help in the menu
     const quests = '<p>Talk to people with a yellow <b class="gold-t">!</b> over their heads to get quests. A yellow <b class="gold-t">?</b> means a quest is ready to hand in.</p>';
@@ -1985,7 +1985,7 @@ const UI = {
       ${helpOnly ? `${quests}<p>The Class Trainer in every town (a <b class="gold-t">✦</b> over their head when you have something to learn) teaches new abilities and stronger ranks for gold. Walk off the edge of the screen to travel, and look for cave entrances.</p>`
         : `<p>The land of Embervale is troubled. Wolves grow bold, the dead walk, and strangers pay bandits in black coin. You begin in <b style="color:${F.color}">${F.home}</b>, home of ${F.name}.</p>${quests}`}
       ${keys}
-      ${helpOnly ? '<p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: jump up from underneath, and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p>' : ''}</div>
+      ${helpOnly ? '<p class="small dim">Each zone is meant for the levels shown on its banner. If quests run dry, hunt creatures for experience. Ledges hang over most wild places: climb the rope hanging from each (hold up at it), and expect creatures up there too. Bosses telegraph their big attacks: jump over slams and run out of glowing circles. Your progress saves automatically.</p>' : ''}</div>
       <div class="row"><button class="btn gold" id="i-ok">${helpOnly ? 'Close' : 'Begin'}</button></div>`;
     const done = () => { this.closeWin('intro'); if (back && Game.player && Game.player.alive) this.openWin(back); };
     $('#i-ok', el).onclick = done;

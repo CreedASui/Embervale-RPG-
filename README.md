@@ -73,7 +73,7 @@ better for your class, materials and potions. Stable masters offer fast travel
 between discovered towns. On a high ledge the view rises with the hero, so nobody
 stands under the health bar, and the sky goes on above the painted backdrop.
 
-**The sky above.** Jump from a top ledge and the view looks over the upper edge of the backdrop.
+**The sky above.** Stand or jump on a top ledge and the view looks over the upper edge of the backdrop.
 What it finds there is painted: each of the 30 backdrops that carry a second tier of ledges (the
 eleven zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
 its own scene continued upward (`assets/bg/<name>_up.webp`): the sunset's clouds climb on over the
@@ -86,10 +86,14 @@ current screen's is held in memory; while it loads, or on a backdrop without one
 softly into the sky's own colour, and a painting that lands late fades in over it. Towns, lairs and fishing spots are flat and never rise that far.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
-of a zone (a causeway, a summit, stairs, an arch, a broken span...): jump up from underneath or climb
-the rope, vine or chain hanging from each one (your hero turns to it, cape, shield and weapon on
-their back), drop back through, and deal with the creatures
-that live up there: every ledge has at least one. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight, but only from close by and only what stands on its own footing: a creature on the floor ignores you on a ledge overhead, a pack answers a call only from its own ledge, and area spells strike one level. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. A creature fighting you gives up the chase when you step onto another ledge or climb away (bosses never do).
+of a zone (a causeway, a summit, stairs, an arch, a broken span...). The jump is a quick hop of about
+half a tier, so the ledges are climbed by their ropes: a rope, vine or chain hangs from every one down
+to the floor, or onto the ledge it stands over, clear of doors, townsfolk, spawn points and whatever
+stands on the floor. Hold Up at one (or, out of a fight, jump at its foot and your hero climbs on up by
+itself; your hero turns to it, cape, shield and weapon on their back), step off onto the ledge at the
+top, drop back through, and deal with the creatures
+that live up there: every ledge has at least one, and they climb the ropes too. A broken span too wide
+for the jump has a rope on each side. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight, but only from close by and only what stands on its own footing: a creature on the floor ignores you on a ledge overhead, a pack answers a call only from its own ledge, and area spells strike one level. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. A creature fighting you gives up the chase when you step onto another ledge or climb away (bosses never do).
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
 starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
@@ -121,7 +125,9 @@ rolls it too (a beard for most dwarf men, clean-shaven for most women).
 
 **Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
-so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush), and
+so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush; the
+jump is low but quick, and clears a slam, a charge or a shockwave for as long as it ever did, a
+moment after touching down included), and
 every big blow leaves an opening: a charge that meets nobody leaves its creature stumbling. Only one
 creature of a pack winds up a special at a time, a stun or a root never chains on the hero, no
 creature drops its slam on a hero its own root holds, and a boss's summoned servants crumble when it
@@ -522,7 +528,7 @@ runs its prey down. Gear still counts, since the pet strikes with its master's p
 |---|---|---|
 | Move / jump | `A` `D` or arrows, `W` or `Space` | Drag anywhere on the left half; push up to jump |
 | Drop from a ledge | `S` or `↓` | Pull the stick down |
-| Climb a rope | Hold `W`/`↑` or `S`/`↓` at the rope; `A`/`D` lets go, `Space` leaps off | Hold the stick up or down at the rope; push sideways to let go |
+| Climb a rope | Hold `W`/`↑` or `S`/`↓` at the rope (or `Space` at its foot, out of a fight); `A`/`D` lets go, `Space` leaps off | Hold the stick up or down at the rope, or tap ▲ at its foot; push sideways to let go |
 | Attack / abilities | `R`, `1`–`4` | Attack button and the skill wheel |
 | Target | Click a creature, `Tab` for the next | Tap a creature, or the target button |
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |

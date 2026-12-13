@@ -274,6 +274,7 @@ function updateMob(m, dt) {
   if (m.castLock > 0) m.castLock -= dt;
   for (const k in m.abT) m.abT[k] -= dt;
   m.vx = 0;
+  if (m.climb) return; // on a rope: it climbs to the top (stepFall) before it does anything else
 
   const p = Game.player;
   const spd = m.st.speed * aMod(m, 'speed') * (m.rank === 'boss' ? 0.95 : 1);
@@ -363,7 +364,7 @@ function updateMob(m, dt) {
         shake(6); SFX.play('slam');
         spawnFx('ring', tl.x, m.y, { color: '#ff6040', r: ab.r });
         for (const e of enemiesNear(m, tl.x, ab.r)) { // a slam shakes its own level only
-          if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
+          if (e.kind === 'player' && jumpedClear(e)) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
           mobHit(m, e, ab.mult, { what: ab.name || 'Stamp', kind: 'stomp' });
         }
       }
@@ -510,7 +511,7 @@ function finishMobCast(m, c, t) {
     SFX.play('charge'); m.anim.atk = 0; m.anim.wind = 0.5;
     let struck = false;
     for (const e of enemiesNear(m, (c.x0 + c.x1) / 2, Math.abs(c.x1 - c.x0) / 2, 0, c.y)) {
-      if (e.kind === 'player' && e.y < footY(e) - 22) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
+      if (e.kind === 'player' && jumpedClear(e)) { ftext(e, 'Jumped!', '#80ff80', 0.9); continue; }
       if (mobHit(m, e, 1.5, { what: c.name, kind: 'lunge' })) { struck = true; if (e.kind === 'player') addAura(e, { id: 'stun', name: 'Charged', dur: 1, flags: { stun: 1 }, debuff: 1 }, m); }
     }
     if (!struck) { ftext(m, 'Stumbles', '#ffd040', 1); addAura(m, { id: 'stun', name: 'Stumbled', dur: m.rank === 'boss' ? 1 : 1.5, flags: { stun: 1 }, stagger: 1 }, m); }
@@ -627,7 +628,7 @@ function updateWaves(dt) {
     if (Math.random() < 0.5) Game.particles.push({ x: w.x - w.dir * rand(0, 12), y: w.y - rand(0, 8), vx: -w.dir * rand(10, 40), vy: rand(-60, -20), life: 0.4, t: 0, c: w.ab.color || '#ffc870', s: rand(1.5, 3) });
     // the crest passed the hero this frame (swept, so a slow frame cannot skip it), on its own level
     if (w.hit || !p || !p.alive || !levelWith(p, w.y) || p.x < Math.min(x0, w.x) - 14 || p.x > Math.max(x0, w.x) + 14) continue;
-    if (p.y < footY(p) - 22) { if (!w.jumped) { w.jumped = true; ftext(p, 'Jumped!', '#80ff80', 0.9); } continue; }
+    if (jumpedClear(p)) { if (!w.jumped) { w.jumped = true; ftext(p, 'Jumped!', '#80ff80', 0.9); } continue; }
     w.hit = true;
     dealDamage(w.src, p, rand(w.src.st.hitMin, w.src.st.hitMax) * w.mult * aMod(w.src, 'dmg'), w.ab.school || 'physical', { what: w.ab.name, kind: 'wave' });
   }
@@ -661,6 +662,7 @@ function updatePet(pet, dt) {
   updateAuras(pet, dt);
   const o = pet.owner;
   pet.vx = 0;
+  if (pet.climb) return; // on a rope: up to the top first (stepFall)
   if (!inCombat(pet)) pet.hp = Math.min(pet.st.maxHp, pet.hp + pet.st.maxHp * 0.05 * dt);
   if (hasFlag(pet, 'stun')) return;
   // pick a target: owner's target, or whatever is attacking the owner or the pet
