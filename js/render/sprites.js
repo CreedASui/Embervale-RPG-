@@ -128,21 +128,27 @@ function filteredImage(img, sx, sy, sw, sh, filter) {
   const key = id + '|' + sx + '|' + sy + '|' + sw + '|' + sh + '|' + filter;
   let c = _filtered.get(key);
   if (c) { _filtered.delete(key); _filtered.set(key, c); return c; } // the most recent last
+  // a picture still loading is drawn as it is and not kept (its copy would stay blank)
+  if (img instanceof HTMLImageElement && !(img.complete && img.naturalWidth)) return null;
   c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(sw)); c.height = Math.max(1, Math.round(sh));
-  const x = c.getContext('2d'); x.filter = filter; x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const x = c.getContext('2d');
+  if (!x) return null;
+  x.filter = filter; x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   _filtered.set(key, c); _filteredPx += c.width * c.height;
-  while (_filteredPx > 6e6 && _filtered.size > 1) { const [k0, c0] = _filtered.entries().next().value; _filtered.delete(k0); _filteredPx -= c0.width * c0.height; }
+  while (_filteredPx > 3e6 && _filtered.size > 1) { const [k0, c0] = _filtered.entries().next().value; _filtered.delete(k0); _filteredPx -= c0.width * c0.height; }
   return c;
 }
+function clearFiltered() { _filtered.clear(); _filteredPx = 0; }
 // ctx.drawImage, through the context's filter by way of a kept filtered copy (for pictures that never
 // change once made: paintings, kept frames)
 function drawImageF(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   const f = ctx.filter;
   if (!f || f === 'none' || typeof document === 'undefined') { ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); return; }
+  const c = filteredImage(img, sx, sy, sw, sh, f);
+  if (!c) { ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); return; }
   ctx.filter = 'none';
-  ctx.drawImage(filteredImage(img, sx, sy, sw, sh, f), dx, dy, dw, dh);
-  ctx.filter = f;
+  try { ctx.drawImage(c, dx, dy, dw, dh); } finally { ctx.filter = f; }
 }
 function drawMobSprite(ctx, u, P) {
   const im = MobSprites.img[u.tpl.id];

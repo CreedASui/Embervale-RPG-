@@ -163,7 +163,7 @@ function gfxWeather() { return Settings.gfx === 'low' ? 0 : Settings.gfx === 'me
 function gfxLow() { return Settings.gfx === 'low'; }
 function gfxPoseBudget() {
   const mem = typeof navigator !== 'undefined' && navigator.deviceMemory ? navigator.deviceMemory : 4;
-  return (Settings.gfx === 'low' ? 12e6 : Settings.gfx === 'medium' ? 24e6 : 40e6) * (mem <= 2 ? 0.5 : 1);
+  return (Settings.gfx === 'low' ? 10e6 : Settings.gfx === 'medium' ? 18e6 : 28e6) * (mem <= 2 ? 0.5 : mem <= 4 ? 0.75 : 1);
 }
 // How much of the screen's shake and kick to show: none with Screen shake off, 40% under Reduce motion.
 function shakeK() { return !Settings.shake ? 0 : Settings.calm ? 0.4 : 1; }

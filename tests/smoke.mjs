@@ -137,6 +137,19 @@ await wait(300);
 for (const k of ['1', '2', '3', '4']) { await page.keyboard.press(k); await wait(400); }
 await wait(1500);
 await shot('z-final-boss');
+// a drawing error while the hero flashes from a hit leaves nothing behind: no tint stays on the screen
+// (the flash's filter once stayed on and greyed every frame after), and the hero is drawn again next frame
+const unstuck = await page.evaluate(async () => {
+  const W = window.__game, p = W.Game.player, R = W.Render, keep = window.drawHumanoidCached, ce = console.error;
+  let armed = true, drawn = 0;
+  window.drawHumanoidCached = function (...a) { if (armed && p.anim.hurt > 0) { armed = false; throw new Error('test: a failed draw'); } if (!armed) drawn++; return keep.apply(this, a); };
+  console.error = () => {};
+  p.anim.hurt = 0.3; p.anim.hurtK = 1;
+  await new Promise((r) => setTimeout(r, 900));
+  console.error = ce; window.drawHumanoidCached = keep;
+  return { fired: !armed, filter: R.ctx.filter, alpha: R.ctx.globalAlpha, drawn };
+});
+if (!unstuck.fired || unstuck.filter !== 'none' || unstuck.alpha !== 1 || unstuck.drawn < 3) errors.push('a failed draw left the canvas tinted or the hero gone: ' + JSON.stringify(unstuck));
 const state = await page.evaluate(() => ({ lvl: window.__game.Game.player.level, hp: window.__game.Game.player.hp, units: window.__game.Game.units.length }));
 console.log('state', state);
 // the map opened on a far place (the cap pill's way) scrolls its own body to it, never the clipped stage

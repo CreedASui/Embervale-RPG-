@@ -2113,7 +2113,8 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   const el = lookLight(key);
   if (el) { ctx.shadowColor = el; ctx.shadowBlur = 8 + 4 * Math.sin(pt * 4.2); }
   // the far weapon in shade (a kept darker copy: js/render/sprites.js filteredImage)
-  if (back && typeof filteredImage === 'function' && typeof document !== 'undefined') ctx.drawImage(filteredImage(img, 0, 0, iw, ih, 'brightness(0.78)'), -gx * s, -gy * s, iw * s, ih * s);
+  const shade = back && typeof filteredImage === 'function' && typeof document !== 'undefined' ? filteredImage(img, 0, 0, iw, ih, 'brightness(0.78)') : null;
+  if (shade) ctx.drawImage(shade, -gx * s, -gy * s, iw * s, ih * s);
   else { if (back) ctx.filter = 'brightness(0.78)'; ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s); }
   // (the sparks are drawn along the weapon: turn back from the painting's frame to the one that points along -y)
   if (el && !back) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), el, w.sub, vlen * s, pt); }
@@ -2347,13 +2348,18 @@ function drawHumanoidPose(ctx, L, P, key) {
     const W = Math.max(1, Math.ceil(bw * k)), Hh = Math.max(1, Math.ceil(bh * k));
     const cv = _poseCv || (_poseCv = document.createElement('canvas'));
     if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
-    const c = cv.getContext('2d', { willReadFrequently: true });
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
-    c.scale(k, k); c.translate(-bx, -by);
-    drawHumanoid(c, L, P);
-    paintFinish(cv, c);
-    // trimmed to the pixels it covers (and a pixel round them)
-    const d = c.getImageData(0, 0, W, Hh).data;
+    // drawn, then trimmed to the pixels it covers (and a pixel round them); a phone short of memory may
+    // refuse the scratch canvas or the read, and then the blow is drawn as it is, not kept
+    let d = null;
+    try {
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
+      c.scale(k, k); c.translate(-bx, -by);
+      drawHumanoid(c, L, P);
+      paintFinish(cv, c);
+      d = c.getImageData(0, 0, W, Hh).data;
+    } catch (e) { d = null; }
+    if (!d) { drawHumanoidLive(ctx, L, P); return; }
     let x0 = W, y0 = Hh, x1 = -1, y1 = -1;
     for (let y = 0; y < Hh; y++) {
       const row = y * W * 4;
@@ -2363,7 +2369,9 @@ function drawHumanoidPose(ctx, L, P, key) {
     x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(Hh - 1, y1 + 1);
     const tw = x1 - x0 + 1, th = y1 - y0 + 1, out = document.createElement('canvas');
     out.width = tw; out.height = th;
-    out.getContext('2d').drawImage(cv, x0, y0, tw, th, 0, 0, tw, th);
+    const oc = out.getContext('2d');
+    if (!oc) { drawHumanoidLive(ctx, L, P); return; }
+    oc.drawImage(cv, x0, y0, tw, th, 0, 0, tw, th);
     f = { cv: out, x: bx + x0 / k, y: by + y0 / k, w: tw / k, h: th / k, bytes: tw * th * 4 };
     _poseCache.set(ck, f); _poseBytes += f.bytes;
     const budget = typeof gfxPoseBudget === 'function' ? gfxPoseBudget() : 32e6;

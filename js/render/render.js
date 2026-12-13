@@ -88,6 +88,10 @@ const Render = {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+    // a phone can drop the pictures of every canvas (low on memory, or the app sent to the background):
+    // the kept frames and copies come back blank, so they are all made again
+    canvas.addEventListener('contextrestored', () => this.dropCaches());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.dropCaches(); });
     // swap in painted backdrops as they finish loading
     const onArt = (theme) => {
       this.titleBgs = null; // the menu's backdrops are painted again with the new art
@@ -146,6 +150,17 @@ const Render = {
     for (const k in S) stage.style.setProperty('--sa-' + k, S[k] + 'px');
   },
 
+  // every kept picture, made again when next drawn
+  dropCaches() {
+    if (typeof _heroCache !== 'undefined') _heroCache.clear();
+    if (typeof clearPoseCache === 'function') clearPoseCache();
+    if (typeof clearFiltered === 'function') clearFiltered();
+    if (typeof _labels !== 'undefined') _labels.clear();
+    if (typeof _finish !== 'undefined') _finish.clear();
+    this.titleBgs = null;
+    if (Game.screen) this.prepareScreen(Game.screen, true);
+  },
+
   prepareScreen(sc, force) {
     if (!force && this.bgFor === sc.id) return;
     // the painting above the backdrop, for the raised view: asked for per screen; once it is there the
@@ -187,7 +202,16 @@ const Render = {
     return best;
   },
 
+  // A frame; if drawing it fails part way, the canvas is set back to its plain state, so a filter or a
+  // fade set for one thing (the hero's hurt flash) can never stay on and tint every frame after it.
   frame(dt) {
+    const ctx = this.ctx;
+    ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    try { this.drawFrame(dt); }
+    catch (e) { if (typeof ctx.reset === 'function') ctx.reset(); else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; } throw e; }
+  },
+
+  drawFrame(dt) {
     this.dt = dt;
     const ctx = this.ctx, k = this.k;
     ctx.setTransform(k, 0, 0, k, 0, (STAGE_H - VH) * k); // a short stage shows the world's lower part
