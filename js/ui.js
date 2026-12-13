@@ -201,7 +201,7 @@ const UI = {
   // shows its value between its arrows; the name and Create at the bottom right, under the thumb.
   showCreate() {
     this.clearScreens();
-    this.stage = { x: 480, y: 414, s: 2.4, dais: 250, fit: true };
+    this.stage = { x: 480, y: 404, s: 2.4, dais: 250, fit: true };
     const st = this.createState = { race: 'human', cls: 'warrior', skin: 0, hair: 0, style: 0, facial: 0, body: 'm', name: '' };
     const row = (k, label) => `<div class="cr-row" data-k="${k}"><button class="btn cr-arr" data-d="-1" aria-label="Previous">◀</button><button class="cr-val" data-d="1"><span class="cr-lab">${label}</span><b></b></button><button class="btn cr-arr" data-d="1" aria-label="Next">▶</button></div>`;
     const el = h(`<div class="screen" id="create">
@@ -215,7 +215,7 @@ const UI = {
       <div class="cr-plate"><div class="cr-tname"></div><div class="cr-tsub"></div><div class="cr-about"></div></div>
       <div class="cr-lore"></div>
       <div class="panel cr-right">
-        <div class="gm-sh cr-sh">Appearance</div>
+        <div class="cr-h">Appearance</div>
         ${row('body', 'Body')}${row('skin', 'Skin')}${row('hair', 'Hair colour')}${row('style', 'Hairstyle')}${row('facial', 'Facial hair')}
         <button class="gbtn cr-rand" id="c-rand">Random</button>
         <input id="c-name" maxlength="14" placeholder="Name your hero" autocomplete="off" spellcheck="false">
@@ -246,11 +246,14 @@ const UI = {
     const name = $('#c-name', el);
     name.oninput = () => { st.name = name.value; };
     // each appearance row steps its own list, both ways; the value itself steps forward
+    // a facial style that looks just like the race's own ('Clean-shaven' on most faces, a dwarf man's
+    // 'Full beard') is folded into 'default', so every step of the row changes the face
+    const fhSame = (i) => { const k = facialFor(st.race)[i][0], f = st.body === 'f'; return k !== 'default' && facialHairOf(st.race, k, f) === facialHairOf(st.race, 'default', f); };
     const size = { body: () => BODIES.length, skin: () => RACES[st.race].skins.length, hair: () => RACES[st.race].hairs.length, style: () => stylesFor(st.race).length, facial: () => facialFor(st.race).length };
     for (const rw of el.querySelectorAll('.cr-row')) for (const b of rw.querySelectorAll('button')) b.onclick = () => {
       const k = rw.dataset.k, n = size[k](), d = +b.dataset.d;
       if (k === 'body') st.body = BODIES[(BODIES.findIndex(([x]) => x === st.body) + d + n) % n][0];
-      else st[k] = (st[k] + d + n) % n;
+      else { st[k] = (st[k] + d + n) % n; if (k === 'facial' && fhSame(st.facial)) st.facial = (st.facial + d + n) % n; }
       SFX.play('click'); refresh();
     };
     $('#c-rand', el).onclick = () => { Object.assign(st, randomCreate(Math.random)); name.value = st.name = randomName(st.race); SFX.play('click'); refresh(); };
@@ -265,14 +268,20 @@ const UI = {
       classes.querySelectorAll('.pick').forEach((b) => b.classList.toggle('sel', b.dataset.c === st.cls));
       const R = RACES[st.race], C = CLASSES[st.cls], F = FACTIONS[R.faction];
       st.skin %= R.skins.length; st.hair %= R.hairs.length; st.style %= stylesFor(st.race).length; st.facial %= facialFor(st.race).length;
+      if (fhSame(st.facial)) st.facial = 0;
       $('.cr-tname', el).textContent = `${R.name} ${C.name}`; $('.cr-tname', el).style.color = C.color;
       $('.cr-tsub', el).innerHTML = `${C.role} <span class="t-dot">◆</span> ${C.res === 'mana' ? 'Mana' : C.res === 'rage' ? 'Rage' : 'Energy'} <span class="t-dot">◆</span> ${cap(C.armorType)} armor<div class="cr-tfac"><span style="color:${tint(F.color, 0.25)}">${F.name}</span> <span class="t-dot">◆</span> starts in ${F.home}</div>`;
-      $('.cr-lore', el).textContent = R.lore;
-      $('.cr-about', el).innerHTML = `<div class="gold-t">${R.perk}</div><div>${C.desc}</div>${heirEarned() ? `<div class="cr-heir">Heir's Boon: creatures give this hero ${Math.round((HEIR_BOON - 1) * 100)}% more experience until level ${LEVEL_CAP}.</div>` : ''}`;
+      // the race's gift in the card under the plate, what the class does on the ground under the dais
+      $('.cr-lore', el).textContent = C.desc;
+      // each of the race's traits on its own line, its name in bold
+      const perk = R.perk.split(/\. (?=[A-Z][A-Za-z' ]+:)/).map((t, i, all) => `<div>${(i < all.length - 1 ? t + '.' : t).replace(/^([^:]+):/, '<b>$1:</b>')}</div>`).join('');
+      $('.cr-about', el).innerHTML = `${perk}${heirEarned() ? `<div class="cr-heir">Heir's Boon: +${Math.round((HEIR_BOON - 1) * 100)}% experience until level ${LEVEL_CAP}</div>` : ''}`;
       val('body', st.body === 'f' ? 'Female' : 'Male');
       val('skin', swatch(R.skins[st.skin])); val('hair', swatch(R.hairs[st.hair]));
       $('.cr-row[data-k="style"] .cr-lab', el).textContent = st.race === 'minotaur' ? 'Horns' : 'Hairstyle';
-      val('style', stylesFor(st.race)[st.style][1]); val('facial', facialFor(st.race)[st.facial][1]);
+      // the race's own facial hair is named for what it shows
+      const fl = facialFor(st.race), fh = st.facial ? fl[st.facial][0] : facialHairOf(st.race, 'default', st.body === 'f') || 'none';
+      val('style', stylesFor(st.race)[st.style][1]); val('facial', fl.find(([x]) => x === fh)[1]);
       this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: stylesFor(st.race)[st.style][0], facialHair: facialFor(st.race)[st.facial][0], body: st.body, level: 1, equip: starterGear(st.cls), screen: F.start };
     };
     refresh();

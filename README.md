@@ -108,13 +108,14 @@ there. A tree's button spends the free points in that tree along a ready-made bu
 two builds, each with its own wheel, to swap between outside a fight.
 
 **Make your hero.** Race and class sit on the left, the hero stands on a dais in the middle under a
-plate that names the pick, its role and its racial, and the look sits on the right as a column of rows,
-each showing its value between two arrows: body, skin, hair colour, hairstyle (horns for a minotaur) and
-facial hair. Facial hair has twelve styles, from stubble and a handlebar moustache to mutton chops and
-braided or forked beards, plus Race style, which keeps a dwarf man's full beard. Any body can wear any
-style; a minotaur's muzzle skips the five that need a bare lip or cheek. The beard is drawn in every view,
-moustache over the mouth and long beards swaying as the hero moves, and Random rolls it too (a beard
-for most dwarf men, clean-shaven for most women).
+plate that names the pick, its role, its faction and its racial traits, with what the class does written
+on the ground below, and the look sits on the right as a column of rows, each showing its value between
+two arrows: body, skin, hair colour, hairstyle (horns for a minotaur) and facial hair. Facial hair has
+twelve styles, from stubble and a handlebar moustache to mutton chops and braided or forked beards; a
+new hero starts with the race's own (a full beard on a dwarf man, a bare face on everyone else). Any
+body can wear any style; a minotaur's muzzle skips the five that need a bare lip or cheek. The beard is
+drawn in every view, moustache over the mouth and long beards swaying as the hero moves, and Random
+rolls it too (a beard for most dwarf men, clean-shaven for most women).
 
 **Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)

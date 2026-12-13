@@ -1193,7 +1193,7 @@ function drawHumanoid(ctx, L, P) {
   // a long beard hangs over the drawn collar and the quiver's strap
   if (FH_LONG[L.fhair] && !P.dead && (((plate || mail) && !kc) || cls === 'hunter')) {
     ctx.save(); ctx.beginPath(); ctx.rect(hx - H, shY + 1 - H * 0.03, 2 * H, H); ctx.clip();
-    ctx.translate(hx, hy); drawFacialHair(ctx, L, hr, P, L.fhair); ctx.restore();
+    ctx.translate(hx, hy); drawFacialHair(ctx, L, hr, P, L.fhair, true); ctx.restore();
   }
 
   // the cape folds over the back of the shoulders and ties at the collar
@@ -1574,12 +1574,13 @@ function drawTusks(ctx, L, r, fem) {
 const FH_CHIN = { goatee: 1, short: 1, full: 1, long: 1, braided: 1, forked: 1 }; // hides the lower lip
 const FH_JAW = { goatee: 1, short: 1, full: 1, long: 1, braided: 1, forked: 1, chops: 1 }; // tusks come through it
 const FH_LONG = { long: 1, braided: 1, forked: 1 }; // hangs over the chest
-let _fr = 1, _fox = 0, _foy = 0, _fjk = 1;
+let _fr = 1, _fox = 0, _foy = 0, _fjk = 1, _fk = 0;
 function fhFit(L, r) {
   const race = L.race || 'human', fem = !!L.fem;
   _fr = r;
-  if (race === 'minotaur') { _fox = 0.36; _foy = 0.2; _fjk = 1.1; return; }
-  _fox = 0; _foy = 0;
+  // a bull's beard is a shade lighter than its fur, so the two read apart
+  if (race === 'minotaur') { _fox = 0.36; _foy = 0.2; _fjk = 1.1; _fk = 0.14; return; }
+  _fox = 0; _foy = 0; _fk = 0;
   _fjk = (race === 'orc' || race === 'troll' ? 1.15 : race === 'dwarf' ? 1.05 : race === 'gnome' ? 0.85 : 1) * (fem ? 0.94 : 1) / 1.05;
 }
 function fX(x) { return (x + _fox) * _fr; }
@@ -1587,7 +1588,7 @@ function fY(y) { return ((y > 0.62 ? 0.62 + (y - 0.62) * _fjk : y) + _foy) * _fr
 function fM(ctx, x, y) { ctx.moveTo(fX(x), fY(y)); }
 function fQ(ctx, cx, cy, x, y) { ctx.quadraticCurveTo(fX(cx), fY(cy), fX(x), fY(y)); }
 function fStrand(ctx, x0, y0, cx, cy, x1, y1) { ctx.beginPath(); fM(ctx, x0, y0); fQ(ctx, cx, cy, x1, y1); ctx.stroke(); }
-function fFill(ctx, hair, y1, k) { ctx.fillStyle = band(ctx, fX(1), fY(0.4), fX(0), fY(y1), tint(hair, k || 0)); ctx.fill(); ink(ctx); ctx.strokeStyle = tintA(tint(hair, -0.4), 0.6); ctx.lineWidth = 0.8; }
+function fFill(ctx, hair, y1, k) { ctx.fillStyle = band(ctx, fX(1), fY(0.4), fX(0), fY(y1), tint(hair, (k || 0) + _fk)); ctx.fill(); ink(ctx); ctx.strokeStyle = tintA(tint(hair, -0.4), 0.6); ctx.lineWidth = 0.8; }
 
 // Close-cropped shadow over the jaw and the upper lip, inside the face's clip.
 const STUBBLE_DOTS = []; // [x, y] in head radii, spread once over the jaw and the lip
@@ -1609,9 +1610,9 @@ function fhMoustache(ctx, hair, kind, sw) {
     ctx.beginPath(); fM(ctx, 0.5, 0.62); fQ(ctx, 0.44, 0.98, 0.5 + sw, 1.5); fQ(ctx, 0.6 + sw, 1.42, 0.61, 1.0); fQ(ctx, 0.63, 0.78, 0.62, 0.66); ctx.closePath(); fFill(ctx, hair, 1.5);
     fStrand(ctx, 0.54, 0.75, 0.53, 1.1, 0.53 + sw, 1.4);
   }
-  if (kind === 'handlebar') { // waxed ends: one curls up in front of the lip, the near one up the cheek
+  if (kind === 'handlebar') { // waxed ends: one curls up in front of the lip, the near one, smaller, at the corner of the mouth
     ctx.beginPath(); fM(ctx, 0.94, 0.58); fQ(ctx, 1.2, 0.68, 1.24, 0.47); fQ(ctx, 1.25, 0.34, 1.13, 0.35); fQ(ctx, 1.2, 0.42, 1.14, 0.51); fQ(ctx, 1.06, 0.56, 0.95, 0.52); ctx.closePath(); fFill(ctx, hair, 0.7, -0.15);
-    ctx.beginPath(); fM(ctx, 0.62, 0.6); fQ(ctx, 0.38, 0.72, 0.3, 0.54); fQ(ctx, 0.28, 0.4, 0.4, 0.41); fQ(ctx, 0.36, 0.48, 0.41, 0.55); fQ(ctx, 0.5, 0.62, 0.64, 0.53); ctx.closePath(); fFill(ctx, hair, 0.7);
+    ctx.beginPath(); fM(ctx, 0.62, 0.61); fQ(ctx, 0.47, 0.69, 0.45, 0.56); fQ(ctx, 0.45, 0.46, 0.53, 0.46); fQ(ctx, 0.5, 0.5, 0.52, 0.55); fQ(ctx, 0.56, 0.6, 0.64, 0.55); ctx.closePath(); fFill(ctx, hair, 0.7);
   }
   ctx.beginPath(); fM(ctx, 0.5, 0.66); fQ(ctx, 0.56, 0.51, 0.78, 0.49); fQ(ctx, 0.98, 0.47, 1.01, 0.58); fQ(ctx, 1.01, 0.68, 0.9, 0.67);
   fQ(ctx, 0.8, 0.64, 0.72, 0.7); fQ(ctx, 0.6, 0.77, 0.5, 0.66); ctx.closePath();
@@ -1622,7 +1623,8 @@ function fhMoustache(ctx, hair, kind, sw) {
 // The dwarf's own moustache over a full beard.
 function fhMoustacheBeard(ctx, hair) { ctx.beginPath(); ctx.ellipse(fX(0.78), fY(0.62), _fr * 0.28, _fr * 0.12, -0.2, 0, TAU); ctx.fillStyle = tint(hair, 0.05); ctx.fill(); ink(ctx, 0.9); }
 
-function drawFacialHair(ctx, L, r, P, fh) {
+// below: only the part that hangs over the chest (the overlay on a drawn collar), no moustache.
+function drawFacialHair(ctx, L, r, P, fh, below) {
   const hair = L.hair || '#3a2a1a', mino = L.race === 'minotaur';
   fhFit(L, r);
   // the long ends sway with the stride, and drift a little standing
@@ -1633,6 +1635,10 @@ function drawFacialHair(ctx, L, r, P, fh) {
     fM(ctx, 0.42, 0.86); fQ(ctx, 0.62, 0.82, 0.86, 0.74); fQ(ctx, 0.96, 0.98, 0.82, 1.24); fQ(ctx, 0.74, 1.42, 0.68 + sw * 0.5, 1.62); fQ(ctx, 0.6, 1.36, 0.5, 1.18); fQ(ctx, 0.4, 1.02, 0.42, 0.86);
     ctx.closePath(); fFill(ctx, hair, 1.6);
     fStrand(ctx, 0.6, 0.92, 0.66, 1.2, 0.67, 1.45); fStrand(ctx, 0.76, 0.86, 0.8, 1.05, 0.74, 1.3);
+  } else if (fh === 'short' && mino) { // a bull's trimmed tuft, square under the muzzle
+    fM(ctx, 0.5, 0.84); fQ(ctx, 0.8, 0.74, 1.14, 0.8); fQ(ctx, 1.2, 1.04, 1.04, 1.2); fQ(ctx, 0.86, 1.34, 0.66, 1.22); fQ(ctx, 0.46, 1.08, 0.5, 0.84);
+    ctx.closePath(); fFill(ctx, hair, 1.3);
+    fStrand(ctx, 0.66, 0.9, 0.7, 1.05, 0.72, 1.16); fStrand(ctx, 0.88, 0.86, 0.92, 1.02, 0.9, 1.18);
   } else if (fh === 'short') { // trimmed close along the jaw and round the chin
     fM(ctx, 0.03, 0.08); fQ(ctx, -0.07, 0.62, 0.15, 0.9); fQ(ctx, 0.4, 1.2, 0.72, 1.17); fQ(ctx, 1.02, 1.12, 0.99, 0.86); fQ(ctx, 0.98, 0.74, 0.92, 0.7);
     fQ(ctx, 0.78, 0.77, 0.62, 0.72); fQ(ctx, 0.46, 0.64, 0.4, 0.5); fQ(ctx, 0.24, 0.38, 0.15, 0.08);
@@ -1650,14 +1656,18 @@ function drawFacialHair(ctx, L, r, P, fh) {
     fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.12, 1.15, 0.82, 1.5); fQ(ctx, 0.64, 1.66, 0.46, 1.52); fQ(ctx, -0.12, 1.3, -0.05, 0.25);
     ctx.closePath(); fFill(ctx, hair, 1.6);
     for (const k of FH_STRANDS) fStrand(ctx, k, 0.8, k + 0.1, 1.2, 0.64, 1.5);
-    for (let i = 0; i < 4; i++) { // the braid's plaits
-      const k = (i + 1) / 4;
-      ctx.save(); ctx.translate(fX(0.64 + sw * k), fY(1.6 + i * 0.3)); ctx.rotate(i % 2 ? 0.5 : -0.5);
-      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.17, r * 0.24, 0, 0, TAU); ctx.fillStyle = band(ctx, r * 0.17, -r * 0.24, -r * 0.17, r * 0.24, hair); ctx.fill(); ink(ctx, 0.9); ctx.restore();
+    // the braid's plaits: one gradient in the plait's own frame serves all four
+    const pg = band(ctx, r * 0.17, -r * 0.24, -r * 0.17, r * 0.24, tint(hair, _fk));
+    for (let i = 0; i < 4; i++) {
+      const px = fX(0.64 + sw * (i + 1) / 4), py = fY(1.6 + i * 0.3), a = i % 2 ? 0.5 : -0.5;
+      ctx.translate(px, py); ctx.rotate(a);
+      ctx.beginPath(); ctx.ellipse(0, 0, r * 0.17, r * 0.24, 0, 0, TAU); ctx.fillStyle = pg; ctx.fill(); ink(ctx, 0.9);
+      ctx.rotate(-a); ctx.translate(-px, -py);
     }
     const bx = fX(0.64 + sw * 0.55), by = fY(1.92); // a gold ring round the braid, a bead at its end
     ctx.beginPath(); ctx.rect(bx - r * 0.19, by - r * 0.07, r * 0.38, r * 0.14); ctx.fillStyle = metal(ctx, bx, by - r * 0.07, bx, by + r * 0.07, '#d8a840'); ctx.fill(); ink(ctx, 0.8);
-    ctx.beginPath(); ctx.arc(fX(0.64 + sw), fY(2.62), r * 0.1, 0, TAU); ctx.fillStyle = metal(ctx, fX(0.6 + sw), fY(2.55), fX(0.7 + sw), fY(2.7), '#d8a840'); ctx.fill(); ink(ctx, 0.8);
+    ctx.beginPath(); ctx.arc(fX(0.64 + sw), fY(2.62), r * 0.1, 0, TAU); ctx.fillStyle = '#d8a840'; ctx.fill(); ink(ctx, 0.8);
+    ctx.beginPath(); ctx.arc(fX(0.61 + sw), fY(2.58), r * 0.035, 0, TAU); ctx.fillStyle = '#fff0b8'; ctx.fill();
   } else if (fh === 'forked') { // long, parted into two points
     fM(ctx, -0.05, 0.25); fQ(ctx, 0.45, 0.95, 1.0, 0.55); fQ(ctx, 1.26, 1.4, 1.08 + sw, 2.45); fQ(ctx, 0.9, 1.95, 0.74, 1.66); fQ(ctx, 0.62, 2.0, 0.36 + sw, 2.4); fQ(ctx, 0.0, 1.5, -0.05, 0.25);
     ctx.closePath(); fFill(ctx, hair, 2.3);
@@ -1667,6 +1677,7 @@ function drawFacialHair(ctx, L, r, P, fh) {
     ctx.closePath(); fFill(ctx, hair, 2);
     for (const k of FH_STRANDS) fStrand(ctx, k, 0.8, k + 0.1, 1.3, k + 0.05, 1.75);
   }
+  if (below) return;
   if (mino) { // the nose ring hangs over the beard
     ctx.beginPath(); ctx.arc(r * 1.3, r * 0.7, r * 0.3, 0.4, 2.2); ctx.strokeStyle = '#d0b050'; ctx.lineWidth = r * 0.09; ctx.stroke();
     return;
