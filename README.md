@@ -267,12 +267,12 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   Garnet and Amethyst Auras at 150, 300, 500, 750 and 1,000 points, and the titles the
   Chronicler, Keeper of Deeds and Keeper of the Chronicle at 1,300, 1,650 and 2,000; the Rewards
   tab shows the way to the next. The later auras are the first three in other colours.
-- *Fishing and cooking.* Nearly every zone has a quiet fishing spot off one of its roads, painted in
+- *Fishing and cooking.* Every zone has a quiet fishing spot off one of its roads, painted in
   the zone's own look and free of creatures: a jetty, an angler who sells rods, worms and
   lures, a drying rack and a cooking fire. Each spot asks for a Fishing skill (1, 1, 15, 30,
   45, 60, 75, 90). Cast, hook the fish when the float dips, then stop the marker in the green
   band: once for a common fish, up to four times for a trophy; three misses snap the line.
-  Each water holds four fish of its own (36 in all), plus junk, sunken chests and bottles.
+  Each water holds four fish of its own (40 in all), plus junk, sunken chests and bottles.
   Cooking is free to learn and turns fish into grilled fish, stew and feasts, which give a
   half-hour buff. The Chronicle has a fish page with counts and record weights.
 - *Companions and mounts.* Thirteen small companions drop from rare creatures, bosses, the
@@ -430,7 +430,9 @@ opens once its lenses are found, and to Sarqal the Sandcoil coiled inside. Sarqa
 coils (step out of the red circle), lunges from under the sand, breathes glass (interrupt it or
 get away), calls up starsand elementals, and at half health raises a sandstorm whose only calm is
 the eye at its feet. The last quest carries the freed Lodestar's light up to Stargazer Ilyra.
-Lizards dash over the sand, crows sit on the boulders and sand blows across the view.
+Lizards dash over the sand, crows sit on the boulders and sand blows across the view. A path
+from the crater leads down to Starwell Spring, a clear pool where an old star once struck, and
+Old Ashkel, who died of thirst a hundred paces from it, fishes there still.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it

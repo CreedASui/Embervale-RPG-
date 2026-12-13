@@ -110,6 +110,7 @@ Object.assign(LIFE_BG, {
   halimar: { fl: [['moth', 1]], ri: [['shard'], 4], sandgust: 2, lizard: 1 },
   observatory: { ri: [['star', 'shard'], 10], cr: [['bat', 2, 110, 300, 0.85]] },
   town_oasis: { fl: [['dfly', 3], ['bfly_o', 1]], pe: [['sparrow', 3]], fish: [[330, 690, 405, 0.6, 'fish1']] },
+  fish_ss: { fl: [['dfly', 2]], ri: [['star'], 5], fish: [[660, 930, 470, 1, 'fish1']] },   // Starwell Spring, the fishing spot off the Starscar crater
 });
 const LIFE_MAX = 34;           // the most moving sprites a screen may hold
 const LIFE_SPOOK = 62;         // a sitting bird takes off when someone comes this near

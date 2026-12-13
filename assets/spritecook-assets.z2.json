@@ -483,5 +483,40 @@
   "asset_id": "a45f6add-df47-47fa-a17e-ddfb872f4794",
   "label": "Scenery life: sand_streak (sheet: Starscar life)",
   "file": "assets/props/lf_sand_streak.webp"
+ },
+ {
+  "asset_id": "14aac123-928b-49cd-a198-6b204edf98b7",
+  "label": "Starscar fishing spot backdrop: Starwell Spring (cropped so the bank sits on the ground line)",
+  "file": "assets/bg/fish_ss.webp"
+ },
+ {
+  "asset_id": "dda38304-74d8-49f3-ad63-5af5a0a3a0dd",
+  "label": "Starwell Spring fish sheet: fish_ss_c",
+  "file": "assets/icons/fish_ss_c.webp"
+ },
+ {
+  "asset_id": "dda38304-74d8-49f3-ad63-5af5a0a3a0dd",
+  "label": "Starwell Spring fish sheet: fish_ss_u",
+  "file": "assets/icons/fish_ss_u.webp"
+ },
+ {
+  "asset_id": "dda38304-74d8-49f3-ad63-5af5a0a3a0dd",
+  "label": "Starwell Spring fish sheet: fish_ss_r",
+  "file": "assets/icons/fish_ss_r.webp"
+ },
+ {
+  "asset_id": "dda38304-74d8-49f3-ad63-5af5a0a3a0dd",
+  "label": "Starwell Spring fish sheet: fish_ss_t",
+  "file": "assets/icons/fish_ss_t.webp"
+ },
+ {
+  "asset_id": "fb0c0721-0d60-4783-9dad-762d1049f113",
+  "label": "Starwell Spring angler Old Ashkel: npc_angler_ss",
+  "file": "assets/mobs/npc_angler_ss.webp"
+ },
+ {
+  "asset_id": "3da820e9-3ce7-40a0-be66-f2bd1950d2bd",
+  "label": "Starwell Spring angler idle (animated from upload b57dd3ba): npc_angler_ss",
+  "file": "assets/mobs/anim/npc_angler_ss_idle.webp"
  }
 ]

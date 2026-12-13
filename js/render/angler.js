@@ -68,10 +68,17 @@ function drawAnglerBack(ctx, p) {
 }
 
 // ----------------------------------------------------------------- the line, the bobber, the reel
+// Where the rod's tip was drawn this frame, on the canvas (written by drawWeapon in js/render/hero.js).
+const ROD_TIP = { x: 0, y: 0, at: -1, cv: null };
 function drawAnglerFront(ctx, p) {
   const f = p.fish;
   if (!f) return;
-  const tipX = p.x + p.w * 1.8, tipY = p.y - p.h * 0.67; // where the rod's tip is held
+  // the line leaves the tip of the rod in the hero's hand, whatever the hero's size (a gnome's rod is short)
+  let tipX = p.x + p.w * 1.8, tipY = p.y - p.h * 0.67;
+  if (ROD_TIP.at === Game.t && ROD_TIP.cv === ctx) {
+    const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c, dx = ROD_TIP.x - m.e, dy = ROD_TIP.y - m.f;
+    if (det) { tipX = (m.d * dx - m.c * dy) / det; tipY = (m.a * dy - m.b * dx) / det; }
+  }
   const out = f.st === 'cast' ? clamp(f.t / FISHING.cast, 0, 1) : 1;
   const bite = f.st === 'bite', reel = f.st === 'reel';
   let bx = lerp(tipX, f.bx, out), by = lerp(tipY, f.by, out) - Math.sin(out * Math.PI) * 70;

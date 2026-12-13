@@ -1,4 +1,7 @@
 {
+ "npc_angler_ss_idle": {
+  "frames": 16
+ },
  "npc_t_ss_idle": {
   "frames": 16
  },

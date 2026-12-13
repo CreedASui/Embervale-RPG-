@@ -1871,6 +1871,8 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   if (el) { ctx.shadowColor = el; ctx.shadowBlur = 8 + 4 * Math.sin(pt * 4.2); }
   if (back) ctx.filter = 'brightness(0.78)';
   ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
+  // the fishing line hangs from the rod's tip: remember where the tip is on the canvas (js/render/angler.js ties the line to it)
+  if (key === 'rod_cast' && typeof ROD_TIP !== 'undefined') { const m = ctx.getTransform(), x = (tx - gx) * s, y = (ty - gy) * s; ROD_TIP.x = m.a * x + m.c * y + m.e; ROD_TIP.y = m.b * x + m.d * y + m.f; ROD_TIP.cv = ctx; ROD_TIP.at = Game.t; }
   // (the sparks are drawn along the weapon: turn back from the painting's frame to the one that points along -y)
   if (el && !back) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), el, w.sub, vlen * s, pt); }
   else if (w.q >= 4 && !back) {
@@ -2054,6 +2056,8 @@ function drawHumanoidLive(ctx, L, P) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
   c.scale(k, k); c.translate(-bx, -by);
   drawHumanoid(c, L, P);
+  // (a rod drawn on the scratch canvas: carry its tip over to the canvas the figure lands on)
+  if (typeof ROD_TIP !== 'undefined' && ROD_TIP.cv === c) { const u = bx + ROD_TIP.x * bw / W, v = by + ROD_TIP.y * bh / Hh; ROD_TIP.x = m.a * u + m.c * v + m.e; ROD_TIP.y = m.b * u + m.d * v + m.f; ROD_TIP.cv = ctx; }
   paintFinish(cv, c);
   ctx.drawImage(cv, bx, by, bw, bh);
 }

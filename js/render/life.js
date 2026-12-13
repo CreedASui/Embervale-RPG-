@@ -12,6 +12,8 @@ const LIFE_GLOW = { warm: '255,176,84', cool: '120,196,255', green: '176,232,96'
 const LIFE_FALL_TOP = GROUND - 340;   // falling bits enter here
 const LIFE_TAU = Math.PI * 2;
 const LIZARD_RUN = ['lizard2', 'lizard3', 'lizard4'];   // a lizard's dash
+const SWAY_STILL = 0.6;   // the lower share of a swaying plant that stands as painted (only the tips bend)
+const SWAY_BEND = 1.4;    // how far the tips lean for a given sway angle
 
 const Life = {
   sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW,
@@ -84,7 +86,9 @@ const Life = {
       for (const col of wash) { c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height); }
       if (layer === 'front') { c.fillStyle = `rgba(8,10,18,${DECOR_FRONT_DARK})`; c.fillRect(0, 0, cv.width, cv.height); }
       const was = old.find((o) => o.it === it);
-      this.sway.push({ it, cv, front: layer === 'front', ang: was ? was.ang : 0, vel: was ? was.vel : 0, stiff: Math.min(1, 42 / it.h) });
+      // only the tips move: the rows above r0 bend, the rows below (down to the cut at the ground) hold still
+      const r0 = Math.max(1, Math.round(cv.height * (1 - SWAY_STILL))), botH = it.h * (cv.height - r0) / cv.height;
+      this.sway.push({ it, cv, front: layer === 'front', ang: was ? was.ang : 0, vel: was ? was.vel : 0, stiff: Math.min(1, 42 / it.h), r0, botH, topH: it.h - botH, row: it.h / cv.height });
     }
   },
 
@@ -176,9 +180,14 @@ const Life = {
       const reach = it.w / 2 + 12, d = Math.abs(p.x - x);
       if (d < reach && Math.abs(p.y - it.y) < 34 && Math.abs(p.vx) > 30) want += (p.vx > 0 ? 1 : -1) * 0.3 * (1 - d / reach) * s.stiff;
       s.vel += (want - s.ang) * 70 * dt; s.vel *= Math.max(0, 1 - 8 * dt); s.ang += s.vel * dt;
-      ctx.translate(x, it.y); ctx.rotate(s.ang);
-      ctx.drawImage(s.cv, -it.w / 2, -it.h, it.w, it.h);
-      ctx.rotate(-s.ang); ctx.translate(-x, -it.y);
+      // the lower part stands as painted; the upper part leans from where it meets it (a shear, so the two
+      // halves stay joined and the cut at the bottom never moves)
+      const cw = s.cv.width, ch = s.cv.height, y0 = it.y - s.botH;
+      ctx.drawImage(s.cv, 0, s.r0, cw, ch - s.r0, x - it.w / 2, y0, it.w, s.botH);
+      const k = -s.ang * SWAY_BEND;
+      ctx.translate(x, y0); ctx.transform(1, 0, k, 1, 0, 0);
+      ctx.drawImage(s.cv, 0, 0, cw, s.r0, -it.w / 2, -s.topH, it.w, s.topH);
+      ctx.transform(1, 0, -k, 1, 0, 0); ctx.translate(-x, -y0);
     }
   },
 

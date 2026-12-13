@@ -180,6 +180,7 @@ const MOB_ANIMS = {"aether_wisp":{"attack":{"bh":198.0,"by":201.0,"cx":111.0,"f"
   "npc_angler_sf":{"idle":{"bh":221.7,"by":223.3,"cx":64.9,"f":16}},
   "npc_angler_sm":{"idle":{"bh":170.5,"by":171.7,"cx":56.7,"f":16}},
   "npc_angler_sr":{"idle":{"bh":147.8,"by":148.9,"cx":55.4,"f":16}},
+  "npc_angler_ss":{"idle":{"bh":213.8,"by":215.1,"cx":44.5,"f":16}},
   "npc_angler_tb":{"idle":{"bh":238.5,"by":240.3,"cx":79.7,"f":8}},
   "npc_ashet":{"idle":{"bh":212.1,"by":213.7,"cx":64.3,"f":16}},
   "npc_aurelia":{"idle":{"bh":212.2,"by":214.5,"cx":66.0,"f":16}},

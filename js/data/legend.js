@@ -325,7 +325,7 @@ const QUARTERMASTERS = {
   tb1: { name: 'Quartermaster Rhea', race: 'elf', x: 945, recipes: [] },
   fs2: { name: 'Quartermaster Ivar', race: 'human', x: 459, recipes: ['lw_satchel'] },
   sr1: { name: 'Quartermaster Pip', race: 'gnome', x: 277, recipes: ['tl_satchel'] },
-  ss1: { name: 'Quartermaster Zahra', race: 'human', x: 945, recipes: [] },
+  ss1: { name: 'Quartermaster Zahra', race: 'human', x: 360, recipes: [] },
 };
 for (const hub in QUARTERMASTERS) {
   const q = QUARTERMASTERS[hub], sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'qm_' + hub;

@@ -3300,12 +3300,15 @@ for (const [id, m] of Object.entries(MOBS)) {
 // music, and its lizards and blowing sand only where the sand is.
 {
   const D = loadGame(), S = D.SCREENS, Z = 'starscar';
-  const scs = Object.entries(S).filter(([, sc]) => sc.zone === Z);
+  const scs = Object.entries(S).filter(([, sc]) => sc.zone === Z && !sc.fish);   // (its fishing spot is checked below)
   if (!D.ZONES[Z] || D.ZONES[Z].lvl[0] !== 25 || D.ZONES[Z].lvl[1] !== 29 || !D.ZONE_ORDER.includes(Z) || !D.HUBS.includes('ss1')) err('Starscar Dunes is a 25-29 zone with its town in the hub list');
   if (scs.length !== 6) err(`Starscar Dunes has six screens, not ${scs.length}`);
   const door = (from, to) => (S[from].objects || []).find((o) => o.t === 'door' && o.to === to);
   if (!door('sr1', 'ss1') || !door('ss1', 'sr1') || !door('ss5', 'ss5c') || !door('ss5c', 'ss5')) err('Starscar Dunes: airship both ways between Skyhaven and Mirrorwell, and the Starvault door both ways');
   if (door('ss5', 'ss5c').needs !== 'ss_lenses') err('Starscar Dunes: the Starvault opens only once the lenses are found');
+  // Starwell Spring: a quiet fishing spot off the crater, with its painting, four painted fish and a painted angler
+  if (!S.ssf || D.FISH_SPOT_BY_ZONE[Z] !== D.FISH_SPOTS.find((s) => s.id === 'ssf') || !door('ss3', 'ssf') || !door('ssf', 'ss3') || !D.LIFE_BG.fish_ss) err('Starscar Dunes: Starwell Spring, its fishing spot, joined to the Starscar both ways');
+  if (!['assets/bg/fish_ss.webp', 'assets/mobs/npc_angler_ss.webp', 'assets/mobs/anim/npc_angler_ss_idle.webp', ...D.FISHES.filter((f) => f.zone === Z).map((f) => `assets/icons/${f.id}.webp`)].every((f) => fs.existsSync(f)) || D.FISHES.filter((f) => f.zone === Z).length !== 4) err('Starscar Dunes: Starwell Spring has its painting, its angler and four painted fish');
   const qs = Object.values(D.QUESTS).filter((q) => !q.daily && (S[D.NPCS[q.giver].screen].zone === Z || q.id === 'sr_mirrorwell'));
   const sum = Math.round(qs.reduce((a, q) => a + q.xpf, 0) * 100) / 100;
   if (qs.length !== 16 || sum !== 7.3) err(`Starscar Dunes: 16 quests paying 7.30 in all, not ${qs.length} and ${sum}`);

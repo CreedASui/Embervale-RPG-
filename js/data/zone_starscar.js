@@ -7,7 +7,7 @@
 // Loaded right after js/data/world.js (and mobs.js): it adds to their tables before anything is
 // built from them (towns, bounties, quartermasters, the bestiary).
 
-ZONES.starscar = { name: 'Starscar Dunes', lvl: [25, 29], hub: 'ss1', blurb: 'A golden desert under the cloud-sea, where stolen stars fall short and raiders dig up a buried city of star-readers.' };
+ZONES.starscar = { name: 'Starscar Dunes', lvl: [25, 29], hub: 'ss1', blurb: 'A golden desert under the cloud-sea, where stolen stars fall short and raiders dig up a buried city of star-readers. Reached by the airship at Skyhaven\'s dock.' };
 ZONE_ORDER.push('starscar');
 HUBS.push('ss1');
 
@@ -71,16 +71,16 @@ Object.assign(GATHER, {
 
 // ------------------------------------------------------------------ townsfolk
 Object.assign(NPCS, {
-  sefa: { name: 'Caravan-Mother Sefa', title: 'Mirrorwell', screen: 'ss1', x: 270,
+  sefa: { name: 'Caravan-Mother Sefa', title: 'Mirrorwell', screen: 'ss1', x: 410,
     look: { race: 'orc', skin: '#6a8a48', hair: '#1a1a1a', gear: { chest: '#3a3a6a', legs: '#c89a40', feet: '#5a4a3a', weapon: { sub: 'sword', color: '#d0d0d8' } } },
     greet: 'You came down through the clouds? Then you saw what is falling with you. Every star that drops out here, someone digs up.' },
-  ashet: { name: 'Diviner Ashet', title: 'Reader of Fallen Stars', screen: 'ss1', x: 420,
+  ashet: { name: 'Diviner Ashet', title: 'Reader of Fallen Stars', screen: 'ss1', x: 537,
     look: { race: 'elf', skin: '#f0d8c0', hair: '#e8e8f0', robe: 1, gear: { chest: '#1a2a6a', legs: '#1a2a6a', weapon: { sub: 'staff', color: '#b08a40', color2: '#80c0ff' } } },
     greet: 'Each fallen star still sings the note of the sky it was torn from. Lately they all sing the same note: the eclipse.' },
-  kesh: { name: 'Kesh', title: 'Water & Supplies', screen: 'ss1', x: 610, vendor: ['hp4', 'mp4', 'hp5', 'mp5'],
+  kesh: { name: 'Kesh', title: 'Water & Supplies', screen: 'ss1', x: 655, vendor: ['hp4', 'mp4', 'hp5', 'mp5'],
     look: { race: 'dwarf', skin: '#b07a54', hair: '#5a3a20', hat: '#d8c070', gear: { chest: '#8a6a3a', legs: '#5a4a3a', feet: '#3a2a1a' } },
     greet: 'Water first, potions second, opinions free. Out here the first one is worth more than gold.' },
-  hadu: { name: 'Hadu', title: 'Stable Master', screen: 'ss1', x: 790, stable: 1,
+  hadu: { name: 'Hadu', title: 'Stable Master', screen: 'ss1', x: 757, stable: 1,
     look: { race: 'troll', skin: '#5f8a8a', hair: '#e8e0c0', gear: { chest: '#6a4a2a', legs: '#4a3a2a', feet: '#3a2a1a' } },
     greet: 'Me gliders ride the hot wind from here to any town you seen. Where to, mon?' },
   dannel: { name: 'Dannel Glass-Picker', title: '', screen: 'ss4', x: 150,
