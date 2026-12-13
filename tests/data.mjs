@@ -3298,6 +3298,8 @@ for (const [id, m] of Object.entries(MOBS)) {
 // the fen, reached by a road from each and walked through to the Old Amber; every map of it dressed and alive.
 {
   const D = loadGame(), af = Object.keys(D.SCREENS).filter((k) => D.SCREENS[k].zone === 'amberfall');
+  const lifeJs0 = () => fs.readFileSync(new URL('../js/render/life.js', import.meta.url), 'utf8');
+  const rj0 = () => fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8');
   const zo = D.ZONE_ORDER;
   if (zo.indexOf('amberfall') !== zo.indexOf('saltmarsh') + 1) err('Amberfall comes right after the Saltmarsh in ZONE_ORDER');
   if (af.length !== 7 || !D.HUBS.includes('af2') || !D.REP_ZONES.includes('amberfall') || D.ZONE_TIER.amberfall !== 4) err('Amberfall: seven maps, a hub, renown and a gathering tier');
@@ -3323,21 +3325,53 @@ for (const [id, m] of Object.entries(MOBS)) {
     if (!sh.includes('boar: 46') || !sh.includes('drake: 78')) err('Amberfall: the boss-height check needs the SPRITE_H values it copies');
   }
   if (!D.NPCS.warden_af2 || !D.NPCS.qm_af2 || !(D.SCREENS.af2.objects || []).some((o) => o.t === 'bank')) err('Lanternfold has its warden, quartermaster and bank');
-  // every map decorated and alive; the squirrels keep to the ground, clear of townsfolk, doors and ropes
+  // every map decorated and alive; the squirrels keep to the ground, as many as asked for, left of the touch
+  // skill wheel, and they sit where they are seen (drawn over the posts and veins): clear of townsfolk and the front pieces
   let squirrels = 0;
   for (const id of af) {
-    const sc = D.SCREENS[id], d = D.screenDecor(sc), life = D.screenLife(sc), keep = D.decorKeepOut(sc, 'f');
+    const sc = D.SCREENS[id], d = D.screenDecor(sc), life = D.screenLife(sc), cfg = D.LIFE_BG[D.decorKey(sc)] || {};
     if (!d.back.length || !life.length) err(`${id}: undecorated or lifeless`);
-    for (const a of life) if (a.t === 'squirrel') {
+    const sq = life.filter((a) => a.t === 'squirrel');
+    if (sq.length !== (cfg.squirrel || 0)) err(`${id}: ${sq.length} squirrels of the ${cfg.squirrel || 0} asked for`);
+    for (const a of sq) {
       squirrels++;
-      if (Math.abs(a.y - 452) > 4 || !(a.x0 >= 0 && a.x1 <= (sc.w || 960) && a.x1 > a.x0)) err(`${id}: a squirrel off its ground (${a.x0}..${a.x1} at ${a.y})`);
-      for (const x of [a.x0, a.x1]) if (!D.decorFits(keep, x, 16, 99)) err(`${id}: a squirrel at ${x} runs through a kept-clear range`);
+      if (Math.abs(a.y - 452) > 4 || !(a.x0 >= 60 && a.x1 <= ((sc.w || 960) > 960 ? sc.w : D.LIFE_SQUIRREL_HI) && a.x1 > a.x0)) err(`${id}: a squirrel off its ground or under the skill wheel (${a.x0}..${a.x1} at ${a.y})`);
+      for (const x of [a.x0, a.x1]) {
+        if ((sc.npcs || []).some((n) => Math.abs(D.NPCS[n].x - x) <= 34)) err(`${id}: a squirrel sits behind someone at ${x}`);
+        if (d.front.some((f) => Math.abs(f.x - x) <= f.w / 2)) err(`${id}: a squirrel sits behind a front piece at ${x}`);
+      }
     }
   }
   if (!squirrels) err('Amberfall: no squirrels');
+  // Lanternfold: names and titles clear of each other (a short dwarf's title sits on his neighbours' name line,
+  // so the quartermaster needs a wide berth), and the bank chest clear of everyone
+  {
+    const af2 = Object.values(D.NPCS).filter((n) => n.screen === 'af2').sort((a, b) => a.x - b.x), qm = D.NPCS.qm_af2;
+    for (const n of af2) if (n !== qm && Math.abs(n.x - qm.x) < 150) err(`Lanternfold: ${n.id} stands under the quartermaster's title`);
+    for (let i = 1; i < af2.length; i++) if (af2[i].x - af2[i - 1].x < 100) err(`Lanternfold: ${af2[i - 1].id} and ${af2[i].id} stand too close for their names`);
+    const bank = D.SCREENS.af2.objects.find((o) => o.t === 'bank');
+    if (af2.some((n) => Math.abs(n.x - bank.x) < 90)) err('Lanternfold: the bank chest stands on someone');
+  }
+  // the stable prices Lanternfold by the road, between Port Gullwatch and Rookmire, and no existing town moves
+  {
+    const at = D.SCREENS.af2.hubAt, i = (h) => D.HUBS.indexOf(h);
+    if (!(at > i('sm2') && at < i('df2'))) err('Lanternfold is priced between Port Gullwatch and Rookmire');
+    if (D.HUBS.slice(0, 9).join() !== 'bv1,sf1,gw3,sm2,df2,cp2,tb1,fs2,sr1') err('the old towns keep their places in HUBS');
+    const ui = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+    if (!ui.includes('Math.abs(roadAt(id) - roadAt(here))')) err('js/ui.js prices a flight by its road distance');
+  }
+  // no ore veins in the living tree; fish in the mill brook
+  if (D.screenNodes(D.SCREENS.af5c).length) err('the Heart of the Old Amber grows ore veins');
+  if (!(D.LIFE_BG.town_lantern.fish || []).length) err('Lanternfold: no fish in its mill brook');
+  // the bracken and the heather sway only where plants bend at their tips (DECOR_BEND); else they stand still
+  if (D.DECOR_BEND) { if (!D.DECOR_SWAY.amberwood_bracken || !D.DECOR_BEND.fells_heather) err('Amberfall: bracken and heather bend at the tips'); }
+  else if (D.DECOR_SWAY.amberwood_bracken || D.DECOR_SWAY.fells_heather) err('Amberfall: bracken and heather would turn as a whole, cut line and all');
+  // a door near the edge keeps its label on the stage
+  const rj = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8');
+  if (!rj.includes('lx = clamp(x, cam + half, cam + VW - half)')) err('a door label near the edge is clamped onto the stage');
   for (const n of ['squirrel1', 'squirrel2', 'squirrel3', 'squirrel4']) if (!D.LIFE_SPR[n]) err(`life sprite ${n} missing`);
-  const lifeJs = fs.readFileSync(new URL('../js/render/life.js', import.meta.url), 'utf8');
-  if (!lifeJs.includes("a.t === 'squirrel') this.squirrel(")) err('js/render/life.js draws the squirrels');
+  const lifeJs = lifeJs0();
+  if (!lifeJs.includes("a.t === 'squirrel') this.squirrel(") || !rj0().includes('Life.drawGround(ctx)')) err('js/render/life.js draws the squirrels, over the things on the ground');
   if (!/\n  autumn: \d+, sapgrove: \d+, fells: \d+, henge: \d+,\n/.test(scen) || !scen.includes('PAINTED_TOWN.lantern') || D.ZONE_THEME.amberfall !== 'autumn' || D.PLAT_BIOME.autumn !== 'autumn') err('Amberfall: its sky above, its town painting and its ledges');
 }
 

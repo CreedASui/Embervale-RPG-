@@ -129,7 +129,7 @@ function buildBackdropUp(sc, k) {
 const ROPE_H = 300;
 const ROPE_CX = { rope_hemp: 0.473, rope_vine: 0.494, rope_chain: 0.471 };
 const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1, 'plat_meadow_XL': 0.162, 'plat_forest_XL': 0.308, 'plat_swamp_XL': 0.204, 'plat_savanna_XL': 0.285, 'plat_beach_XL': 0.084, 'plat_snow_XL': 0.098, 'plat_volcanic_XL': 0.056, 'plat_stone_XL': 0.069, 'plat_sky_XL': 0.091};
-Object.assign(PLAT_TOP, { plat_autumn_L: 0.19, plat_autumn_S: 0.1, plat_autumn_XL: 0.175 }); // Amberfall Wolds
+Object.assign(PLAT_TOP, { plat_autumn_L: 0.19, plat_autumn_S: 0.17, plat_autumn_XL: 0.175 }); // Amberfall Wolds
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',

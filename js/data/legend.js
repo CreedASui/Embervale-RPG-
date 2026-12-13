@@ -326,7 +326,7 @@ const QUARTERMASTERS = {
   fs2: { name: 'Quartermaster Ivar', race: 'human', x: 459, recipes: ['lw_satchel'] },
   sr1: { name: 'Quartermaster Pip', race: 'gnome', x: 277, recipes: ['tl_satchel'] },
 };
-QUARTERMASTERS.af2 = { name: 'Quartermaster Hesketh', race: 'dwarf', x: 945, recipes: [] };
+QUARTERMASTERS.af2 = { name: 'Quartermaster Hesketh', race: 'dwarf', x: 300, recipes: [] };   // a short dwarf: his title is clear of his neighbours only out here
 for (const hub in QUARTERMASTERS) {
   const q = QUARTERMASTERS[hub], sc = SCREENS[hub], zone = ZONES[sc.zone], id = 'qm_' + hub;
   NPCS[id] = { id, name: q.name, title: `${zone.name} Quartermaster`, screen: hub, x: q.x, quarter: sc.zone,

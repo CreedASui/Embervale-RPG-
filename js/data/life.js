@@ -98,6 +98,7 @@ const LIFE_BG = {
 };
 const LIFE_MAX = 34;           // the most moving sprites a screen may hold
 const LIFE_SPOOK = 62;         // a sitting bird takes off when someone comes this near
+const LIFE_SQUIRREL_HI = 740;  // a squirrel on a one-screen map keeps left of this: the touch skill wheel stands over the rest
 
 // Everything living on a screen: a list of plain records, the same on every visit.
 //   { t: 'fl', kind, x, y, p1, p2 }           a flutterer and the spot it keeps to
@@ -167,17 +168,21 @@ function screenLife(sc) {
       out.push({ t: 'frog', x, y: GROUND + 2, d: 28, ph: R.r(0, 1) }); break;
     }
   }
-  // squirrels (the Amberfall Wolds): a bounding dash along the ground, a sit, and back again, each in a
-  // stretch of open ground of its own
+  // squirrels (the Amberfall Wolds): a bounding dash along the ground, a sit, and back again. They are drawn
+  // over what stands on the ground (Life.drawGround) and behind the townsfolk and the pieces in front, so they
+  // sit clear of those two. On a one-screen map they keep left of the touch skill wheel (x 740 and up is under
+  // the buttons on a phone).
   if (cfg.squirrel) {
-    const gaps = [];
-    let at = 40;
-    for (const [a, b] of keep.filter(([a, b]) => b > 40 && a < W - 40).sort((p, q) => p[0] - q[0])) { if (a - at >= 80) gaps.push([at, a]); at = Math.max(at, b); }
-    if (W - 40 - at >= 80) gaps.push([at, W - 40]);
-    R.shuffle(gaps);
-    for (let i = 0; i < Math.min(n(cfg.squirrel), gaps.length); i++) {
-      const [a, b] = gaps[i], len = Math.min(100, b - a - 20) * R.r(0.75, 1), x = a + 10 + R.r(0, b - a - 20 - len);
-      out.push({ t: 'squirrel', x0: Math.round(x), x1: Math.round(x + len), y: GROUND + 2, ph: R.r(0, 1) });
+    const hi = W > VW ? W - 60 : LIFE_SQUIRREL_HI, runs = [], spots = [];   // where one may sit, every 4 px
+    const seen = (x) => (sc.npcs || []).every((id) => Math.abs(NPCS[id].x - x) > 34) && dec.front.every((d) => Math.abs(d.x - x) > d.w / 2 + 6);
+    for (let x = 60; x <= hi; x += 4) if (seen(x)) spots.push(x);
+    for (let i = 0; i < n(cfg.squirrel) && spots.length; i++) {
+      for (let tries = 0; tries < 40; tries++) {
+        const x = spots[Math.floor(R.r(0, spots.length))], ends = spots.filter((e) => e - x >= 60 && e - x <= 150 && !runs.some(([a, b]) => x < b + 40 && e > a - 40));
+        if (!ends.length) continue;
+        const e = ends[Math.floor(R.r(0, ends.length))];
+        runs.push([x, e]); out.push({ t: 'squirrel', x0: x, x1: e, y: GROUND + 2, ph: R.r(0, 1) }); break;
+      }
     }
   }
   for (let i = 0; i < (cfg.gust || 0); i++) out.push({ t: 'gust', y: Math.round(GROUND - R.r(6, 110)), ph: R.r(0, 1) });

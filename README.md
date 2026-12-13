@@ -73,7 +73,7 @@ between discovered towns. On a high ledge the view rises with the hero, so nobod
 stands under the health bar, and the sky goes on above the painted backdrop.
 
 **The sky above.** Jump from a top ledge and the view looks over the upper edge of the backdrop.
-What it finds there is painted: each of the 22 backdrops that carry a second tier of ledges (the
+What it finds there is painted: each of the 26 backdrops that carry a second tier of ledges (the
 ten zones' roads, their side roads, the caves, the Citadel's gates, and so every Rift room) has
 its own scene continued upward (`assets/bg/<name>_up.webp`): the sunset's clouds climb on over the
 savanna, the canopy closes over the forest and the jungle, the cavern's roof hangs with more
@@ -428,8 +428,8 @@ path climbs from Saltspray Cliffs and the coven's own track comes up from Hag's 
 Quill's "Lights in the Hills" leads the way. 16 quests, Mother Sallow in the Tapping Cellar, and
 Hearthorn, the Bleeding Stag, in the Heart of the Old Amber, behind witch-iron that only her
 death opens: a stag as tall as the fen's wyrm that stamps the ground, charges, bellows and, at
-half health, brings the Old Amber's leaves down in falling rings. Stable masters list the towns
-in the order of the road, so Lanternfold sits between Port Gullwatch and Rookmire.
+half health, brings the Old Amber's leaves down in falling rings. Stable masters list and price the
+towns in the order of the road, so Lanternfold sits between Port Gullwatch and Rookmire.
 
 The road to level 30 is paced for 22 to 23 hours, measured by playing the whole game with each
 of the 27 talent trees: a hero that grinds until its level matches a quest's creatures before it

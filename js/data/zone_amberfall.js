@@ -38,7 +38,7 @@ Object.assign(MOBS, {
 Object.assign(SCREENS, {
   af1: { zone: 'amberfall', name: 'Russet Climb', theme: 'autumn', right: 'af2',
     spawns: [['leafdrift_sprite', [340, 580, 820], [12, 13]], ['harpy', [460, 700], [12, 13]]],
-    objects: [{ t: 'door', x: 60, to: 'sm3', tx: 760, label: 'Cliff path down to Saltspray Cliffs', kind: 'road' }, { t: 'sign', x: 175, text: 'Lanternfold' },
+    objects: [{ t: 'door', x: 60, to: 'sm3', tx: 760, label: 'Down to Saltspray Cliffs', kind: 'road' }, { t: 'sign', x: 240, text: 'Lanternfold' },
       { t: 'gather', g: 'waylamp', x: 380 }, { t: 'gather', g: 'waylamp', x: 490 }, { t: 'gather', g: 'waylamp', x: 600 }, { t: 'gather', g: 'waylamp', x: 710 }, { t: 'gather', g: 'waylamp', x: 810 }] },
   af2: { zone: 'amberfall', name: 'Lanternfold', theme: 'autumn', town: 'lantern', safe: 1, left: 'af1', right: 'af3', npcs: ['t_af', 'wendeline', 'ilse', 'mabb', 'ottar'] },
   af3: { zone: 'amberfall', name: "Tapper's Grove", theme: 'autumn', bg: 'sapgrove', left: 'af2', right: 'af4',
@@ -56,11 +56,15 @@ Object.assign(SCREENS, {
     spawns: [['coven_tapper', [340, 600], [17, 18]], ['bog_witch', [470, 840], [17, 18]], ['bracken_lynx', [720], [16, 17]]],
     objects: [{ t: 'gather', g: 'witch_charm', x: 380 }, { t: 'gather', g: 'witch_charm', x: 490 }, { t: 'gather', g: 'witch_charm', x: 600 }, { t: 'gather', g: 'witch_charm', x: 700 },
       { t: 'door', x: 885, to: 'af5c', tx: 90, label: 'Heart of the Old Amber', kind: 'temple', art: 'hollowroot', artW: 240, needs: 'af_sallow', needsMsg: 'Witch-iron bars the hollow. Mother Sallow holds the key.' }] },
-  af5c: { zone: 'amberfall', name: 'Heart of the Old Amber', theme: 'cave', bg: 'amberheart', cave: 1,
+  // noNodes: no ore veins growing out of the floor of a living tree
+  af5c: { zone: 'amberfall', name: 'Heart of the Old Amber', theme: 'cave', bg: 'amberheart', cave: 1, noNodes: 1,
     spawns: [['leafdrift_sprite', [340, 520], [18, 18]], ['hearthorn', [760], [18, 18]]],
     objects: [{ t: 'door', x: 50, to: 'af5', tx: 840, label: 'The Antler Stair', kind: 'exit' }] },
 });
 for (const id of ['af1', 'af2', 'af3', 'af4', 'af4c', 'af5', 'af5c']) SCREENS[id].id = id;
+// Lanternfold's place on the road, for the stable's prices: between Port Gullwatch and Rookmire (HUBS lists
+// it last, so that no existing town's index moves)
+SCREENS.af2.hubAt = HUBS.indexOf('sm2') + 0.5;
 // the two roads in: up the cliffs from the Saltmarsh, and the coven's own track from Hag's Hollow
 // (free: the ledges and ropes those maps already had stay where they were)
 SCREENS.sm3.objects.push({ t: 'door', x: 760, to: 'af1', tx: 120, label: 'Cliff path up to the Amberfall Wolds', kind: 'road', free: 1 });
@@ -76,19 +80,19 @@ Object.assign(GATHER, {
 
 // ---------------------------------------------------------------- townsfolk
 const AF_NPCS = {
-  t_af: { name: 'Lampwright Avelin', title: 'Class Trainer', screen: 'af2', x: 140, trainer: 1,
+  t_af: { name: 'Lampwright Avelin', title: 'Class Trainer', screen: 'af2', x: 110, trainer: 1,
     look: { race: 'human', skin: '#e8c0a0', hair: '#3a2a1a', gear: { chest: '#8a4a2a', legs: '#6a3a20', feet: '#3a2a1a', weapon: { sub: 'staff', color: '#5a3a1a', color2: '#ffb040' } } },
     greet: 'A flame is a craft, and so is a blade. Pay, and I will teach you to keep either lit.' },
-  wendeline: { name: 'Reeve Wendeline', title: 'Reeve of Lanternfold', screen: 'af2', x: 270,
+  wendeline: { name: 'Reeve Wendeline', title: 'Reeve of Lanternfold', screen: 'af2', x: 340,
     look: { race: 'human', skin: '#f0c8a8', hair: '#b0b0b0', gear: { chest: '#a03020', legs: '#5a3a2a', feet: '#3a2a1a', weapon: { sub: 'staff', color: '#4a3a2a', color2: '#3a3a3a' } } },
     greet: 'Forty autumns these lanterns burned. One night they all went out, and the leaves have not stopped falling since.' },
-  ilse: { name: 'Hedge-Seer Ilse', title: 'Keeper of the Old Amber', screen: 'af2', x: 420,
+  ilse: { name: 'Hedge-Seer Ilse', title: 'Keeper of the Old Amber', screen: 'af2', x: 445,
     look: { race: 'elf', skin: '#f0dcc8', hair: '#c8a060', hood: '#4a6a3a', robe: 1, gear: { chest: '#4a6a3a', legs: '#4a6a3a', weapon: { sub: 'staff', color: '#e8e0d0', color2: '#ffb040' } } },
     greet: 'The Old Amber fed this wold before your kingdoms had names. Someone has put iron in its veins. I can hear it bleed.' },
-  mabb: { name: 'Mabb Ciderwright', title: 'Cider & Supplies', screen: 'af2', x: 610, vendor: ['hp2', 'mp2', 'hp3', 'mp3'],
+  mabb: { name: 'Mabb Ciderwright', title: 'Cider & Supplies', screen: 'af2', x: 560, vendor: ['hp2', 'mp2', 'hp3', 'mp3'],
     look: { race: 'gnome', skin: '#f0c8b0', hair: '#c05a2a', gear: { chest: '#c8b090', legs: '#5a4a3a' } },
     greet: 'Cider, potions, lamp oil that will not light. Buy two and I will tell you what I think of witches.' },
-  ottar: { name: 'Ottar the Drover', title: 'Stable Master', screen: 'af2', x: 790, stable: 1,
+  ottar: { name: 'Ottar the Drover', title: 'Stable Master', screen: 'af2', x: 770, stable: 1,
     look: { race: 'minotaur', skin: '#7a5a3a', hair: '#2a1e14', gear: { chest: '#8a7a5a', legs: '#4a3a2a' } },
     greet: 'My oxen go anywhere a cart can, and a few places it should not. Name the town.' },
   brindle: { name: 'Old Brindle', title: 'Fell Shepherd', screen: 'af4', x: 150,

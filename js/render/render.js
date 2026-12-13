@@ -208,6 +208,7 @@ const Render = {
     this.drawGroundFx(ctx);
     if (typeof cfxUnder === 'function') cfxUnder(ctx); // casting circles, shock rings, the far edge of ground effects
     this.drawObjects(ctx);
+    Life.drawGround(ctx); // the squirrels: over the posts and veins, behind everyone
     drawHazards(ctx); drawRiftSeal(ctx); this.drawWaves(ctx);
 
     // units sorted so the player draws on top of creatures
@@ -473,7 +474,11 @@ const Render = {
     // label
     const near = Math.abs(Game.player.x - x) < 120;
     const ly = y - (artH ? artH + 6 : o.kind === 'gate' ? 164 : o.kind === 'temple' ? 152 : 104);
-    if (near) { ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(o.label, x, ly); ctx.fillStyle = '#ffe9a8'; ctx.fillText(o.label, x, ly); }
+    if (near) {
+      ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      const half = ctx.measureText(o.label).width / 2 + 6, cam = this.camX || 0, lx = clamp(x, cam + half, cam + VW - half); // a door near the edge keeps its label on the stage
+      ctx.strokeText(o.label, lx, ly); ctx.fillStyle = '#ffe9a8'; ctx.fillText(o.label, lx, ly);
+    }
   },
 
   drawSign(ctx, o) {

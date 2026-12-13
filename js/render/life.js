@@ -127,8 +127,15 @@ const Life = {
       if (a.t === 'fl') this.flutter(ctx, a, T, lo, hi);
       else if (a.t === 'crab') this.crab(ctx, a, T);
       else if (a.t === 'frog') this.frog(ctx, a, T);
-      else if (a.t === 'squirrel') this.squirrel(ctx, a, T);
     }
+  },
+
+  // Squirrels: over the things standing on the ground (signs, lamp posts, ore veins), so one that stops beside
+  // a post is not hidden behind it; still behind the townsfolk, the creatures and the hero (js/render/render.js).
+  drawGround(ctx) {
+    if (!this.glow || this.sc !== Game.screen || Settings.calm) return;
+    const T = Game.t;
+    for (const a of this.list) if (a.t === 'squirrel') this.squirrel(ctx, a, T);
   },
 
   // ---------------------------------------------------------------- in front of them
