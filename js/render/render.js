@@ -768,10 +768,11 @@ const Render = {
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
         else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
       } else if (p.alive && P.work && !P.air) {
-        // at work: the tool in hand instead of weapon and shield; a pick swing every 0.6 s
+        // at work: the tool in hand instead of weapon and shield; a pick swing every 0.6 s, always with the
+        // tool hand (a dual wielder's last blow may have been the off hand's)
         const tool = P.work === 'fish' ? { sub: 'rod', art: 'rod_cast', q: 0 } : P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
-        const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null }) });
-        drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
+        const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null, offWeapon: null }) });
+        drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, off: false, nock: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
       } else if (p.alive && P.atk >= 0 && !P.cast && !P.moving && !P.air && !P.land && P.stand === 1 && typeof drawHumanoidPose === 'function') {
         // a blow struck standing: its frames are kept (drawHumanoidPose)
         const st = poseStep(P.atk), key = 'pa:' + JSON.stringify(L) + (P.back ? ':b' : '') + (P.off ? ':o' : '') + (P.nock ? ':n' : '') + (P.ranged ? ':r' : '') + ':' + st;

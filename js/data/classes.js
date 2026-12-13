@@ -195,7 +195,7 @@ const CLASSES = {
       },
       {
         id: 'r_shroud', name: 'Smoke Veil', icon: ['moon', '#6050a0', '#100820'], lvl: 5, cost: 0, cd: 8, range: 0, school: 'shadow', outOfCombat: true,
-        desc: () => 'Vanish in a puff of smoke. Enemies ignore you unless you walk right into them. Your next Gouging Strike deals double damage. Move 30% slower.',
+        desc: () => 'Vanish in a puff of smoke. Enemies of your level or lower let you pass, even right by them; higher ones notice you only if you walk into them. Your next Gouging Strike deals double damage. Move 30% slower.',
         run: (c) => { addAura(c, { id: 'stealth', name: 'Smoke Veil', dur: 600, flags: { stealth: 1 }, mods: { speed: 0.7 }, icon: ['moon', '#6050a0', '#100820'] }, c); c.autoAttack = false; return true; },
       },
       {

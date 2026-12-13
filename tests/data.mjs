@@ -517,6 +517,14 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     const h = Game.hazards.find((z) => z.burst);
     if (!h || !(k.x - x0 > 10) || h.x !== k.x || h.y !== C.footY(k)) err(`volatile: the burst ring follows the thrown body, ring at ${h && h.x}, body at ${k.x}`);
     Game.rift = null; Game.hazards = []; }
+  // Smoke Veil: creatures of the hero's level or lower let a veiled rogue pass, even right by them; a
+  // higher one still notices a hero who walks into it, and so does a boss
+  for (const [lvl, set, veil, seen] of [[20, {}, true, false], [18, {}, true, false], [20, { rank: 'elite' }, true, false], [22, {}, true, true], [20, { rank: 'boss' }, true, true], [20, {}, false, true]]) {
+    p = hero('rogue'); if (veil) C.addAura(p, { id: 'stealth', name: 'Smoke Veil', dur: 600, flags: { stealth: 1 } }, p);
+    const k = mob(p, { set }); k.level = lvl; k.x = p.x + 10; k.home = k.x; k.wanderT = 99;
+    for (let i = 0; i < 10; i++) C.updateMob(k, 1 / 60);
+    if ((k.state === 'chase') !== seen) err(`stealth: a level ${lvl} ${set.rank || 'normal'} creature ${seen ? 'notices' : 'lets pass'} a ${veil ? 'veiled' : 'plain'} level 20 rogue beside it (state ${k.state})`);
+  }
 
   // the shake: a second jolt adds a third of the smaller one, up to 12; it decays smoothly and is gone in
   // about half a second; a crit's jolt only with the full shake on (a comfort setting may turn it down)

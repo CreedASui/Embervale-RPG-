@@ -716,7 +716,7 @@ const UI = {
     if (F.stun) out.push('Stunned: cannot move, attack or cast.');
     if (F.root) out.push('Rooted: cannot move.');
     if (F.fear) out.push('Terrified: runs in fear and cannot act.');
-    if (F.stealth) out.push('Hidden: creatures do not notice you until you strike.');
+    if (F.stealth) out.push('Hidden: creatures of your level or lower let you pass; higher ones notice you only up close. Striking ends it.');
     if (F.immune) out.push('Immune to all harm.');
     if (M.speed != null) out.push(`Movement speed ${pct(M.speed)}.`);
     if (M.haste != null) out.push(`Attack and casting speed ${pct(M.haste)}.`);

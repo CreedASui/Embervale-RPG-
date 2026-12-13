@@ -315,8 +315,11 @@ function updateMob(m, dt) {
     const grey = p && m.rank !== 'boss' && p.level - m.level >= grayGap(p.level);
     if (!m.tpl.neutral && !grey && p && p.alive && !Game.transition) {
       const d = Math.abs(p.x - m.x);
+      // veiled (Smoke Veil), the hero slips past anything of its own level or lower, even brushing by;
+      // a higher one still notices a hero who walks right into it, and a boss always does
       const stealth = hasFlag(p, 'stealth');
-      const r = stealth ? 30 : clamp(84 + 9 * (m.level - p.level), 48, 150) * (m.rank === 'boss' ? 1.6 : 1);
+      const unseen = stealth && m.rank !== 'boss' && m.level <= p.level;
+      const r = unseen ? -1 : stealth ? 30 : clamp(84 + 9 * (m.level - p.level), 48, 150) * (m.rank === 'boss' ? 1.6 : 1);
       if (d < r && !p.climb && sharesFooting(m, p)) { aggroMob(m, p); ftext(m, '!', '#ff4040', 1.2); } // only what shares its footing
     }
     return;
