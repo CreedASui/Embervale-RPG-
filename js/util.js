@@ -136,6 +136,7 @@ const Store = {
 // kept in 'embervale.settings' beside the sound settings (SFX keeps its own keys there). A device
 // set to reduce motion starts with Reduce motion on; the switch overrides it either way.
 const SETTINGS_KEY = 'embervale.settings';
+const GFX_LEVELS = ['low', 'medium', 'high'];
 const COMFORT = { shake: true, calm: false, haptics: true, bigCtl: false, lessFx: false };
 // what is kept under the key (an object, whatever was stored)
 function storedSettings() { const v = Store.get(SETTINGS_KEY, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -143,13 +144,26 @@ function loadSettings() {
   const s = Object.assign({}, COMFORT), kept = storedSettings();
   try { if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) s.calm = true; } catch (e) { /* ignore */ }
   for (const k in COMFORT) if (typeof kept[k] === 'boolean') s[k] = kept[k];
+  s.gfx = GFX_LEVELS.includes(kept.gfx) ? kept.gfx : 'high';
   return s;
 }
 const Settings = loadSettings();
 function saveSettings() {
   const all = storedSettings();
   for (const k in COMFORT) all[k] = Settings[k];
+  all.gfx = Settings.gfx;
   return Store.set(SETTINGS_KEY, all);
+}
+// Graphics (Settings.gfx): High is the full picture, drawn as sharp as the screen shows it (up to twice
+// the page's pixels). Medium draws the world at up to 1.5 times them and thins the weather; Low at the
+// page's own pixels, with no weather and as under Fewer Effects. Each keeps fewer of the hero's blows
+// ready-drawn (gfxPoseBudget), as does a phone with little memory.
+function gfxDpr() { return Settings.gfx === 'low' ? 1 : Settings.gfx === 'medium' ? 1.5 : 2; }
+function gfxWeather() { return Settings.gfx === 'low' ? 0 : Settings.gfx === 'medium' ? 0.5 : 1; }
+function gfxLow() { return Settings.gfx === 'low'; }
+function gfxPoseBudget() {
+  const mem = typeof navigator !== 'undefined' && navigator.deviceMemory ? navigator.deviceMemory : 4;
+  return (Settings.gfx === 'low' ? 12e6 : Settings.gfx === 'medium' ? 24e6 : 40e6) * (mem <= 2 ? 0.5 : 1);
 }
 // How much of the screen's shake and kick to show: none with Screen shake off, 40% under Reduce motion.
 function shakeK() { return !Settings.shake ? 0 : Settings.calm ? 0.4 : 1; }

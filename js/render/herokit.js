@@ -27,6 +27,7 @@ const HeroKit = {
     im.onload = () => {
       this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair, w: d.w || null };
       if (typeof _heroCache !== 'undefined') _heroCache.clear(); // standing frames drawn before it came
+      if (typeof clearPoseCache === 'function') clearPoseCache(); // and kept blow frames
       if (typeof UI !== 'undefined' && UI.dirty) UI.dirty();
       kitRedrawBusts();
     };

@@ -14,6 +14,32 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+// A label with a dark outline (names over heads, its corners rounded), drawn once into a bitmap at the screen's own scale
+// and copied after that, on whole device pixels so it stays as crisp as text written each frame.
+// Text is one of the dearest things to draw on a canvas; a town's names cost a few image copies.
+const _labels = new Map();
+function labelText(ctx, text, x, y, font, fill, stroke, lw) {
+  if (typeof document === 'undefined' || !text) { ctx.font = font; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); return; }
+  const m = ctx.getTransform();
+  if (m.b || m.c || m.a <= 0 || m.d <= 0) { ctx.font = font; ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y); return; }
+  const k = m.a, key = text + '|' + font + '|' + fill + '|' + stroke + '|' + lw + '|' + Math.round(k * 32);
+  let L = _labels.get(key);
+  if (!L) {
+    if (_labels.size > 400) _labels.clear();
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    c.font = font;
+    const mt = c.measureText(text), pad = Math.ceil(lw) + 2;
+    const asc = Math.ceil((mt.actualBoundingBoxAscent || parseFloat(font.match(/(\d+)px/)?.[1] || 12)) + pad);
+    const desc = Math.ceil((mt.actualBoundingBoxDescent || 4) + pad), half = Math.ceil(mt.width / 2 + pad);
+    cv.width = Math.ceil(half * 2 * k); cv.height = Math.ceil((asc + desc) * k);
+    c.scale(k, k); c.font = font; c.textAlign = 'center'; c.lineJoin = 'round'; // round corners: no spikes off an M or a w
+    c.lineWidth = lw; c.strokeStyle = stroke; c.strokeText(text, half, asc); c.fillStyle = fill; c.fillText(text, half, asc);
+    L = { cv, ox: half * k, oy: asc * k };
+    _labels.set(key, L);
+  }
+  const dx = Math.round(m.a * x + m.e - L.ox), dy = Math.round(m.d * y + m.f - L.oy);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv, dx, dy); ctx.restore();
+}
 function circle(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
 function ellipse(ctx, x, y, rx, ry, fill, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot || 0, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
 function limb(ctx, x1, y1, x2, y2, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }

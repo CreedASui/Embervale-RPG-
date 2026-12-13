@@ -83,7 +83,8 @@ const Render = {
     MobSprites.load();
     Icons.loadArt(() => { if (typeof UI !== 'undefined' && UI.dirty) UI.dirty(); });
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    // opaque: every frame covers the whole canvas, so the page need not blend it over what lies beneath
+    this.ctx = canvas.getContext('2d', { alpha: false });
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
@@ -122,8 +123,10 @@ const Render = {
     const far = typeof Game !== 'undefined' && Game.player && Game.player.resType !== 'mana' ? 384 : 440;
     stage.classList.toggle('bigctl', tk > 1);
     stage.style.setProperty('--logw', Math.round(Math.min(440, VW - this.safe.r - far * 0.84 * tk - 8 - (VW / 2 - 220))) + 'px');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, typeof gfxDpr === 'function' ? gfxDpr() : 2); // the graphics setting (js/util.js)
+    const k0 = this.k;
     this.k = clamp(s * dpr, 0.75, 2.5);
+    if (k0 && k0 !== this.k) this.titleBgs = null; // the menu's backdrops are painted again at the new sharpness
     this.canvas.width = Math.round(VW * this.k);
     this.canvas.height = Math.round(STAGE_H * this.k);
     this.canvas.style.height = STAGE_H + 'px';
@@ -361,7 +364,8 @@ const Render = {
 
   drawWeather(ctx, sc, th, dt) {
     const w = this.weather;
-    const want = th.snow ? 70 : th.embers ? 45 : sc.theme === 'forest' || sc.theme === 'swamp' || sc.theme === 'jungle' ? 18 : sc.theme === 'graveyard' ? 14 : 0;
+    const want = Math.round((th.snow ? 70 : th.embers ? 45 : sc.theme === 'forest' || sc.theme === 'swamp' || sc.theme === 'jungle' ? 18 : sc.theme === 'graveyard' ? 14 : 0) * (typeof gfxWeather === 'function' ? gfxWeather() : 1));
+    if (w.length > want) w.length = want;
     while (w.length < want) w.push({ x: rand(0, VW), y: rand(-VH, VH), v: rand(20, 60), s: rand(1, 3), ph: rand(0, 6) });
     for (const q of w) {
       if (th.snow) { q.y += q.v * dt; q.x += Math.sin(Game.t + q.ph) * 12 * dt; if (q.y > VH) { q.y = -10; q.x = rand(0, VW); } circle(ctx, q.x, q.y, q.s, 'rgba(255,255,255,0.9)'); }
@@ -744,6 +748,10 @@ const Render = {
         const tool = P.work === 'fish' ? { sub: 'rod', art: 'rod_cast', q: 0 } : P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
         const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null }) });
         drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
+      } else if (p.alive && P.atk >= 0 && !P.cast && !P.moving && !P.air && !P.land && P.stand === 1 && typeof drawHumanoidPose === 'function') {
+        // a blow struck standing: its frames are kept (drawHumanoidPose)
+        const st = poseStep(P.atk), key = 'pa:' + JSON.stringify(L) + (P.back ? ':b' : '') + (P.off ? ':o' : '') + (P.nock ? ':n' : '') + (P.ranged ? ':r' : '') + ':' + st;
+        drawHumanoidPose(ctx, L, Object.assign({}, P, { atk: (st + 0.5) / POSE_STEPS, t: 0 }), key);
       } else drawHumanoidLive(ctx, L, P);
     }
     RodTip.want = false;
@@ -779,10 +787,10 @@ const Render = {
     // name and marker
     const top = n.y - h - 14;
     ctx.textAlign = 'center';
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-    ctx.strokeText(n.npc.name, n.x, top); ctx.fillStyle = '#5fe35f'; ctx.fillText(n.npc.name, n.x, top);
+    labelText(ctx, n.npc.name, n.x, top, 'bold 12px "Trebuchet MS", sans-serif', '#5fe35f', 'rgba(0,0,0,0.75)', 3);
     const sub = n.npc.title ? `<${n.npc.title}>` : n.npc.vendor ? '<Merchant>' : '';
-    if (sub) { ctx.font = '11px "Trebuchet MS", sans-serif'; ctx.strokeText(sub, n.x, top + 13); ctx.fillStyle = '#b8f0b8'; ctx.fillText(sub, n.x, top + 13); }
+    if (sub) labelText(ctx, sub, n.x, top + 13, '11px "Trebuchet MS", sans-serif', '#b8f0b8', 'rgba(0,0,0,0.75)', 3);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
     const mk = npcMarker(Game.player, n.id);
     const my = top - 18 + Math.sin(Game.t * 3) * 3;
     if (mk) {
@@ -831,15 +839,10 @@ const Render = {
     ctx.font = `bold ${u.rank !== 'normal' || u.gleam ? 13 : 11}px "Trebuchet MS", sans-serif`;
     const label = u.gleam ? `✦ ${u.name} ✦` : `${u.name}`;
     if (u.nameW == null) u.nameW = ctx.measureText(label).width; // once: the quest ◆ sits just after the name
+    labelText(ctx, label, u.x, top - 12, ctx.font, u.gleam ? '#bff4ff' : mobNameColor(u), 'rgba(0,0,0,0.8)', 3);
+    if (u.gleam) labelText(ctx, `Gleaming ${u.kindName}`, u.x, top - 26, '10px "Trebuchet MS", sans-serif', '#e8f8ff', 'rgba(0,0,0,0.8)', 3);
+    if (u.affixLine) labelText(ctx, u.affixLine, u.x, top - (u.gleam ? 38 : 26), 'bold 10px "Trebuchet MS", sans-serif', '#ffd040', 'rgba(0,0,0,0.8)', 3); // its affixes, in gold over its name (over a gleam's kind line)
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    ctx.strokeText(label, u.x, top - 12);
-    ctx.fillStyle = u.gleam ? '#bff4ff' : mobNameColor(u);
-    ctx.fillText(label, u.x, top - 12);
-    if (u.gleam) { ctx.font = '10px "Trebuchet MS", sans-serif'; const kind = `Gleaming ${u.kindName}`; ctx.strokeText(kind, u.x, top - 26); ctx.fillStyle = '#e8f8ff'; ctx.fillText(kind, u.x, top - 26); ctx.font = 'bold 13px "Trebuchet MS", sans-serif'; }
-    if (u.affixLine) { // its affixes, in gold over its name (over a gleam's kind line)
-      const ay = top - (u.gleam ? 38 : 26);
-      ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.strokeText(u.affixLine, u.x, ay); ctx.fillStyle = '#ffd040'; ctx.fillText(u.affixLine, u.x, ay);
-    }
     // level badge
     const lv = u.rank === 'boss' ? '☠' : String(u.level) + (u.rank === 'elite' ? '+' : '');
     ctx.font = 'bold 11px sans-serif';
@@ -855,7 +858,7 @@ const Render = {
       const gk = clamp(u.guard / u.guardMax, 0, 1);
       if (gk > 0) { rr(ctx, u.x - w / 2 + 1, top + 1, (w - 2) * gk, 3, 1); ctx.fillStyle = '#ffd040'; ctx.fill(); }
     }
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(lv, u.x - w / 2 - 10, top + 1); ctx.fillStyle = col; ctx.fillText(lv, u.x - w / 2 - 10, top + 1);
+    labelText(ctx, lv, u.x - w / 2 - 10, top + 1, 'bold 11px sans-serif', col, 'rgba(0,0,0,0.8)', 3); ctx.font = 'bold 11px sans-serif';
     if (u.rank !== 'normal') { ctx.fillStyle = '#ffd040'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(u.rank === 'boss' ? 'BOSS' : 'ELITE', u.x + w / 2 + 16, top + 1); }
     // mob cast bar
     if (u.cast && u.cast.kind !== 'bolt' || (u.cast && u.tpl.ranged && u.tpl.ranged.school !== 'physical')) {

@@ -117,6 +117,33 @@ function spriteShadowW(tpl, H) {
   const im = MobSprites.img[tpl.id];
   return im && im.naturalHeight ? im.naturalWidth * ((H || spriteHeight(tpl)) / im.naturalHeight) * 0.68 : Infinity;
 }
+// A canvas filter (a creature's hurt flash, the ash of one crumbling, a weapon in shade, the hero's own
+// flash) is dear: drawn through one, a picture costs tens of times more than a plain copy, on every
+// frame of the flash. Each picture is filtered once instead and the copy kept. The filters used here
+// only change colours, so filtering before the copy is scaled gives the same picture.
+const _filtered = new Map();
+let _filteredPx = 0, _filteredN = 0;
+function filteredImage(img, sx, sy, sw, sh, filter) {
+  const id = img.__fid || (img.__fid = ++_filteredN);
+  const key = id + '|' + sx + '|' + sy + '|' + sw + '|' + sh + '|' + filter;
+  let c = _filtered.get(key);
+  if (c) { _filtered.delete(key); _filtered.set(key, c); return c; } // the most recent last
+  c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw)); c.height = Math.max(1, Math.round(sh));
+  const x = c.getContext('2d'); x.filter = filter; x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  _filtered.set(key, c); _filteredPx += c.width * c.height;
+  while (_filteredPx > 6e6 && _filtered.size > 1) { const [k0, c0] = _filtered.entries().next().value; _filtered.delete(k0); _filteredPx -= c0.width * c0.height; }
+  return c;
+}
+// ctx.drawImage, through the context's filter by way of a kept filtered copy (for pictures that never
+// change once made: paintings, kept frames)
+function drawImageF(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+  const f = ctx.filter;
+  if (!f || f === 'none' || typeof document === 'undefined') { ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); return; }
+  ctx.filter = 'none';
+  ctx.drawImage(filteredImage(img, sx, sy, sw, sh, f), dx, dy, dw, dh);
+  ctx.filter = f;
+}
 function drawMobSprite(ctx, u, P) {
   const im = MobSprites.img[u.tpl.id];
   const H = u.dh || spriteHeight(u.tpl);
@@ -151,16 +178,16 @@ function drawMobSprite(ctx, u, P) {
     const { a, f } = pick, m = a.m;
     const fw = a.im.naturalWidth / m.f, fh = a.im.naturalHeight;
     const k = H / m.bh;
-    ctx.drawImage(a.im, f * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
+    drawImageF(ctx, a.im, f * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
     if (pick.mix > 0.02) { // cross-fade toward the next frame so a slow idle stays smooth
       const ga = ctx.globalAlpha; ctx.globalAlpha = ga * pick.mix;
-      ctx.drawImage(a.im, pick.f2 * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
+      drawImageF(ctx, a.im, pick.f2 * fw, 0, fw, fh, -m.cx * k, -m.by * k, fw * k, fh * k);
       ctx.globalAlpha = ga;
     }
   } else {
     const k = H / im.naturalHeight;
     const W = im.naturalWidth * k;
-    ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, -W / 2, -H, W, H);
+    drawImageF(ctx, im, 0, 0, im.naturalWidth, im.naturalHeight, -W / 2, -H, W, H);
   }
   ctx.restore();
 }

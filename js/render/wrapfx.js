@@ -207,7 +207,7 @@ const WX_CAP = 160, WX_TILT = 0.24, WX_STEP = 0.28;
 const wxState = { n: 0, lastT: 0, dt: 0, few: false };
 const WX_SEEN = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
-function wxFew() { return wxPace.auto || (typeof Settings !== 'undefined' && !!(Settings.lessFx || Settings.calm)); }
+function wxFew() { return wxPace.auto || (typeof Settings !== 'undefined' && !!(Settings.lessFx || Settings.calm || Settings.gfx === 'low')); }
 // A phone that cannot keep up thins its own effects: once frames have averaged slower than 25 a second,
 // everything draws as under Fewer Effects (the setting itself is left alone) until they have stayed
 // quicker than about 38 a second for five seconds. Measured in real time, once a frame (wxBegin).

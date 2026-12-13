@@ -1657,7 +1657,8 @@ const UI = {
     return `<div class="gm-sound"><div class="gm-row"><span>Sound Effects</span><button class="gm-sw" data-k="sfx"></button></div>
       <div class="gm-row"><span>Music</span><button class="gm-sw" data-k="mus"></button></div>
       <div class="gm-row gm-vol"><span>Volume</span><div class="gm-slider"><div class="gm-fill"></div><div class="gm-knob"></div></div></div></div>
-      <div class="gm-comfort">${comfort}</div>`;
+      <div class="gm-comfort">${comfort}</div>
+      <div class="gm-gfx"><div class="gm-row"><span>Graphics</span></div><div class="gm-seg">${GFX_LEVELS.map((g) => `<button data-g="${g}"><span class="gl">${g[0].toUpperCase() + g.slice(1)}</span><span class="gs">${g === 'medium' ? 'Med' : g[0].toUpperCase() + g.slice(1)}</span></button>`).join('')}</div></div>`;
   },
   bindSettings(el) {
     const sws = el.querySelectorAll('.gm-sw[data-k]'), cws = el.querySelectorAll('.gm-sw[data-c]');
@@ -1672,6 +1673,17 @@ const UI = {
       if (r.then) r.then();
       SFX.play('click'); show();
     };
+    // Graphics: Low, Medium or High (js/util.js gfxDpr); the canvas is sized again for it at once
+    const gbs = el.querySelectorAll('.gm-seg button');
+    const showG = () => { for (const b of gbs) b.classList.toggle('on', b.dataset.g === Settings.gfx); };
+    for (const b of gbs) b.onclick = () => {
+      if (Settings.gfx === b.dataset.g) return;
+      Settings.gfx = b.dataset.g; saveSettings();
+      if (typeof clearPoseCache === 'function') clearPoseCache();
+      Render.resize();
+      SFX.play('click'); showG();
+    };
+    showG();
     show();
     const sl = $('.gm-slider', el);
     if (!sl) return;

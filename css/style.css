@@ -1085,13 +1085,33 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 /* the way home waits out a fight: the button says why it is grey */
 .gbtn small { display: block; margin-top: 1px; font-size: 10.5px; line-height: 11px; letter-spacing: 0.3px; color: #d8c8a0; }
 .gbtn:has(small) { line-height: 15px; }
+/* Graphics: its own block under the switches (across both columns in the game menu): the label, then
+   three equal menu buttons from the kit (gm_mbtn) centred beneath it, the chosen one gold (gm_gbtn) */
+.gm-gfx { margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(212, 176, 106, 0.22); }
+.gm-gfx .gm-row { min-height: 28px; }
+.gm-seg { display: flex; justify-content: center; gap: 8px; padding: 2px 0 4px; }
+.gm-seg button { flex: 1 1 0; min-width: 0; max-width: 118px; height: 34px; padding: 0 0 1px; cursor: pointer; background: none; font: inherit; font-family: Georgia, serif; font-size: 14px; line-height: 1;
+  color: #eaf0fa; text-shadow: 0 1px 2px #000; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_mbtn.webp) 22 36 fill / 17px 20px stretch; }
+.gm-seg button.on { border-image-source: url(../assets/ui/gm_gbtn.webp); color: #2e1804; font-weight: bold; text-shadow: 0 1px 0 rgba(255, 236, 190, 0.6); }
+.gm-seg button:active { transform: translateY(1px); }
+.gm-seg .gs { display: none; }
+/* the character screen's narrow panel: smaller buttons, Medium written Med */
+#title .gm-seg { gap: 5px; }
+#title .gm-seg button { height: 30px; font-size: 13px; border-image-width: 15px 10px; }
+#title .gm-seg .gl { display: none; }
+#title .gm-seg .gs { display: inline; }
+/* the game menu: the label and the three buttons on one line, so the window grows by one row only */
+#w-menu.gm .gm-gfx { display: flex; align-items: center; gap: 12px; }
+#w-menu.gm .gm-gfx .gm-row { flex: none; }
+#w-menu.gm .gm-seg { flex: 1; justify-content: flex-end; padding: 2px 0; }
+#w-menu.gm .gm-seg button { max-width: 96px; }
 /* the comfort switches sit under the sound settings, set off by a faint rule */
 .gm-comfort { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(212, 176, 106, 0.22); }
 /* in the game menu the settings stand in two columns, sound beside comfort, so four switches keep the
    window no taller than the hero's card (its banner stays on the screen) */
 #w-menu.gm { width: 850px; }
 #w-menu.gm .gm-set { width: 392px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-content: start; }
-#w-menu.gm .gm-sh { grid-column: 1 / -1; }
+#w-menu.gm .gm-sh, #w-menu.gm .gm-gfx { grid-column: 1 / -1; }
 #w-menu.gm .gm-comfort { margin-top: 0; padding: 0 0 0 12px; border-top: none; border-left: 1px solid rgba(212, 176, 106, 0.22); }
 #w-menu.gm .gm-slider { margin: 0 2px 0 8px; }
 

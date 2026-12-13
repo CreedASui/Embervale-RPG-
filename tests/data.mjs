@@ -4391,5 +4391,16 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!/srcset="assets\/ui\/loading_hd\.webp"/.test(html) || !onDisk('assets/ui/loading_hd.webp')) err('boot: large screens have no sharper loading painting');
 }
 
+// Graphics (js/util.js): High unless chosen, and it sets the drawing scale, the weather and the kept blows
+{
+  if (G.Settings.gfx !== 'high' || G.gfxDpr() !== 2 || G.gfxWeather() !== 1) err('graphics: a new player does not start on High at full sharpness');
+  const budgets = ['low', 'medium', 'high'].map((g) => { G.Settings.gfx = g; return [G.gfxDpr(), G.gfxWeather(), G.gfxPoseBudget()]; });
+  G.Settings.gfx = 'high';
+  if (!(budgets[0][0] < budgets[1][0] && budgets[1][0] < budgets[2][0]) || budgets[0][1] !== 0 || !(budgets[0][2] < budgets[2][2])) err('graphics: Low, Medium and High do not step down in sharpness, weather and kept frames: ' + JSON.stringify(budgets));
+  const ui = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), wx = fs.readFileSync(new URL('../js/render/wrapfx.js', import.meta.url), 'utf8');
+  if (!/gm-seg/.test(ui) || !/Render\.resize\(\)/.test(ui.slice(ui.indexOf('gm-seg button')))) err('graphics: the settings have no Low/Medium/High buttons, or a change does not resize the canvas');
+  if (!/Settings\.gfx === 'low'/.test(wx)) err('graphics: Low does not thin the effects as Fewer Effects does');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

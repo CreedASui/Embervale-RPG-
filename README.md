@@ -423,6 +423,15 @@ casters and healers use the same circles. **Fewer Effects** in the settings (Red
 keeps the circles, flashes and rings and drops the motes, debris, ribbons, recurring wisps and soft
 glows. A phone that falls below about 25 frames a second in a fight thins its effects the same way on
 its own, and brings them back once it has kept a quick pace for a few seconds; the setting is untouched.
+**Graphics: Low, Medium, High.** The settings (the game menu and the character screen) choose how
+sharply the world is drawn. High, the default, is the full picture at up to twice the page's pixels;
+Medium draws at up to one and a half times them and thins the weather; Low draws at the page's own
+pixels, with no weather and as under Fewer Effects. Whichever is chosen, the same work is kept cheap:
+the hero's breaths, steps and standing blows are drawn once and then copied (each blow kept frame by
+frame, trimmed to what it covers, within a memory budget set by the setting), the hero's painted
+finish is laid on in a single pass, names over heads are kept as small pictures, and a hit flash or
+the ash of a creature crumbling is a kept tinted copy of its painting rather than a canvas filter run
+again on every frame (the costliest thing the game drew, many times a plain copy). The canvas is opaque.
 **Dressed and living zones.** Every zone and town stands in painted decoration of its own
 (`js/data/decor.js`, `js/render/decor.js`): flower clumps, mossy stones and a wayside shrine in the
 meadows, drowned posts and lanterns in the fen, basalt and charred trunks under the volcano, leaf piles, gourds

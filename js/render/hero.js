@@ -2112,8 +2112,9 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   // a fifth-tier look glows in its own element instead, and carries a little of it in the air
   const el = lookLight(key);
   if (el) { ctx.shadowColor = el; ctx.shadowBlur = 8 + 4 * Math.sin(pt * 4.2); }
-  if (back) ctx.filter = 'brightness(0.78)';
-  ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
+  // the far weapon in shade (a kept darker copy: js/render/sprites.js filteredImage)
+  if (back && typeof filteredImage === 'function' && typeof document !== 'undefined') ctx.drawImage(filteredImage(img, 0, 0, iw, ih, 'brightness(0.78)'), -gx * s, -gy * s, iw * s, ih * s);
+  else { if (back) ctx.filter = 'brightness(0.78)'; ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s); }
   // (the sparks are drawn along the weapon: turn back from the painting's frame to the one that points along -y)
   if (el && !back) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), el, w.sub, vlen * s, pt); }
   else if (w.q >= 4 && !back) {
@@ -2251,7 +2252,7 @@ function drawHumanoidCached(ctx, L, P, key) {
     paintFinish(cv, c);
     _heroCache.set(ck, cv);
   }
-  ctx.drawImage(cv, bx, by, bw, bh);
+  if (typeof drawImageF === 'function') drawImageF(ctx, cv, 0, 0, cv.width, cv.height, bx, by, bw, bh); else ctx.drawImage(cv, bx, by, bw, bh);
 }
 
 // A painted finish over a drawn character, to sit with the painted world: warm light from the
@@ -2269,9 +2270,17 @@ function paintGrain() {
   return (_grain = g);
 }
 function paintFinish(cv, c) {
-  const w = cv.width, h = cv.height;
+  const w = cv.width, h = cv.height, f = finishLayer(w, h);
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   c.globalCompositeOperation = 'source-atop';
+  if (f) c.drawImage(f, 0, 0); else finishFill(c, w, h);
+  c.globalCompositeOperation = 'source-over';
+  c.restore();
+}
+// The finish's three layers (the light, the shade under the feet, the grain), laid over each other
+// once per size: laid atop a character in one copy they give the same pixels as one after another
+// (source-atop keeps the character's own coverage either way), at a fraction of the cost.
+function finishFill(c, w, h) {
   const lg = c.createLinearGradient(w * 0.2, h * 0.15, w * 0.8, h * 0.95);
   lg.addColorStop(0, 'rgba(255,232,190,0.28)'); lg.addColorStop(0.42, 'rgba(255,232,190,0)');
   lg.addColorStop(0.62, 'rgba(30,24,60,0)'); lg.addColorStop(1, 'rgba(30,24,60,0.42)');
@@ -2281,11 +2290,21 @@ function paintFinish(cv, c) {
   c.fillStyle = vg; c.fillRect(0, 0, w, h);
   const gr = paintGrain();
   if (gr) { c.fillStyle = c.createPattern(gr, 'repeat'); c.fillRect(0, 0, w, h); }
-  c.globalCompositeOperation = 'source-over';
-  c.restore();
+}
+const _finish = new Map();
+function finishLayer(w, h) {
+  if (typeof document === 'undefined') return null;
+  const key = w + 'x' + h;
+  let f = _finish.get(key);
+  if (f) { _finish.delete(key); _finish.set(key, f); return f; } // the most recent last
+  if (_finish.size >= 12) _finish.delete(_finish.keys().next().value);
+  f = document.createElement('canvas'); f.width = w; f.height = h;
+  finishFill(f.getContext('2d'), w, h);
+  _finish.set(key, f);
+  return f;
 }
 // The live poses (attacks, casts, jumps) drawn through a scratch canvas with the same finish.
-let _liveCv = null;
+let _liveCv = null, _liveF = null;
 function drawHumanoidLive(ctx, L, P) {
   if (typeof document === 'undefined') { drawHumanoid(ctx, L, P); return; }
   const m = ctx.getTransform(), k = Math.hypot(m.a, m.b);
@@ -2298,8 +2317,61 @@ function drawHumanoidLive(ctx, L, P) {
   c.scale(k, k); c.translate(-bx, -by);
   drawHumanoid(c, L, P);
   paintFinish(cv, c);
+  // a hurt flash: filtered here, on the hero's own small canvas, rather than on the whole screen's
+  const f = ctx.filter;
+  if (f && f !== 'none') {
+    const fc = _liveF || (_liveF = document.createElement('canvas'));
+    if (fc.width !== W || fc.height !== Hh) { fc.width = W; fc.height = Hh; }
+    const x = fc.getContext('2d'); x.clearRect(0, 0, W, Hh); x.filter = f; x.drawImage(cv, 0, 0); x.filter = 'none';
+    ctx.filter = 'none'; ctx.drawImage(fc, bx, by, bw, bh); ctx.filter = f;
+    return;
+  }
   ctx.drawImage(cv, bx, by, bw, bh);
 }
+// A blow, standing: its frames are kept too, so a fight costs an image copy a frame instead of the whole
+// hero drawn again. The blow's progress is stepped finer than a 60 Hz screen shows it (POSE_STEPS a
+// blow) and its breath held still for it (under half a pixel of the bob). Each frame is trimmed to what
+// it covers, and the frames kept stay inside a memory budget set by the graphics setting (gfxPoseBudget).
+const POSE_STEPS = 40;
+const _poseCache = new Map();
+let _poseBytes = 0, _poseCv = null;
+function poseStep(atk) { return Math.min(POSE_STEPS - 1, Math.floor(clamp(atk, 0, 0.9999) * POSE_STEPS)); }
+function drawHumanoidPose(ctx, L, P, key) {
+  if (typeof document === 'undefined') { drawHumanoid(ctx, L, P); return; }
+  const m = ctx.getTransform(), k = Math.hypot(m.a, m.b);
+  const ck = key + '|' + Math.round(k * 16);
+  let f = _poseCache.get(ck);
+  if (f) { _poseCache.delete(ck); _poseCache.set(ck, f); } // the most recent last
+  else {
+    const H = 62 * (L.h || 1), bx = -H * 1.6, by = -H * 1.7, bw = H * 3.2, bh = H * 2.0;
+    const W = Math.max(1, Math.ceil(bw * k)), Hh = Math.max(1, Math.ceil(bh * k));
+    const cv = _poseCv || (_poseCv = document.createElement('canvas'));
+    if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hh);
+    c.scale(k, k); c.translate(-bx, -by);
+    drawHumanoid(c, L, P);
+    paintFinish(cv, c);
+    // trimmed to the pixels it covers (and a pixel round them)
+    const d = c.getImageData(0, 0, W, Hh).data;
+    let x0 = W, y0 = Hh, x1 = -1, y1 = -1;
+    for (let y = 0; y < Hh; y++) {
+      const row = y * W * 4;
+      for (let x = 0; x < W; x++) if (d[row + x * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+    }
+    if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 0; }
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(W - 1, x1 + 1); y1 = Math.min(Hh - 1, y1 + 1);
+    const tw = x1 - x0 + 1, th = y1 - y0 + 1, out = document.createElement('canvas');
+    out.width = tw; out.height = th;
+    out.getContext('2d').drawImage(cv, x0, y0, tw, th, 0, 0, tw, th);
+    f = { cv: out, x: bx + x0 / k, y: by + y0 / k, w: tw / k, h: th / k, bytes: tw * th * 4 };
+    _poseCache.set(ck, f); _poseBytes += f.bytes;
+    const budget = typeof gfxPoseBudget === 'function' ? gfxPoseBudget() : 32e6;
+    while (_poseBytes > budget && _poseCache.size > 1) { const [kk, old] = _poseCache.entries().next().value; _poseCache.delete(kk); _poseBytes -= old.bytes; }
+  }
+  if (typeof drawImageF === 'function') drawImageF(ctx, f.cv, 0, 0, f.cv.width, f.cv.height, f.x, f.y, f.w, f.h); else ctx.drawImage(f.cv, f.x, f.y, f.w, f.h);
+}
+function clearPoseCache() { _poseCache.clear(); _poseBytes = 0; }
 // The breathing frame for a time, and the time that frame is drawn at.
 function idleFrame(t) { const f = Math.floor(t * 2.67) % 8; return { f, t: f * 0.374 }; }
 // The step of a walk cycle, its phase, and a time that loops with it (cape flutter).
