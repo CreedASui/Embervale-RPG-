@@ -25,7 +25,7 @@ const HeroKit = {
     if (!d || typeof Image === 'undefined') return null;
     const im = new Image();
     im.onload = () => {
-      this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair };
+      this.sheets[id] = { img: im, far: kitShade(im), p: d.p, c: d.c, b: d.b || null, hair: !!d.hair, w: d.w || null };
       if (typeof _heroCache !== 'undefined') _heroCache.clear(); // standing frames drawn before it came
       if (typeof UI !== 'undefined' && UI.dirty) UI.dirty();
       kitRedrawBusts();
@@ -68,16 +68,37 @@ if (typeof KIT_DATA !== 'undefined') for (const id of Object.keys(KIT_DATA).sort
 // and 4 (e.g. plate4ember); a piece in one of those styles wears its style's set where there is one.
 const KIT_STYLE = { cloth: ['star', 'plume'], leather: ['wild', 'raptor'], mail: ['storm', 'horn'], plate: ['ember', 'sun'] };
 
+// More outfits for every armour type and look tier, so that gear of one tier is spread over three or more
+// looks (with the styles above): a piece made since they came (it.kv, set by genEquip) is given one of all
+// the tier's outfits by its own number (lookSeed: its name, tint and level); a piece made before keeps the
+// outfit it always had (KIT_LOOKS alone, by its name).
+const KIT_MORE = {
+  cloth1: ['cloth1moss', 'cloth1russet'], cloth2: ['cloth2ash'], cloth3: ['cloth3tide'], cloth4: ['cloth4grove'], cloth5: ['cloth5frost'],
+  leather1: ['leather1hide', 'leather1tan'], leather2: ['leather2stud'], leather3: ['leather3slate'], leather4: ['leather4shade'], leather5: ['leather5verdant'],
+  mail1: ['mail1ring', 'mail1bronze'], mail2: ['mail2tabard'], mail3: ['mail3raven'], mail4: ['mail4gild'], mail5: ['mail5sun'],
+  plate1: ['plate1iron', 'plate1scrap'], plate2: ['plate2blue'], plate3: ['plate3warden'], plate5: ['plate5molten'],
+};
+const KIT_POOL = {};
+const KIT_PIECE = { head: 'helm', chest: 'torso', legs: 'thigh', hands: 'fore', feet: 'foot' }; // the piece every sheet has for a slot
+for (const k in KIT_LOOKS) KIT_POOL[k] = KIT_LOOKS[k].concat((KIT_MORE[k] || []).filter((id) => KIT_DATA[id]));
+
 // The painted set an armour piece belongs to: by its armour type and how fine it may look
-// (lookTier in js/data/items.js), the same one every time for the same item.
-function kitIdFor(it) {
+// (lookTier in js/data/items.js), the same one every time for the same item. it.kit names one outright
+// (a look kept in the wardrobe remembers the outfit it was found in). lead: the outfit the chest is worn
+// as (heroKitLook); a piece of the new outfits (kv) of the chest's armour type and look tier wears that
+// outfit too, its painted style or not, so the hero is dressed in one matched set and a new chest brings a
+// new outfit. A piece made before the new outfits keeps the one it always had.
+function kitIdFor(it, lead) {
   if (!it || !KIT_TYPES[it.sub] || !KIT_SLOTS.includes(it.slot)) return null;
+  if (it.kit && KIT_DATA[it.kit] && it.kit.startsWith(it.sub)) return it.kit;
   const tier = it.lt || (typeof lookTier === 'function' ? lookTier(it) : 1);
+  if (it.kv && lead && KIT_DATA[lead] && lead.startsWith(it.sub + tier) && /^[a-z]*$/.test(lead.slice(it.sub.length + 1)) && KIT_DATA[lead].p[KIT_PIECE[it.slot]]) return lead;
   const st = /^[a-z]+_([a-z]+)([57])$/.exec(it.look || '');
   if (st && st[1] === it.sub) { const id = it.sub + tier + KIT_STYLE[it.sub][st[2] === '5' ? 0 : 1]; if (KIT_DATA[id]) return id; }
-  const pool = KIT_LOOKS[it.sub + tier];
+  const pool = (it.kv ? KIT_POOL : KIT_LOOKS)[it.sub + tier];
   if (!pool) return null;
-  return pool.length > 1 ? pool[nameHash(it.name || it.uid || '') % pool.length] : pool[0];
+  if (pool.length < 2) return pool[0];
+  return pool[(it.kv && typeof lookSeed === 'function' ? lookSeed(it) : nameHash(it.name || it.uid || '')) % pool.length];
 }
 
 // Called by lookForPlayer: names the worn pieces' sheets (L.kit) and takes the colours of the parts
@@ -85,8 +106,9 @@ function kitIdFor(it) {
 // the paintings: g.<slot> the material, L.kt.<slot> its trim.
 function heroKitLook(L, e, g) {
   let kit = null, kt = null;
+  const lead = kitIdFor(e.chest) || kitIdFor(e.legs); // the chest leads the outfit (the legs, with no chest)
   for (const slot of KIT_SLOTS) {
-    const id = kitIdFor(e[slot]);
+    const id = kitIdFor(e[slot], lead);
     if (!id) continue;
     (kit || (kit = {}))[slot] = id;
     const d = KIT_DATA[id], c = d.c, k = slot === 'head' ? c.helm : slot === 'chest' ? c.torso : slot === 'legs' ? c.thigh : slot === 'hands' ? c.fore : c.shin;
@@ -119,6 +141,21 @@ function kitDraw(ctx, k, name, x, y, rot, s, far, w, keep) {
   ctx.drawImage(far ? k.far : k.img, p[0], p[1], p[2], p[3], -p[4], -oy, p[2], p[3]);
   ctx.restore();
   return true;
+}
+
+// Fitting a piece to the body (KIT_DATA's w: how thick each piece is painted). Painters add thickness to
+// the mannequin they paint over, some a great deal, and a hero in such a set looks bulky. A piece painted
+// thicker than the body has room for is worn a size smaller (scaled whole about its joint, never
+// squeezed): a cuirass to the drawn trunk and a little more (KIT_THICK body units) in front of the
+// shoulder line and behind it, the pauldron and the limb pieces to KIT_ROOM (body units at a man's
+// build; a woman's limbs are slighter). room2: the room behind, for the cuirass.
+const KIT_THICK = 0.7;
+const KIT_ROOM = { pauldron: 9.2, uarm: 6.4, fore: 5.9, thigh: 8.4, shin: 6.9 };
+function kitFit(k, name, room, room2) {
+  const w = k && k.w && k.w[name];
+  if (!w) return 1;
+  if (typeof w === 'number') return w > room ? room / w : 1;
+  return Math.min(1, room / w[0], room2 / w[1]);
 }
 
 // How much bigger a size the broad races wear (dwarf, orc, minotaur), 1 for the rest: limbs, and the trunk.

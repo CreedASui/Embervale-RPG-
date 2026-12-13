@@ -563,6 +563,7 @@ function genEquip(opts) {
     // from Saltmarsh on, some ordinary pieces come in a second painted style: starweave cloth,
     // wildhide leather, stormscale mail, embersteel plate (art keys <slot>_<armor>5), coloured to match
     if (q <= 3 && ilvl >= 10 && rng.chance(0.4)) { it.look = `${slot}_${sub}5`; it.color = STYLE5_TINT[sub]; }
+    it.kv = 1; // worn as any of its tier's painted outfits (js/render/herokit.js); pieces made before keep theirs
   }
 
   // stats
@@ -750,7 +751,7 @@ function starterGear(clsKey) {
   g.legs = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'legs', sub: cls.start.legs, rng });
   g.feet = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'feet', sub: cls.start.legs, rng });
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
-  for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; }
+  for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; delete g[k].kv; } // a recruit's clothes are one matched first outfit
   g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
   if (typeof RECRUIT_LOOKS !== 'undefined' && RECRUIT_LOOKS[g.weapon.sub]) g.weapon.look = RECRUIT_LOOKS[g.weapon.sub]; // (a bare wooden staff, not one with a crystal)
   return g;

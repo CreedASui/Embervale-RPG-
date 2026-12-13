@@ -528,7 +528,12 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
 .wb::-webkit-scrollbar-thumb, .list::-webkit-scrollbar-thumb, .info::-webkit-scrollbar-thumb, .pf-recs::-webkit-scrollbar-thumb, .char-fx::-webkit-scrollbar-thumb { background: url(../assets/ui/scroll_thumb.webp) center / 100% 100% no-repeat; }
 
 /* zone banner on a parchment ribbon */
-#banner .b-zone, #banner .b-sub.big, #moment .b-zone { display: inline-block; padding: 26px 70px 30px; background: url(../assets/ui/ribbon.webp) center / 100% 100% no-repeat; color: #3a2410; text-shadow: 0 1px 0 rgba(255, 240, 210, 0.6); }
+/* (UI.fitRibbon sizes the ribbon to the name, in the painting's own proportions, and sets its font and
+   the padding that puts the name on the middle of the paper) */
+#banner .b-zone, #banner .b-sub.big, #moment .b-zone { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 0; vertical-align: top;
+  white-space: nowrap; line-height: 1; letter-spacing: 0.06em; background: url(../assets/ui/ribbon.webp) center / 100% 100% no-repeat; color: #3a2410; text-shadow: 0 1px 0 rgba(255, 240, 210, 0.6); }
+#banner .rb-l, #moment .rb-l { background-image: url(../assets/ui/ribbon_long.webp); }
+#banner .b-zone > span, #banner .b-sub.big > span, #moment .b-zone > span { margin-right: -0.06em; } /* the spacing after the last letter */
 #banner .b-zone + .b-sub, #moment .b-zone + .b-sub { display: block; }
 
 /* the title: the crest plate behind the logo */
@@ -718,6 +723,8 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 #w-menu.gm .wh { position: absolute; left: 0; right: 0; top: -78px; height: 0; margin: 0; padding: 0; justify-content: center; }
 #w-menu.gm .wt { width: 300px; height: 104px; display: flex; align-items: center; justify-content: center; padding-bottom: 4px;
   background: url(../assets/ui/gm_banner.webp) center / contain no-repeat; font-size: 22px; color: #4a2a0c; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6); letter-spacing: 1px; }
+/* the title on the middle of the banner's paper (52% down, between its two gems), the spacing after its last letter taken back */
+#w-menu.gm .wt { box-sizing: border-box; padding: 4px 0 0 1px; line-height: 1; }
 #w-menu.gm .x { position: absolute; right: -22px; top: 52px; width: 38px; height: 38px; background-image: url(../assets/ui/gm_close.webp); }
 #w-menu.gm .x:active { background-image: url(../assets/ui/gm_close_down.webp); }
 #w-menu.gm .wb { padding: 22px 6px 4px; overflow: visible; }
@@ -727,7 +734,7 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .gm-card::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: url(../assets/ui/gm_portrait.webp) center / 100% 100% no-repeat; }
 .gm-bust { position: absolute; left: 9%; top: 10.5%; width: 82.5%; height: 56.5%; z-index: 0; }
 .gm-name, .gm-lv { z-index: 2; }
-.gm-name { position: absolute; left: 8%; right: 8%; top: 67%; height: 12%; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 13px; font-weight: bold; color: #3a2208; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5); overflow: hidden; white-space: nowrap; }
+.gm-name { position: absolute; left: 8%; right: 8%; top: 66.6%; height: 12%; line-height: 1; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 13px; font-weight: bold; color: #3a2208; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5); overflow: hidden; white-space: nowrap; }
 .gm-lv { position: absolute; left: 50%; top: 87.5%; transform: translate(-50%, -50%); font-family: Georgia, serif; font-size: 18px; font-weight: bold; color: #ffe0a0; text-shadow: 0 1px 2px #000; }
 .gm-btns { flex: 1; display: flex; flex-direction: column; gap: 7px; }
 .gm-set { flex: none; width: 240px; padding: 12px 14px; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_section.webp) 25 fill / 18px stretch; }
@@ -735,7 +742,8 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .title-actions .gm-set { width: auto; }
 .charlist .gbtn { font-size: 13px; padding: 0 20px; }
 .title-actions .gm-slider { max-width: 120px; }
-#stage.short #w-menu.gm { top: 50% !important; transform: translate(-50%, -50%) scale(0.86); max-height: none !important; }
+/* (no higher than 230 px: its banner, 83 px above the scaled window, keeps its gem on a short stage) */
+#stage.short #w-menu.gm { top: max(50%, 230px) !important; transform: translate(-50%, -50%) scale(0.86); max-height: none !important; }
 
 /* gold kept in the bank chest */
 .bank-gold { gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -959,6 +967,8 @@ body:not(.playing)::before { content: ""; position: fixed; inset: 0; backdrop-fi
 .wd-btns { display: flex; gap: 4px; margin: 2px 0 6px; }
 .wd-grid { display: grid; grid-template-columns: repeat(3, 44px); gap: 5px; max-height: 190px; overflow-y: auto; padding: 2px; }
 .wd-grid .slot.no { opacity: 0.4; }
+/* which outfit an armour look is (kitSwatch): its colours in a small round swatch */
+.wd-kit { position: absolute; left: 2px; top: 2px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid; box-shadow: 0 0 0 1px #000, 0 0 3px #000; pointer-events: none; }
 /* how fine the look's painted armour is, one pip per look tier */
 .wd-tier { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
 .wd-tier i { width: 4px; height: 4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 2px #000, 0 0 1px #000; }
@@ -1111,7 +1121,7 @@ body.calm .tguard.broken { animation: none; box-shadow: inset 0 0 0 1px rgba(255
 /* over a dialog it sits below it (UI.showDing sets its top), beneath the windows, never over their buttons */
 #moment.under { z-index: 19; }
 @keyframes momentIn { 0% { opacity: 0; transform: scale(0.6); } 9% { opacity: 1; transform: scale(1.1); } 14% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
-#moment .b-zone { font-size: 34px; padding: 22px 62px 25px; }
+#moment .b-zone { font-size: 32px; }
 #moment .b-sub { margin-top: -1px; font-size: 14px; font-weight: bold; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .b-pills { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
 .b-pills span { padding: 2px 12px; border-radius: 999px; background: rgba(20, 14, 30, 0.85); border: 1px solid var(--gold); color: #ffe9b0; font-size: 12.5px; font-weight: bold; text-shadow: 0 1px 2px #000; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }

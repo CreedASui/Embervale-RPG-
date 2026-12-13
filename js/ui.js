@@ -19,6 +19,45 @@ function overlapArea(r, x1, y1, x2, y2) { return Math.max(0, Math.min(r.x2, x2) 
 function unitTall(u) { return typeof unitHeight === 'function' ? unitHeight(u) : u.h; }
 // How long the level-up moment shows (ms; style.css #moment.show runs as long).
 const LEVEL_MOMENT = 3800;
+// The parchment ribbons a name is written on (zone, map and level banners): each painting's size, how
+// much of its width the flat paper leaves for words (room) and how far down the paper's middle is (cy),
+// below the gem that hangs over its top edge. A name takes the short ribbon while it fits there, else the
+// long one, scaled whole to the name's size (never stretched), the name a little smaller if it must be.
+const RIBBONS = [
+  { cls: 'rb-s', w: 342, h: 110, room: 0.70, cy: 0.6 },
+  { cls: 'rb-l', w: 880, h: 226, room: 0.72, cy: 0.595 },
+];
+// el: the ribbon (its text in one span); font: the name's size in stage px; the ribbon stands 3.1 times as
+// tall. A name too long for the long ribbon at that size gets a bigger long ribbon (up to RIBBON_GROW times
+// as big, and never wider than RIBBON_MAXW of the stage) before the name is made smaller.
+const RIBBON_GROW = 1.3, RIBBON_MAXW = 0.6;
+function fitRibbon(el, font) {
+  const sp = el && el.firstElementChild;
+  if (!sp) return;
+  el.classList.remove('rb-s', 'rb-l');
+  el.style.fontSize = font + 'px';
+  const tw = sp.offsetWidth;
+  let H = Math.round(font * 3.1);
+  const rb = RIBBONS.find((r) => tw <= r.room * H * r.w / r.h) || RIBBONS[RIBBONS.length - 1];
+  let W = Math.round(H * rb.w / rb.h), room = rb.room * W;
+  if (tw > room) {
+    const stw = (el.offsetParent && el.offsetParent.clientWidth) || 915;
+    const g = Math.max(1, Math.min(tw / room, RIBBON_GROW, RIBBON_MAXW * stw / W));
+    H = Math.round(H * g); W = Math.round(H * rb.w / rb.h); room = rb.room * W;
+  }
+  el.classList.add(rb.cls);
+  if (tw > room) el.style.fontSize = (font * room / tw).toFixed(1) + 'px';
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  el.style.paddingTop = Math.round((2 * rb.cy - 1) * H) + 'px'; // the paper's middle, not the box's
+}
+// A name on a plate of fixed width (el, its text in one span), a little smaller if it is too long to fit.
+function fitLine(el, pad) {
+  const sp = el && el.firstElementChild;
+  if (!sp) return;
+  el.style.fontSize = '';
+  const room = el.clientWidth - (pad || 0), tw = sp.offsetWidth;
+  if (tw > room && room > 0) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room / tw).toFixed(1) + 'px';
+}
 // Refusals (UI.error): the same message again within `same` ms only ticks; the buzzer at most once per `buzz` ms.
 const ERR = { same: 1500, buzz: 1500 };
 // How a refusal sounds, from what came before (st: the last message, when, and the last buzzer):
@@ -1033,8 +1072,8 @@ const UI = {
     const el = this.hud && $('#banner', this.hud);
     if (!el) return;
     if (this.bannerLocked()) { SFX.setMood(sceneMood(Game.screen)); if (changed) this.log(`Entering ${z.name}.`, 'sys'); return; }
-    el.innerHTML = `<div class="b-zone">${escapeHTML(z.name)}</div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
-    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    el.innerHTML = `<div class="b-zone"><span>${escapeHTML(z.name)}</span></div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
+    el.classList.remove('hidden', 'show'); fitRibbon(el.firstElementChild, 37); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
     this.bannerUntil = performance.now() + 3200; this.fitToasts(); // the notices wait under it, and a coach tip waits it out
     SFX.setMood(sceneMood(Game.screen));
@@ -1044,8 +1083,8 @@ const UI = {
     SFX.setMood(sceneMood(Game.screen));
     const el = this.hud && $('#banner', this.hud);
     if (!el || this.bannerLocked()) return;
-    el.innerHTML = `<div class="b-sub big">${escapeHTML(name)}</div>`;
-    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    el.innerHTML = `<div class="b-sub big"><span>${escapeHTML(name)}</span></div>`;
+    el.classList.remove('hidden', 'show'); fitRibbon(el.firstElementChild, 24); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 1600);
     this.bannerUntil = performance.now() + 1600; this.fitToasts();
   },
@@ -1068,13 +1107,13 @@ const UI = {
     if (d.training.length) pills.push(`Train: ${d.training[0]}${d.training.length > 1 ? ` and ${d.training.length - 1} more` : ''}`);
     if (d.swift) pills.push('Swift Riding');
     if (d.quests) pills.push(`${d.quests} new quest${d.quests > 1 ? 's' : ''}`);
-    el.innerHTML = `<div class="b-zone">Level ${d.to}</div>${sub ? `<div class="b-sub">${escapeHTML(sub)}</div>` : ''}${pills.length ? `<div class="b-pills">${pills.slice(0, 3).map((x) => `<span>${escapeHTML(x)}</span>`).join('')}</div>` : ''}`;
+    el.innerHTML = `<div class="b-zone"><span>Level ${d.to}</span></div>${sub ? `<div class="b-sub">${escapeHTML(sub)}</div>` : ''}${pills.length ? `<div class="b-pills">${pills.slice(0, 3).map((x) => `<span>${escapeHTML(x)}</span>`).join('')}</div>` : ''}`;
     // over a dialog (a quest just handed in) the moment shows below it, beneath the windows, so its
     // ribbon never hides the dialog's buttons, and the notices wait below it; with no room there it
     // waits for the dialog to close (closeWin)
     const dlg = this.dialogWin(), box = $('#toasts', this.hud);
     el.style.top = ''; box.style.top = '';
-    el.classList.remove('hidden', 'show'); el.classList.toggle('under', !!dlg);
+    el.classList.remove('hidden', 'show'); el.classList.toggle('under', !!dlg); fitRibbon(el.firstElementChild, 32);
     if (dlg) {
       const top = Math.ceil(this.stageRect(dlg).bottom) + 6, tall = el.offsetHeight;
       if (top + tall > this.toastFloor()) { el.classList.add('hidden'); this._dingWait = true; return; }
@@ -1585,7 +1624,7 @@ const UI = {
     $('.wt', w).textContent = 'Paused'; // the menu holds the world still (syncPause)
     $('.wb', w).innerHTML = `<div class="gm-body">
       <div class="gm-card"><canvas class="gm-bust" width="320" height="400"></canvas>
-        <div class="gm-name">${escapeHTML(p.name)}</div><div class="gm-lv">${p.level}</div></div>
+        <div class="gm-name"><span>${escapeHTML(p.name)}</span></div><div class="gm-lv">${p.level}</div></div>
       <div class="gm-btns">
         <button class="gbtn" id="m-resume">Resume</button>
         <button class="gbtn" id="m-help">Controls & Help</button>
@@ -1595,6 +1634,7 @@ const UI = {
         <button class="gbtn gold" id="m-quit">Save & Exit</button></div>
       <div class="gm-set"><div class="gm-sh">Settings</div>${this.settingsHTML()}</div></div>`;
     this.drawBust($('.gm-bust', w), p);
+    fitLine($('.gm-name', w), 8); // the name on the middle of the card's scroll, a long one smaller
     this.bindSettings(w);
     $('#m-resume', w).onclick = () => this.closeWin('menu');
     if ($('#m-keys', w)) $('#m-keys', w).onclick = () => this.openKeys();

@@ -3049,8 +3049,8 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
   const files = fs.readdirSync(new URL('../assets/kits/', import.meta.url)).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)).sort();
   if (files.join() !== Object.keys(KIT_DATA).sort().join()) err('assets/kits and KIT_DATA list the same sheets');
-  const kept = JSON.parse(fs.readFileSync(new URL('../assets/spritecook-assets.a4.json', import.meta.url), 'utf8'));
-  for (const id of files) if (kept.filter((a) => a.file === `assets/kits/${id}.webp` && /^[0-9a-f-]{36}$/.test(a.asset_id) && a.label).length !== 1) err(`assets/spritecook-assets.a4.json records ${id}.webp once`);
+  const kept = ['a4', 'h1'].flatMap((n) => JSON.parse(fs.readFileSync(new URL(`../assets/spritecook-assets.${n}.json`, import.meta.url), 'utf8')));
+  for (const id of files) if (kept.filter((a) => a.file === `assets/kits/${id}.webp` && /^[0-9a-f-]{36}$/.test(a.asset_id) && a.label).length !== 1) err(`assets/spritecook-assets.a4.json or .h1.json records ${id}.webp once`);
   for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (let t = 1; t <= 5; t++) {
     const pool = KIT_LOOKS[sub + t];
     if (!pool || !pool.length) { err(`no painted ${sub} set for look tier ${t}`); continue; }
@@ -3079,7 +3079,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   L = { helm: '#111111' }; K.heroKitLook(L, {}, {});
   if (L.kit || L.helm !== '#111111') err('a hero in no armour is drawn as before');
   const capId = Object.keys(KIT_DATA).find((id) => KIT_DATA[id].hair === 2);
-  if (capId) { const m = capId.match(/^([a-z]+?)(\d)/); L = { helm: '#111111' }; K.heroKitLook(L, { head: { slot: 'head', sub: m[1], lt: +m[2], name: 'x' } }, {}); if (L.helm || !hex(L.cap)) err('a cap lets the hair show below it'); }
+  if (capId) { const m = capId.match(/^([a-z]+?)(\d)/); L = { helm: '#111111' }; K.heroKitLook(L, { head: { slot: 'head', sub: m[1], lt: +m[2], name: 'x', kit: capId } }, {}); if (L.helm || !hex(L.cap)) err('a cap lets the hair show below it'); }
   // a broad race wears a bigger size of the same pieces, never a stretched one; the slim races wear the human size
   if (K.kitWide(1) !== 1 || K.kitWide(0.86) !== 1 || !(K.kitWide(1.22) > 1.1 && K.kitWide(1.22) < 1.22) || !(K.kitWide(1.32) > K.kitWide(1.2))) err('kitWide: a bigger size for the broad races only');
   for (const r of Object.keys(RACES)) { const w = K.kitWide(RACES[r].look.w || 1); if (!(w >= 1 && w <= 1.3)) err(`${r}: piece size ${w}`); }
@@ -3443,6 +3443,122 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
   if (fem && femBare / fem < 0.75) err(`random: women are clean-shaven most of the time, got ${femBare}/${fem}`);
   if (dw && dwBeard / dw < 0.75) err(`random: dwarf men are bearded most of the time, got ${dwBeard}/${dw}`);
+}
+
+// The hero worn slim and the names centred on their parchment: every painted set knows how thick its
+// pieces are painted (KIT_DATA w, tools/build_kit.py), a piece painted thicker than the body is worn a
+// size smaller and never larger, and both ribbons a name can be written on ship, the long one for long names.
+{
+  const K = loadGame(['js/render/kitdata.js', 'js/render/herokit.js']);
+  const limbs = ['pauldron', 'uarm', 'fore', 'thigh', 'shin'];
+  for (const [id, d] of Object.entries(K.KIT_DATA)) {
+    const w = d.w;
+    if (!w) { err(`kit ${id}: no girth (run tools/build_kit.py --girth)`); continue; }
+    const t = w.torso;
+    if (!(Array.isArray(t) && t.length === 2 && t.every((v) => v > 4 && v < 40))) err(`kit ${id}: torso girth ${JSON.stringify(t)}`);
+    if (w.skirt && !(Array.isArray(w.skirt) && w.skirt.length === 2 && w.skirt.every((v) => v > 4 && v < 60))) err(`kit ${id}: skirt girth ${JSON.stringify(w.skirt)}`);
+    for (const n of limbs) if (d.p && d.p[n] && !(w[n] > 1 && w[n] < 30)) err(`kit ${id}: ${n} girth ${w[n]}`);
+    const k = { w };
+    for (const n of limbs) if (w[n]) {
+      const f = K.kitFit(k, n, K.KIT_ROOM[n]);
+      if (!(f > 0.4 && f <= 1)) err(`kit ${id}: ${n} worn at ${f}`);
+      if (K.kitFit(k, n, w[n] + 1) !== 1) err(`kit ${id}: ${n} shrinks with room to spare`);
+    }
+    if (K.kitFit(k, 'torso', t[0] + 1, t[1] + 1) !== 1) err(`kit ${id}: cuirass shrinks with room to spare`);
+    if (!(K.kitFit(k, 'torso', t[0] / 2, t[1]) <= 0.5 + 1e-9)) err(`kit ${id}: a cuirass too deep in front is not worn smaller`);
+  }
+  if (K.kitFit(null, 'torso', 1, 1) !== 1 || K.kitFit({}, 'uarm', 1) !== 1) err('kitFit: a sheet without girths is worn as painted');
+  const ui = fs.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'), css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const f of ['ribbon', 'ribbon_long']) if (!fs.existsSync(new URL(`../assets/ui/${f}.webp`, import.meta.url))) err(`assets/ui/${f}.webp is missing`);
+  if (!css.includes('ribbon_long.webp')) err('style.css puts long names on the long ribbon');
+  for (const hook of ['fitRibbon(el.firstElementChild, 37)', "fitLine($('.gm-name', w)"]) if (!ui.includes(hook)) err(`js/ui.js: ${hook} (names centred on their parchment)`);
+  const R = loadGame(['js/ui.js']);
+  for (const r of R.RIBBONS) if (!(r.room > 0.5 && r.room < 0.9 && r.cy > 0.5 && r.cy < 0.7 && r.w > r.h)) err(`ribbon ${r.cls}: ${JSON.stringify(r)}`);
+  if (!(R.RIBBONS[1].w / R.RIBBONS[1].h > R.RIBBONS[0].w / R.RIBBONS[0].h)) err('the long ribbon is longer than the short one');
+}
+
+// ---- more outfits per armour type and look tier (KIT_MORE in js/render/herokit.js): a piece made now (kv) is
+// worn as any painted outfit of its tier, picked by its own number so the outfits come up about as often each;
+// a piece made before keeps the outfit it showed, and a look in the wardrobe keeps the outfit it was found in
+{
+  const K = loadGame(['js/render/kitdata.js', 'js/render/herokit.js']);
+  const { KIT_DATA, KIT_LOOKS, KIT_MORE, KIT_POOL } = K;
+  for (const k in KIT_MORE) for (const id of KIT_MORE[k]) if (!KIT_DATA[id] || !id.startsWith(k) || KIT_LOOKS[k].includes(id)) err(`outfit ${id}: a painted sheet of its own, added to ${k}`);
+  const worn = {}, plain = {};
+  for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (const slot of ['head', 'chest', 'legs', 'hands', 'feet']) for (let l = 1; l <= 32; l += 1) for (const q of [1, 2, 3, 4, 5]) for (let i = 0; i < 3; i++) {
+    const it = K.genEquip({ ilvl: l, q, slot, sub, rng: K.makeRng(`outfit-${sub}-${slot}-${l}-${q}-${i}`) });
+    if (it.kv !== 1) { err(`${it.name}: a new armour piece is not marked to wear any outfit of its tier`); continue; }
+    const t = K.lookTier(it), id = K.kitIdFor(it), k = it.sub + t;
+    if (!id || !id.startsWith(it.sub)) { err(`${it.name} (${k}) wears ${id}`); continue; }
+    if (K.kitIdFor(JSON.parse(JSON.stringify(it))) !== id) err(`${it.name}: its outfit changes on a reload`);
+    (worn[k] ||= new Set()).add(id);
+    if (KIT_POOL[k].includes(id)) { const c = (plain[k] ||= {}); c[id] = (c[id] || 0) + 1; }
+  }
+  for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (let t = 1; t <= 5; t++) {
+    const k = sub + t, need = t < 5 ? 3 : 2, n = worn[k] ? worn[k].size : 0;
+    if (n < need) err(`${sub} gear of look tier ${t} is worn as ${n} outfits, fewer than ${need}`);
+    const c = plain[k] || {}, total = Object.values(c).reduce((a, b) => a + b, 0), pool = KIT_POOL[k];
+    for (const id of pool) if (!(c[id] / total > 0.5 / pool.length && c[id] / total < 1.6 / pool.length)) err(`outfit ${id} is ${Math.round(100 * (c[id] || 0) / total)}% of plain ${k} pieces (${pool.length} outfits)`);
+  }
+  // a piece made before (no kv) keeps its old outfit; a recruit's clothes are one matched first outfit
+  for (let i = 0; i < 30; i++) {
+    const a = { kind: 'equip', slot: 'chest', sub: ['cloth', 'leather', 'mail', 'plate'][i % 4], q: 2, ilvl: 3 + (i % 26), name: 'Old Vest ' + i };
+    if (!KIT_LOOKS[a.sub + K.lookTier(a)].includes(K.kitIdFor(a))) err(`${a.name}: a piece made before the new outfits wears ${K.kitIdFor(a)}`);
+  }
+  for (const c of CLASS_ORDER) {
+    const g = K.starterGear(c), ids = new Set();
+    for (const sl of ['head', 'chest', 'legs', 'hands', 'feet']) if (g[sl]) { if (g[sl].kv) err(`${c}: the recruit's ${sl} is marked to wear any outfit`); ids.add(K.kitIdFor(g[sl])); }
+    if (ids.size > 1) err(`${c}: the recruit's clothes are ${[...ids].join(', ')}, not one outfit`);
+  }
+  // an item may name its outfit (how a wardrobe look keeps it); one of another armour type or none painted is ignored
+  const base = { kind: 'equip', slot: 'chest', sub: 'plate', q: 3, ilvl: 24, name: 'Warden Cuirass', kv: 1 };
+  if (K.kitIdFor(Object.assign({}, base, { kit: 'plate1iron' })) !== 'plate1iron') err('an item that names its outfit wears it');
+  if (K.kitIdFor(Object.assign({}, base, { kit: 'cloth1moss' })) === 'cloth1moss' || K.kitIdFor(Object.assign({}, base, { kit: 'nosuchkit' })) === 'nosuchkit') err('an outfit of another armour type, or none painted, is not worn');
+  // the wardrobe keeps each outfit of one icon apart, shows each as found, and gives a look kept without one its outfit
+  const W = loadGame(['js/render/kitdata.js', 'js/render/herokit.js', 'js/ui_wardrobe.js']);
+  const piece = (kit) => ({ kind: 'equip', slot: 'chest', sub: 'plate', q: 1, ilvl: 3, name: 'Breastplate', color: '#888888', kit });
+  const sa = W.lookSnap(piece('plate1iron')), sb = W.lookSnap(piece('plate1scrap'));
+  if (sa.kit !== 'plate1iron' || sa.look !== sb.look || W.lookKey(sa) === W.lookKey(sb)) err('two outfits of one icon are two looks in the wardrobe');
+  if (W.kitIdFor(W.lookItem(sa)) !== 'plate1iron' || W.kitIdFor(W.lookItem(JSON.parse(JSON.stringify(sb)))) !== 'plate1scrap') err('a look in the wardrobe shows the outfit it was found in');
+  const looks = {}, hero = { cls: 'warrior', equip: {}, bags: [] };
+  W.Chron = { get: () => ({ looks }), dirty: false, save() {} };
+  const old = { slot: 'chest', sub: 'plate', q: 1, color: '#888888', look: sa.look, name: 'Old', lt: 1 }, ko = [old.slot, old.sub, old.look, old.color].join('|') + '|t1';
+  looks[ko] = Object.assign({}, old);
+  if (W.wardrobeLearn(hero, piece('plate1')) || Object.keys(looks).length !== 1 || looks[ko].kit !== 'plate1') err('a look kept without an outfit learns the outfit it showed');
+  if (!W.wardrobeLearn(hero, piece('plate1iron')) || !W.wardrobeLearn(hero, piece('plate1scrap')) || Object.keys(looks).length !== 3) err('finding another outfit of a kept icon adds a look');
+  if (W.wardrobeLearn(hero, piece('plate1iron')) || Object.keys(looks).length !== 3) err('an outfit found again is not a new look');
+  if (!/class="wd-kit" style="background:#[0-9a-f]{6};border-color:#[0-9a-f]{6}"/.test(W.kitSwatch(sa)) || W.kitSwatch({ slot: 'chest', sub: 'plate' }) || W.kitSwatch({ slot: 'weapon', sub: 'sword', kit: 'nosuchkit' })) err('a wardrobe cell shows which outfit its look is');
+  // the chest leads the outfit: the hero's new pieces of the chest's armour type and look tier wear its
+  // outfit, painted style or not, so a full set is one matched outfit; a named outfit (a wardrobe look) still wins
+  let one = 0, sets = 0;
+  for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (let l = 1; l <= 30; l++) for (const q of [1, 2, 3, 4]) for (let i = 0; i < 6; i++) {
+    const e = {}; let t0 = 0, same = true;
+    for (const slot of ['head', 'chest', 'legs', 'hands', 'feet']) {
+      const it = K.genEquip({ ilvl: l, q, slot, sub, rng: K.makeRng(`lead-${sub}-${l}-${q}-${i}-${slot}`) });
+      e[slot] = it; const t = K.lookTier(it);
+      if (it.sub !== sub || (t0 && t !== t0)) same = false; t0 = t;
+    }
+    if (!same) continue;
+    const L = { helm: '#111111' }; K.heroKitLook(L, e, {});
+    const ids = new Set(Object.values(L.kit || {}));
+    sets++; if (ids.size === 1 && ids.has(K.kitIdFor(e.chest))) one++; else err(`a full ${sub} set of look tier ${t0} is worn as ${[...ids].join(', ')}`);
+    if (L.kit.chest !== K.kitIdFor(e.chest)) err('the chest wears its own outfit');
+  }
+  if (sets < 200 || one !== sets) err(`full sets worn as one outfit: ${one} of ${sets}`);
+  const pc = (slot, extra) => Object.assign({ kind: 'equip', slot, sub: 'plate', q: 2, ilvl: 3, name: 'Piece ' + slot, kv: 1, lt: 1 }, extra);
+  let L = {}; K.heroKitLook(L, { chest: pc('chest', { kit: 'plate1scrap' }), head: pc('head', { kit: 'plate1iron' }), legs: pc('legs'), feet: pc('feet', { kv: 0, name: 'Old Boots' }), hands: pc('hands', { lt: 2 }) }, {});
+  if (L.kit.chest !== 'plate1scrap' || L.kit.legs !== 'plate1scrap') err('a new piece wears the outfit the chest is worn as');
+  if (L.kit.head !== 'plate1iron') err('a piece that names its outfit keeps it under another chest');
+  if (L.kit.feet !== K.kitIdFor(pc('feet', { kv: 0, name: 'Old Boots' }))) err('a piece made before the new outfits keeps its own outfit');
+  if (!L.kit.hands.startsWith('plate2')) err('a piece of another look tier keeps an outfit of its own tier');
+  L = {}; K.heroKitLook(L, { chest: pc('chest', { kit: 'plate1scrap' }), legs: pc('legs', { sub: 'mail', name: 'Mail Legs' }) }, {});
+  if (!L.kit.legs.startsWith('mail1')) err('a piece of another armour type keeps an outfit of its own type');
+  L = {}; K.heroKitLook(L, { chest: pc('chest', { kit: 'plate1iron', lt: 3 }), legs: pc('legs', { lt: 3, look: 'legs_plate5' }) }, {});
+  if (L.kit.legs !== 'plate3ember') err('a piece in a painted style wears its style under a chest of another tier\'s outfit');
+  L = {}; K.heroKitLook(L, { chest: pc('chest', { lt: 3, look: 'chest_plate7' }), legs: pc('legs', { lt: 3, look: 'legs_plate5' }), head: pc('head', { lt: 3 }) }, {});
+  if (L.kit.chest !== 'plate3sun' || L.kit.legs !== 'plate3sun' || L.kit.head !== 'plate3sun') err('a chest in a painted style dresses the hero in its style');
+  L = {}; K.heroKitLook(L, { legs: pc('legs', { kit: 'plate1iron' }), feet: pc('feet') }, {});
+  if (L.kit.feet !== 'plate1iron') err('with no chest, the legs lead the outfit');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
