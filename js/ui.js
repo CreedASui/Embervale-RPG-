@@ -27,15 +27,24 @@ const RIBBONS = [
   { cls: 'rb-s', w: 342, h: 110, room: 0.70, cy: 0.6 },
   { cls: 'rb-l', w: 880, h: 226, room: 0.72, cy: 0.595 },
 ];
-// el: the ribbon (its text in one span); font: the name's size in stage px; the ribbon stands 3.1 times as tall.
+// el: the ribbon (its text in one span); font: the name's size in stage px; the ribbon stands 3.1 times as
+// tall. A name too long for the long ribbon at that size gets a bigger long ribbon (up to RIBBON_GROW times
+// as big, and never wider than RIBBON_MAXW of the stage) before the name is made smaller.
+const RIBBON_GROW = 1.3, RIBBON_MAXW = 0.6;
 function fitRibbon(el, font) {
   const sp = el && el.firstElementChild;
   if (!sp) return;
   el.classList.remove('rb-s', 'rb-l');
   el.style.fontSize = font + 'px';
-  const tw = sp.offsetWidth, H = Math.round(font * 3.1);
+  const tw = sp.offsetWidth;
+  let H = Math.round(font * 3.1);
   const rb = RIBBONS.find((r) => tw <= r.room * H * r.w / r.h) || RIBBONS[RIBBONS.length - 1];
-  const W = Math.round(H * rb.w / rb.h), room = rb.room * W;
+  let W = Math.round(H * rb.w / rb.h), room = rb.room * W;
+  if (tw > room) {
+    const stw = (el.offsetParent && el.offsetParent.clientWidth) || 915;
+    const g = Math.max(1, Math.min(tw / room, RIBBON_GROW, RIBBON_MAXW * stw / W));
+    H = Math.round(H * g); W = Math.round(H * rb.w / rb.h); room = rb.room * W;
+  }
   el.classList.add(rb.cls);
   if (tw > room) el.style.fontSize = (font * room / tw).toFixed(1) + 'px';
   el.style.width = W + 'px'; el.style.height = H + 'px';
@@ -1027,7 +1036,7 @@ const UI = {
     if (!el) return;
     if (this.bannerLocked()) { SFX.setMood(sceneMood(Game.screen)); if (changed) this.log(`Entering ${z.name}.`, 'sys'); return; }
     el.innerHTML = `<div class="b-zone"><span>${escapeHTML(z.name)}</span></div><div class="b-sub">${escapeHTML(screenName)} · ${(typeof legendBannerSub === 'function' && legendBannerSub()) || `Levels ${z.lvl[0]}-${z.lvl[1]}`}</div>`;
-    el.classList.remove('hidden', 'show'); fitRibbon(el.firstElementChild, 34); void el.offsetWidth; el.classList.add('show');
+    el.classList.remove('hidden', 'show'); fitRibbon(el.firstElementChild, 37); void el.offsetWidth; el.classList.add('show');
     clearTimeout(this.bannerT); this.bannerT = setTimeout(() => el.classList.add('hidden'), 3200);
     this.bannerUntil = performance.now() + 3200; this.fitToasts(); // the notices wait under it, and a coach tip waits it out
     SFX.setMood(sceneMood(Game.screen));

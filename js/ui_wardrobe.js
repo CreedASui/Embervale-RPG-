@@ -93,6 +93,13 @@ function shownEquip(p) {
   }
   return out;
 }
+// Outfits of one icon look alike in the list: an armour look that keeps its outfit shows a small swatch of
+// the outfit's colours (its painted material, ringed in its trim) in the cell's corner.
+const WARD_PIECE = { head: 'helm', chest: 'torso', legs: 'thigh', hands: 'fore', feet: 'shin' };
+function kitSwatch(s) {
+  const d = s.kit && typeof KIT_DATA !== 'undefined' && KIT_DATA[s.kit], c = d && d.c && (d.c[WARD_PIECE[s.slot]] || d.c.torso);
+  return c ? `<span class="wd-kit" style="background:${c[0]};border-color:${c[1]}"></span>` : '';
+}
 function setLook(p, slot, k) {
   const ch = p.ch;
   if (!ch.tmog) ch.tmog = {};
@@ -109,7 +116,7 @@ Object.assign(UI, {
     const L = Chron.get().looks, tm = p.ch.tmog || {}, sl = this.wardSlot, shown = shownEquip(p);
     const slotBtn = (s) => { const it = shown[s] || (tm[s] === 'hide' ? null : p.equip[s]); return `<div class="slot wd-slot ${it ? 'q' + it.q : 'empty'} ${s === sl ? 'on' : ''}" data-wslot="${s}">${it ? `<img src="${itemIcon(it)}">` : `<span class="sl">${SLOT_NAME[s]}</span>`}${tm[s] ? '<span class="wd-dot">◆</span>' : ''}</div>`; };
     const keys = heroLooks(p, sl), cur = tm[sl];
-    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s, sl); const lt = WARD_KIT[s.sub] ? lookSnapTier(s, p.equip[sl]) : 0; return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}">${lt ? `<span class="wd-tier">${'<i></i>'.repeat(lt)}</span>` : ''}</div>`; }).join('');
+    const cells = keys.map((k) => { const s = L[k], blk = lookBlock(p, s, sl); const lt = WARD_KIT[s.sub] ? lookSnapTier(s, p.equip[sl]) : 0; return `<div class="slot q${s.q} ${cur === k ? 'on' : ''} ${blk ? 'no' : ''}" data-look="${escapeHTML(k)}" title="${escapeHTML(s.name || '')}${blk ? ' - ' + escapeHTML(blk) : ''}"><img src="${itemIcon(lookItem(s))}">${kitSwatch(s)}${lt ? `<span class="wd-tier">${'<i></i>'.repeat(lt)}</span>` : ''}</div>`; }).join('');
     const eq = p.equip[sl];
     return `<div class="charwin wardwin">
       <div class="eqcol">${WARD_SLOTS.map(slotBtn).join('')}</div>

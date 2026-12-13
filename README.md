@@ -314,13 +314,16 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   sets), so each type is worn as at least three different outfits on every tier below legendary
   and two on it. A piece picks among them by its own number, so they come up about equally often
   and the same piece looks the same on every load; a piece found before they were added keeps the
-  outfit it had, and the recruit's clothes stay one matched set. Every set is painted to hug the
+  outfit it had, and the recruit's clothes stay one matched set. The chest leads the outfit: the
+  hero's other pieces of the same armour type and look tier are worn in the chest's outfit (the
+  legs lead with no chest), so a hero is dressed in one matched set and a new chest brings a new
+  look; a look chosen in the Wardrobe keeps its own outfit. Every set is painted to hug the
   body only a little thicker than it, and a piece painted thicker is worn a size smaller, so no
   chest bulges.
   Every race wears them at its own size (a dwarf's and a minotaur's are a bigger cut of the same
   pieces, never stretched), horns come through the crown of any helmet and long ears through hoods
   and beside caps, and hair shows under caps and circlets. The Wardrobe keeps a plain and a fine
-  look of the same icon, and each outfit of it, apart, and marks how fine each is with pips. The sets are in `assets/kits/`, cut and checked by
+  look of the same icon, and each outfit of it, apart (a small swatch in its corner shows which outfit a look is), and marks how fine each is with pips. The sets are in `assets/kits/`, cut and checked by
   `tools/build_kit.py` (`--check`), and placed by `js/render/herokit.js`.
 - *Key bindings.* Every keyboard action can be rebound from the game menu (two keys each);
   the hints on the skill wheel and menu buttons follow. An arrow folds the row of menu buttons
