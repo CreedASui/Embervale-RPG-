@@ -3339,6 +3339,9 @@ for (const [id, m] of Object.entries(MOBS)) {
   const ang = fs.readFileSync(new URL('../js/render/angler.js', import.meta.url), 'utf8'), rnd = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8');
   if (!/RodTip\.on \? RodTip\.x/.test(ang)) err('fishing line: js/render/angler.js does not start the line at RodTip');
   if (!/RodTip\.want = !!p\.fish/.test(rnd) || !/RodTip\.want = false/.test(rnd)) err('fishing line: Render.drawPlayer does not ask for the rod tip, and stop asking');
+  if (!/RodTip\.ox = [^;]*jolt/.test(rnd)) err('fishing line: the hit-stop jolt is not added to the rod tip');
+  const core = fs.readFileSync(new URL('../js/core/angler.js', import.meta.url), 'utf8');
+  if (!/function startFishing[\s\S]*?if \(p\.form\) setForm\(p, null\)[\s\S]*?\n\}/.test(core) || !/function updateFishing[\s\S]*?p\.form \|\|[^\n]*p\.fish = null/.test(core)) err('fishing: a hero in a form (no rod in hand) must leave it to fish, and taking a form ends the fishing');
 
   // the bend
   for (const id in R.DECOR_BEND) {
@@ -3348,28 +3351,35 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
   for (const id in R.DECOR_SWAY) if (!R.DECOR_BEND[id]) err(`${id} sways and has no DECOR_BEND (how much of it stays planted)`);
   const cv = { width: 80, height: 97 };
-  for (const [h, base] of [[48.5, 0.22], [28, 0.45], [70, 0.6]]) for (const B of [-14, -6, -1, 0.1, 0.6, 3, 9, 14]) {
+  for (const [K, oy] of [[2.37, 17.3], [4, -611.6]]) for (const [h, base] of [[48.5, 0.22], [28, 0.45], [70, 0.6]]) for (const B of [-14, -6, -1, 0.1, 0.6, 3, 9, 14]) {
     const s = { it: { x: 300, y: 452, w: 40, h }, cv, rest: Math.round(cv.height * (1 - base)) };
     const { t, ctx } = mock();
+    R.Life.K = K; R.Life.oy = oy;
     R.Life.bent(ctx, s, 300, B);
-    const tag = `bending plant (h ${h}, foot ${base}, bend ${B})`;
+    const tag = `bending plant (h ${h}, foot ${base}, bend ${B}, ${K} px a unit)`;
     if (t.m.some((v, i) => Math.abs(v - [1, 0, 0, 1, 0, 0][i]) > 1e-9)) err(`${tag}: the transform is not given back`);
     if (t.draws.length > R.LIFE_BANDS + 1) err(`${tag}: ${t.draws.length} draws`);
-    const k = cv.height / h, top = 452 - h, foot = top + s.rest / k, row = new Array(cv.height).fill(0);
-    let topMove = null;
-    for (const q of t.draws) {
-      const a = q.a.length === 4 ? [0, 0, cv.width, cv.height, ...q.a] : q.a, [sx, sy, sw, sh, dx, dy, dw, dh] = a;
+    const k = cv.height / h, top = 452 - h, bands = t.draws.map((q) => ({ m: q.m, a: q.a.length === 4 ? [0, 0, cv.width, cv.height, ...q.a] : q.a })).sort((p, q) => p.a[1] - q.a[1]);
+    const footDraw = bands[bands.length - 1], foot = bands.length > 1 ? footDraw.a[5] : top + s.rest / k;
+    if ((Math.abs(B) < 0.15) !== (bands.length === 1)) err(`${tag}: ${bands.length} draws`);
+    if (bands.length > 1 && Math.abs(foot - (top + s.rest / k)) > 0.5 / K + 1e-6) err(`${tag}: the foot starts at ${foot.toFixed(2)}, not at its painted row`);
+    const move = (q, y) => at(q.m, q.a[4], y)[0] - q.a[4]; // how far a row of this band is pushed
+    if (Math.abs(move(footDraw, foot)) > 1e-6 || Math.abs(move(footDraw, 452)) > 1e-6 || Math.abs(footDraw.a[5] + footDraw.a[7] - 452) > 1e-6) err(`${tag}: the foot moves`);
+    let src = 0, dst = top;
+    for (const q of bands) {
+      const [sx, sy, sw, sh, dx, dy, dw, dh] = q.a;
       if (Math.abs(dh - sh / k) > 1e-6 || Math.abs(dw - 40) > 1e-6 || sx !== 0 || sw !== cv.width) err(`${tag}: a band is stretched`);
-      for (let r = Math.max(0, Math.floor(sy)); r < Math.min(cv.height, Math.ceil(sy + sh)); r++) row[r]++;
-      const move = (y) => at(q.m, dx, y)[0] - dx; // how far a row of this band is pushed
-      if (sy + sh > s.rest + 2.01 && (Math.abs(move(dy + dh)) > 1e-6 || Math.abs(move(dy)) > 1e-6)) err(`${tag}: the foot moves`);
-      if (sy <= 0 && sy + sh >= 1) topMove = move(dy);
-      if (sy + sh <= s.rest + 2.01) for (const y of [dy, dy + dh / 2, dy + dh]) { const u = Math.max(0, (foot - y) / (foot - top)), want = Math.abs(B) < 0.15 ? 0 : B * u * u; if (Math.abs(move(y) - want) > 0.25) err(`${tag}: a row at ${y.toFixed(1)} moves ${move(y).toFixed(2)}, its bend says ${want.toFixed(2)}`); }
+      // each row of the painting is drawn once, the bands meet edge to edge, and where two meet is a whole row of the screen
+      if (Math.abs(sy - src) > 1e-6 || Math.abs(dy - dst) > 1e-6) err(`${tag}: a band starts at row ${sy.toFixed(2)} (${dy.toFixed(2)}), the one above ended at ${src.toFixed(2)} (${dst.toFixed(2)}): a gap or a row painted twice`);
+      if (q !== bands[0] && Math.abs((dy * K + oy) - Math.round(dy * K + oy)) > 1e-6) err(`${tag}: two bands meet between rows of the screen at ${dy.toFixed(3)} (a seam would show)`);
+      src = sy + sh; dst = dy + dh;
+      if (q !== footDraw) for (const y of [dy, dy + dh / 2, dy + dh]) { const u = (foot - y) / (foot - top), want = B * u * u; if (Math.abs(move(q, y) - want) > (y === dy + dh / 2 ? 0.25 : 1e-6)) err(`${tag}: a row at ${y.toFixed(1)} moves ${move(q, y).toFixed(2)}, its bend says ${want.toFixed(2)}`); }
     }
-    if (row.some((n) => n < 1)) err(`${tag}: rows of the painting are left out`);
-    if (t.draws.length > 1) for (const q of t.draws.slice(1)) if (row[Math.ceil(q.a[1] + q.a[3]) - 1] < 2) err(`${tag}: a band does not reach over the one below it (a seam would show)`);
-    if (topMove == null || Math.abs(topMove - (Math.abs(B) < 0.15 ? 0 : B)) > 1e-6) err(`${tag}: the top moves ${topMove}, not ${B}`);
+    if (Math.abs(src - cv.height) > 1e-6) err(`${tag}: rows of the painting are left out`);
+    const topMove = move(bands[0], top);
+    if (Math.abs(topMove - (Math.abs(B) < 0.15 ? 0 : B)) > 1e-6) err(`${tag}: the top moves ${topMove}, not ${B}`);
   }
+  R.Life.K = 0; R.Life.oy = 0;
   const lifeSrc = fs.readFileSync(new URL('../js/render/life.js', import.meta.url), 'utf8').match(/\n  drawSway\([\s\S]*?\n  \},\n\n  \/\/ One swaying[\s\S]*?\n  bent\([\s\S]*?\n  \},/);
   if (!lifeSrc || /\bnew \w|\[\s*\]|\{\s*\}|=>|getTransform|\.slice\(|\.map\(/.test(lifeSrc[0]) || /ctx\.rotate/.test(lifeSrc[0])) err('js/render/life.js: drawSway and bent must allocate nothing a frame and never turn the whole piece');
 }

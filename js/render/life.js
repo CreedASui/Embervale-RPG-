@@ -13,10 +13,9 @@ const LIFE_FALL_TOP = GROUND - 340;   // falling bits enter here
 const LIFE_TAU = Math.PI * 2;
 const LIFE_BEND = 0.85;    // how far a plant's top gives for the lean of the old whole-piece swing
 const LIFE_BANDS = 6;      // at most this many sheared bands in a bending plant
-const LIFE_SEAM = 2;       // each band reaches this many pixels down over the one below it
 
 const Life = {
-  sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW,
+  sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW, K: 0, oy: 0,
 
   ask(name) {
     if (LIFE_ASKED[name] || typeof Image === 'undefined') return;
@@ -171,6 +170,7 @@ const Life = {
   // painting stays planted; above it the plant bends, more the higher up (see bent).
   drawSway(ctx, front, dx, dt, calm, T) {
     const p = Game.player, cam = Render.camX || 0;
+    this.K = Render.k; this.oy = Render.rowY || 0;   // where the screen's rows fall (bent)
     for (const s of this.sway) {
       if (s.front !== front) continue;
       const it = s.it, x = it.x + dx;
@@ -184,25 +184,28 @@ const Life = {
     }
   },
 
-  // One swaying piece, its top pushed sideways by B (game units): the foot (rows rest and below) is
-  // drawn as it is, the rest in horizontal bands, each sheared so that a row at height u above the
-  // foot (0 at the foot, 1 at the top) moves B * u * u. The bands meet edge to edge (each overlaps the
-  // one below by a sliver, so no seam shows), and there are only as many as the curve needs: one or
-  // two in a breeze, up to LIFE_BANDS when the hero runs through.
+  // One swaying piece, its top pushed sideways by B (game units): the foot (rows rest and below, to
+  // the nearest row of the screen) is drawn as it is, the rest in horizontal bands, each sheared so that a row at height u above the
+  // foot (0 at the foot, 1 at the top) moves B * u * u. There are only as many bands as the curve
+  // needs: one or two in a breeze, up to LIFE_BANDS when the hero runs through. Every edge where two
+  // bands meet is put on a whole row of the screen's canvas (K pixels a unit, the world's y 0 on row
+  // oy, set by drawSway), so the bands meet exactly: no seam opens and no row is painted twice.
   bent(ctx, s, x, B) {
-    const it = s.it, cv = s.cv, cw = cv.width, ch = cv.height, rest = s.rest, k = ch / it.h, top = it.y - it.h, x0 = x - it.w / 2;
-    if (B < 0.15 && B > -0.15 || rest < 2) { ctx.drawImage(cv, x0, top, it.w, it.h); return; }
-    ctx.drawImage(cv, 0, rest, cw, ch - rest, x0, top + rest / k, it.w, (ch - rest) / k);
-    const n = Math.min(LIFE_BANDS, Math.ceil(Math.sqrt(B < 0 ? -B : B) * 1.2)), foot = top + rest / k, hb = rest / k;
-    let rb = rest;
+    const it = s.it, cv = s.cv, cw = cv.width, ch = cv.height, k = ch / it.h, top = it.y - it.h, x0 = x - it.w / 2;
+    const K = this.K || k, oy = this.oy || 0, foot = (Math.round((top + s.rest / k) * K + oy) - oy) / K, hb = foot - top;
+    if (B < 0.15 && B > -0.15 || hb * K < 2) { ctx.drawImage(cv, x0, top, it.w, it.h); return; }
+    ctx.drawImage(cv, 0, hb * k, cw, ch - hb * k, x0, foot, it.w, it.y - foot);
+    const n = Math.min(LIFE_BANDS, Math.ceil(Math.sqrt(B < 0 ? -B : B) * 1.2));
+    let yb = foot;
     for (let j = n - 1; j >= 0; j--) {
-      const ra = Math.round(rest * j / n), ya = top + ra / k, yb = top + rb / k;
+      const ya = j ? (Math.round((top + hb * j / n) * K + oy) - oy) / K : top;
+      if (ya >= yb) continue;   // thinner than a row of the screen: the band above takes it
       const ua = (foot - ya) / hb, ub = (foot - yb) / hb, da = B * ua * ua, db = B * ub * ub;
-      const c = (da - db) / (ya - yb), e = db - c * yb, lo = Math.min(ch, rb + LIFE_SEAM);
+      const c = (da - db) / (ya - yb), e = db - c * yb;
       ctx.transform(1, 0, c, 1, e, 0);
-      ctx.drawImage(cv, 0, ra, cw, lo - ra, x0, ya, it.w, (lo - ra) / k);
+      ctx.drawImage(cv, 0, (ya - top) * k, cw, (yb - ya) * k, x0, ya, it.w, yb - ya);
       ctx.transform(1, 0, -c, 1, -e, 0);
-      rb = ra;
+      yb = ya;
     }
   },
 

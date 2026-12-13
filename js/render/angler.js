@@ -72,7 +72,7 @@ function drawAnglerFront(ctx, p) {
   const f = p.fish;
   if (!f) return;
   // the line leaves the rod's tip where the hero was just drawn holding it (RodTip, js/render/hero.js);
-  // in a form or a pose without the rod, from about where a hand holds one up
+  // if the rod was not drawn this frame (its painting not loaded yet), from about where a hand holds one up
   const tipX = RodTip.on ? RodTip.x : p.x + p.facing * p.h * 0.9, tipY = RodTip.on ? RodTip.y : p.y - p.h * 0.64;
   const out = f.st === 'cast' ? clamp(f.t / FISHING.cast, 0, 1) : 1;
   const bite = f.st === 'bite', reel = f.st === 'reel';

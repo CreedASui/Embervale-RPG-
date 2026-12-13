@@ -36,6 +36,7 @@ function shudder(ctx, u) {
   if (typeof Settings !== 'undefined' && Settings.calm) return; // held still under Reduce Motion
   const j = (Math.floor(performance.now() / 16) % 2 ? 1 : -1) * 2.5 * Math.min(1, Game.freeze / 0.05);
   if (u.air || u.fly) ctx.translate(0, j); else ctx.translate(j, 0);
+  return j;
 }
 
 // The pale chip of health just lost, on nameplates (the frames' chip is in style.css)
@@ -189,14 +190,17 @@ const Render = {
     // the shake: a smooth wobble of a few overlaid waves (not a new random spot each frame, which blurs
     // on a phone), still alive through a hit-stop; plus the kick of the hero's last blow, sideways
     const K = shakeScale(), sh = Game.shake * K, kick = (Game.kick || 0) * K;
+    let shy = 0;
     if (sh > 0 || kick) {
       const T = performance.now() / 1000;
-      ctx.translate((Math.sin(T * 47.3) * 0.6 + Math.sin(T * 83.9 + 1.7) * 0.4) * sh + kick, (Math.sin(T * 59.1 + 0.6) * 0.6 + Math.sin(T * 97.7 + 2.9) * 0.4) * sh * 0.6);
+      shy = (Math.sin(T * 59.1 + 0.6) * 0.6 + Math.sin(T * 97.7 + 2.9) * 0.4) * sh * 0.6;
+      ctx.translate((Math.sin(T * 47.3) * 0.6 + Math.sin(T * 83.9 + 1.7) * 0.4) * sh + kick, shy);
     }
     // wide screens (towns) scroll: the backdrop stretches across the whole width
     const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
     // and the view climbs with the player, so a high ledge is not under the top bars
     const camY = this.camY = this.followY(dt);
+    this.rowY = (STAGE_H - VH + camY + shy) * k; // the canvas row the world's y 0 lands on (bending grass meets whole rows, Life.bent)
     if (this.bgUpT < 1) this.bgUpT = Math.min(1, this.bgUpT + dt * 4);
     ctx.translate(0, camY);
     if (this.bg) { ctx.drawImage(this.bg, -cam, 0, WORLD_W, VH); this.drawSkyAbove(ctx, cam, camY); }
@@ -672,13 +676,13 @@ const Render = {
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     const lift = p.mounted ? rideLift(p) : 0;
     if (lift) ctx.translate(0, -lift);
-    if (Game.freeze > 0 && !Game.paused && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
+    const jolt = Game.freeze > 0 && !Game.paused && p === Game.frozenUnit ? shudder(ctx, p) || 0 : 0; // a heavy blow taken
     let flinch = 0;
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; flinch = (p.anim.kbDir || 0) * 3.5 * r * r; ctx.translate(flinch, 0); } // a small flinch from the blow
     ctx.scale(p.facing * US, US);
     // fishing: the rod marks where its tip is drawn, in the world (RodTip, js/render/hero.js)
     RodTip.on = false; RodTip.want = !!p.fish;
-    RodTip.ox = p.x + flinch; RodTip.oy = p.y - lift; RodTip.sx = p.facing * US; RodTip.sy = US;
+    RodTip.ox = p.x + flinch + (p.air || p.fly ? 0 : jolt); RodTip.oy = p.y - lift + (p.air || p.fly ? jolt : 0); RodTip.sx = p.facing * US; RodTip.sy = US;
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
     const holds = typeof wxHolds === 'function' && wxHolds(); // wards, shields and charges circle the body (wxDrawHolds)
