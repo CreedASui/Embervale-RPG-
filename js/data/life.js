@@ -19,6 +19,14 @@ const DECOR_LIGHT = { town_lamp: [0.75, 0.35, 'warm'], swamp_lantern: [0.76, 0.4
 const DECOR_SWAY = { meadow_grass: 1, meadow_daisies: 1, meadow_poppies: 1, orchard_dandelions: 1, orchard_lavender: 1, savanna_grass: 1, savanna_flowers: 1, wallow_reeds: 1,
   forest_fern: 1, forest_bluebells: 1, barrows_thistles: 1, beach_grass: 1, swamp_reeds: 1, swamp_irises: 1, swamp_sedge: 1, stilts_reeds: 1, jungle_grass: 1, jungle_heliconia: 1,
   tundra_heather: 1, sky_grass: 1, sky_bells: 1, sky_cotton: 1, prism_foxglove: 1, temple_ferns: 1 };
+// How each of them bends: [the share of its height, from the ground up, that stays still; how far the
+// rest gives]. The painting's foot never moves, and the bend grows with height, so tall blades, reed
+// heads and flower spikes move most and a leafy clump barely at all. Unlisted: DECOR_BEND_DEF.
+const DECOR_BEND_DEF = [0.3, 1];
+const DECOR_BEND = { meadow_grass: [0.22, 1], meadow_daisies: [0.4, 0.6], meadow_poppies: [0.4, 0.65], orchard_dandelions: [0.3, 1], orchard_lavender: [0.42, 0.8],
+  savanna_grass: [0.25, 0.95], savanna_flowers: [0.45, 0.55], wallow_reeds: [0.22, 1], forest_fern: [0.45, 0.55], forest_bluebells: [0.42, 0.7], barrows_thistles: [0.25, 0.9],
+  beach_grass: [0.25, 1], swamp_reeds: [0.22, 1], swamp_irises: [0.42, 0.7], swamp_sedge: [0.25, 1], stilts_reeds: [0.6, 0.12], jungle_grass: [0.3, 0.9],
+  jungle_heliconia: [0.38, 0.75], tundra_heather: [0.45, 0.55], sky_grass: [0.28, 1], sky_bells: [0.28, 0.9], sky_cotton: [0.28, 0.9], prism_foxglove: [0.3, 0.8], temple_ferns: [0.5, 0.55] };
 // Decoration pieces whose cloth moves: their painted frames (LIFE_SPR), in playing order, and frames a second.
 const DECOR_ANIM = { tents_pennant: [['pennant1', 'pennant2', 'pennant3', 'pennant4', 'pennant3', 'pennant2'], 4.5], snow_marker: [['marker4', 'marker1', 'marker2', 'marker3', 'marker2', 'marker1'], 6] };
 // Flowers: butterflies and bees keep to them.

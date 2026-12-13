@@ -11,6 +11,9 @@ const LIFE_ASKED = {};
 const LIFE_GLOW = { warm: '255,176,84', cool: '120,196,255', green: '176,232,96' };
 const LIFE_FALL_TOP = GROUND - 340;   // falling bits enter here
 const LIFE_TAU = Math.PI * 2;
+const LIFE_BEND = 0.85;    // how far a plant's top gives for the lean of the old whole-piece swing
+const LIFE_BANDS = 6;      // at most this many sheared bands in a bending plant
+const LIFE_SEAM = 2;       // each band reaches this many pixels down over the one below it
 
 const Life = {
   sc: null, list: [], birds: [], sway: [], anim: [], lights: [], glow: null, W: VW,
@@ -82,7 +85,10 @@ const Life = {
       for (const col of wash) { c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height); }
       if (layer === 'front') { c.fillStyle = `rgba(8,10,18,${DECOR_FRONT_DARK})`; c.fillRect(0, 0, cv.width, cv.height); }
       const was = old.find((o) => o.it === it);
-      this.sway.push({ it, cv, front: layer === 'front', ang: was ? was.ang : 0, vel: was ? was.vel : 0, stiff: Math.min(1, 42 / it.h) });
+      const bend = DECOR_BEND[it.id] || DECOR_BEND_DEF;
+      // rows of the small canvas: [0, rest) bend, [rest, height) is the foot and stays still
+      this.sway.push({ it, cv, front: layer === 'front', ang: was ? was.ang : 0, vel: was ? was.vel : 0, stiff: Math.min(1, 42 / it.h),
+        rest: Math.round(cv.height * (1 - bend[0])), give: bend[1] * (1 - bend[0]) * it.h * LIFE_BEND });
     }
   },
 
@@ -161,20 +167,42 @@ const Life = {
     ctx.globalAlpha = 1;
   },
 
-  // Grass and flowers: a slow lean in the wind, and a push from the hero's boots.
+  // Grass and flowers: a slow lean in the wind, and a push from the hero's boots. The foot of the
+  // painting stays planted; above it the plant bends, more the higher up (see bent).
   drawSway(ctx, front, dx, dt, calm, T) {
-    const p = Game.player;
+    const p = Game.player, cam = Render.camX || 0;
     for (const s of this.sway) {
       if (s.front !== front) continue;
       const it = s.it, x = it.x + dx;
+      if (x + it.w < cam || x - it.w > cam + VW) continue;   // out of view: nothing to draw, and it rests where it was
       if (calm) { ctx.drawImage(s.cv, x - it.w / 2, it.y - it.h, it.w, it.h); continue; }
       let want = (Math.sin(T * 1.3 + it.x * 0.05) * 0.03 + Math.sin(T * 2.9 + it.x * 0.11) * 0.012) * s.stiff;
       const reach = it.w / 2 + 12, d = Math.abs(p.x - x);
       if (d < reach && Math.abs(p.y - it.y) < 34 && Math.abs(p.vx) > 30) want += (p.vx > 0 ? 1 : -1) * 0.3 * (1 - d / reach) * s.stiff;
       s.vel += (want - s.ang) * 70 * dt; s.vel *= Math.max(0, 1 - 8 * dt); s.ang += s.vel * dt;
-      ctx.translate(x, it.y); ctx.rotate(s.ang);
-      ctx.drawImage(s.cv, -it.w / 2, -it.h, it.w, it.h);
-      ctx.rotate(-s.ang); ctx.translate(-x, -it.y);
+      this.bent(ctx, s, x, s.ang * s.give);
+    }
+  },
+
+  // One swaying piece, its top pushed sideways by B (game units): the foot (rows rest and below) is
+  // drawn as it is, the rest in horizontal bands, each sheared so that a row at height u above the
+  // foot (0 at the foot, 1 at the top) moves B * u * u. The bands meet edge to edge (each overlaps the
+  // one below by a sliver, so no seam shows), and there are only as many as the curve needs: one or
+  // two in a breeze, up to LIFE_BANDS when the hero runs through.
+  bent(ctx, s, x, B) {
+    const it = s.it, cv = s.cv, cw = cv.width, ch = cv.height, rest = s.rest, k = ch / it.h, top = it.y - it.h, x0 = x - it.w / 2;
+    if (B < 0.15 && B > -0.15 || rest < 2) { ctx.drawImage(cv, x0, top, it.w, it.h); return; }
+    ctx.drawImage(cv, 0, rest, cw, ch - rest, x0, top + rest / k, it.w, (ch - rest) / k);
+    const n = Math.min(LIFE_BANDS, Math.ceil(Math.sqrt(B < 0 ? -B : B) * 1.2)), foot = top + rest / k, hb = rest / k;
+    let rb = rest;
+    for (let j = n - 1; j >= 0; j--) {
+      const ra = Math.round(rest * j / n), ya = top + ra / k, yb = top + rb / k;
+      const ua = (foot - ya) / hb, ub = (foot - yb) / hb, da = B * ua * ua, db = B * ub * ub;
+      const c = (da - db) / (ya - yb), e = db - c * yb, lo = Math.min(ch, rb + LIFE_SEAM);
+      ctx.transform(1, 0, c, 1, e, 0);
+      ctx.drawImage(cv, 0, ra, cw, lo - ra, x0, ya, it.w, (lo - ra) / k);
+      ctx.transform(1, 0, -c, 1, -e, 0);
+      rb = ra;
     }
   },
 

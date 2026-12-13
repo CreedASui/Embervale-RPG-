@@ -72,6 +72,11 @@ const WEAPON_FLIP = { sword9: 1, dagger2: 1, dagger3: 1 };
 if (typeof LOOK_GRIPS !== 'undefined') Object.assign(WEAPON_GRIP, LOOK_GRIPS);
 // Grip-to-tip length per weapon type, in body heights.
 const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28, axe: 0.38, mace: 0.36, staff: 0.6, bow: 0.34, pick: 0.4, sickle: 0.2, rod: 0.82 };
+// The fishing rod's tip, where the hero last drew it: the line (js/render/angler.js) leaves from here.
+// The hero's drawing (Render.drawPlayer) asks for it (want) and says how the body's own frame sits in
+// the world (ox, oy: the feet; sx, sy: the scale, sx negative facing left); drawWeapon writes the
+// world point and sets on. One object, rewritten each frame.
+const RodTip = { want: false, on: false, x: 0, y: 0, ox: 0, oy: 0, sx: 1, sy: 1 };
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
@@ -1852,7 +1857,12 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   } else {
     // blades and hafts are gripped across the forearm; an off-hand stab levels the blade at the enemy
     const stab = back && P.off && P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0;
-    ctx.rotate(lerp(Math.PI - (hand.a + 1.4), Math.PI / 2, stab));
+    const turn = lerp(Math.PI - (hand.a + 1.4), Math.PI / 2, stab);
+    ctx.rotate(turn);
+    // the rod's painted tip lies len along the turned -y axis from the hand
+    if (w.sub === 'rod' && !back && RodTip.want) {
+      RodTip.x = RodTip.ox + RodTip.sx * (hand.x + Math.sin(turn) * len); RodTip.y = RodTip.oy + RodTip.sy * (hand.y - Math.cos(turn) * len); RodTip.on = true;
+    }
   }
   // in this frame the weapon points along -y
   ctx.rotate(-Math.PI / 2 - Math.atan2(ty - gy, tx - gx));

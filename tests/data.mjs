@@ -3294,5 +3294,85 @@ for (const [id, m] of Object.entries(MOBS)) {
   }
 }
 
+// The fishing line leaves the rod's painted tip, and a bending plant keeps its foot planted. Drawn
+// through a pretend canvas that keeps the transform: for every race, both bodies and both facings,
+// the point the rod records (RodTip) is where the tip of the rod's painting lands; the bands of a
+// bending plant cover the whole painting, the foot is drawn untouched, the bend grows to B at the
+// top, and the canvas's transform is left as it was.
+{
+  const R = loadGame(['js/render/units.js', 'js/render/hero.js', 'js/render/kitdata.js', 'js/render/herokit.js', 'js/render/heroback.js', 'js/render/life.js']);
+  const mock = () => {
+    const t = { m: [1, 0, 0, 1, 0, 0], st: [], draws: [] };
+    const mul = (a, b, c, d, e, f) => { const m = t.m; t.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+    const api = {
+      save() { t.st.push(t.m.slice()); }, restore() { if (t.st.length) t.m = t.st.pop(); },
+      translate(x, y) { mul(1, 0, 0, 1, x, y); }, scale(x, y) { mul(x, 0, 0, y, 0, 0); }, rotate(a) { const c = Math.cos(a), s = Math.sin(a); mul(c, s, -s, c, 0, 0); },
+      transform(a, b, c, d, e, f) { mul(a, b, c, d, e, f); }, setTransform(a, b, c, d, e, f) { t.m = [a, b, c, d, e, f]; }, resetTransform() { t.m = [1, 0, 0, 1, 0, 0]; },
+      getTransform() { const m = t.m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; },
+      drawImage(img, ...a) { t.draws.push({ img, a, m: t.m.slice() }); },
+      measureText() { return { width: 10 }; },
+    };
+    const grad = { addColorStop() {} };
+    return { t, ctx: new Proxy(api, { get: (o, k) => (k in o ? o[k] : k === 'canvas' ? { width: 300, height: 300 } : () => grad), set: () => true }) };
+  };
+  const at = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  const rod = { naturalWidth: 240, naturalHeight: 200 }, g = R.WEAPON_GRIP.rod_cast;
+  R.Icons = { art: { rod_cast: rod } };
+  let checked = 0;
+  for (const race of Object.keys(R.RACES)) for (const body of ['m', 'f']) for (const facing of [1, -1]) for (const workT of [0, 0.4, 1.3]) {
+    const L = R.lookForPlayer({ race, cls: 'warrior', skin: '#e0b090', hair: '#553322', body, equip: {} });
+    const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: { sub: 'rod', art: 'rod_cast', q: 0 }, offhand: null }) });
+    const { t, ctx } = mock();
+    const US = R.US || 1, ox = 400, oy = 452;
+    Object.assign(R.RodTip, { on: false, want: true, ox, oy, sx: facing * US, sy: US });
+    R.drawHumanoid(ctx, WL, { t: 0.3, walk: 0, moving: false, atk: -1, work: 'fish', workT, air: false, cast: false });
+    R.RodTip.want = false;
+    const d = t.draws.find((q) => q.img === rod);
+    if (!d || !R.RodTip.on) { err(`fishing line: no rod tip for a ${race} (${body})`); continue; }
+    const [dx, dy, dw, dh] = d.a.length === 4 ? d.a : d.a.slice(4);
+    const [lx, ly] = at(d.m, dx + g[2] * dw, dy + g[3] * dh); // the tip of the painting, in the body's frame
+    const wx = ox + facing * US * lx, wy = oy + US * ly;
+    if (Math.hypot(wx - R.RodTip.x, wy - R.RodTip.y) > 0.01) err(`fishing line: a ${race} (${body}, facing ${facing}) holds the rod's tip at ${wx.toFixed(1)}, ${wy.toFixed(1)} and the line leaves ${R.RodTip.x.toFixed(1)}, ${R.RodTip.y.toFixed(1)}`);
+    else checked++;
+  }
+  if (checked !== Object.keys(R.RACES).length * 12) err(`fishing line: ${checked} poses checked`);
+  const ang = fs.readFileSync(new URL('../js/render/angler.js', import.meta.url), 'utf8'), rnd = fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8');
+  if (!/RodTip\.on \? RodTip\.x/.test(ang)) err('fishing line: js/render/angler.js does not start the line at RodTip');
+  if (!/RodTip\.want = !!p\.fish/.test(rnd) || !/RodTip\.want = false/.test(rnd)) err('fishing line: Render.drawPlayer does not ask for the rod tip, and stop asking');
+
+  // the bend
+  for (const id in R.DECOR_BEND) {
+    const b = R.DECOR_BEND[id];
+    if (!R.DECOR_SWAY[id]) err(`DECOR_BEND ${id} does not sway`);
+    if (!(b[0] >= 0.15 && b[0] <= 0.7 && b[1] >= 0 && b[1] <= 1)) err(`DECOR_BEND ${id}: ${b}`);
+  }
+  for (const id in R.DECOR_SWAY) if (!R.DECOR_BEND[id]) err(`${id} sways and has no DECOR_BEND (how much of it stays planted)`);
+  const cv = { width: 80, height: 97 };
+  for (const [h, base] of [[48.5, 0.22], [28, 0.45], [70, 0.6]]) for (const B of [-14, -6, -1, 0.1, 0.6, 3, 9, 14]) {
+    const s = { it: { x: 300, y: 452, w: 40, h }, cv, rest: Math.round(cv.height * (1 - base)) };
+    const { t, ctx } = mock();
+    R.Life.bent(ctx, s, 300, B);
+    const tag = `bending plant (h ${h}, foot ${base}, bend ${B})`;
+    if (t.m.some((v, i) => Math.abs(v - [1, 0, 0, 1, 0, 0][i]) > 1e-9)) err(`${tag}: the transform is not given back`);
+    if (t.draws.length > R.LIFE_BANDS + 1) err(`${tag}: ${t.draws.length} draws`);
+    const k = cv.height / h, top = 452 - h, foot = top + s.rest / k, row = new Array(cv.height).fill(0);
+    let topMove = null;
+    for (const q of t.draws) {
+      const a = q.a.length === 4 ? [0, 0, cv.width, cv.height, ...q.a] : q.a, [sx, sy, sw, sh, dx, dy, dw, dh] = a;
+      if (Math.abs(dh - sh / k) > 1e-6 || Math.abs(dw - 40) > 1e-6 || sx !== 0 || sw !== cv.width) err(`${tag}: a band is stretched`);
+      for (let r = Math.max(0, Math.floor(sy)); r < Math.min(cv.height, Math.ceil(sy + sh)); r++) row[r]++;
+      const move = (y) => at(q.m, dx, y)[0] - dx; // how far a row of this band is pushed
+      if (sy + sh > s.rest + 2.01 && (Math.abs(move(dy + dh)) > 1e-6 || Math.abs(move(dy)) > 1e-6)) err(`${tag}: the foot moves`);
+      if (sy <= 0 && sy + sh >= 1) topMove = move(dy);
+      if (sy + sh <= s.rest + 2.01) for (const y of [dy, dy + dh / 2, dy + dh]) { const u = Math.max(0, (foot - y) / (foot - top)), want = Math.abs(B) < 0.15 ? 0 : B * u * u; if (Math.abs(move(y) - want) > 0.25) err(`${tag}: a row at ${y.toFixed(1)} moves ${move(y).toFixed(2)}, its bend says ${want.toFixed(2)}`); }
+    }
+    if (row.some((n) => n < 1)) err(`${tag}: rows of the painting are left out`);
+    if (t.draws.length > 1) for (const q of t.draws.slice(1)) if (row[Math.ceil(q.a[1] + q.a[3]) - 1] < 2) err(`${tag}: a band does not reach over the one below it (a seam would show)`);
+    if (topMove == null || Math.abs(topMove - (Math.abs(B) < 0.15 ? 0 : B)) > 1e-6) err(`${tag}: the top moves ${topMove}, not ${B}`);
+  }
+  const lifeSrc = fs.readFileSync(new URL('../js/render/life.js', import.meta.url), 'utf8').match(/\n  drawSway\([\s\S]*?\n  \},\n\n  \/\/ One swaying[\s\S]*?\n  bent\([\s\S]*?\n  \},/);
+  if (!lifeSrc || /\bnew \w|\[\s*\]|\{\s*\}|=>|getTransform|\.slice\(|\.map\(/.test(lifeSrc[0]) || /ctx\.rotate/.test(lifeSrc[0])) err('js/render/life.js: drawSway and bent must allocate nothing a frame and never turn the whole piece');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

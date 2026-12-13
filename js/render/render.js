@@ -670,10 +670,15 @@ const Render = {
     ctx.translate(p.x, p.y);
     if (!p.climb) shadowAt(ctx, p.w * 1.2);
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
-    if (p.mounted) ctx.translate(0, -rideLift(p));
+    const lift = p.mounted ? rideLift(p) : 0;
+    if (lift) ctx.translate(0, -lift);
     if (Game.freeze > 0 && !Game.paused && p === Game.frozenUnit) shudder(ctx, p); // a heavy blow taken
-    if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; ctx.translate((p.anim.kbDir || 0) * 3.5 * r * r, 0); } // a small flinch from the blow
+    let flinch = 0;
+    if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; flinch = (p.anim.kbDir || 0) * 3.5 * r * r; ctx.translate(flinch, 0); } // a small flinch from the blow
     ctx.scale(p.facing * US, US);
+    // fishing: the rod marks where its tip is drawn, in the world (RodTip, js/render/hero.js)
+    RodTip.on = false; RodTip.want = !!p.fish;
+    RodTip.ox = p.x + flinch; RodTip.oy = p.y - lift; RodTip.sx = p.facing * US; RodTip.sy = US;
     if (!p.alive) { ctx.rotate(-Math.PI / 2); ctx.translate(-p.h * 0.08, 0); ctx.globalAlpha = 0.85; }
     if (hasFlag(p, 'stealth')) ctx.globalAlpha = 0.4;
     const holds = typeof wxHolds === 'function' && wxHolds(); // wards, shields and charges circle the body (wxDrawHolds)
@@ -723,6 +728,7 @@ const Render = {
         drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
       } else drawHumanoidLive(ctx, L, P);
     }
+    RodTip.want = false;
     ctx.filter = 'none';
     ctx.restore();
     if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
