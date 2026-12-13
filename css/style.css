@@ -664,6 +664,10 @@ input[type="checkbox"]:checked { background-image: url(../assets/ui/check_on.web
   #menubar:not(.shut) .mb-fold { grid-column: 6; grid-row: 1; }
 }
 .hud:has(#banner.show:not(.hidden)) #toasts { top: 262px; }
+/* a zone's ribbon (its name and the line under it) runs from 170 to past 300: the notices stack upward
+   from just over it, or with a target frame up (the ribbon at 146) wait just under its line */
+.hud:has(#banner.show:not(.hidden) .b-zone) #toasts { top: 164px; transform: translateY(-100%); }
+.hud:has(#tf:not(.hidden)):has(#banner.show:not(.hidden) .b-zone) #toasts { top: 284px; transform: none; }
 
 /* On a short (wide-phone) stage, windows start near the top and never run
    past its bottom edge; their bodies scroll. */

@@ -1223,6 +1223,13 @@ function drawHumanoid(ctx, L, P) {
   if (g.weapon && !swap) drawWeapon(ctx, g.weapon, fh, H, P, false);
   hand(fh, P.cast && wpnArm(true) && !g.weapon);
   shoulder(true, fh);
+  // the beard hangs in front of the near pauldron, which rises to the chin in the side view: drawn again
+  // over it from the mouth down (under a helmet, from below the jaw, so a cheek guard keeps its place)
+  if (FH_JAW[L.fhair] && !P.dead) {
+    const capped = !!(L.helm || L.hood || L.hat || (kit && kit.head));
+    ctx.save(); ctx.beginPath(); ctx.rect(hx - H, hy + hr * (capped ? 0.85 : 0.4), 2 * H, H); ctx.clip();
+    ctx.translate(hx, hy); drawFacialHair(ctx, L, hr, P, L.fhair, capped); if (L.tusks) drawTusks(ctx, L, hr, !!L.fem); ctx.restore(); // the tusks come up through it
+  }
   if (swap && shield) shieldOn(fh, false); // near arm: the shield's face, over the whole arm and its pauldron
   if (swap && orb) drawOrb(ctx, fh.x + 5, fh.y - 12, H, orb.color, t, orb.art, orb.q);
   if (P.cast && !P.fade) {
