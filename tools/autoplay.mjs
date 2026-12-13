@@ -137,7 +137,9 @@ function route(from, to) {
 }
 function dist(a, b) { const r = route(a, b); return r ? r.length : 999; }
 function stop() { G.Input.left = G.Input.right = false; }
-function walkTo(x) { stop(); if (G.footY(p) < G.GROUND - 10 && !p.air) G.Input.dropPressed = true; if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
+// (the ground's height: GROUND shares a const line, so loadGame does not expose it; footY of a unit on no ledge gives it)
+const GROUND_Y = G.footY({});
+function walkTo(x) { stop(); if (G.footY(p) < GROUND_Y - 10 && !p.air) G.Input.dropPressed = true; if (Math.abs(p.x - x) < 12) return true; if (x < p.x) G.Input.left = true; else G.Input.right = true; return false; }
 // returns true when standing at (screen, x)
 function goTo(screen, x) {
   if (Game.transition) { stop(); return false; }
