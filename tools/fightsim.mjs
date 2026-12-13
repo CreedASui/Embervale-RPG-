@@ -498,7 +498,7 @@ if (runs('rare')) {
       const rr = G.RARES[z];
       let wins = 0, tt = 0, hp = 0; const N = 5;
       for (let i = 0; i < N; i++) { const f = fight(cls, rr.lvl - 1, rr.id, rr.lvl, 240, 1, { pots: 0 }); wins += f.win; tt += f.t; hp += f.hpLeft; }
-      r[rr.name.replace(/^The /, '').split(' ')[0]] = `${wins}/${N} ${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%`;
+      r[rr.name.replace(/^(The|Old) /, '').split(' ')[0]] = `${wins}/${N} ${(tt / N).toFixed(0)}s ${Math.round((hp / N) * 100)}%`;
       if (wins < 3) rareLow.push(`${cls} vs ${rr.name}${rr.affix ? ` (${G.AFFIXES[rr.affix].name})` : ''} at level ${rr.lvl - 1}: ${wins}/${N}`);
     }
     rrow.push(r);

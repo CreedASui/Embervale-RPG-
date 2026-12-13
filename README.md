@@ -477,7 +477,7 @@ Old Ashkel, who died of thirst a hundred paces from it, fishes there still.
 
 The road to level 30 is measured by playing the whole game with each of the 27 talent trees,
 three seeded runs apiece (tools/scorecard.mjs): a bot that takes every quest in order and grinds
-until its level matches a quest's creatures reaches level 30 in about 14 and a half hours of game
+until its level matches a quest's creatures reaches level 30 in about 14 hours of game
 time with the median tree, and every tree within about a twentieth of that, healers and tanks
 included (a player who reads, explores and shops takes longer: tools/balance.mjs models about 18
 hours). Quests and creatures carry most of it; each
