@@ -4156,12 +4156,14 @@ for (const [id, m] of Object.entries(MOBS)) {
 // armour type, drawn: no deeper than the drawn trunk and a thin shell (KIT_THICK), no bigger a size than
 // KIT_LONG, and a broad race's chest at most a little deeper for its height than a man's; the slim races
 // wear theirs as before. A greatsword or a greatmace takes the two-handed blow (the blade level at
-// SWING_CONTACT, low past the body in the follow-through, the trunk turned into it, the front foot out);
+// SWING_CONTACT a little below level and still cutting down, already coming down in front when an
+// auto-attack's damage lands, low past the body in the follow-through, the trunk turned into it, the front
+// foot out, the wrists cocked and both fists on the grip, the stance eased in and out of a stride);
 // a one-hander, a staff and the off hand's stab keep theirs.
 {
   const R = loadGame(['js/render/units.js', 'js/render/hero.js', 'js/render/kitdata.js', 'js/render/herokit.js', 'js/render/heroback.js']);
   const mock = () => {
-    const t = { m: [1, 0, 0, 1, 0, 0], st: [], draws: [] };
+    const t = { m: [1, 0, 0, 1, 0, 0], st: [], draws: [], fists: [] };
     const mul = (a, b, c, d, e, f) => { const m = t.m; t.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
     const api = {
       save() { t.st.push(t.m.slice()); }, restore() { if (t.st.length) t.m = t.st.pop(); },
@@ -4169,6 +4171,8 @@ for (const [id, m] of Object.entries(MOBS)) {
       transform(a, b, c, d, e, f) { mul(a, b, c, d, e, f); }, setTransform(a, b, c, d, e, f) { t.m = [a, b, c, d, e, f]; }, resetTransform() { t.m = [1, 0, 0, 1, 0, 0]; },
       getTransform() { const m = t.m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; },
       drawImage(img, ...a) { t.draws.push({ img, a, m: t.m.slice() }); },
+      // a hand's fist (hand(): an ellipse 0.44 by 0.5 of the arm's width), where it lands and after which drawing
+      ellipse(x, y, rx, ry) { if (Math.abs(rx / ry - 0.88) < 1e-6) { const m = t.m; t.fists.push({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5], r: Math.hypot(m[0], m[1]) * ry, after: t.draws.length }); } },
       measureText() { return { width: 10 }; },
     };
     const grad = { addColorStop() {} };
@@ -4227,8 +4231,9 @@ for (const [id, m] of Object.entries(MOBS)) {
   for (const race of Object.keys(R.RACES)) for (const body of ['m', 'f']) {
     for (const sub of ['greatsword', 'greatmace']) {
       const at = (atk, more) => blade(race, body, sub, Object.assign({ atk }, more));
-      const level = at(0.5), low = at(0.66), up = at(0.26), rest = at(-1);
-      if (!(Math.abs(level - Math.PI / 2) < 0.12)) err(`two-handed: a ${race} ${body}'s ${sub} is not level with the enemy at the moment of contact (${level.toFixed(2)})`);
+      const level = at(0.5), low = at(0.66), up = at(0.26), rest = at(-1), hit = at(0.38);
+      if (!(level > 1.15 && level < 1.5)) err(`two-handed: a ${race} ${body}'s ${sub} is not a little below level, cutting down into the enemy, at the moment of contact (${level.toFixed(2)})`);
+      if (!(hit > 2.0 && hit < 2.7)) err(`two-handed: a ${race} ${body}'s ${sub} is not already coming down in front of the body when an auto-attack lands (SWING_HIT, ${hit.toFixed(2)})`);
       if (!(low > 0.6 && low < 1.25)) err(`two-handed: a ${race} ${body}'s ${sub} does not carry on low past the body (${low.toFixed(2)})`);
       const back = (up + 2 * Math.PI) % (2 * Math.PI); // past straight up (PI) and above level behind (3 PI / 2)
       if (!(back > 3.4 && back < 4.7)) err(`two-handed: a ${race} ${body}'s ${sub} is not raised up over the back shoulder in the wind-up (${back.toFixed(2)})`);
@@ -4239,6 +4244,43 @@ for (const [id, m] of Object.entries(MOBS)) {
       for (const more of [{ moving: true, walk: 1.3 }, { ride: true }, { air: true }]) if (at(0.5, more) == null) err(`two-handed: no ${sub} drawn in a blow ${JSON.stringify(more)}`);
     }
     for (const sub of ['sword', 'staff']) { const a = blade(race, body, sub, { atk: 0.66 }); if (a > 0.6 && a < 1.25) err(`two-handed: a ${sub} takes the two-handed blow`); }
+    // both fists on the grip, over the haft: the weapon hand at the grip and the off hand a fist behind it
+    // on the haft's line, clear of each other; a one-hander has only its own hand there
+    const fists = (sub, P) => {
+      const L = R.lookForPlayer({ race, cls: 'warrior', skin: '#e0b090', hair: '#553322', body, equip: {} });
+      L.gear = Object.assign({}, L.gear, { weapon: { sub, art: KEY[sub], q: 1 }, offhand: null, offWeapon: null });
+      const { t, ctx } = mock(); R.drawHumanoid(ctx, L, Object.assign({}, P0, P));
+      const i = t.draws.findIndex((q) => q.img === art[KEY[sub]]), d = t.draws[i];
+      return d ? { d, on: t.fists.filter((f) => f.after > i) } : null;
+    };
+    for (const atk of [0.2, 0.3, 0.38, 0.5, 0.62, 0.76]) for (const back of [false, true]) {
+      const f = fists('greatsword', { atk, back });
+      if (!f) { err(`two-handed: no greatsword drawn for a ${race} ${body} at ${atk}`); continue; }
+      const g = R.WEAPON_GRIP.greatsword1, m = f.d.m, dx = (g[2] - g[0]) * 200, dy = (g[3] - g[1]) * 200, ux = m[0] * dx + m[2] * dy, uy = m[1] * dx + m[3] * dy, ul = Math.hypot(ux, uy);
+      const hx = m[4], hy = m[5]; // the grip, where the weapon hand holds it (the painting is drawn about it)
+      const near = f.on.find((q) => Math.hypot(q.x - hx, q.y - hy) < q.r), off = f.on.find((q) => q !== near);
+      if (!near || !off) { err(`two-handed: a ${race} ${body} at ${atk}${back ? ' facing left' : ''} does not show both fists over the grip (${f.on.length})`); continue; }
+      const ox = off.x - hx, oy = off.y - hy, along = (ox * ux + oy * uy) / ul, across = Math.abs(ox * uy - oy * ux) / ul;
+      if (!(along < -near.r * 1.4 && along > -near.r * 3.2 && across < near.r * 0.6)) err(`two-handed: a ${race} ${body}'s off hand at ${atk} is not on the haft a fist behind the weapon hand (along ${(along / near.r).toFixed(2)}, across ${(across / near.r).toFixed(2)} fists)`);
+    }
+    const one = fists('sword', { atk: 0.5 });
+    if (!one || one.on.length !== 1) err(`two-handed: a one-handed sword shows ${one ? one.on.length : 0} fists over its grip`);
+  }
+  // the wrists stay cocked through the blow (the blade across the forearm, not along it, so the off hand
+  // shows on the grip below the weapon hand)
+  for (let k = 0.14; k <= 0.8; k += 0.01) {
+    const p = R.twoHandPose(k, 0.2), cock = p.wa - p.ua - p.el;
+    if (!(cock > 0.4)) { err(`two-handed: at ${k.toFixed(2)} the blade runs along the forearm (${cock.toFixed(2)}), hiding the off hand`); break; }
+  }
+  // stepping off or stopping mid-blow: the hand (and with it the legs, the hips and the lean) moves part
+  // of the way at each eased step of P.stand (js/render/render.js), never all at once
+  {
+    const L = R.lookForPlayer({ race: 'orc', cls: 'warrior', skin: '#e0b090', hair: '#553322', body: 'm', equip: {} });
+    L.gear = Object.assign({}, L.gear, { weapon: { sub: 'greatsword', art: KEY.greatsword, q: 1 }, offhand: null, offWeapon: null });
+    const at = (stand) => { const { t, ctx } = mock(); R.drawHumanoid(ctx, L, Object.assign({}, P0, { atk: 0.55, moving: true, walk: 1.3, stand })); const d = t.draws.find((q) => q.img === art[KEY.greatsword]); return d.m; };
+    const a = at(0), b = at(0.5), c = at(1), gap = Math.hypot(c[4] - a[4], c[5] - a[5]);
+    if (!(gap > 1 && Math.hypot(b[4] - a[4], b[5] - a[5]) < gap * 0.85 && Math.hypot(c[4] - b[4], c[5] - b[5]) < gap * 0.85)) err('two-handed: half eased between a stride and a stand, the blow jumps to one or the other');
+    if (!/P\.stand = st\.k/.test(fs.readFileSync(new URL('../js/render/render.js', import.meta.url), 'utf8'))) err('two-handed: the hero\'s stance in a blow is not eased (render.js P.stand)');
   }
   const pose = R.twoHandPose(0.5, 0.2); // SWING_CONTACT (js/core/player.js)
   if (!(pose.lunge > 0.95 && pose.lean > 0.1)) err('two-handed: at the moment of contact the trunk turns into the blow and the front foot is planted');

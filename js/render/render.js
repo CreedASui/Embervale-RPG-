@@ -721,6 +721,11 @@ const Render = {
       else if (ca.k > 0.02 && p.alive && P.atk < 0 && !P.work && P.climb == null) P = Object.assign({}, P, { cast: true, fade: true, castColor: ca.color });
       else ca.k = P.cast ? ca.k : 0;
       if (P.cast) P = Object.assign({}, P, { aim: ca.k * ca.k * (3 - 2 * ca.k) });
+      // standing or on the move, eased over a few frames: a two-handed blow plants its front foot only
+      // standing, and stepping off or stopping mid-blow blends the legs and the lean (drawHumanoid)
+      const st = this.twoStand || (this.twoStand = { k: 1 });
+      st.k = clamp(st.k + (P.moving || P.air || P.ride ? -9 : 9) * Math.min(0.05, this.dt ?? 0.016), 0, 1);
+      P.stand = st.k;
       if (p.alive && P.climb != null) {
         // on a rope: 12 cached frames of the climb, seen from behind, the rope in the hands
         const f = Math.floor((((P.climb % TAU) + TAU) % TAU) / TAU * 12) % 12;
