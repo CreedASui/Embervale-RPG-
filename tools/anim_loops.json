@@ -353,5 +353,29 @@
  },
  "npc_warden_tb1_idle": {
   "frames": 16
+ },
+ "npc_t_af_idle": {
+  "frames": 16
+ },
+ "npc_wendeline_idle": {
+  "frames": 16
+ },
+ "npc_ilse_idle": {
+  "frames": 16
+ },
+ "npc_mabb_idle": {
+  "frames": 16
+ },
+ "npc_ottar_idle": {
+  "frames": 16
+ },
+ "npc_brindle_idle": {
+  "frames": 16
+ },
+ "npc_qm_af2_idle": {
+  "frames": 16
+ },
+ "npc_warden_af2_idle": {
+  "frames": 16
  }
 }

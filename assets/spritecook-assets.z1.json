@@ -1,0 +1,497 @@
+[
+ {
+  "asset_id": "b9a290ff-a27a-4c87-9fe9-82329ae26eca",
+  "label": "Amberfall backdrop amberheart",
+  "file": "assets/bg/amberheart.webp"
+ },
+ {
+  "asset_id": "4e7f803a-4cc9-49bc-bfde-eed6c20bf882",
+  "label": "Amberfall backdrop amberwood",
+  "file": "assets/bg/autumn.webp"
+ },
+ {
+  "asset_id": "d34b621f-eb81-4095-bd5c-23e1818220a1",
+  "label": "Amberfall backdrop fells",
+  "file": "assets/bg/fells.webp"
+ },
+ {
+  "asset_id": "bbb69098-c7cc-407e-ad85-bc2b92a5dd99",
+  "label": "Amberfall backdrop henge",
+  "file": "assets/bg/henge.webp"
+ },
+ {
+  "asset_id": "6fc29ce9-8d42-4f5b-a45e-b3df2a05decd",
+  "label": "Amberfall backdrop sapgrove",
+  "file": "assets/bg/sapgrove.webp"
+ },
+ {
+  "asset_id": "3f9cfbb2-6b3a-42eb-97c8-7ae70ad86761",
+  "label": "Amberfall backdrop town_lantern",
+  "file": "assets/bg/town_lantern.webp"
+ },
+ {
+  "asset_id": "0c4b0a05-0ab5-4826-a855-ae5cb9cd4974",
+  "label": "Amberfall lair entrance (hollow maple stump)",
+  "file": "assets/buildings/hollowroot.webp"
+ },
+ {
+  "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
+  "label": "Amberfall zone kit sheet: plat_autumn_L",
+  "file": "assets/buildings/plat_autumn_L.webp"
+ },
+ {
+  "asset_id": "2665708c-635a-400a-9378-dc80947dc041",
+  "label": "Amberfall short ledge (a short mossy log, redone to match the long ones): plat_autumn_S",
+  "file": "assets/buildings/plat_autumn_S.webp"
+ },
+ {
+  "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
+  "label": "Amberfall zone kit sheet: plat_autumn_XL",
+  "file": "assets/buildings/plat_autumn_XL.webp"
+ },
+ {
+  "asset_id": "62dfb308-dff8-4a9e-a23c-515db2cec8f3",
+  "label": "Amberfall attack animation, bracken_lynx (group g1)",
+  "file": "assets/mobs/anim/bracken_lynx_attack.webp"
+ },
+ {
+  "asset_id": "62f38187-adf2-4493-b264-a637fd2b21db",
+  "label": "Amberfall death animation, bracken_lynx (group g1)",
+  "file": "assets/mobs/anim/bracken_lynx_death.webp"
+ },
+ {
+  "asset_id": "569b907a-0278-43d7-885d-334423632fff",
+  "label": "Amberfall walk animation, bracken_lynx (group g1)",
+  "file": "assets/mobs/anim/bracken_lynx_walk.webp"
+ },
+ {
+  "asset_id": "62dfb308-dff8-4a9e-a23c-515db2cec8f3",
+  "label": "Amberfall attack animation, coven_tapper (group g1)",
+  "file": "assets/mobs/anim/coven_tapper_attack.webp"
+ },
+ {
+  "asset_id": "62f38187-adf2-4493-b264-a637fd2b21db",
+  "label": "Amberfall death animation, coven_tapper (group g1)",
+  "file": "assets/mobs/anim/coven_tapper_death.webp"
+ },
+ {
+  "asset_id": "569b907a-0278-43d7-885d-334423632fff",
+  "label": "Amberfall walk animation, coven_tapper (group g1)",
+  "file": "assets/mobs/anim/coven_tapper_walk.webp"
+ },
+ {
+  "asset_id": "62dfb308-dff8-4a9e-a23c-515db2cec8f3",
+  "label": "Amberfall attack animation, duskwing_moth (group g1)",
+  "file": "assets/mobs/anim/duskwing_moth_attack.webp"
+ },
+ {
+  "asset_id": "62f38187-adf2-4493-b264-a637fd2b21db",
+  "label": "Amberfall death animation, duskwing_moth (group g1)",
+  "file": "assets/mobs/anim/duskwing_moth_death.webp"
+ },
+ {
+  "asset_id": "569b907a-0278-43d7-885d-334423632fff",
+  "label": "Amberfall walk animation, duskwing_moth (group g1)",
+  "file": "assets/mobs/anim/duskwing_moth_walk.webp"
+ },
+ {
+  "asset_id": "b63d2954-e48c-4cb3-aaf0-fcc73fb419d2",
+  "label": "Amberfall attack animation, hearthorn (group g2)",
+  "file": "assets/mobs/anim/hearthorn_attack.webp"
+ },
+ {
+  "asset_id": "e26d2dc5-61c3-4f34-a43e-7ecd08b64109",
+  "label": "Amberfall death animation, hearthorn (group g2)",
+  "file": "assets/mobs/anim/hearthorn_death.webp"
+ },
+ {
+  "asset_id": "47834b15-f5ef-465e-a5d2-91dbff3b0a82",
+  "label": "Amberfall walk animation, hearthorn (group g2)",
+  "file": "assets/mobs/anim/hearthorn_walk.webp"
+ },
+ {
+  "asset_id": "62dfb308-dff8-4a9e-a23c-515db2cec8f3",
+  "label": "Amberfall attack animation, leafdrift_sprite (group g1)",
+  "file": "assets/mobs/anim/leafdrift_sprite_attack.webp"
+ },
+ {
+  "asset_id": "62f38187-adf2-4493-b264-a637fd2b21db",
+  "label": "Amberfall death animation, leafdrift_sprite (group g1)",
+  "file": "assets/mobs/anim/leafdrift_sprite_death.webp"
+ },
+ {
+  "asset_id": "569b907a-0278-43d7-885d-334423632fff",
+  "label": "Amberfall walk animation, leafdrift_sprite (group g1)",
+  "file": "assets/mobs/anim/leafdrift_sprite_walk.webp"
+ },
+ {
+  "asset_id": "b63d2954-e48c-4cb3-aaf0-fcc73fb419d2",
+  "label": "Amberfall attack animation, mother_sallow (group g2)",
+  "file": "assets/mobs/anim/mother_sallow_attack.webp"
+ },
+ {
+  "asset_id": "e26d2dc5-61c3-4f34-a43e-7ecd08b64109",
+  "label": "Amberfall death animation, mother_sallow (group g2)",
+  "file": "assets/mobs/anim/mother_sallow_death.webp"
+ },
+ {
+  "asset_id": "47834b15-f5ef-465e-a5d2-91dbff3b0a82",
+  "label": "Amberfall walk animation, mother_sallow (group g2)",
+  "file": "assets/mobs/anim/mother_sallow_walk.webp"
+ },
+ {
+  "asset_id": "2b160a77-95db-4455-a92f-1a7c3524c4ca",
+  "label": "Amberfall idle animation, npc_brindle (group n2)",
+  "file": "assets/mobs/anim/npc_brindle_idle.webp"
+ },
+ {
+  "asset_id": "5f616add-06e3-4f22-8d65-204a0f92d641",
+  "label": "Amberfall idle animation, npc_ilse (group n1)",
+  "file": "assets/mobs/anim/npc_ilse_idle.webp"
+ },
+ {
+  "asset_id": "5f616add-06e3-4f22-8d65-204a0f92d641",
+  "label": "Amberfall idle animation, npc_mabb (group n1)",
+  "file": "assets/mobs/anim/npc_mabb_idle.webp"
+ },
+ {
+  "asset_id": "2b160a77-95db-4455-a92f-1a7c3524c4ca",
+  "label": "Amberfall idle animation, npc_ottar (group n2)",
+  "file": "assets/mobs/anim/npc_ottar_idle.webp"
+ },
+ {
+  "asset_id": "2b160a77-95db-4455-a92f-1a7c3524c4ca",
+  "label": "Amberfall idle animation, npc_qm_af2 (group n2)",
+  "file": "assets/mobs/anim/npc_qm_af2_idle.webp"
+ },
+ {
+  "asset_id": "5f616add-06e3-4f22-8d65-204a0f92d641",
+  "label": "Amberfall idle animation, npc_t_af (group n1)",
+  "file": "assets/mobs/anim/npc_t_af_idle.webp"
+ },
+ {
+  "asset_id": "2b160a77-95db-4455-a92f-1a7c3524c4ca",
+  "label": "Amberfall idle animation, npc_warden_af2 (group n2)",
+  "file": "assets/mobs/anim/npc_warden_af2_idle.webp"
+ },
+ {
+  "asset_id": "5f616add-06e3-4f22-8d65-204a0f92d641",
+  "label": "Amberfall idle animation, npc_wendeline (group n1)",
+  "file": "assets/mobs/anim/npc_wendeline_idle.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: bracken_lynx",
+  "file": "assets/mobs/bracken_lynx.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: coven_tapper",
+  "file": "assets/mobs/coven_tapper.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: duskwing_moth",
+  "file": "assets/mobs/duskwing_moth.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: hearthorn",
+  "file": "assets/mobs/hearthorn.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: leafdrift_sprite",
+  "file": "assets/mobs/leafdrift_sprite.webp"
+ },
+ {
+  "asset_id": "0fc476c3-b1df-4c03-98b0-9e9e74be3749",
+  "label": "Amberfall creature sheet: mother_sallow",
+  "file": "assets/mobs/mother_sallow.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_brindle",
+  "file": "assets/mobs/npc_brindle.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_ilse",
+  "file": "assets/mobs/npc_ilse.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_mabb",
+  "file": "assets/mobs/npc_mabb.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_ottar",
+  "file": "assets/mobs/npc_ottar.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_qm_af2",
+  "file": "assets/mobs/npc_qm_af2.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_t_af",
+  "file": "assets/mobs/npc_t_af.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_warden_af2",
+  "file": "assets/mobs/npc_warden_af2.webp"
+ },
+ {
+  "asset_id": "7841f12f-9083-404d-8efb-4ac7c6e15bdd",
+  "label": "Amberfall townsfolk sheet: npc_wendeline",
+  "file": "assets/mobs/npc_wendeline.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_sapgrove_resin",
+  "file": "assets/props/dc_sapgrove_resin.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: g_coven_tap",
+  "file": "assets/props/g_coven_tap.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: g_waylamp",
+  "file": "assets/props/g_waylamp.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: g_witch_charm",
+  "file": "assets/props/g_witch_charm.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: q_amber_drop",
+  "file": "assets/props/q_amber_drop.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: q_coven_ledger",
+  "file": "assets/props/q_coven_ledger.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: q_lynx_pelt",
+  "file": "assets/props/q_lynx_pelt.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: q_moth_dust",
+  "file": "assets/props/q_moth_dust.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: q_ox_bell",
+  "file": "assets/props/g_bellwether.webp"
+ },
+ {
+  "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
+  "label": "Amberfall zone kit sheet: sign_zone_autumn",
+  "file": "assets/props/sign_zone_autumn.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: signpost_autumn",
+  "file": "assets/props/signpost_autumn.webp"
+ },
+ {
+  "asset_id": "f89e2780-6611-49be-90b1-3362bbe2f104",
+  "label": "Amberfall zone kit sheet: std_amberfall",
+  "file": "assets/props/std_amberfall.webp"
+ },
+ {
+  "asset_id": "79baab4b-969e-4922-9bf0-a2cc3bdc0a43",
+  "label": "Amberfall backdrop amberwood_up",
+  "file": "assets/bg/autumn_up.webp"
+ },
+ {
+  "asset_id": "dc56246a-2e0f-4762-87eb-7c754d9d4dd4",
+  "label": "Amberfall backdrop fells_up",
+  "file": "assets/bg/fells_up.webp"
+ },
+ {
+  "asset_id": "eb7485ca-eec4-48b8-8380-a38e8ab7f2b0",
+  "label": "Amberfall backdrop henge_up",
+  "file": "assets/bg/henge_up.webp"
+ },
+ {
+  "asset_id": "bf82a48e-cdb7-497c-944e-3624835231b1",
+  "label": "Amberfall backdrop sapgrove_up",
+  "file": "assets/bg/sapgrove_up.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_bracken",
+  "file": "assets/props/dc_amberwood_bracken.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_gourds",
+  "file": "assets/props/dc_amberwood_gourds.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_lantern",
+  "file": "assets/props/dc_amberwood_lantern.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_leafpile",
+  "file": "assets/props/dc_amberwood_leafpile.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_log",
+  "file": "assets/props/dc_amberwood_log.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_amberwood_sapling",
+  "file": "assets/props/dc_amberwood_sapling.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_birch",
+  "file": "assets/props/dc_fells_birch.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_cairn",
+  "file": "assets/props/dc_fells_cairn.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_gate",
+  "file": "assets/props/dc_fells_gate.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_heather",
+  "file": "assets/props/dc_fells_heather.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_fells_wall",
+  "file": "assets/props/dc_fells_wall.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_bowl",
+  "file": "assets/props/dc_henge_bowl.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_charm",
+  "file": "assets/props/dc_henge_charm.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_shrine",
+  "file": "assets/props/dc_henge_shrine.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_henge_stone",
+  "file": "assets/props/dc_henge_stone.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_apples",
+  "file": "assets/props/dc_lantern_apples.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_cart",
+  "file": "assets/props/dc_lantern_cart.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_hay",
+  "file": "assets/props/dc_lantern_hay.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_pole",
+  "file": "assets/props/dc_lantern_pole.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_press",
+  "file": "assets/props/dc_lantern_press.webp"
+ },
+ {
+  "asset_id": "3d3ac042-9988-43e5-bebc-c309a99e5b00",
+  "label": "Amberfall decor sheet B: dc_lantern_pumpkins",
+  "file": "assets/props/dc_lantern_pumpkins.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_bucket",
+  "file": "assets/props/dc_sapgrove_bucket.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_rack",
+  "file": "assets/props/dc_sapgrove_rack.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_roots",
+  "file": "assets/props/dc_sapgrove_roots.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_sapgrove_stump",
+  "file": "assets/props/dc_sapgrove_stump.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_set_covencamp",
+  "file": "assets/props/dc_set_covencamp.webp"
+ },
+ {
+  "asset_id": "38d99c43-5ce6-4db5-a1ba-3dde94221c7f",
+  "label": "Amberfall decor sheet A: dc_set_hayrick",
+  "file": "assets/props/dc_set_hayrick.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_amber_mote",
+  "file": "assets/props/lf_amber_mote.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_leaf_birch",
+  "file": "assets/props/lf_leaf_birch.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel1",
+  "file": "assets/props/lf_squirrel1.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel2",
+  "file": "assets/props/lf_squirrel2.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel3",
+  "file": "assets/props/lf_squirrel3.webp"
+ },
+ {
+  "asset_id": "87fd4099-553f-478c-a38f-5120ac991383",
+  "label": "Amberfall life and quest sheet: lf_squirrel4",
+  "file": "assets/props/lf_squirrel4.webp"
+ }
+]

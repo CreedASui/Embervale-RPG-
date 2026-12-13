@@ -10,6 +10,7 @@ const THEMES = {
   beach: { sky: ['#58b2ee', '#c8eeff'], sun: '#fffbe0', sea: '#2a8cc4', far: '#7ab0c8', top: '#efdba0', ground: '#e2c98a', dirt: '#c8a868', tree: 'palm', leaf: ['#3a8a3a', '#4a9a40'], clouds: 1 },
   swamp: { sky: ['#2e3c30', '#76866a'], far: '#3a4a36', mid: '#2a3a28', top: '#4a5a2c', ground: '#3a4426', dirt: '#2a2a1a', water: '#3e5034', tree: 'swamp', leaf: ['#3a5a2a', '#4a6a30'], fog: 'rgba(150,190,120,0.2)' },
   jungle: { sky: ['#3f8a8a', '#c8f0d0'], sun: '#fff8d0', far: '#2f6a4a', mid: '#1f5236', top: '#4a9a3a', ground: '#2f6a2a', dirt: '#4a3420', tree: 'palm', leaf: ['#1e6a2e', '#2a7a34', '#38903a'], fog: 'rgba(200,240,210,0.14)', clouds: 1 },
+  autumn: { sky: ['#e8a060', '#fce0b0'], sun: '#fff0c8', far: '#b0603a', mid: '#8a4a2a', top: '#c8843a', ground: '#8a5a2a', dirt: '#5a3a1e', tree: 'oak', leaf: ['#c8602a', '#d8842a', '#b8401a'], fog: 'rgba(255,220,170,0.12)', clouds: 1 },
   volcanic: { sky: ['#2a0c0a', '#a8401a'], far: '#2a1614', mid: '#1e1010', top: '#4a3632', ground: '#342826', dirt: '#241a18', tree: 'rock', lava: '#ff5a1a', embers: 1 },
   snow: { sky: ['#86acd6', '#e2f0ff'], sun: '#ffffff', far: '#d0deec', mid: '#a8bcd0', top: '#ffffff', ground: '#e8f0f8', dirt: '#b8c6d6', tree: 'snowpine', leaf: ['#2a4a3a', '#33584a'], snow: 1, clouds: 1 },
   sky: { sky: ['#3a2a7a', '#e8a0c8'], sun: '#fff0ff', far: '#6a5aa8', mid: '#4a4a8a', top: '#9ad0c0', ground: '#5a7a8a', dirt: '#3a3a5a', tree: 'rock', clouds: 1 },
@@ -33,10 +34,12 @@ const PAINTED_BG = {
   orchard: 0.89, wallow: 0.89, barrows: 0.89, shoals: 0.9, rotwood: 0.9, glass: 0.9, tundra: 0.9, prism: 0.9,
   jungle: 0.885, zigg: 0.9, falls: 0.895, sunken: 0.89, // Thunderfern Basin: the trail, the causeway, the cascades and the Basin King's hall
   rift: 0.84, // the Rift Terrace, the echo's hall and the Star-Eater's Crater
+  autumn: 0.88, sapgrove: 0.9, fells: 0.9, henge: 0.9, amberheart: 0.9, // Amberfall Wolds: the climb, the tapped grove, the fells, the stair and the Old Amber's heart
 };
 const BG_IMAGES = {};
 // Towns have their own paintings with the buildings in them (assets/bg/town_<kind>.webp).
 const PAINTED_TOWN = { abbey: 0.84, tents: 0.85, village: 0.92, port: 0.86, stilts: 0.89, forge: 0.88, lodge: 0.9, skyport: 0.87, canopy: 0.92 };
+PAINTED_TOWN.lantern = 0.9; // Lanternfold, Amberfall Wolds
 const TOWN_IMAGES = {};
 
 function loadPaintedBackdrops(onLoad) {
@@ -65,6 +68,7 @@ const BG_UP = {
   meadow: 208, orchard: 96, forest: 56, graveyard: 56, barrows: 56, beach: 128, cave: 56, shoals: 156,
   savanna: 200, wallow: 160, swamp: 56, rotwood: 212, volcanic: 56, glass: 60, jungle: 156, zigg: 64,
   falls: 208, snow: 216, citadel: 128, tundra: 68, sky: 108, prism: 56,
+  autumn: 80, sapgrove: 56, fells: 200, henge: 60,
 };
 // Only the current screen's is held (each is about 3 MB decoded): { key, img, ok }.
 const BG_UP_NOW = { key: null, img: null, ok: false };
@@ -125,10 +129,12 @@ function buildBackdropUp(sc, k) {
 const ROPE_H = 300;
 const ROPE_CX = { rope_hemp: 0.473, rope_vine: 0.494, rope_chain: 0.471 };
 const PLAT_TOP = {'plat_beach_L': 0.091, 'plat_beach_S': 0.086, 'plat_forest_L': 0.286, 'plat_forest_S': 0.217, 'plat_meadow_L': 0.159, 'plat_meadow_S': 0.16, 'plat_savanna_L': 0.283, 'plat_savanna_S': 0.224, 'plat_sky_L': 0.107, 'plat_sky_S': 0.121, 'plat_snow_L': 0.087, 'plat_snow_S': 0.078, 'plat_stone_L': 0.07, 'plat_stone_S': 0.06, 'plat_swamp_L': 0.196, 'plat_swamp_S': 0.17, 'plat_volcanic_L': 0.075, 'plat_volcanic_S': 0.1, 'plat_meadow_XL': 0.162, 'plat_forest_XL': 0.308, 'plat_swamp_XL': 0.204, 'plat_savanna_XL': 0.285, 'plat_beach_XL': 0.084, 'plat_snow_XL': 0.098, 'plat_volcanic_XL': 0.056, 'plat_stone_XL': 0.069, 'plat_sky_XL': 0.091};
+Object.assign(PLAT_TOP, { plat_autumn_L: 0.19, plat_autumn_S: 0.17, plat_autumn_XL: 0.175 }); // Amberfall Wolds
 const BUILDING_ART = ['farm', 'camp_bandit', 'camp_raider', 'camp_ogre', 'hut', 'ruins_temple', 'ruins_fort', 'wreck', 'cave', 'crypt', 'gate', 'burrow',
   'bridge', 'cliff', 'hullcrack', 'web', 'web1', 'web2', 'web3', 'bones1', 'bones2', 'bones3', 'bones4', 'coral1', 'coral2', 'coral3', 'coral4',
   'shroom1', 'shroom2', 'shroom3', 'shroom4', 'flowers1', 'flowers2', 'flowers3', 'flowers4', 'bridge_rail', 'magma',
   ...Object.keys(PLAT_TOP), ...Object.keys(ROPE_CX)];
+BUILDING_ART.push('hollowroot'); // the Heart of the Old Amber's way in
 const BLD = {};
 const BLD_TINT = {};
 // Small world props: the town bank chest, ore veins and herbs (assets/props).
@@ -143,6 +149,9 @@ const PROP_ART = ['chest', 'anvil', ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((t) => [
   ...['savanna', 'forest', 'beach', 'swamp', 'volcanic', 'snow', 'sky', 'jungle'].map((k) => 'signpost_' + k), 'sign_zone_forest', 'sign_zone_volcanic', 'sign_zone_jungle',
   // the legend systems: town standards carried on the back, the Rift gate and cache, the trial arch
   ...['brightvale', 'scorchfield', 'greywood', 'saltmarsh', 'duskfen', 'cinderpeak', 'thunderfern', 'frostspire', 'starfall'].map((z) => 'std_' + z), 'riftgate', 'riftcache', 'trialarch'];
+// Amberfall Wolds: its quest finds and things on the ground, its signs and its town standard
+PROP_ART.push(...['amber_drop', 'lynx_pelt', 'moth_dust', 'coven_ledger'].map((k) => 'q_' + k), ...['waylamp', 'coven_tap', 'bellwether', 'witch_charm'].map((k) => 'g_' + k),
+  'signpost_autumn', 'sign_zone_autumn', 'std_amberfall');
 function loadBuildings(onLoad) {
   if (typeof Image === 'undefined') return;
   for (const id of BUILDING_ART) {

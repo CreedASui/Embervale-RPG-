@@ -56,6 +56,7 @@ const Life = {
         else if (a.t === 'cr') K.fly.forEach((f) => this.ask(f));
         else if (a.t === 'crab') ['crab1', 'crab2', 'crab3', 'crab4'].forEach((f) => this.ask(f));
         else if (a.t === 'frog') { this.ask('frog1'); this.ask('frog2'); }
+        else if (a.t === 'squirrel') ['squirrel1', 'squirrel2', 'squirrel3', 'squirrel4'].forEach((f) => this.ask(f));
         else if (a.t === 'gust') { this.ask('snow_streak'); this.ask('snow_curl'); }
         else if (a.t === 'fa' || a.t === 'ri') this.ask(a.s);
         else if (a.t === 'smoke') ['smoke1', 'smoke2', 'smoke3', 'smoke4'].forEach((f) => this.ask(f));
@@ -132,6 +133,14 @@ const Life = {
       else if (a.t === 'crab') this.crab(ctx, a, T);
       else if (a.t === 'frog') this.frog(ctx, a, T);
     }
+  },
+
+  // Squirrels: over the things standing on the ground (signs, lamp posts, ore veins), so one that stops beside
+  // a post is not hidden behind it; still behind the townsfolk, the creatures and the hero (js/render/render.js).
+  drawGround(ctx) {
+    if (!this.glow || this.sc !== Game.screen || Settings.calm) return;
+    const T = Game.t;
+    for (const a of this.list) if (a.t === 'squirrel') this.squirrel(ctx, a, T);
   },
 
   // ---------------------------------------------------------------- in front of them
@@ -287,6 +296,15 @@ const Life = {
       const u = f / 0.42, x = right ? a.x + a.d * u : a.x + a.d * (1 - u);
       this.spr(ctx, 'frog2', x, a.y - 6 - Math.sin(u * Math.PI) * 11, 1, !right, 0);
     } else this.spr(ctx, 'frog1', right ? a.x + a.d : a.x, a.y, 1, !right, 0);
+  },
+
+  // A squirrel: a bounding dash, a sit with its tail up, a dash back. The stretched leap rides a little high.
+  squirrel(ctx, a, T) {
+    const len = a.x1 - a.x0, per = 7 + len / 40, tt = (T / per + a.ph) % 1, back = tt >= 0.5, f = back ? tt - 0.5 : tt, run = 0.16;
+    const u = f < run ? f / run : 1, x = back ? a.x1 - len * u : a.x0 + len * u;
+    if (f >= run) { this.spr(ctx, 'squirrel1', x, a.y, 1, back, 0); return; }
+    const k = Math.floor(T * 11 + a.ph * 7) % 3;
+    this.spr(ctx, 'squirrel' + (2 + k), x, a.y - (k === 1 ? 3 : 0), 1, back, 0);
   },
 
   // Four puffs climbing from a chimney, growing and thinning.
