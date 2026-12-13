@@ -2968,10 +2968,10 @@ for (const [id, m] of Object.entries(MOBS)) {
     if (sh.res !== 0) err('only a Dawnknight\'s swings restore mana');
     if (!/Weapon blows restore mana/.test(H.CLASSES.paladin.desc)) err('the Dawnknight\'s description tells of its mana from blows');
 
-    // Plated Faith: a blow that strikes restores 1.6% of the mana per rank, once a second
+    // Plated Faith: a blow that strikes restores 2.6% of the mana per rank, once a second
     const bw = hero('paladin', { p_tough: 3 }, 20), bm = mob(bw, 10);
     H.mobHit(bm, bw, 1); H.mobHit(bm, bw, 1);
-    if (!near(bw.res, bw.st.maxRes * 0.016 * 3)) err(`Plated Faith gives ${(bw.st.maxRes * 0.048).toFixed(1)} mana a second from blows: ${bw.res}`);
+    if (!near(bw.res, bw.st.maxRes * 0.026 * 3)) err(`Plated Faith gives ${(bw.st.maxRes * 0.078).toFixed(1)} mana a second from blows: ${bw.res}`);
     const nf = hero('paladin', {}, 20), nm = mob(nf, 10); H.mobHit(nm, nf, 1);
     if (nf.res !== 0) err('without Plated Faith blows taken give no mana');
     // gear that lifts Plated Faith past its ranks lifts the armor, not the mana it gives back
@@ -2980,7 +2980,22 @@ for (const [id, m] of Object.entries(MOBS)) {
     H.recalcPlayer(gw); gw.res = 0;
     if (!(H.tal(gw, 'manaGuard') > 0.1) || !(H.tal(gw, 'armor') > 0.5)) err(`test setup: gear should lift Plated Faith to 8 ranks: ${H.tal(gw, 'manaGuard')}`);
     H.mobHit(gm, gw, 1);
-    if (!near(gw.res, gw.st.maxRes * H.MANA_GUARD_MAX) || H.MANA_GUARD_MAX !== 0.048) err(`Plated Faith lifted by gear still gives back at most 4.8% of the bar: ${gw.res} of ${gw.st.maxRes}`);
+    if (!near(gw.res, gw.st.maxRes * H.MANA_GUARD_MAX) || H.MANA_GUARD_MAX !== 0.078) err(`Plated Faith lifted by gear still gives back at most 7.8% of the bar: ${gw.res} of ${gw.st.maxRes}`);
+    // ranks gear lifts a talent by count as gear: with the gear's own cuts they can at most halve
+    // what the learned ranks leave of a cooldown (Lance of the Just at eight ranks would take 24 sec
+    // off Solar Lance's 20)
+    const lj = hero('paladin', { p_tough: 3, p_vigor: 2, p_just: 3 }, 20), lance = H.ABIL.p_hammer;
+    if (H.playerCd(lj, lance) !== lance.cd - 9) err(`three ranks of Lance of the Just take 9 sec off Solar Lance: ${H.playerCd(lj, lance)}`);
+    lj.equip.neck = { uid: 'lj', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { tl_p_just: 5 } };
+    H.recalcPlayer(lj);
+    if (!(H.tal(lj, 'cd_p_hammer') >= 24)) err(`test setup: gear should lift Lance of the Just to 8 ranks: ${H.tal(lj, 'cd_p_hammer')}`);
+    if (H.playerCd(lj, lance) !== (lance.cd - 9) / 2) err(`gear-lifted ranks take at most half of what the talent's own ranks leave of Solar Lance's cooldown: ${H.playerCd(lj, lance)}`);
+    // and so does a cooldown cut rolled on gear: it halves what the talents leave, not the base
+    lj.equip.neck = { uid: 'lj', kind: 'equip', slot: 'neck', sub: 'neck', ilvl: 20, q: 3, req: 1, stats: {}, fx: { cd_p_hammer: 15 } };
+    H.recalcPlayer(lj);
+    if (H.playerCd(lj, lance) !== (lance.cd - 9) / 2) err(`gear's cooldown cut halves at most what talents leave of Solar Lance: ${H.playerCd(lj, lance)}`);
+    lj.equip.neck.fx = { cd_p_hammer: 3 }; H.recalcPlayer(lj);
+    if (H.playerCd(lj, lance) !== lance.cd - 12) err(`a small cooldown cut on gear counts in full: ${H.playerCd(lj, lance)}`);
 
     // the refunds: 30% of the spell's cost (ECHO_REFUND)
     const flush = () => { for (const tm of Game.timers.splice(0)) H.withAbCtx(tm.ab, tm.fn); };

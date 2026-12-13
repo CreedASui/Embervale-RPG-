@@ -151,7 +151,9 @@ your own level when the creature stood a level or two below you, and a weapon co
 you fight with (a two-hander for a two-hander). Potions are a find rather than a
 wage: quests give a potion or two of each kind, and the town merchants and alchemists keep you supplied. The
 talent effects on a hero's own finds name a talent they have learned four times in five; one for a
-talent not learned shows grey and counts for little toward the upgrade arrow. Held up against what
+talent not learned shows grey and counts for little toward the upgrade arrow. Talents keep their
+full cut of a cooldown or a cast time; gear, and the ranks it lifts a talent by, can at most halve
+what they leave. Held up against what
 you wear, a piece gives its verdict first (an upgrade for your build, or weaker), then the ring it
 would replace and the effects gained and lost. A two-hander is held up against the weapon and the
 shield or off-hand piece it takes off together; a one-hander that only beats your second weapon is
@@ -368,9 +370,11 @@ hours). Quests and creatures carry most of it; each
 herb or ore node is worth a couple of kills of experience, and crafting and daily bounties add
 more, so gathering as you go through a zone keeps your professions in step with your level.
 The first levels come every few minutes and ask a little more each time, with no sudden step,
-up to level 7. Each tree's pace is evened out by a small damage trim or boost; a trim comes in as
+up to level 7. Each tree's pace is evened out by a small damage trim or boost, set by the tree that
+holds most of a hero's points (spare points elsewhere buy talents, not pace); a trim comes in as
 the tree's points build up and is whole by the row that teaches its spell, so a new hero fights at
-full strength.
+full strength, and a trimmed caster pays as much less mana for a spell, so it fights its trim out
+rather than sitting it out.
 
 ## Classes
 
@@ -439,7 +443,8 @@ node tests/smoke.mjs         browser test (Playwright): plays, opens every windo
 node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, deeds
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures, packs of three, every boss (with the
-                             median boss fight against its 35-60 s target) and every land's rare a level under it
+                             median boss fight against its 35-60 s target, then again with no potions) and every
+                             land's rare a level under it
                              with no potions (TALENTS=0|1|2 picks a tree, armed and played as tools/spec.mjs says;
                              SEED=n makes the tables repeatable; DPS=class,level, PETS=class,level and
                              MANA=class,level measure one class, PACK=n fights n creatures at once there and in
@@ -447,7 +452,8 @@ node tools/fightsim.mjs      every class against same-level creatures, packs of 
                              default; ONLY=normal,pack,boss,rare,mana runs just those tables; TUNE='RANK.boss.hp = 4'
                              tries a number in the game's own scope without editing the data, here and in autoplay;
                              it ends with a full mana bar at level 30 for every mana tree; --check fails a lost
-                             fight, or a Thunderhead, Starweaver or Lightbearer bar that runs dry in under 20 s,
+                             fight, a boss a tree never beats without potions or wins fewer than 3 of 5 times with
+                             them, or a Thunderhead, Starweaver or Lightbearer bar that runs dry in under 20 s,
                              and CI runs it for all three trees; packs and rares below their marks are listed)
 node tools/fightsim.mjs with RIFT=tier,epic|set|max[,class]   every tree through the Rift at a tier; RIFT=scan,...
                              finds the highest tier each tree clears inside par, against the targets

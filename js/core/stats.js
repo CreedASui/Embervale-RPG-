@@ -73,9 +73,9 @@ function mobStats(tpl, L) {
 // follows its master. A cut does not make a tree thirstier: a hero whose pace is below 1 pays
 // that much less mana for a spell (playerCost), so the cut is fought out, not sat out drinking.
 const TREE_PACE = {
-  warrior: [0.79, 0.635, 1.59], paladin: [1.11, 1.47, 0.615], hunter: [0.9, 0.75, 1.18],
-  rogue: [0.85, 0.96, 1], priest: [1.105, 0.695, 1.14], shaman: [1.02, 0.705, 1.01],
-  mage: [0.91, 1.01, 0.815], warlock: [1.175, 0.895, 0.925], druid: [0.675, 1.035, 1],
+  warrior: [0.79, 0.6, 1.69], paladin: [1.11, 1.47, 0.42], hunter: [0.9, 0.695, 0.9],
+  rogue: [0.82, 0.96, 1], priest: [1.2, 0.62, 1.18], shaman: [0.957, 0.62, 1.01],
+  mage: [0.91, 1.07, 0.78], warlock: [1.175, 0.84, 0.91], druid: [0.675, 1.035, 1.045],
 };
 // A tree's cut (a value below 1) comes in as its points build up and is whole from the row that
 // teaches the tree's spell. A boost applies from the first point. A hero with no points fights at

@@ -326,13 +326,17 @@ function playerCost(p, ab) {
   return Math.round(base * (1 - red) * pace);
 }
 // The equip-effect share of a p.T key.
+// Ranks that gear lifts a talent by count as gear too: Lance of the Just lifted to eight ranks
+// would otherwise take 24 sec off a 20 sec cooldown.
 function gearFx(p, k) {
   let v = 0;
   for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx[k]) v += it.fx[k]; }
+  for (const id in p.talents || {}) { const t = TALENT_BY_ID[id]; if (t && t.fx && t.fx[k]) v += t.fx[k] * talentBonus(p, id); }
   return v;
 }
-// Gear can at most halve a cooldown or a cast time; talents keep their full cut.
-function cutBy(p, key, base) { const g = gearFx(p, key); return tal(p, key) - g + Math.min(g, base * 0.5); }
+// Talents keep their full cut of a cooldown or a cast time, and gear can at most halve what they
+// leave: Solar Lance, cut to 11 sec by Lance of the Just, comes down to 5.5 sec with gear, not 1.
+function cutBy(p, key, base) { const g = gearFx(p, key), t = tal(p, key) - g; return t + Math.min(g, Math.max(0, base - t) * 0.5); }
 function playerCd(p, ab) { return ab.cd ? Math.max(0.5, ab.cd - cutBy(p, 'cd_' + ab.id, ab.cd)) : 0; }
 function playerCast(p, ab) { return ab.cast ? Math.max(0.4, ab.cast - cutBy(p, 'cast_' + ab.id, ab.cast)) : 0; }
 

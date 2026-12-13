@@ -42,7 +42,7 @@ const Game = {
     // a hero saved under an older, steeper curve may already hold a level's worth of experience
     const was = this.player.level;
     for (const p = this.player; p.level < LEVEL_CAP && p.xp >= xpToNext(p.level);) { p.xp -= xpToNext(p.level); levelUp(p); }
-    if (this.player.level > was) UI.log(`The early road is shorter now: your experience carries you to level ${this.player.level}.`, 'xp');
+    if (this.player.level > was) UI.log(`The early road is shorter now: you rise to level ${this.player.level}.`, 'xp');
     if (ch.handsNote) { UI.log(`${this.player.equip.weapon && this.player.equip.weapon.sub === 'staff' ? 'A staff needs both hands now' : 'Your weapon needs both hands'}: your ${escapeHTML(ch.handsNote)} is in your bags. A one-handed weapon leaves a hand free for it.`, 'sys', true); delete ch.handsNote; }
     coachStart(ch); // a hero who has played before gets no coach tips
     if (!ch.intro) { ch.intro = true; const p = this.player; if (UI.story) UI.story(p, () => UI.intro(p)); else UI.intro(p); } // the opening story, then the welcome

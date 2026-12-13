@@ -82,7 +82,7 @@ const TALENTS = {
       { id: 'p_beacon', name: 'Radiant Hunger', row: 3, max: 1, icon: ['sun', '#fff080', '#806000'], fx: { leech_holy: 0.25 }, cap: 1, desc: () => 'All Holy damage you deal heals you for 25% of the damage done.' },
     ] },
     { id: 'protp', name: 'Bulwark', icon: ['shield', '#f0d070', '#504020'], desc: 'An unbreakable holy shield.', talents: [
-      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.016 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(1.6 * Math.min(r, 3)).toFixed(1)}% of your mana (at most once a second; gear lifts only the armor).` },
+      { id: 'p_tough', name: 'Plated Faith', row: 0, max: 3, icon: ['shield', '#e0c070', '#403010'], fx: { armor: 0.07, manaGuard: 0.026 }, desc: (r) => `+${7 * r}% armor, and a blow that strikes you restores ${(2.6 * Math.min(r, 3)).toFixed(1)}% of your mana (at most once a second; gear lifts only the armor).` },
       { id: 'p_vigor', name: 'Blessed Vigor', row: 0, max: 3, icon: ['heart', '#ffd060', '#503010'], fx: { sta: 0.05 }, desc: (r) => `+${5 * r}% Stamina.` },
       { id: 'p_just', name: 'Lance of the Just', row: 1, max: 3, icon: ['hammer', '#ffe080', '#403010'], fx: { cd_p_hammer: 3, dur_p_hammer: 0.5 }, desc: (r) => `Solar Lance cooldown reduced by ${3 * r} sec and its stun lasts ${(0.5 * r).toFixed(1)} sec longer.` },
       { id: 'p_guard', name: 'Guarded by Light', row: 1, max: 2, icon: ['shield', '#fff0a0', '#806020'], fx: { taken: 0.03, heal: 0.05 }, desc: (r) => `You take ${3 * r}% less damage and your heals are ${5 * r}% stronger.` },
@@ -125,8 +125,8 @@ const TALENTS = {
       { id: 'h_survivalist', name: 'Hardened Ranger', row: 0, max: 3, icon: ['heart', '#80c060', '#103010'], fx: { hp: 0.04, taken: 0.04 }, desc: (r) => `+${4 * r}% maximum health and you take ${4 * r}% less damage.` },
       { id: 'h_toxic', name: 'Toxicology', row: 1, max: 3, icon: ['drop', '#40c030', '#103010'], fx: { dmg_h_venom: 0.2, dot: 0.05 }, desc: (r) => `Venom Arrow deals ${20 * r}% more damage, all your damage over time ${5 * r}% more.` },
       { id: 'h_entrap', name: 'Tangling Cords', row: 1, max: 2, icon: ['web', '#a0a0c0', '#202030'], fx: { dur_h_hobble: 1.5, cd_h_hobble: 2, taken: 0.06 }, desc: (r) => `Bola Shot lasts ${(1.5 * r).toFixed(1)} sec longer, its cooldown is ${2 * r} sec shorter and you take ${6 * r}% less damage.` },
+      { id: 'h_resource', name: 'Field Craft', row: 2, max: 2, icon: ['drop', '#80c060', '#103010'], fx: { cost: 0.1, regen: 0.1, dmg: 0.035 }, desc: (r) => `Abilities cost ${10 * r}% less mana, mana regenerates ${10 * r}% faster and +${(3.5 * r).toFixed(1)}% damage.` },
       { id: 'h_savage', name: 'Brutal Aim', row: 2, max: 2, icon: ['arrow', '#ff8040', '#401000'], fx: { crit_h_quick: 0.05, dmg_h_hobble: 0.25 }, desc: (r) => `Quick Shot has +${5 * r}% critical chance and Bola Shot deals ${25 * r}% more damage.` },
-      { id: 'h_resource', name: 'Field Craft', row: 2, max: 2, icon: ['drop', '#80c060', '#103010'], fx: { cost: 0.05, regen: 0.06, dmg: 0.035 }, desc: (r) => `Abilities cost ${5 * r}% less mana, mana regenerates ${6 * r}% faster and +${(3.5 * r).toFixed(1)}% damage.` },
       { id: 'h_instinct', name: 'Hunter\'s Instinct', row: 3, max: 1, icon: ['eye', '#c0ff80', '#204010'], fx: { snareBola: 1, speed: 0.05 }, noGear: 1, abs: ['h_hobble'], cap: 1, desc: () => 'A Bola Shot that lands also throws a Blazing Snare under its target, at most once every 10 sec, and you move 5% faster.' },
     ] },
   ],
@@ -173,7 +173,7 @@ const TALENTS = {
     ] },
     { id: 'holyp', name: 'Lightbearer', icon: ['holy', '#fff0b0', '#806020'], desc: 'Burning light.', talents: [
       { id: 'pr_spec', name: 'Kindled Faith', row: 0, max: 3, icon: ['holy', '#fff0b0', '#806020'], fx: { kindle: 1 }, noGear: 1, from: 3, abs: ['pr_bolt', 'pr_mend'], desc: (r) => `Every ${['fourth', 'third', 'second'][Math.min(r, 3) - 1]} Hallowed Bolt that lands makes your next Mend instant, and gives back ${ECHO_REFUND * 100}% of a Hallowed Bolt's mana cost.` },
-      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.05 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${5 * r}% less mana.` },
+      { id: 'pr_fury', name: 'Swift Verse', row: 0, max: 3, icon: ['bolt', '#fff0a0', '#806020'], fx: { cast_pr_bolt: 0.2, cost: 0.06 }, desc: (r) => `Hallowed Bolt casts ${(0.2 * r).toFixed(1)} sec faster and your spells cost ${6 * r}% less mana.` },
       { id: 'pr_sear', name: 'Scorching Hymn', row: 1, max: 3, icon: ['sun', '#ffe060', '#805000'], fx: { dmg_holy: 0.08, mana: 0.05 }, desc: (r) => `Holy damage +${8 * r}% and +${5 * r}% maximum mana.` },
       { id: 'pr_mend', name: 'Improved Mend', row: 1, max: 2, icon: ['heart', '#ffe0a0', '#804020'], fx: { heal: 0.12, cast_pr_mend: 0.3 }, desc: (r) => `Heals ${12 * r}% stronger and Mend casts ${(0.3 * r).toFixed(1)} sec faster.` },
       { id: 'pr_blessed', name: 'Mended Spirit', row: 2, max: 2, icon: ['heart', '#fff0c0', '#806020'], fx: { heal: 0.06, hp: 0.02 }, desc: (r) => `Heals ${6 * r}% stronger and +${2 * r}% maximum health.` },
@@ -183,7 +183,7 @@ const TALENTS = {
     { id: 'shadow', name: 'Umbral', icon: ['skull', '#8040c0', '#200830'], desc: 'Curses that feed on the living.', talents: [
       { id: 'pr_dark', name: 'Gloom', row: 0, max: 3, icon: ['skull', '#9050d0', '#200830'], fx: { dmg_shadow: 0.07 }, desc: (r) => `Shadow damage +${7 * r}%.` },
       { id: 'pr_blight', name: 'Improved Blight', row: 0, max: 3, icon: ['eye', '#a060e0', '#200030'], fx: { dmg_pr_blight: 0.15, leech_shadow: 0.03 }, desc: (r) => `Shadow Blight deals ${15 * r}% more damage and your Shadow damage heals you for ${3 * r}% of it.` },
-      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.05 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${5 * r}% less mana.` },
+      { id: 'pr_flay', name: 'Mind Rend', row: 1, max: 3, icon: ['bolt', '#c060ff', '#300040'], fx: { dmg_shadow: 0.04, cost: 0.1 }, desc: (r) => `Shadow damage +${4 * r}% and your spells cost ${10 * r}% less mana.` },
       { id: 'pr_weave', name: 'Dusk Weaving', row: 1, max: 2, icon: ['skull', '#a060e0', '#200830'], fx: { dot: 0.06, dur_pr_blight: 1.5 }, desc: (r) => `Damage over time +${6 * r}% and Shadow Blight lasts ${(1.5 * r).toFixed(1)} sec longer.` },
       { id: 'pr_terror', name: 'Dark Veil', row: 2, max: 2, icon: ['shield', '#a060e0', '#200030'], fx: { taken: 0.04, absorb: 0.1, cd_pr_terrify: 5 }, abs: ['pr_ward'], desc: (r) => `You take ${4 * r}% less damage, Ward of Faith absorbs ${10 * r}% more and Sanctuary Bell recharges ${5 * r} sec faster.` },
       { id: 'pr_twisted', name: 'Bent Prayer', row: 2, max: 2, icon: ['bolt', '#d080ff', '#300040'], fx: { dmg_pr_blight: 0.08, scrit: 0.01 }, desc: (r) => `Shadow Blight deals ${8 * r}% more damage and +${r}% spell critical chance.` },
@@ -254,7 +254,7 @@ const TALENTS = {
   warlock: [
     { id: 'aff', name: 'Blight', icon: ['eye', '#60a020', '#102000'], desc: 'Rot that never stops eating.', talents: [
       { id: 'wl_curse', name: 'Deep Rot', row: 0, max: 3, icon: ['eye', '#80c040', '#102000'], fx: { dmg_wl_curse: 0.12 }, desc: (r) => `Grave Rot deals ${12 * r}% more damage.` },
-      { id: 'wl_conc', name: 'Grave Focus', row: 0, max: 3, icon: ['drop', '#60a040', '#102010'], fx: { cost: 0.06, regen: 0.06 }, desc: (r) => `Abilities cost ${6 * r}% less mana and mana regenerates ${6 * r}% faster.` },
+      { id: 'wl_conc', name: 'Grave Focus', row: 0, max: 3, icon: ['drop', '#60a040', '#102010'], fx: { cost: 0.08, regen: 0.06 }, desc: (r) => `Abilities cost ${8 * r}% less mana and mana regenerates ${6 * r}% faster.` },
       { id: 'wl_siphon', name: 'Hungry Soul', row: 1, max: 3, icon: ['blood', '#e04080', '#300010'], fx: { dmg_wl_siphon: 0.15, cd_wl_siphon: 1 }, desc: (r) => `Grave Draught drains ${15 * r}% more and its cooldown is ${r} sec shorter.` },
       { id: 'wl_embrace2', name: 'Lingering Rot', row: 1, max: 2, icon: ['eye', '#a0e060', '#203000'], fx: { dot: 0.05, dur_wl_curse: 1.5 }, desc: (r) => `Damage over time +${5 * r}% and Grave Rot lasts ${(1.5 * r).toFixed(1)} sec longer.` },
       { id: 'wl_dread', name: 'Chorus of the Dead', row: 2, max: 2, icon: ['eye', '#e060e0', '#300030'], fx: { cd_wl_dread: 5, dot: 0.05 }, desc: (r) => `Wail of the Dead cooldown reduced by ${5 * r} sec and your damage over time is ${5 * r}% stronger.` },
