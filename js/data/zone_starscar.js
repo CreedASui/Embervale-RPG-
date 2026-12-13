@@ -60,6 +60,9 @@ Object.assign(SCREENS, {
     objects: [{ t: 'door', x: 50, to: 'ss5', tx: 840, label: 'Halimar, the Buried City', kind: 'exit' }] },
 });
 for (const k of ['ss1', 'ss2', 'ss3', 'ss4', 'ss5', 'ss5c']) SCREENS[k].id = k;
+// Mirrorwell's place on the road, for the stable's prices: one stop past Skyhaven, where its airship docks
+// (HUBS lists it after the side towns added before it, so its own index says nothing)
+SCREENS.ss1.hubAt = HUBS.indexOf('sr1') + 1;
 // Skyhaven's airship dock: Dockmaster Brom's smallest ship goes down through the clouds (between Brom
 // and Ilyra, at the painted gangway; the town stretch puts it at 628)
 SCREENS.sr1.objects.push({ t: 'door', x: 465, to: 'ss1', tx: 150, label: 'Airship to Mirrorwell', kind: 'road' });

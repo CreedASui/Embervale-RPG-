@@ -3657,6 +3657,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   const door = (from, to) => (S[from].objects || []).find((o) => o.t === 'door' && o.to === to);
   if (!door('sr1', 'ss1') || !door('ss1', 'sr1') || !door('ss5', 'ss5c') || !door('ss5c', 'ss5')) err('Starscar Dunes: airship both ways between Skyhaven and Mirrorwell, and the Starvault door both ways');
   if (door('ss5', 'ss5c').needs !== 'ss_lenses') err('Starscar Dunes: the Starvault opens only once the lenses are found');
+  if (D.SCREENS.ss1.hubAt !== D.HUBS.indexOf('sr1') + 1) err('Starscar Dunes: the stable prices Mirrorwell one stop past Skyhaven, wherever HUBS lists it');
   // Starwell Spring: a quiet fishing spot off the crater, with its painting, four painted fish and a painted angler
   if (!S.ssf || D.FISH_SPOT_BY_ZONE[Z] !== D.FISH_SPOTS.find((s) => s.id === 'ssf') || !door('ss3', 'ssf') || !door('ssf', 'ss3') || !D.LIFE_BG.fish_ss) err('Starscar Dunes: Starwell Spring, its fishing spot, joined to the Starscar both ways');
   if (!['assets/bg/fish_ss.webp', 'assets/mobs/npc_angler_ss.webp', 'assets/mobs/anim/npc_angler_ss_idle.webp', ...D.FISHES.filter((f) => f.zone === Z).map((f) => `assets/icons/${f.id}.webp`)].every((f) => fs.existsSync(f)) || D.FISHES.filter((f) => f.zone === Z).length !== 4) err('Starscar Dunes: Starwell Spring has its painting, its angler and four painted fish');
