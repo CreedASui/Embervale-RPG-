@@ -160,3 +160,9 @@ function kitFit(k, name, room, room2) {
 
 // How much bigger a size the broad races wear (dwarf, orc, minotaur), 1 for the rest: limbs, and the trunk.
 function kitWide(W) { return W > 1.05 ? 1 + (W - 1) * KIT_WIDE : 1; }
+// The size of a broad race's cuirass and robe skirt: as much bigger as its trunk is deeper than a man's in the
+// same armour (tb: trunkBuild in js/render/hero.js), at most KIT_LONG. A piece grows whole, in length as well,
+// and the trunk is no longer than a man's: a bigger size would hang the hem over the knees and the collar
+// over the chin, a barrel of a chest. kitFit then wears it smaller still if it is painted too thick.
+const KIT_LONG = 1.05;
+function kitTrunkSize(tb, heavy) { return Math.min(KIT_LONG, kitWide(tb / (heavy ? 0.92 : 1))); }

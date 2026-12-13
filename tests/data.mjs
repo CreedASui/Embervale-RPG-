@@ -4151,5 +4151,101 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!/climbed by (?:the|their) ropes/i.test(readme)) err('README: say that the ledges are climbed by their ropes');
 }
 
+// ---- a broad race's chest is strong, not a barrel, and two-handers have their own blow (js/render/hero.js
+// trunkBuild, twoHandPose; js/render/herokit.js kitTrunkSize). Every painted cuirass on every race, body and
+// armour type, drawn: no deeper than the drawn trunk and a thin shell (KIT_THICK), no bigger a size than
+// KIT_LONG, and a broad race's chest at most a little deeper for its height than a man's; the slim races
+// wear theirs as before. A greatsword or a greatmace takes the two-handed blow (the blade level at
+// SWING_CONTACT, low past the body in the follow-through, the trunk turned into it, the front foot out);
+// a one-hander, a staff and the off hand's stab keep theirs.
+{
+  const R = loadGame(['js/render/units.js', 'js/render/hero.js', 'js/render/kitdata.js', 'js/render/herokit.js', 'js/render/heroback.js']);
+  const mock = () => {
+    const t = { m: [1, 0, 0, 1, 0, 0], st: [], draws: [] };
+    const mul = (a, b, c, d, e, f) => { const m = t.m; t.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+    const api = {
+      save() { t.st.push(t.m.slice()); }, restore() { if (t.st.length) t.m = t.st.pop(); },
+      translate(x, y) { mul(1, 0, 0, 1, x, y); }, scale(x, y) { mul(x, 0, 0, y, 0, 0); }, rotate(a) { const c = Math.cos(a), s = Math.sin(a); mul(c, s, -s, c, 0, 0); },
+      transform(a, b, c, d, e, f) { mul(a, b, c, d, e, f); }, setTransform(a, b, c, d, e, f) { t.m = [a, b, c, d, e, f]; }, resetTransform() { t.m = [1, 0, 0, 1, 0, 0]; },
+      getTransform() { const m = t.m; return { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }; },
+      drawImage(img, ...a) { t.draws.push({ img, a, m: t.m.slice() }); },
+      measureText() { return { width: 10 }; },
+    };
+    const grad = { addColorStop() {} };
+    return { t, ctx: new Proxy(api, { get: (o, k) => (k in o ? o[k] : k === 'canvas' ? { width: 300, height: 300 } : () => grad), set: () => true }) };
+  };
+  for (const id of Object.keys(R.KIT_DATA)) { const d = R.KIT_DATA[id]; R.HeroKit.sheets[id] = { img: { id }, far: { id, far: 1 }, p: d.p, c: d.c, b: d.b || null, hair: !!d.hair, w: d.w || null }; }
+  const P0 = { t: 0.3, walk: 0, moving: false, atk: -1, air: false, cast: false };
+  // the cuirass as drawn: its scale (body px per sheet px) from the transform it is drawn with
+  const cuirass = (race, body, type, id) => {
+    const L = R.lookForPlayer({ race, cls: 'warrior', skin: '#e0b090', hair: '#553322', body, equip: {} });
+    L.kit = { chest: id }; L.chestType = type; L.robe = false; L.cape = null;
+    const { t, ctx } = mock(); R.drawHumanoid(ctx, L, P0);
+    const p = R.KIT_DATA[id].p.torso, d = t.draws.find((q) => q.img === R.HeroKit.sheets[id].img && q.a[0] === p[0] && q.a[1] === p[1]);
+    return d ? Math.hypot(d.m[0], d.m[1]) : null;
+  };
+  const deep = {}; let n = 0;
+  for (const race of Object.keys(R.RACES)) for (const body of ['m', 'f']) for (const id of Object.keys(R.KIT_DATA)) {
+    const type = id.replace(/\d.*/, ''), w = R.KIT_DATA[id].w && R.KIT_DATA[id].w.torso;
+    if (!w || !R.KIT_DATA[id].p.torso) continue;
+    const look = R.RACES[race].look, H = 62 * (look.h || 1), u = H / 62, heavy = type === 'mail' || type === 'plate';
+    const tw = H * 0.3 * R.trunkBuild(look.w || 1, heavy, true) * (body === 'f' ? 0.87 : 0.91);
+    const s = cuirass(race, body, type, id);
+    if (!s) { err(`chest: no cuirass drawn for ${race} ${body} in ${id}`); continue; }
+    n++;
+    const size = s / (u / R.KIT_Q); // the size it is worn at, 1 as painted on a man
+    if (size > R.KIT_LONG + 1e-9) err(`chest: ${race} ${body} wears ${id} ${size.toFixed(3)} times as painted (KIT_LONG ${R.KIT_LONG}): the hem hangs low`);
+    for (const k of [0, 1]) if (w[k] * R.KIT_Q * s > 0.47 * tw + R.KIT_THICK * u + 1e-6) err(`chest: ${id} on a ${race} ${body} reaches ${(w[k] * R.KIT_Q * s / u).toFixed(2)} ${k ? 'behind' : 'in front'}, past the drawn trunk and a thin shell`);
+    const key = `${body}:${type}`, dd = (deep[key] = deep[key] || {});
+    dd[race] = Math.max(dd[race] || 0, (w[0] + w[1]) * R.KIT_Q * s / H);
+  }
+  if (n < 8 * 2 * 60) err(`chest: only ${n} cuirasses checked`);
+  for (const key in deep) for (const race of ['dwarf', 'orc', 'minotaur']) {
+    const r = deep[key][race] / deep[key].human;
+    if (!(r < 1.16)) err(`chest: a ${race}'s ${key} chest is ${r.toFixed(2)} times a man's depth for its height (a barrel; at most 1.16)`);
+  }
+  // the slim races keep their build (their trunk and cuirass size as before the broad races were fitted)
+  for (const race of Object.keys(R.RACES)) {
+    const W = R.RACES[race].look.w || 1;
+    if (W > 1.05) { if (R.trunkBuild(W, false, true) >= W || R.trunkBuild(W, false, false) !== W) err(`chest: a ${race} is leaner only under a painted chest piece`); continue; }
+    for (const heavy of [false, true]) if (R.trunkBuild(W, heavy, true) !== (heavy ? (1 + (W - 1) * 0.5) * 0.92 : W) || R.kitTrunkSize(R.trunkBuild(W, heavy, true), heavy) !== 1) err(`chest: a ${race}'s trunk changed`);
+  }
+
+  // the blade's angle as drawn (0 hanging down, PI/2 pointing ahead), from the weapon painting's transform
+  const KEY = { greatsword: 'greatsword1', greatmace: 'greatmace1', sword: 'sword', staff: 'staff' }, art = {};
+  for (const k in KEY) art[KEY[k]] = { naturalWidth: 200, naturalHeight: 200, k };
+  R.Icons = { art };
+  const blade = (race, body, sub, P) => {
+    const L = R.lookForPlayer({ race, cls: 'warrior', skin: '#e0b090', hair: '#553322', body, equip: {} });
+    L.gear = Object.assign({}, L.gear, { weapon: { sub, art: KEY[sub], q: 1 }, offhand: null, offWeapon: null });
+    const { t, ctx } = mock(); R.drawHumanoid(ctx, L, Object.assign({}, P0, P));
+    const d = t.draws.find((q) => q.img === art[KEY[sub]]);
+    if (!d) return null;
+    const g = R.WEAPON_GRIP[KEY[sub]], m = d.m, dx = (g[2] - g[0]) * 200, dy = (g[3] - g[1]) * 200; // grip to tip, in the painting
+    return Math.atan2(m[0] * dx + m[2] * dy, m[1] * dx + m[3] * dy);
+  };
+  for (const race of Object.keys(R.RACES)) for (const body of ['m', 'f']) {
+    for (const sub of ['greatsword', 'greatmace']) {
+      const at = (atk, more) => blade(race, body, sub, Object.assign({ atk }, more));
+      const level = at(0.5), low = at(0.66), up = at(0.26), rest = at(-1);
+      if (!(Math.abs(level - Math.PI / 2) < 0.12)) err(`two-handed: a ${race} ${body}'s ${sub} is not level with the enemy at the moment of contact (${level.toFixed(2)})`);
+      if (!(low > 0.6 && low < 1.25)) err(`two-handed: a ${race} ${body}'s ${sub} does not carry on low past the body (${low.toFixed(2)})`);
+      const back = (up + 2 * Math.PI) % (2 * Math.PI); // past straight up (PI) and above level behind (3 PI / 2)
+      if (!(back > 3.4 && back < 4.7)) err(`two-handed: a ${race} ${body}'s ${sub} is not raised up over the back shoulder in the wind-up (${back.toFixed(2)})`);
+      if (!(Math.abs(at(0) - rest) < 0.02 && Math.abs(at(1) - rest) < 0.02)) err(`two-handed: a ${race} ${body}'s blow does not start and end at rest`);
+      let prev = at(0), jump = 0;
+      for (let k = 0.01; k <= 1.0001; k += 0.01) { const a = at(Math.min(1, k)); let d = Math.abs(a - prev); if (d > Math.PI) d = 2 * Math.PI - d; jump = Math.max(jump, d); prev = a; }
+      if (jump > 0.3) err(`two-handed: a ${race} ${body}'s ${sub} jumps ${jump.toFixed(2)} rad between frames`);
+      for (const more of [{ moving: true, walk: 1.3 }, { ride: true }, { air: true }]) if (at(0.5, more) == null) err(`two-handed: no ${sub} drawn in a blow ${JSON.stringify(more)}`);
+    }
+    for (const sub of ['sword', 'staff']) { const a = blade(race, body, sub, { atk: 0.66 }); if (a > 0.6 && a < 1.25) err(`two-handed: a ${sub} takes the two-handed blow`); }
+  }
+  const pose = R.twoHandPose(0.5, 0.2); // SWING_CONTACT (js/core/player.js)
+  if (!(pose.lunge > 0.95 && pose.lean > 0.1)) err('two-handed: at the moment of contact the trunk turns into the blow and the front foot is planted');
+  if (!(R.twoHandPose(0, 0.2).lunge === 0 && R.twoHandPose(1, 0.2).lunge === 0)) err('two-handed: the feet stand as at rest before and after the blow');
+  const combat = fs.readFileSync(new URL('../js/core/combat.js', import.meta.url), 'utf8');
+  if (!/const heavy = [^\n]*TWO_HAND\[c\.equip\.weapon\.sub\]/.test(combat) || !/if \(heavy && done > 0\) shake\(/.test(combat)) err('two-handed: a two-hander\'s landed blow jolts the screen (combat.js meleeStrike)');
+}
+
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log(`data ok: ${Object.keys(SCREENS).length} screens, ${Object.keys(QUESTS).length} quests, ${Object.keys(NPCS).length} NPCs, ${Object.keys(MOBS).length} creature types`);

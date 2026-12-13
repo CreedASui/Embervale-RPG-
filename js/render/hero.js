@@ -332,11 +332,57 @@ function drawScarfTails(ctx, col, x, y, H, flow) {
 //  - a bow shot (P.atk 0..1, P.ranged): the bow comes up, is drawn (P.nock: an arrow on the string),
 //    looses at 0.5 and is lowered again
 //  - a cast: P.aim, the raise of the casting hand (absent: fully raised)
+// The trunk's depth, a man's in cloth being 1. A broad race (dwarf, orc, minotaur) shows its build in its
+// arms, legs and shoulders; in mail or plate, or in a painted chest piece of any kind, its trunk is drawn only
+// half as much deeper than a man's, so the piece over it (fitted to the trunk, kitFit) makes a strong, lean
+// chest and not a barrel. Bare or in a drawn shirt it keeps its whole build.
+function trunkBuild(W, heavy, painted) { const lean = 1 + (W - 1) * 0.5; return heavy ? lean * 0.92 : painted && W > 1.05 ? lean * 0.96 : W; }
+
 function easeStep(a, b, x) { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }
 function swingPose(P) { return P.atk >= 0 && !P.ranged ? easeStep(0, 0.2, P.atk) * (1 - easeStep(0.7, 1, P.atk)) : 0; }
 function bowAim(P) { return P.atk >= 0 && P.ranged ? easeStep(0, 0.22, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0; }
 function bowPull(P) { return P.atk >= 0 && P.ranged && P.nock && P.atk < 0.5 ? easeStep(0.14, 0.46, P.atk) : 0; }
 function castRaise(P) { return P.cast ? (P.aim == null ? 1 : P.aim) : 0; }
+
+// A two-handed blow (a greatsword or a greatmace; a staff is a caster's and keeps its own swing): both
+// hands on the grip, the weapon hauled up over the back shoulder, a held beat, then one committed arc
+// over the head and down through the enemy, the trunk turning into it and the front foot planting, the
+// blade carried on low past the body and a short recovery. Same timing as every swing (SWING_T in
+// js/core/player.js): an auto-attack's damage lands at about 0.38, mid-arc, and a landed blow jumps
+// to SWING_CONTACT (0.5), where the blade is level and pointing at the enemy's body.
+// Keys: [phase, near upper arm, elbow, blade, lean of the trunk, lunge]; angles as armAngle's (0 hanging
+// down, PI/2 forward, PI straight up, beyond PI back over the shoulder). The first and the last keys are
+// the hero's rest pose, filled in for each frame, so the blow leaves it and comes back to it smoothly.
+const TWO_KEYS = [
+  [0, 0, 0, 0, 0, 0],
+  [0.1, 2.0, 1.05, 3.25, -0.04, 0],
+  [0.22, 3.3, 0.4, 4.05, -0.11, 0],
+  [0.3, 3.4, 0.45, 4.35, -0.13, 0],
+  [0.4, 2.5, 0.3, 2.95, 0.03, 0.5],
+  [0.5, 1.62, 0.05, 1.6, 0.15, 1],
+  [0.63, 0.92, 0.1, 1.0, 0.22, 1],
+  [0.76, 0.7, 0.18, 0.95, 0.19, 0.9],
+  [1, 0, 0, 0, 0, 0],
+];
+const TWO_POSE = { ua: 0, el: 0, wa: 0, lean: 0, lunge: 0 }; // reused every frame
+const SH_AT = { x: 0, y: 0 };
+const TWO_DIP = 0.03; // how far the hips sink (of the height) as the front foot plants
+// The pose at phase k from the rest pose (restA: the near arm's resting angle; the elbow rests at 0.3),
+// along a smooth curve through the keys (cubic Hermite, each key's slope from its neighbours).
+function twoHandPose(k, restA) {
+  const K = TWO_KEYS, n = K.length - 1, r = K[0], e = K[n];
+  r[1] = e[1] = restA; r[2] = e[2] = 0.3; r[3] = e[3] = restA + 0.3 + 1.4;
+  let i = 0;
+  while (i < n - 1 && k > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], dt = b[0] - a[0], u = clamp((k - a[0]) / dt, 0, 1);
+  const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = 3 * u * u - 2 * u * u * u, h11 = u * u * u - u * u;
+  const v = TWO_V;
+  for (let c = 1; c <= 5; c++) v[c] = h00 * a[c] + h10 * dt * twoSlope(i, c) + h01 * b[c] + h11 * dt * twoSlope(i + 1, c);
+  TWO_POSE.ua = v[1]; TWO_POSE.el = v[2]; TWO_POSE.wa = v[3]; TWO_POSE.lean = v[4]; TWO_POSE.lunge = clamp(v[5], 0, 1);
+  return TWO_POSE;
+}
+const TWO_V = [0, 0, 0, 0, 0, 0];
+function twoSlope(j, c) { const K = TWO_KEYS; return j <= 0 || j >= K.length - 1 ? 0 : (K[j + 1][c] - K[j - 1][c]) / (K[j + 1][0] - K[j - 1][0]); }
 
 function drawHumanoid(ctx, L, P) {
   if (L.headType || L.birdLegs || L.wings) { drawHumanoidClassic(ctx, L, P); return; }
@@ -360,14 +406,22 @@ function drawHumanoid(ctx, L, P) {
   // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
   const stride = run ? Math.cos(2 * ph - RUN_STANCE * TAU) : 0; // 1 with the weight on a foot, -1 in the air between steps
-  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP; // a crouch drops the hips by what the bent knees lose
+  // a two-handed blow (twoHandPose): both arms, the blade, the trunk turning into it and, standing, the
+  // front foot planting with the hips sinking over it. In the saddle or on the run the legs keep to their
+  // own work and the trunk turns half as far. (An attack takes the hero out of the saddle, so a mounted
+  // swing shows at most for a frame.)
+  const two = climb == null && !P.dead && !work && P.atk >= 0 && !P.ranged && !P.off && g.weapon && typeof TWO_HAND !== 'undefined' && TWO_HAND[g.weapon.sub]
+    ? twoHandPose(P.atk, (moving ? -Math.cos(ph - 0.35) * 0.62 * 0.55 : Math.sin(t * 2.1) * 0.03) + 0.19) : null;
+  const plant = two && !moving && !air && !ride && !crouch && !land ? two.lunge : 0;
+  const twoLean = two ? two.lean * (plant || !(moving || ride || air) ? 1 : 0.5) : 0;
+  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
   const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1);
   // the trunk, and with it every chest piece; mail and plate sit closer to the body, most of all on the broad races
   const heavyChest = (L.chestType || (L.helm ? 'plate' : null)) === 'plate' || L.chestType === 'mail';
-  const tw = H * 0.3 * (heavyChest ? (1 + (W - 1) * 0.5) * 0.92 : W) * (fem ? 0.87 : 0.91);
+  const build = trunkBuild(W, heavyChest, !!(L.kit && L.kit.chest)), tw = H * 0.3 * build * (fem ? 0.87 : 0.91);
   const th = hipY - shY;
   const robe = !!L.robe;
   const chestType = L.chestType || (L.helm ? 'plate' : null);
@@ -377,7 +431,13 @@ function drawHumanoid(ctx, L, P) {
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
   const sleeveMetal = plate || mail;
-  const lean = moving ? 0.075 + 0.024 * stride * (L.robe ? 0.5 : 1) : 0;
+  const lean = (moving ? 0.075 + 0.024 * stride * (L.robe ? 0.5 : 1) : 0) + twoLean;
+  // the trunk turns about the ground under it: the shoulders (and the arms on them) go with it, and the
+  // hips are carried back over the legs (as a runner's are, see the legs' step)
+  const twoSin = Math.sin(twoLean), twoCos = Math.cos(twoLean), hipShift = -hipY * twoSin;
+  // what hangs from the shoulders and the neck (cape, quiver, long hair, collar) turns with the trunk
+  const twoRot = () => { if (twoLean) { ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(twoLean); ctx.translate(-hunch * 0.6, 0); } };
+  const twoEnd = () => { if (twoLean) ctx.restore(); };
   const pq = heroPieceQ(L), q = pq.chest;
   const trim = TRIM[q];
   const cls = L.cls || null;
@@ -386,7 +446,7 @@ function drawHumanoid(ctx, L, P) {
   const kit = L.kit && typeof heroKit === 'function' ? L.kit : null;
   const kc = kit ? heroKit(kit.chest) : null, kl = kit ? heroKit(kit.legs) : null, kh = kit ? heroKit(kit.hands) : null, kf = kit ? heroKit(kit.feet) : null;
   const ks = kit ? H / 62 / KIT_Q : 0, kfo = kh || kc, ksh = kf || kl;
-  const kw = kit ? kitWide(W) : 1, kwt = kit ? kitWide(heavyChest ? 1 + (W - 1) * 0.5 : W) : 1; // a broad race's size of limb and trunk pieces
+  const kw = kit ? kitWide(W) : 1, kwt = kc ? kitTrunkSize(build, heavyChest) : 1; // a broad race's size of limb and trunk pieces
   const kr = fem ? 0.9 : 1; // a woman's limbs are slighter: so are the limb pieces she wears (kitFit)
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const flow = moving ? 4.5 + Math.sin(t * 9) * 1.6 : air ? 7 : Math.sin(t * 1.6) * 0.8;
@@ -394,6 +454,7 @@ function drawHumanoid(ctx, L, P) {
 
   ctx.save();
   // ---- behind the body: cape, quiver, scarf ends, long hair
+  twoRot();
   if (L.cape && !P.dead) drawCape(ctx, L, { H, tw, shY, hipY, hunch, bob, air, flow, trim, q });
   if (scarf && !P.dead) drawScarfTails(ctx, scarf, hunch * 0.6 - tw * 0.18, shY - 1, H, flow);
   if (L.longHair && !L.helm && !L.hood && !L.hat) {
@@ -425,6 +486,7 @@ function drawHumanoid(ctx, L, P) {
     hairPath(); ink(ctx);
   }
   if (cls === 'hunter' && !P.dead) drawQuiver(ctx, H, tw, shY, hunch, moving, ph);
+  twoEnd();
 
   // ---- legs
   // A robe takes short, gliding steps with little lift, so neither foot swings
@@ -436,7 +498,7 @@ function drawHumanoid(ctx, L, P) {
     const half = legLen * 0.5;
     // walking, the hips ride forward with the body's lean, and a robe's short
     // steps land a little further forward still, under the middle of the skirt
-    const step = moving && !air ? -hipY * Math.sin(lean) + (robe ? H * 0.028 : 0) : 0;
+    const step = moving && !air ? -hipY * Math.sin(lean) + (robe ? H * 0.028 : 0) : hipShift;
     const hx = side * H * 0.012 + step;
     // Running, the foot leads and the leg follows. Each foot is planted for RUN_STANCE of the cycle,
     // going back under the hip at the speed of the ground; then the heel peels up, the foot kicks up
@@ -469,6 +531,13 @@ function drawHumanoid(ctx, L, P) {
       // at the ankle; it eases to and from the angles it leaves and meets the ground at
       const sw = u < RUN_STANCE ? 0 : (u - RUN_STANCE) / (1 - RUN_STANCE);
       gait = { rot: lerp(rot, bend - a + 0.15, easeStep(0, 0.2, sw) * (1 - easeStep(0.8, 1, sw))) };
+    } else if (plant > 0) {
+      // a two-handed blow: the front foot steps out and plants, the back leg braces behind, both boots
+      // flat on the ground under hips that sink (TWO_DIP); a robe's steps stay inside its skirt
+      const reach = (side > 0 ? 0.8 : -0.55) * half * (robe ? 0.5 : 1) * plant, dx = reach - hipShift, dy = -hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
+      const k = Math.min(1, plant * 3); // from the standing leg into the reach without a jump
+      a = lerp(a, Math.atan2(dx, dy) + al, k); bend = lerp(bend, 2 * al, k);
+      gait = { rot: 0 };
     } else if (land > 0) {
       // standing, the foot stays where it stood (under the hip, as the straight leg had it) and the
       // knee bends forward to take the drop; the boot stays flat on the ground
@@ -614,13 +683,29 @@ function drawHumanoid(ctx, L, P) {
     return rest;
   };
   const armLen = H * 0.36;
+  // a shoulder, turned with the trunk in a two-handed blow (twoLean, about the ground under the hips)
+  const shoulderAt = (front) => {
+    const x = (front ? tw * 0.05 : -tw * 0.08) + hunch * 0.4, y = shY + 3;
+    SH_AT.x = hunch * 0.6 + x * twoCos - y * twoSin; SH_AT.y = x * twoSin + y * twoCos;
+    return SH_AT;
+  };
   const arm = (front) => {
-    const a = armAngle(front);
-    const sx = hunch + (front ? tw * 0.05 : -tw * 0.08), sy = shY + 3;
-    const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
+    let a = armAngle(front);
+    const sh = shoulderAt(front), sx = sh.x, sy = sh.y;
     let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
     if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
+    if (two && front) { a = two.ua; elbow = two.el; } // the weapon hand leads the blow (twoHandPose)
+    else if (two) {
+      // the off hand takes the grip a fist below the weapon hand, the arm bending at the elbow to reach
+      // it; it lets go again as the hero comes back to rest
+      const ns = shoulderAt(true), nx = ns.x + Math.sin(two.ua) * armLen * 0.5 + Math.sin(two.ua + two.el) * armLen * 0.5, ny = ns.y + Math.cos(two.ua) * armLen * 0.5 + Math.cos(two.ua + two.el) * armLen * 0.5;
+      const gap = armW * 1.05, tx = nx - Math.sin(two.wa) * gap, ty = ny - Math.cos(two.wa) * gap;
+      const l = armLen * 0.5, d = Math.min(2 * l * 0.999, Math.hypot(tx - sx, ty - sy)), bend = Math.acos(d / (2 * l)), to = Math.atan2(tx - sx, ty - sy);
+      const k = easeStep(0, 0.1, P.atk) * (1 - easeStep(0.84, 1, P.atk));
+      a = lerp(a, to - bend, k); elbow = lerp(elbow, 2 * bend, k);
+    }
+    const ex = sx + Math.sin(a) * armLen * 0.5, ey = sy + Math.cos(a) * armLen * 0.5;
     const hx = ex + Math.sin(a + elbow) * armLen * 0.5, hy = ey + Math.cos(a + elbow) * armLen * 0.5;
     const dim = front ? 0 : -0.24;
     const sleeve = tint(kc && kc.b && kc.b.uarm ? skin : chestCol, dim);
@@ -660,7 +745,7 @@ function drawHumanoid(ctx, L, P) {
       ctx.strokeStyle = tintA(tint(bc, 0.5), 0.8); ctx.lineWidth = 0.6;
       for (const k of [0.58, 0.7, 0.82]) { const p = at(k), n = at(k + 0.06); ctx.beginPath(); ctx.moveTo(p.x - 1.2, p.y + 1); ctx.lineTo(n.x + 1.2, n.y - 1); ctx.moveTo(p.x + 1.2, p.y + 1); ctx.lineTo(n.x - 1.2, n.y - 1); ctx.stroke(); }
     }
-    return { x: hx, y: hy, a: a + elbow, ua: a, ex, ey, sx, sy, front, dim };
+    return { x: hx, y: hy, a: a + elbow, ua: a, ex, ey, sx, sy, front, dim, wa: two && front ? two.wa : null };
   };
   // A hand along the forearm: palm, knuckles, thumb; open with spread fingers
   // while casting, a fist otherwise. Gloves add a flared cuff.
@@ -695,8 +780,10 @@ function drawHumanoid(ctx, L, P) {
   const shoulder = (front, h) => {
     const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3;
     shRot = P.dead || !h ? 0 : clamp(-(h.ua - 0.14) * 0.5, -0.95, 0.4);
-    ctx.save(); ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
-    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kw)) shoulderArt(front, h);
+    ctx.save();
+    if (twoLean && h) ctx.translate(h.sx - (hunch + (front ? tw * 0.05 : -tw * 0.08)), h.sy - (shY + 3)); // on the turned trunk
+    ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
+    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kwt)) shoulderArt(front, h); // sized with the trunk it sits on
     ctx.restore();
   };
   const shoulderArt = (front, h) => {
@@ -1165,7 +1252,9 @@ function drawHumanoid(ctx, L, P) {
   // ---- head and neck, with the shadow the head casts at the collar
   const hp = heroHeadPos(L);
   const hr = hp.r;
-  const hx = hunch + H * 0.02 + lean * H * 0.3, hy = hp.y + bob + (L.hunch ? H * 0.03 : 0);
+  const hx0 = hunch + H * 0.02 + (lean - twoLean) * H * 0.3, hy0 = hp.y + bob + (L.hunch ? H * 0.03 : 0);
+  const hx = hunch * 0.6 + (hx0 - hunch * 0.6) * twoCos - hy0 * twoSin, hy = (hx0 - hunch * 0.6) * twoSin + hy0 * twoCos; // carried round with the trunk, held upright
+  twoRot(); { const hx = hx0, hy = hy0; // the neck and what lies about it, in the turned trunk's frame
   if (cls === 'mage' && !P.dead && !kc) { // a tall collar standing behind the head
     ctx.beginPath(); ctx.moveTo(hunch * 0.6 - tw * 0.32, shY + 2); ctx.quadraticCurveTo(hunch * 0.6 - tw * 0.5, shY - H * 0.12, hunch * 0.6 - tw * 0.18, shY - H * 0.15); ctx.quadraticCurveTo(hunch * 0.6 - tw * 0.1, shY - H * 0.06, hunch * 0.6 + tw * 0.05, shY + 1); ctx.closePath();
     ctx.fillStyle = band(ctx, 0, shY - H * 0.15, 0, shY, accent); ctx.fill(); ctx.strokeStyle = trim; ctx.lineWidth = 1.4; ctx.stroke(); ink(ctx, 1);
@@ -1178,6 +1267,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.beginPath(); ctx.ellipse(hunch * 0.6 + tw * 0.04, shY - 0.5, tw * 0.3, H * 0.035, -0.05, 0, TAU);
     ctx.fillStyle = band(ctx, 0, shY - 3, 0, shY + 3, scarf); ctx.fill(); ink(ctx, 0.9);
   }
+  } twoEnd();
   if (kc) { // the painted cuirass, its collar over the neck; the shoulder itself shows in a sleeveless one's arm hole
     ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean);
     ctx.beginPath(); ctx.arc(tw * 0.05, shY + 3, H * 0.06, 0, TAU); ctx.fillStyle = kc.b && kc.b.uarm ? skin : chestCol; ctx.fill();
@@ -1186,6 +1276,7 @@ function drawHumanoid(ctx, L, P) {
   }
   drawHeroHead(ctx, L, hx, hy, hr, P);
   // collar / mantle over the neck joint
+  twoRot();
   if ((plate || mail) && !kc) {
     ctx.beginPath(); ctx.ellipse(hunch * 0.6 + tw * 0.05, shY + 1, tw * 0.3, H * 0.03, 0, 0, TAU);
     ctx.fillStyle = metal(ctx, 0, shY - 3, 0, shY + 4, chestCol); ctx.fill(); ink(ctx, 1);
@@ -1197,6 +1288,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.stroke(); ctx.strokeStyle = '#6a4220'; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.lineCap = 'round';
   }
+  twoEnd();
   // a long beard hangs over the drawn collar and the quiver's strap
   if (FH_LONG[L.fhair] && !P.dead && (((plate || mail) && !kc) || cls === 'hunter')) {
     ctx.save(); ctx.beginPath(); ctx.rect(hx - H, shY + 1 - H * 0.03, 2 * H, H); ctx.clip();
@@ -1205,6 +1297,7 @@ function drawHumanoid(ctx, L, P) {
 
   // the cape folds over the back of the shoulders and ties at the collar
   if (L.cape && !P.dead) {
+    twoRot();
     const cx = hunch * 0.6;
     ctx.beginPath();
     ctx.moveTo(cx - tw * 0.52, shY + 7);
@@ -1216,6 +1309,7 @@ function drawHumanoid(ctx, L, P) {
     ctx.fill(); ink(ctx, 0.9);
     ctx.strokeStyle = tint(L.cape, -0.35); ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(cx - tw * 0.08, shY + 1); ctx.quadraticCurveTo(cx + tw * 0.08, shY + 3.5, cx + tw * 0.2, shY + 4.5); ctx.stroke();
+    twoEnd();
   }
 
   // ---- shield, front arm, weapon, shoulder piece
@@ -1986,7 +2080,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   } else {
     // blades and hafts are gripped across the forearm; an off-hand stab levels the blade at the enemy
     const stab = back && P.off && P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0;
-    const turn = lerp(Math.PI - (hand.a + 1.4), Math.PI / 2, stab);
+    const turn = lerp(Math.PI - (hand.wa != null ? hand.wa : hand.a + 1.4), Math.PI / 2, stab); // wa: a two-handed blow sets the blade's angle itself
     ctx.rotate(turn);
     // the rod's painted tip lies len along the turned -y axis from the hand
     if (w.sub === 'rod' && !back && RodTip.want) {

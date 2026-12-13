@@ -123,7 +123,9 @@ body can wear any style; a minotaur's muzzle skips the five that need a bare lip
 drawn in every view, moustache over the mouth and long beards swaying as the hero moves, and Random
 rolls it too (a beard for most dwarf men, clean-shaven for most women).
 
-**Action combat.** Melee swings, ranged shots and cast bars; creatures telegraph their big attacks
+**Action combat.** Melee swings, ranged shots and cast bars (a greatsword or greatmace is swung with
+both hands on the grip: raised over the back shoulder, brought down through the target with the
+front foot planted, and a landed blow shakes the screen a little); creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
 so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush; the
 jump is low but quick, and clears a slam, a charge or a shockwave for as long as it ever did, a
@@ -346,7 +348,8 @@ and crafting give experience, and top-tier crafted gear keeps growing with your 
   body only a little thicker than it, and a piece painted thicker is worn a size smaller, so no
   chest bulges.
   Every race wears them at its own size (a dwarf's and a minotaur's are a bigger cut of the same
-  pieces, never stretched), horns come through the crown of any helmet and long ears through hoods
+  pieces, never stretched, and an orc's, a dwarf's or a minotaur's chest stays close over a lean
+trunk, so a broad hero looks strong rather than padded), horns come through the crown of any helmet and long ears through hoods
   and beside caps, and hair shows under caps and circlets. The Wardrobe keeps a plain and a fine
   look of the same icon, and each outfit of it, apart (a small swatch in its corner shows which outfit a look is), and marks how fine each is with pips. The sets are in `assets/kits/`, cut and checked by
   `tools/build_kit.py` (`--check`), and placed by `js/render/herokit.js`.

@@ -218,7 +218,10 @@ function meleeStrike(c, t, o = {}) {
   const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto, off: o.off });
   if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')));
   // the view kicks the way the hero's blow goes (Game.update eases it back): harder on a crit, less for the off hand's stab
-  if (c.kind === 'player' && done > 0) Game.kick = c.facing * (crit ? 4 : 2.5) * (o.off ? 0.6 : 1);
+  // a two-hander's blow lands heavier: a harder kick and a short jolt of the screen (shakeK may turn it down)
+  const heavy = c.kind === 'player' && !o.off && !c.form && c.equip && c.equip.weapon && TWO_HAND[c.equip.weapon.sub];
+  if (c.kind === 'player' && done > 0) Game.kick = c.facing * (crit ? 4 : 2.5) * (o.off ? 0.6 : heavy ? 1.4 : 1);
+  if (heavy && done > 0) shake(1.5);
   // the slash is as wide as the weapon: a two-hander's sweep, a one-hander's, the off hand's short stab
   spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing, r: o.off ? 18 : st.grip > 1 ? 30 : 22, w: crit ? 1.5 : 1 });
   return done;
