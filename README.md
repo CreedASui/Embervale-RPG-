@@ -86,7 +86,7 @@ current screen's is held in memory; while it loads, or on a backdrop without one
 softly into the sky's own colour, and a painting that lands late fades in over it. Towns, lairs and fishing spots are flat and never rise that far.
 
 **Ledges to climb.** Painted platforms hang over the wild screens in a different shape on every map
-of a zone (a causeway, a summit, stairs, an arch, a broken span...). The jump is a quick hop of about
+of a zone (a causeway, a summit, stairs, an arch, a broken span...). The jump is quick and low, about
 half a tier, so the ledges are climbed by their ropes: a rope, vine or chain hangs from every one down
 to the floor, or onto the ledge it stands over, clear of doors, townsfolk, spawn points and whatever
 stands on the floor. Hold Up at one (or, out of a fight, jump at its foot and your hero climbs on up by
