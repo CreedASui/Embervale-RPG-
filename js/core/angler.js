@@ -30,6 +30,7 @@ function startFishing(p) {
   const err = fishBlock(p);
   if (err) { UI.error(err); return; }
   if (p.mounted) dismount(p);
+  if (p.form) setForm(p, null); // a rod is held in the hero's own hands, not a treant's
   const bait = takeBait(p);
   p.facing = 1; p.cast = null;
   p.fish = { st: 'cast', t: 0, wait: rand(1.8, 4.6) * (bait === 'lure' ? 0.55 : 1), bait, bx: rand(640, 700), by: GROUND + 18 };
@@ -52,7 +53,7 @@ function fishFail(p, msg) { p.fish = null; if (msg) UI.error(msg); UI.dirty(); }
 function updateFishing(p, dt) {
   const f = p.fish;
   if (!f) return;
-  if (!p.alive || Math.abs(p.vx) > 5 || p.air || p.climb || !fishSpot()) { p.fish = null; return; }
+  if (!p.alive || Math.abs(p.vx) > 5 || p.air || p.climb || p.form || !fishSpot()) { p.fish = null; return; }
   f.t += dt;
   if (f.st === 'cast' && f.t >= FISHING.cast) { f.st = 'wait'; f.t = 0; burstParticles(f.bx, f.by, '#d8f0ff', 6); SFX.play('click'); }
   else if (f.st === 'wait' && f.t >= f.wait) { f.st = 'bite'; f.t = 0; f.c = rollCatch(p, fishSpot(), f.bait); burstParticles(f.bx, f.by, '#ffffff', 10); SFX.play('target'); }

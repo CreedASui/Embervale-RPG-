@@ -71,7 +71,9 @@ function drawAnglerBack(ctx, p) {
 function drawAnglerFront(ctx, p) {
   const f = p.fish;
   if (!f) return;
-  const tipX = p.x + p.w * 1.8, tipY = p.y - p.h * 0.67; // where the rod's tip is held
+  // the line leaves the rod's tip where the hero was just drawn holding it (RodTip, js/render/hero.js);
+  // if the rod was not drawn this frame (its painting not loaded yet), from about where a hand holds one up
+  const tipX = RodTip.on ? RodTip.x : p.x + p.facing * p.h * 0.9, tipY = RodTip.on ? RodTip.y : p.y - p.h * 0.64;
   const out = f.st === 'cast' ? clamp(f.t / FISHING.cast, 0, 1) : 1;
   const bite = f.st === 'bite', reel = f.st === 'reel';
   let bx = lerp(tipX, f.bx, out), by = lerp(tipY, f.by, out) - Math.sin(out * Math.PI) * 70;
