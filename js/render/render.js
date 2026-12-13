@@ -77,6 +77,9 @@ const Render = {
   safe: { l: 0, r: 0, t: 0, b: 0 },
 
   init(canvas) {
+    // the spell effects first: what the loading screen did not ask for streams in in this order, and
+    // a new hero casts within seconds of stepping in
+    loadSpellFx();
     MobSprites.load();
     Icons.loadArt(() => { if (typeof UI !== 'undefined' && UI.dirty) UI.dirty(); });
     this.canvas = canvas;
@@ -91,7 +94,6 @@ const Render = {
     };
     loadPaintedBackdrops(onArt);
     loadBuildings(onArt);
-    loadSpellFx();
   },
 
   // The stage is VW wide and scaled to the window. While playing on a screen

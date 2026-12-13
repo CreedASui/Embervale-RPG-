@@ -155,6 +155,9 @@ const pp = await phone.newPage();
 pp.on('pageerror', (e) => errors.push(String(e)));
 await pp.goto(`http://127.0.0.1:${port}/`);
 await pp.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 }); // the loading screen hands over
+// the phone turns and the keyboard opens after it is gone: no errors (pp's page errors are counted)
+await pp.setViewportSize({ width: 780, height: 360 }); await pp.waitForTimeout(150);
+await pp.setViewportSize({ width: 844, height: 390 });
 await pp.waitForTimeout(400);
 await pp.screenshot({ path: path.join(OUT, 'p1-create.png') });
 await pp.fill('#c-name', 'Pocket');

@@ -18,7 +18,7 @@
 <div id="rotate"><div>↻</div><p>Turn your device sideways to play</p></div>
 <!-- the loading screen: shown from the first paint until the first minutes' art is ready (js/boot.js, js/preload.js) -->
 <div id="boot" role="progressbar" aria-label="Loading Embervale Legends" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-  <img class="boot-art" src="assets/ui/loading.webp" alt="">
+  <picture><source media="(min-width: 1000px) and (min-height: 600px)" srcset="assets/ui/loading_hd.webp"><img class="boot-art" src="assets/ui/loading.webp" alt=""></picture>
   <div class="boot-box">
     <div class="logo"><div class="logo-main">EMBERVALE</div><div class="logo-sub">LEGENDS</div></div>
     <div class="boot-foot">

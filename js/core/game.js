@@ -74,6 +74,7 @@ const Game = {
     this.drops = [];
     const sc = SCREENS[id];
     this.screen = sc;
+    if (typeof Preload !== 'undefined') Preload.enter(sc); // its art, and the next screens', ahead of the rest still streaming in
     questStepReset(); // the quest tracker's ways are worked out afresh from here
     WORLD_W = sc.w || VW;
     if (x > WORLD_W) x = WORLD_W - 34; // arriving from the left edge of the next screen

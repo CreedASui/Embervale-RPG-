@@ -14,6 +14,7 @@ const FX_SIZE = 0.8; // every painted burst, bolt and ground effect is drawn at 
 function loadSpellFx() {
   if (typeof Image === 'undefined' || typeof SPELL_FX_META === 'undefined') return;
   const load = (data) => {
+    artFeed.batch = !!data; // the pack's strips are handed their data a few at a time (js/util.js artFeed)
     if (typeof loadWrapFx === 'function') loadWrapFx(data); // the wrap-around elements travel in the same pack
     if (typeof loadCastFx === 'function') loadCastFx(data); // and the casting circles and impact flashes (js/render/castfx.js)
     for (const id in SPELL_FX_META) {
@@ -21,9 +22,12 @@ function loadSpellFx() {
       img.onload = () => { FX_IMG[id] = img; tintFx(id, img); };
       artSrc(img, 'assets/fx/' + id + '.webp', data && data[id]);
     }
+    artFeed.batch = false;
+    artFeed();
   };
-  // the single-page build ships every strip in one JSON file (FX_PACK)
-  if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') artFetchJSON(FX_PACK, typeof FX_PACK_BYTES !== 'undefined' ? FX_PACK_BYTES : 0).then(load, () => load(null));
+  // the single-page build ships every strip in one JSON file (FX_PACK), fetched once the loading screen
+  // has handed over, ahead of the art packs still to come (ART_LATE in js/util.js)
+  if (typeof FX_PACK !== 'undefined' && typeof fetch !== 'undefined') artJSON(FX_PACK, typeof FX_PACK_BYTES !== 'undefined' ? FX_PACK_BYTES : 0, false, 'fx').then(load, () => load(null));
   else load(null);
 }
 // The later auras are earlier ones in other colours (TINTED_AURAS, js/data/legend.js): each is drawn

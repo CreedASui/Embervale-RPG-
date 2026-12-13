@@ -4352,6 +4352,43 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!build.includes('html.replace(/<script src="(js\\/[\\w./-]+)"><\\/script>/g')) err('boot: tools/build.mjs does not inline js/boot.js into the single page');
   if (!/ART_PACK_BYTES/.test(build) || !/FX_PACK_BYTES/.test(build)) err('boot: the single page does not know the packs\' sizes (the bar fills by the bytes fetched)');
   if (!/Preload\.begin\(\)/.test(fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'))) err('boot: main.js does not start the preload before Render.init');
+  // what hero selection shows at once is marked to be waited for; the single-page build leaves the
+  // spell effects to their own pack after the hand-over
+  for (const p of ['assets/bg/meadow.webp', 'assets/props/dais.webp']) if (!fresh.some((it) => it.path === p && it.must)) err(`preload: hero creation does not wait for ${p}`);
+  for (const p of ['assets/bg/town_tents.webp', 'assets/props/dais.webp'].concat(kits.map((id) => 'assets/kits/' + id + '.webp'))) if (!saved.some((it) => it.path === p && it.must)) err(`preload: hero selection does not wait for ${p}`);
+  if (saved.filter((it) => it.must).length > 12) err('preload: too much is marked as never cut short');
+  if (P.preloadPlan([hero], { fx: false }).some((it) => it.kind === 'fx')) err('preload: the single-page build waits for the spell-effect pack');
+  // a screen entered brings its own creatures (and their animation sheets) and its neighbours' forward
+  {
+    const got = new Set(); const add = (k, p) => { if (p) got.add(p); };
+    const sc = P.SCREENS.sf2;
+    P.preloadScreen(sc, true, add); for (const n of P.preloadNear(sc)) P.preloadScreen(n, true, add);
+    for (const s of P.allSpawns(sc)) { const m = P.MOBS[s.mob], id = (m && m.sprite) || s.mob; if (onDisk('assets/mobs/' + id + '.webp') && !got.has('assets/mobs/' + id + '.webp')) err(`preload: entering sf2 does not bring ${s.mob} forward`); for (const n of Object.keys((P.MOB_ANIMS || {})[id] || {})) if (!got.has(`assets/mobs/anim/${id}_${n}.webp`)) err(`preload: entering sf2 does not bring ${id}'s ${n} sheet forward`); }
+    for (const n of P.preloadNear(sc)) if (P.preloadBg(n) && !got.has(P.preloadBg(n))) err(`preload: entering sf2 does not bring the backdrop of ${n.id} next door forward`);
+  }
+  // the art queue: brought forward, the latest call first, and what is asked for after the loading
+  // screen goes ahead of all that waits (a set of armour put on never waits behind the world)
+  {
+    const Q = P.ART_Q, fake = (n) => ({ n });
+    Q.max = 0; Q.hot = []; Q.cold = ['assets/mobs/a.webp', 'assets/fx/b.webp', 'assets/mobs/c.webp', 'assets/fx/d.webp'].map((p) => [fake(p), p, 0]); Q.want = null; Q.bulk = false; Q.front = 0;
+    P.artFront((p) => p.startsWith('assets/fx/'));
+    P.artFront((p) => p === 'assets/mobs/c.webp');
+    P.artQueue(fake('kit'), 'assets/kits/k.webp', 'assets/kits/k.webp');
+    const order = Q.hot.map((j) => j[1]).join(' ');
+    if (order !== 'assets/kits/k.webp assets/mobs/c.webp assets/fx/b.webp assets/fx/d.webp' || Q.cold.length !== 1) err(`preload: the art queue brings art forward in the wrong order (${order})`);
+  }
+  // the loading screen can be resized (a phone turning, the keyboard opening) after it is gone
+  try { P.Boot.el = null; P.Boot.fit(); P.Boot.set(0.5, 'bg'); } catch (e) { err('boot: Boot.fit or Boot.set throws once the loading screen is gone: ' + e.message); }
+  const bootSrc = fs.readFileSync(new URL('../js/boot.js', import.meta.url), 'utf8');
+  if (!/removeEventListener\('resize'/.test(bootSrc) || !/unhandledrejection/.test(bootSrc)) err('boot: the loading screen keeps its resize listener, or misses a failed promise');
+  // the game waits under the loading screen (after a live update the hero is not left to the creatures),
+  // and a screen entered asks for its art
+  if (!/Preload\.done[^\n]*Boot\.el[^\n]*return;/.test(fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'))) err('boot: main.js runs the game under the loading screen');
+  if (!/Preload\.enter\(sc\)/.test(fs.readFileSync(new URL('../js/core/game.js', import.meta.url), 'utf8'))) err('preload: Game.enterScreen does not bring the screen\'s art forward');
+  // the single page: the loading screen's own style ahead of the big stylesheet, the first pack asked for
+  // early and ordered by the plan, the large painting left out of the page
+  if (!/const bootCss = cssRules\(css\)/.test(build) || !/G\.preloadPlan\(\[\], \{ fx: false \}\)/.test(build) || !/rel="preload" href="artpack1\.json"/.test(build) || !/<source\[\^>\]\*assets/.test(build)) err('boot: tools/build.mjs does not put the loading screen first in the single page');
+  if (!/srcset="assets\/ui\/loading_hd\.webp"/.test(html) || !onDisk('assets/ui/loading_hd.webp')) err('boot: large screens have no sharper loading painting');
 }
 
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }

@@ -1282,6 +1282,12 @@ body.calm .coached { filter: drop-shadow(0 0 6px rgba(255, 216, 96, 1)); }
 #boot .boot-bar { position: relative; height: 22px; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_track.webp) 0 17 fill / 0 11px stretch; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7)); }
 #boot .boot-fill { position: absolute; left: 3px; top: 4px; bottom: 4px; width: 0; border-style: solid; border-color: transparent; border-width: 0; border-image: url(../assets/ui/gm_fill.webp) 0 14 fill / 0 7px stretch; transition: width 0.25s linear; }
 #boot .boot-knob { position: absolute; left: 3px; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); background: url(../assets/ui/gm_knob.webp) center / contain no-repeat; filter: drop-shadow(0 0 6px rgba(255, 190, 80, 0.75)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); transition: left 0.25s linear; animation: bootGlow 1.8s ease-in-out infinite alternate; }
+/* before the first work is counted (the single-page build's own script still arriving): a soft light runs along the empty track */
+#boot .boot-bar::after { content: ""; position: absolute; left: 6px; right: 6px; top: 5px; bottom: 5px; border-radius: 6px; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 196, 96, 0), rgba(255, 214, 130, 0.85), rgba(255, 196, 96, 0)) 0 0 / 30% 100% no-repeat; transition: opacity 0.3s ease; }
+#boot.wait .boot-bar::after { opacity: 1; animation: bootWait 1.5s ease-in-out infinite; }
+@keyframes bootWait { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+#boot.calm.wait .boot-bar::after { animation: none; background-position: 50% 0; opacity: 0.6; }
 @keyframes bootGlow { to { filter: drop-shadow(0 0 11px rgba(255, 200, 96, 0.95)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); } }
 #boot .boot-tip { margin-top: 12px; min-height: 36px; font-size: 13.5px; line-height: 1.35; color: #e8dcc0; text-shadow: 0 1px 2px #000, 0 0 8px #000; }
 #boot .boot-tip-h { font-family: Georgia, serif; font-weight: bold; color: var(--gold); letter-spacing: 1px; margin-right: 7px; text-transform: uppercase; font-size: 12px; }

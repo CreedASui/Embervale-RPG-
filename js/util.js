@@ -179,8 +179,8 @@ function haptic(kind) {
 // [1, 2, ..., n]
 function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
 
-// Art that travels in packs on the single-page web build (tools/build.mjs --artifact names the
-// packed paths in ART_PACKED and the pack files in ART_PACKS): a packed image waits for its pack,
+// Art that travels in packs on the single-page web build (tools/build.mjs --artifact gives each
+// packed path its pack's number in ART_PACKED, and the pack files in ART_PACKS): a packed image waits for its pack,
 // every other image loads from its own file.
 // data: an image's own data URL where the page carries it (the icons, the spell-effect pack).
 //   Every painting asked for here goes into a queue (ART_Q) before its file is asked for: at most
@@ -190,17 +190,19 @@ function range1(n) { return Array.from({ length: n }, (_, i) => i + 1); }
 // rest stream in behind them. While the loading screen is up (ART_Q.keep), each image is also kept by
 // its path (ART_IMG) so it can be decoded before it is first drawn; the list is let go at the hand-over.
 const ART_DATA = {}, ART_WAIT = [], ART_IMG = {};
-const ART_Q = { hot: [], cold: [], busy: 0, max: 8, bulk: false, keep: false, want: null };
+const ART_Q = { hot: [], cold: [], busy: 0, max: 8, bulk: false, keep: false, want: null, front: 0 };
 function artSrc(im, path, data) {
   if (ART_Q.keep) ART_IMG[path] = im;
-  if (data) artQueue(im, data, path);
+  if (data && artFeed.batch) ART_FEED.push([im, data, path]); // a pack's worth at once (js/render/spellfx.js)
+  else if (data) artQueue(im, data, path);
   else if (typeof ART_PACKED === 'undefined' || !ART_PACKED[path]) artQueue(im, path, path);
   else if (ART_DATA[path]) artQueue(im, ART_DATA[path], path);
   else ART_WAIT.push([im, path]);
 }
 function artQueue(im, src, path) {
   if (src.startsWith('data:')) { im.src = src; return; } // already in the page: nothing to fetch
-  const rank = ART_Q.want ? ART_Q.want(path) : 0; // the loading screen's order (0: not on its list)
+  // the loading screen's order (0: not on its list); after it, what is asked for now goes ahead of all that waits
+  const rank = ART_Q.want ? ART_Q.want(path) : ART_Q.front - 0.5;
   if (ART_Q.bulk && !rank) ART_Q.cold.push([im, src, 0]);
   else artHot([im, src, rank]);
   artPump();
@@ -229,22 +231,39 @@ function artHurry(want) {
   for (const j of Q.cold) { const r = want(j[1]); if (r) { j[2] = r; artHot(j); } else keep.push(j); }
   Q.cold = keep;
 }
-// The JSON packs beside the single-page build (the art packs and the spell-effect pack), fetched with
-// their bytes counted for the loading screen's bar (ART_LOAD: total from the build's own sizes, got so
-// far, files done or failed). A pack that fails is counted as done: the game carries on without it.
-const ART_LOAD = { total: 0, got: 0, files: 0, done: 0 };
-function artFetchJSON(url, bytes) {
+// Moves the queued images whose paths pass has(path) ahead of everything still waiting, the latest call
+// first (a hero stepping into the world wants their spells, a screen entered wants its creatures, both
+// queued at boot behind the whole world).
+function artFront(has) {
+  const Q = ART_Q;
+  if (!Q.cold.length && !Q.hot.length) return;
+  const r = Q.front = (Q.front || 0) - 1, keep = [], up = [];
+  for (const j of Q.cold) (has(j[1]) ? up : keep).push(j);
+  Q.cold = keep;
+  Q.hot = Q.hot.filter((j) => !(has(j[1]) && up.push(j)));
+  for (const j of up) { j[2] = r; artHot(j); }
+}
+// The JSON packs beside the single-page build (the art packs and the spell-effect pack). The ones the
+// loading screen waits for are fetched at once with their bytes counted for its bar (ART_LOAD: total
+// from the build's own sizes, got so far, files done or failed, and how each pack ended: state[url] is
+// 'ok' or 'fail'). The others wait in ART_LATE and come one at a time once it has handed over, so their
+// parsing never holds up the loading screen (ART_LATE.q: [{ key, go }], key the pack's number, or 'fx').
+// A pack that fails is counted as done: the game carries on without it.
+const ART_LOAD = { total: 0, got: 0, files: 0, done: 0, state: {} };
+const ART_LATE = { q: [], busy: false, open: false, timer: 0 };
+function artFetchJSON(url, bytes, count) {
   const L = ART_LOAD;
-  L.files++; L.total += bytes || 0;
+  if (count) { L.files++; L.total += bytes || 0; }
   let got = 0;
-  const end = (d) => { L.done++; if (bytes) L.got += Math.max(0, bytes - got); return d; };
+  const end = (ok) => (d) => { L.state[url] = ok ? 'ok' : 'fail'; if (count) { L.done++; if (bytes) L.got += Math.max(0, bytes - got); } return d; };
   return fetch(url).then((r) => {
     if (!r.ok) throw new Error(url + ' ' + r.status);
-    if (!r.body || !r.body.getReader || typeof TextDecoder === 'undefined') return r.json();
+    if (!count || !r.body || !r.body.getReader || typeof TextDecoder === 'undefined') return r.json(); // (bytes counted only for the bar)
     const rd = r.body.getReader(), parts = [];
     const pump = () => rd.read().then(({ done, value }) => {
       if (done) return;
-      parts.push(value); got += value.length; L.got += value.length;
+      parts.push(value); got += value.length;
+      if (count) L.got += value.length;
       return pump();
     });
     return pump().then(() => {
@@ -253,12 +272,58 @@ function artFetchJSON(url, bytes) {
       for (const p of parts) { all.set(p, at); at += p.length; }
       return JSON.parse(new TextDecoder().decode(all));
     });
-  }).then(end, (e) => { end(); throw e; });
+  }).then(end(true), (e) => { end(false)(); throw e; });
 }
-(function loadArtPacks() {
+// A pack: now (the loading screen waits for it), or after the hand-over in ART_LATE's order.
+function artJSON(url, bytes, now, key) {
+  if (now || ART_LATE.open) return artFetchJSON(url, bytes, now);
+  return new Promise((res, rej) => { ART_LATE.q.push({ key, go: () => artFetchJSON(url, 0, false).then(res, rej) }); });
+}
+// After the hand-over: the waiting packs, the next one once the last has landed. In the world only the
+// packs something has asked for come (a pack landing is a few stalls on a slow phone, even in a town);
+// the rest wait for hero selection (they are looked for again every few seconds).
+function artLateGo() {
+  const A = ART_LATE;
+  A.open = true;
+  clearTimeout(A.timer);
+  if (A.busy || !A.q.length) return;
+  const play = typeof Game !== 'undefined' && Game.mode === 'play';
+  const i = play ? A.q.findIndex((j) => j.want) : 0;
+  if (i < 0) { A.timer = setTimeout(artLateGo, 3000); return; }
+  A.busy = true;
+  const done = () => { A.busy = false; setTimeout(artLateGo, 0); };
+  A.q.splice(i, 1)[0].go().then(done, done);
+}
+// A waiting pack something has asked for (a screen entered, a hero's spells) goes first, in play too.
+function artLateBump(key) {
+  const A = ART_LATE, q = A.q, i = q.findIndex((j) => j.key === key);
+  if (i < 0) return;
+  q[i].want = true;
+  if (i > 0) q.unshift(q.splice(i, 1)[0]);
+  if (A.open) artLateGo();
+}
+// The art packs (ART_PACKED[path] is the number of the pack that holds it): need, the numbers the
+// loading screen waits for, fetched now; the rest after it.
+function loadArtPacks(need) {
   if (typeof ART_PACKS === 'undefined' || typeof fetch === 'undefined') return;
-  ART_PACKS.forEach((url, i) => artFetchJSON(url, typeof ART_PACK_BYTES !== 'undefined' ? ART_PACK_BYTES[i] : 0).then((d) => {
+  const now = new Set(need || []);
+  ART_PACKS.forEach((url, i) => artJSON(url, typeof ART_PACK_BYTES !== 'undefined' ? ART_PACK_BYTES[i] : 0, !need || now.has(i + 1), i + 1).then((d) => {
     Object.assign(ART_DATA, d);
-    for (let i = ART_WAIT.length - 1; i >= 0; i--) { const [im, p] = ART_WAIT[i]; if (d[p]) { artQueue(im, d[p], p); ART_WAIT.splice(i, 1); } }
+    for (let i = ART_WAIT.length - 1; i >= 0; i--) { const [im, p] = ART_WAIT[i]; if (d[p]) { ART_FEED.push([im, d[p], p]); ART_WAIT.splice(i, 1); } }
+    artFeed();
   }).catch(() => {}));
-})();
+}
+// The images a pack has brought are handed their data a few at a time: the page reads a data URL on its
+// own thread, and a whole pack at once (a hundred paintings, ten megabytes) is half a second's stall on
+// a slow phone. ART_FEED: [im, data URL, path], fed ART_FEED_CHARS of data per turn.
+const ART_FEED = [], ART_FEED_CHARS = 1.2e6;
+function artFeed() {
+  if (artFeed.on || !ART_FEED.length) return;
+  artFeed.on = true;
+  const turn = () => {
+    let n = 0;
+    while (ART_FEED.length && n < ART_FEED_CHARS) { const [im, d, p] = ART_FEED.shift(); n += d.length; artQueue(im, d, p); }
+    if (ART_FEED.length) setTimeout(turn, ART_Q.keep ? 0 : 40); else artFeed.on = false;
+  };
+  turn();
+}

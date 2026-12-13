@@ -45,7 +45,7 @@ const BOOT_TIP_MS = 6500;
 const BOOT_MAX_MS = 30000;
 
 const Boot = {
-  el: null, fill: null, knob: null, line: null, tip: null, f: 0, tipAt: 0, timer: 0, calm: false, doneAt: null,
+  el: null, fill: null, knob: null, line: null, tip: null, f: 0, tipAt: 0, timer: 0, calm: false, doneAt: null, onFit: null, onErr: null,
   init() {
     const el = this.el = document.getElementById('boot');
     if (!el) return;
@@ -57,17 +57,23 @@ const Boot = {
     this.line = el.querySelector('.boot-line'); this.tip = el.querySelector('.boot-tip-t');
     const art = el.querySelector('.boot-art');
     if (art) { const on = () => art.classList.add('on'); if (art.complete && art.naturalWidth) on(); else art.addEventListener('load', on); }
+    // until the first work is counted (in the single-page build, while the page's own script is still
+    // arriving) a light runs along the empty bar
+    el.classList.add('wait');
     this.fit();
-    window.addEventListener('resize', () => this.fit());
+    window.addEventListener('resize', this.onFit = () => this.fit());
     this.tipAt = Math.floor(Math.random() * BOOT_TIPS.length);
     this.tip.textContent = BOOT_TIPS[this.tipAt];
     this.timer = setInterval(() => this.nextTip(), BOOT_TIP_MS);
     setTimeout(() => this.done(), BOOT_MAX_MS);
-    window.addEventListener('error', () => setTimeout(() => this.done(), 1000));
+    this.onErr = () => setTimeout(() => this.done(), 1000);
+    window.addEventListener('error', this.onErr);
+    window.addEventListener('unhandledrejection', this.onErr);
   },
   // The box the title sits in is the game's stage, scaled as Render.resize scales it for the menus,
   // so the title stays exactly where hero selection draws it when the screen hands over.
   fit() {
+    if (!this.el) return;
     const s = Math.min(window.innerWidth / 960, window.innerHeight / 540);
     this.el.style.setProperty('--bs', String(s));
   },
@@ -83,6 +89,7 @@ const Boot = {
   set(f, kind) {
     if (!this.el) return;
     if (f > this.f) {
+      if (!this.f) this.el.classList.remove('wait');
       this.f = Math.min(1, f);
       const pc = (this.f * 100).toFixed(1) + '%';
       this.fill.style.width = `calc((100% - 6px) * ${this.f.toFixed(4)})`;
@@ -99,7 +106,12 @@ const Boot = {
     this.set(1, 'done');
     this.doneAt = Math.round(performance.now());
     clearInterval(this.timer);
+    window.removeEventListener('resize', this.onFit);
+    window.removeEventListener('error', this.onErr);
+    window.removeEventListener('unhandledrejection', this.onErr);
     el.classList.add('out');
+    // the art packs the loading screen did not wait for (js/util.js), if it hands over without js/preload.js
+    if (typeof artLateGo === 'function') artLateGo();
     setTimeout(() => { el.remove(); this.el = null; }, this.calm ? 260 : 560);
   },
 };

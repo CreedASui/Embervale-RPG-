@@ -21,6 +21,9 @@ function boot(resume) {
     // On a 120 Hz (or faster) screen every other refresh is skipped: the game runs at 60 frames a
     // second there, sparing the battery. (A 90 Hz screen keeps every refresh: one in two would be 45.)
     if (now - last < FRAME_MIN_MS && now >= last) return;
+    // under the loading screen nothing is drawn and the world waits (after a live update the hero is
+    // back in it): its work has the thread to itself until it hands over (js/preload.js finish)
+    if (typeof Preload !== 'undefined' && !Preload.done && typeof Boot !== 'undefined' && Boot.el && Boot.doneAt == null) { last = now; return; }
     let dt = (now - last) / 1000;
     last = now;
     if (!(dt > 0)) dt = 0;

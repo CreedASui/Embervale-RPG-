@@ -559,7 +559,7 @@ android/            the Android app (a full-screen WebView around the same game 
 ```
 
 **The loading screen.** Before hero selection the page shows a painted loading screen (`#boot` in
-`index.html`, `js/boot.js`, the painting `assets/ui/loading.webp`) with the title, a bar and a tip that
+`index.html`, `js/boot.js`, the painting `assets/ui/loading.webp`, and `loading_hd.webp` on large screens) with the title, a bar and a tip that
 changes every few seconds. It is there to do real work: a browser decodes a painting the first time it
 is drawn, on the game's own thread, and on a slow phone a backdrop costs a fifth of a second and a
 creature's animation sheet a twentieth, which used to show as stalls on every new screen. `js/preload.js`
@@ -568,13 +568,22 @@ the saved heroes' armour, the backdrop behind hero selection, the hero's screen 
 door (backdrop, ledges and landmarks, sky, creatures, townsfolk, decoration), the spell effects of the
 classes on the roster, the rest of the hero's zone and the two starting zones, and the first two armour
 tiers. The bar fills by what has really come (in the single-page build first by the bytes of the art
-packs fetched) and by what has been decoded. A decoded painting takes width x height x 4 bytes, so the
-work stops at a budget by the device's memory (`PRELOAD_MB`: 80 MB up to 2 GB, 144 MB up to 4 GB or when
-the browser does not say, 224 MB above); everything past it is decoded when first drawn, as before.
-The screen never stays more than 8 s from the page opening (`PRELOAD_MAX_MS`), or 5 s without progress: a slow phone hands
-over with the most needed part done, and the small paintings left are decoded in idle time. After
-the hand-over the rest of the world's art streams in a few files at a time. Reduce Motion stills the
-bar, the gem and the tips.
+packs fetched) and by what has been decoded; while the page itself is still arriving a light runs along
+the empty bar. A decoded painting takes width x height x 4 bytes, so the work stops at a budget by the
+device's memory (`PRELOAD_MB`: 80 MB up to 2 GB, 144 MB up to 4 GB or when the browser does not say,
+224 MB above), and the screen hands over as soon as the budget is spent; everything past it is decoded
+when first drawn, as before. The screen never stays more than 8 s from the page opening
+(`PRELOAD_MAX_MS`), or 5 s without progress, except for what hero selection shows at once (its backdrop,
+the dais, the first hero's armour: up to 15 s): a slow phone hands over with the most needed part done,
+and the small paintings left are decoded in idle time. The game itself waits under the loading screen,
+so the work has the thread to itself. After the hand-over the rest of the world's art streams in a few
+files at a time, and what the player reaches first jumps the queue: a screen entered brings its own and
+its neighbours' creatures and scenery forward, a hero stepping into the world their spell effects. In
+the single-page build the first art pack holds the armour and the two starting zones and is asked for
+while the page is still arriving; the loading screen waits only for the packs that hold its list, and
+the others (the spell effects first) come one at a time after it. The loading screen's own style and
+markup come first in that page, so it paints before the rest of the page has arrived. Reduce Motion
+stills the bar, the gem and the tips.
 
 Tests and tools (Node 18+):
 

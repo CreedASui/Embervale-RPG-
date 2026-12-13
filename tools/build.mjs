@@ -4,12 +4,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadGame } from './load.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // the stylesheet's image paths are relative to css/; inlined, they are relative to the page
 const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8').replace(/url\(\.\.\/assets\//g, 'url(assets/');
-html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${css}\n</style>`);
+// The loading screen paints before the rest of the page arrives: its own rules (and the title's, and the
+// page's colours) go in a small style ahead of everything, the full stylesheet after the loading screen's
+// markup, so the first paint never waits for the stylesheet with every interface painting inside it.
+const bootCss = cssRules(css).filter((r) => /#boot|^\.logo|^:root|^\* |^html, body|^@keyframes boot/.test(r)).join('\n');
+html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${bootCss}\n</style>`);
+html = html.replace('<script src="js/boot.js"></script>', (m) => `${m}\n<style>\n${css}\n</style>`);
+// the top-level rules of a stylesheet, comments dropped (an @media block is one rule)
+function cssRules(src) {
+  src = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '{') depth++;
+    else if (src[i] === '}' && --depth === 0) { out.push(src.slice(start, i + 1).trim()); start = i + 1; }
+  }
+  return out;
+}
 const block = html.match(/<!-- build:scripts -->([\s\S]*?)<!-- \/build:scripts -->/);
 const files = [...block[1].matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
 const js = files.map((f) => `// ---- ${f}\n` + fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
@@ -35,25 +52,37 @@ if (process.argv.includes('--artifact')) {
   // buildings and ledges, travel in a few JSON packs beside the page (ART_PACKED names them;
   // artSrc in js/util.js waits for its pack). Scenery goes first, so it is there soonest.
   const published = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'artifact-files.json'), 'utf8')));
-  const loose = ['buildings', 'props', 'bg', 'mobs', 'mobs/anim'].flatMap((sub) => fs.readdirSync(path.join(ROOT, 'assets', sub)).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/${sub}/${f}`)).filter((p) => !published.has(p));
-  // the hero's painted armour sheets (js/render/herokit.js) lead the first pack: the hero is on screen from the start
-  loose.unshift(...fs.readdirSync(path.join(ROOT, 'assets', 'kits')).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/kits/${f}`));
+  let loose = ['buildings', 'props', 'bg', 'mobs', 'mobs/anim'].flatMap((sub) => fs.readdirSync(path.join(ROOT, 'assets', sub)).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/${sub}/${f}`)).filter((p) => !published.has(p));
+  // The first pack is what the loading screen waits for on a first visit and for a hero in the starting
+  // zones (js/preload.js preloadPlan): the hero's painted armour sheets (js/render/herokit.js), then the
+  // starting towns, the roads out of them and the rest of the two starting zones. It is closed there,
+  // so it is small and comes first; the others follow once the loading screen has handed over.
+  const G = loadGame(['js/render/units.js', 'js/render/hero.js', 'js/render/kitdata.js', 'js/render/herokit.js', 'js/render/anims.js', 'js/render/spellfxmeta.js', 'js/render/scenery.js', 'js/render/life.js', 'js/preload.js']);
+  for (const f of G.FISH_SPOTS) G.PAINTED_BG['fish_' + f.zz] = 1; // as js/render/angler.js adds the fishing spots' backdrops
+  const kits = fs.readdirSync(path.join(ROOT, 'assets', 'kits')).filter((f) => f.endsWith('.webp')).sort().map((f) => `assets/kits/${f}`);
+  const first = [...new Set(kits.concat(G.preloadPlan([], { fx: false }).map((it) => it.path).filter((p) => loose.includes(p))))];
+  loose = first.concat(loose.filter((p) => !first.includes(p)));
   const packs = []; let cur = {}, size = 0;
-  for (const p of loose) {
+  for (const [i, p] of loose.entries()) {
     const buf = fs.readFileSync(path.join(ROOT, p));
-    if (size && size + buf.length > 7.5e6) { packs.push(cur); cur = {}; size = 0; }
+    if (size && (size + buf.length > 7.5e6 || i === first.length)) { packs.push(cur); cur = {}; size = 0; }
     cur[p] = 'data:image/webp;base64,' + buf.toString('base64'); size += buf.length;
   }
   if (size) packs.push(cur);
   for (const f of fs.readdirSync(path.join(ROOT, 'dist'))) if (/^artpack\d+\.json$/.test(f)) fs.unlinkSync(path.join(ROOT, 'dist', f));
   const packJson = packs.map((pk) => JSON.stringify(pk));
   packJson.forEach((j, i) => fs.writeFileSync(path.join(ROOT, 'dist', `artpack${i + 1}.json`), j));
-  inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(loose.map((p) => [p, 1])))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\nconst ART_PACK_BYTES = ${JSON.stringify(packJson.map((j) => Buffer.byteLength(j)))};\n`;
+  // ART_PACKED: each packed painting's pack, by number (from 1)
+  inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(packs.flatMap((pk, i) => Object.keys(pk).map((p) => [p, i + 1]))))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\nconst ART_PACK_BYTES = ${JSON.stringify(packJson.map((j) => Buffer.byteLength(j)))};\n`;
   console.log(`art packs: ${loose.length} images in ${packs.length} files (${packs.map((pk) => (JSON.stringify(pk).length / 1048576).toFixed(1) + ' MB').join(', ')})`);
   const ui = pack('ui');
   html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
-  // and the loading screen's own painting, so it shows with the page's first paint
+  // and the loading screen's own painting, so it shows with the page's first paint (the sharper one
+  // for large screens stays behind: the page carries only the small one)
+  html = html.replace(/<source[^>]*assets\/ui\/[\w-]+\.webp[^>]*>\s*/g, '');
   html = html.replace(/src="assets\/ui\/([\w-]+)\.webp"/g, (m, id) => (ui[id] ? `src="${ui[id]}"` : m));
+  // the first art pack is asked for while the page itself is still arriving (artFetchJSON picks it up)
+  html = html.replace('<script src="js/boot.js"></script>', (m) => `<link rel="preload" href="artpack1.json" as="fetch" type="application/json" crossorigin="anonymous">\n${m}`);
 }
 html = html.replace(block[0], () => `<script>\n${inline}${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
 // a script outside the block (the loading screen's, js/boot.js) is inlined where it stands: it runs

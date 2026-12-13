@@ -6,7 +6,16 @@
   "file": "assets/ui/loading.webp",
   "model": "gemini-nano-banana-2.1",
   "credits": 18,
-  "style_refs": ["assets/bg/meadow.webp", "assets/bg/town_abbey.webp", "assets/bg/sky.webp", "assets/bg/autumn.webp"],
-  "note": "generated at 2752x1536, resized to 1280x714 (webp q70) so the loading screen paints at once"
+  "style_refs": [
+   "assets/bg/meadow.webp",
+   "assets/bg/town_abbey.webp",
+   "assets/bg/sky.webp",
+   "assets/bg/autumn.webp"
+  ],
+  "note": "generated at 2752x1536, resized to 1280x714 (webp q70) so the loading screen paints at once; assets/ui/loading_hd.webp is the same painting at 1920x1071 (webp q70) for tablets and large screens",
+  "files": [
+   "assets/ui/loading.webp",
+   "assets/ui/loading_hd.webp"
+  ]
  }
 ]
