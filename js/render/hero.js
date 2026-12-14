@@ -450,6 +450,8 @@ function drawHumanoid(ctx, L, P) {
   // rides its bone over the drawn body; what a sheet covers is not drawn in detail underneath.
   const kit = L.kit && typeof heroKit === 'function' ? L.kit : null;
   const kc = kit ? heroKit(kit.chest) : null, kl = kit ? heroKit(kit.legs) : null, kh = kit ? heroKit(kit.hands) : null, kf = kit ? heroKit(kit.feet) : null;
+  // a painted cuirass whose arm hole sits off the drawn shoulder moves the shoulder onto it (KIT_DATA arm)
+  const kArmX = kc && kc.arm ? kc.arm[0] * H / 62 : 0, kArmY = kc && kc.arm ? kc.arm[1] * H / 62 : 0;
   const ks = kit ? H / 62 / KIT_Q : 0, kfo = kh || kc, ksh = kf || kl;
   const kw = kit ? kitWide(W) : 1, kwt = kc ? kitTrunkSize(build, heavyChest) : 1; // a broad race's size of limb and trunk pieces
   const kr = fem ? 0.9 : 1; // a woman's limbs are slighter: so are the limb pieces she wears (kitFit)
@@ -692,7 +694,7 @@ function drawHumanoid(ctx, L, P) {
   const armLen = H * 0.36;
   // a shoulder, turned with the trunk in a two-handed blow (twoLean, about the ground under the hips)
   const shoulderAt = (front) => {
-    const x = (front ? tw * 0.05 : -tw * 0.08) + hunch * 0.4, y = shY + 3;
+    const x = (front ? tw * 0.05 : -tw * 0.08) + hunch * 0.4 + kArmX, y = shY + 3 + kArmY;
     SH_AT.x = hunch * 0.6 + x * twoCos - y * twoSin; SH_AT.y = x * twoSin + y * twoCos;
     return SH_AT;
   };
@@ -785,16 +787,16 @@ function drawHumanoid(ctx, L, P) {
   // reaches or strikes (about half the arm's angle, so a raised arm tips it back without flipping it).
   let shRot = 0;
   const shoulder = (front, h) => {
-    const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3;
+    const px = hunch + (front ? tw * 0.06 : -tw * 0.1) + kArmX, py = shY + 3 + kArmY;
     shRot = P.dead || !h ? 0 : clamp(-(h.ua - 0.14) * 0.5, -0.95, 0.4) + twoLean * 0.5; // and half the trunk's turn (the arm's angle is the world's)
     ctx.save();
-    if (twoLean && h) ctx.translate(h.sx - (hunch + (front ? tw * 0.05 : -tw * 0.08)), h.sy - (shY + 3)); // on the turned trunk
+    if (twoLean && h) ctx.translate(h.sx - (hunch + (front ? tw * 0.05 : -tw * 0.08) + kArmX), h.sy - (shY + 3 + kArmY)); // on the turned trunk
     ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
     if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kwt)) shoulderArt(front, h); // sized with the trunk it sits on
     ctx.restore();
   };
   const shoulderArt = (front, h) => {
-    const px = hunch + (front ? tw * 0.06 : -tw * 0.1), py = shY + 3, dim = front ? 0 : -0.24, u = H / 62;
+    const px = hunch + (front ? tw * 0.06 : -tw * 0.1) + kArmX, py = shY + 3 + kArmY, dim = front ? 0 : -0.24, u = H / 62;
     if (cls === 'shaman' && !plate) { // a hide-and-mail guard on each shoulder: fur under the rim, a fang on finer sets
       const rx = tw * 0.27, ry = H * 0.052, rot = -0.25, cy = py + 1, fur = '#cbb894';
       const on = (th) => ({ x: px + rx * Math.cos(th) * Math.cos(rot) - ry * Math.sin(th) * Math.sin(rot), y: cy + rx * Math.cos(th) * Math.sin(rot) + ry * Math.sin(th) * Math.cos(rot) });
@@ -1277,7 +1279,7 @@ function drawHumanoid(ctx, L, P) {
   } twoEnd();
   if (kc) { // the painted cuirass, its collar over the neck; the shoulder itself shows in a sleeveless one's arm hole
     ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean);
-    ctx.beginPath(); ctx.arc(tw * 0.05, shY + 3, H * 0.06, 0, TAU); ctx.fillStyle = kc.b && kc.b.uarm ? skin : chestCol; ctx.fill();
+    ctx.beginPath(); ctx.arc(tw * 0.05 + kArmX, shY + 3 + kArmY, H * 0.06, 0, TAU); ctx.fillStyle = kc.b && kc.b.uarm ? skin : chestCol; ctx.fill();
     const kroom = (0.47 * tw / (H / 62) + KIT_THICK) / kwt; // the drawn trunk reaches 0.47 tw before and behind the shoulder line
     kitDraw(ctx, kc, 'torso', 0, shY, 0, ks * kitFit(kc, 'torso', kroom, kroom), false, kwt); ctx.restore();
   }

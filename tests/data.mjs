@@ -3638,6 +3638,8 @@ for (const [id, m] of Object.entries(MOBS)) {
   const K = loadGame(['js/render/kitdata.js', 'js/render/herokit.js']);
   const limbs = ['pauldron', 'uarm', 'fore', 'thigh', 'shin'];
   for (const [id, d] of Object.entries(K.KIT_DATA)) {
+    // a set's arm socket (the shoulder moved onto its painted arm hole) stays a small nudge
+    if (d.arm && !(Array.isArray(d.arm) && d.arm.length === 2 && d.arm.every((v) => Math.abs(v) <= 4))) err(`kit ${id}: arm socket ${JSON.stringify(d.arm)} should be [dx, dy] within 4 body units`);
     const w = d.w;
     if (!w) { err(`kit ${id}: no girth (run tools/build_kit.py --girth)`); continue; }
     const t = w.torso;

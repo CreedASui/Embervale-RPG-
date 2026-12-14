@@ -19,6 +19,8 @@ parts give two points per piece in sheet pixels; whatever is missing is guessed 
   uarm fore thigh shin   a: upper joint, b: lower joint (fore: the wrist is the fist's centre)
   foot      a: back of the heel on the sole, b: tip of the toe on the sole
 and any piece may carry "adj": { "move": [dx, dy], "k": scale } to shift the fit by eye, in body units.
+A set may carry "arm": [dx, dy]: the shoulder joint moved onto the cuirass's painted arm hole, in body
+units (right and down), so a raised arm comes out of the hole and not above it.
 Writes assets/kits/<ID>.webp and the set's entry in js/render/kitdata.js (piece rectangles and anchors,
 the colours for the drawn parts, which limbs are bare); --debug writes an overlay of the mannequin on
 every piece, to check the fit by eye.
@@ -488,6 +490,7 @@ def build(spec, dbg):
     entry = {'p': {n: data[n] for n in sorted(data)}, 'c': pal}
     if any(bare.values()): entry['b'] = {n: 1 for n in sorted(bare) if bare[n]}
     if hair: entry['hair'] = hair
+    if spec.get('arm'): entry['arm'] = spec['arm']  # where the cuirass's painted arm hole sits from the drawn shoulder
     entry['w'] = girth(sheet, entry)
     d = read_data(); d[spec['id']] = entry; write_data(d)
     print(f'wrote {out} {sheet.size} {os.path.getsize(out) // 1024} KB')
