@@ -524,7 +524,14 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     const k = mob(p, { set }); k.level = lvl; k.x = p.x + 10; k.home = k.x; k.wanderT = 99;
     for (let i = 0; i < 10; i++) C.updateMob(k, 1 / 60);
     if ((k.state === 'chase') !== seen) err(`stealth: a level ${lvl} ${set.rank || 'normal'} creature ${seen ? 'notices' : 'lets pass'} a ${veil ? 'veiled' : 'plain'} level 20 rogue beside it (state ${k.state})`);
-  }
+  }  // pressed again while veiled, Smoke Veil steps back out of it, cooldown or not
+  { p = hero('rogue'); const ab = C.CLASSES.rogue.abilities.find((a) => a.id === 'r_shroud');
+    p.ranks = Object.assign(p.ranks || {}, { r_shroud: 1 }); p.cds = {}; p.gcd = 0; C.useAbility(p, ab);
+    const on = C.hasFlag(p, 'stealth');
+    p.gcd = 0; C.useAbility(p, ab);
+    if (!on || C.hasFlag(p, 'stealth')) err(`stealth: Smoke Veil veils (${on}) and a second press unveils (${!C.hasFlag(p, 'stealth')})`);
+    if (!(p.cds.r_shroud > 0)) err('stealth: stepping out of the veil keeps its cooldown running'); }
+
 
   // the shake: a second jolt adds a third of the smaller one, up to 12; it decays smoothly and is gone in
   // about half a second; a crit's jolt only with the full shake on (a comfort setting may turn it down)

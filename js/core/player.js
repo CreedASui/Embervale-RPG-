@@ -160,6 +160,8 @@ function useAbility(p, ab) {
   if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`, 'ab:' + ab.id);
   if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned', 'ab:' + ab.id);
   if (hasFlag(p, 'fear')) return UI.error('You are terrified', 'ab:' + ab.id);
+  // Smoke Veil pressed again while veiled steps back out of it (its cooldown runs on from the veiling)
+  if (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) { removeAura(p, 'stealth'); if (p.queued === ab) p.queued = null; return; }
   // A press near the end of a cast, a cooldown or the global cooldown is kept (queueAbility) and fires the
   // moment it can; one made earlier is refused as before. A gathering or the portal never queues anything.
   if (p.cast) {
