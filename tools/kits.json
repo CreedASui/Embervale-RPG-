@@ -18,7 +18,7 @@
  "leather1": {"asset": "4aef8817-2510-4dfd-bc6e-4cd98f4f7953", "cloth": false},
  "leather1hide": {"asset": "b2ef1cc9-0c33-4943-8b5c-e9a700b6388c", "cloth": false},
  "leather1tan": {"asset": "03c12d97-6cb0-4f58-9b2d-157b43f7799f", "cloth": false},
- "leather2": {"asset": "fe4ff2a4-732e-4e30-b41a-3e2a52a8aafd", "cloth": false, "parts": {"torso": {"adj": {"move": [-0.6, -1.0]}}, "pauldron": {"adj": {"move": [0, -0.8]}}}, "arm": [-1.2, 2.4]},
+ "leather2": {"asset": "fe4ff2a4-732e-4e30-b41a-3e2a52a8aafd", "cloth": false, "parts": {"torso": {"adj": {"move": [-0.6, -1.0]}}, "pauldron": {"adj": {"move": [0, -0.8]}}, "fore": {"adj": {"move": [0.5, 2], "k": 0.92}}}, "arm": [-1.2, 2.4]},
  "leather2stud": {"asset": "0cdc3f2a-b4e7-42a1-af89-6cf842904f5e", "cloth": false},
  "leather2wild": {"asset": "87d148d1-a2fb-4321-a15e-416090549a4d", "cloth": false},
  "leather3": {"asset": "ff32239e-db1b-4769-93c0-13150ae28af7", "cloth": false, "parts": {"pauldron": {"adj": {"move": [0, -1.6]}}}},
