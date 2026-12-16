@@ -476,13 +476,13 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
     const leech = T['leech_' + school] || 0;
     if (leech && amt > 0) healUnit(op, op, amt * leech, { hot: true });
     if (T.swiftmend && AB_CTX === 'd_tempest') healUnit(op, op, amt * 0.2, { hot: true });
-    if (T.primal && op.form === 'bear' && o.crit) healUnit(op, op, op.st.maxHp * 0.05, { hot: true });
+    if (T.primal && op.form === 'bear' && o.crit) healUnit(op, op, op.st.maxHp * 0.05 * (o.share || 1), { hot: true });
     if (T.sealFate && AB_CTX === 'r_gouge' && o.crit) addCombo(op, 1);
     if (T.r_cutsm && AB_CTX === 'r_cuts' && o.crit && !o.echo && !o.proc) addCombo(op, 1); // Thousand Cuts
     if (T.staticN && school === 'nature') staticCharge(op, o);
     if (T.kindle && AB_CTX === 'pr_bolt' && !o.dot && !o.nova && !o.echo && !o.proc && !o.relic) kindleCharge(op);
     // Steady Draw: every auto shot that lands takes time off Quick Shot's cooldown
-    if (T.steady && o.auto && op.cds.h_quick > 0) op.cds.h_quick = Math.max(0, op.cds.h_quick - T.steady);
+    if (T.steady && o.auto && op.cds.h_quick > 0) op.cds.h_quick = Math.max(0, op.cds.h_quick - T.steady * (o.share || 1));
     if (T.splinter && AB_CTX === 'wl_bolt' && !o.dot && !o.splinter && !o.echo && !o.proc && !o.relic) splinterBehind(op, tgt, raw * T.splinter);
     // Hunter's Instinct: a Bola Shot that lands throws a Blazing Snare under its target, once every 10 sec
     if (T.snareBola && AB_CTX === 'h_hobble' && !o.dot && !o.relic && Game.t >= (op.snareReady || 0)) { op.snareReady = Game.t + 10; withAbCtx('h_trap', () => ABIL.h_trap.run(op, tgt)); }
@@ -512,7 +512,7 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
       spawnFx('ring', tgt.x, tgt.y - 20, { color: SCHOOL_COLOR.holy, r: 95 });
       for (const e of enemiesNear(op, tgt.x, 95, 0, tgt)) if (e !== tgt) dealDamage(op, e, raw * 0.35, 'holy', { nova: true });
     }
-    if (!o.dot && !o.proc && !o.echo && !o.nova && !o.splinter && amt > 0) gearProcs(op, tgt, T);
+    if (!o.dot && !o.proc && !o.echo && !o.nova && !o.splinter && amt > 0) gearProcs(op, tgt, T, o.share || 1);
   } else if (src.kind === 'pet' && amt > 0) {
     if (T.spiritBond) healUnit(op, op, amt * 0.15, { hot: true });
     // Swift Recall, Swift Raising: the pet's blows give its master mana back
@@ -521,12 +521,12 @@ function talentAfterHit(src, tgt, amt, raw, school, o) {
 }
 
 // Legendary gear: a 15% chance on a direct hit, each proc at most every 3 sec.
-function gearProcs(p, tgt, T) {
+function gearProcs(p, tgt, T, share = 1) {
   for (const id in GEAR_PROCS) {
     const v = T['gx_' + id];
     if (!v) continue;
     p.gxReady = p.gxReady || {};
-    if (Game.t < (p.gxReady[id] || 0) || Math.random() >= 0.15) continue;
+    if (Game.t < (p.gxReady[id] || 0) || Math.random() >= 0.15 * share) continue; // a strike: its share of a blow's odds
     p.gxReady[id] = Game.t + 3;
     const pr = GEAR_PROCS[id];
     const ty = tgt.y - tgt.h * 0.5;
@@ -582,14 +582,14 @@ function talentOnKill(p) {
 }
 
 // Weapon swing procs.
-function talentSwingProc(p, t) {
+function talentSwingProc(p, t, share = 1) {
   const T = p.T || {};
   if (!t || !t.alive) return;
-  if (T.sealCmd && Math.random() < 0.3) {
+  if (T.sealCmd && Math.random() < 0.3 * share) {
     spawnFx('burst', t.x, t.y - t.h * 0.5, { color: SCHOOL_COLOR.holy });
     withAbCtx('seal', () => spellDamage(p, t, ((p.st.wmin + p.st.wmax) / 2 + (p.st.ap / 14) * p.st.wspd * (p.st.grip || 1)) * 0.7, 'holy', { canCrit: true }));
   }
-  if (T.stormstrike && Math.random() < 0.35) {
+  if (T.stormstrike && Math.random() < 0.35 * share) {
     spawnFx('lightning', p.x + p.facing * 10, p.y - 50, { tx: t.x, ty: t.y - t.h * 0.5 });
     withAbCtx('storm', () => spellDamage(p, t, 6 + 3.2 * p.level + p.st.sp * 0.3, 'nature', { canCrit: true }));
   }

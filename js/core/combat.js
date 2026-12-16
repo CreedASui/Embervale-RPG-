@@ -135,7 +135,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   const an = tgt.anim;
   if (!o.dot) { an.hurt = 0.18; an.hurtK = o.crit ? 2 : 1; an.kbDir = src ? (Math.sign(tgt.x - src.x) || src.facing || 1) : 0; }
   else if (!(an.hurt > 0 && an.hurtK)) { an.hurt = 0.18; an.hurtK = 0; }
-  if (tgt.guardMax && o.crit && src && isPlayerSide(src) && tgt.hp > 0) guardHit(tgt, 3); // a telling blow rocks a guard a little
+  if (tgt.guardMax && o.crit && src && isPlayerSide(src) && tgt.hp > 0 && (!o.share || Math.random() < o.share)) guardHit(tgt, 3); // a telling blow rocks a guard a little (a strike, at its share of a swing's odds)
   enterCombat(tgt); if (src) enterCombat(src);
 
   // threat & aggro
@@ -206,24 +206,27 @@ function rollDodge(src, tgt) {
 
 // A two-hander's swing builds Rage as a one-hander of this speed would, blow for blow.
 const TWO_HAND_RAGE_SPEED = 2.2;
-// Player/pet weapon strike. o: {mult, bonus, auto, off, noRage, ignoreRange}
+// Player/pet weapon strike. o: {mult, bonus, auto, off, noRage, ignoreRange, share}
+// share: the part of a weapon's swing this strike is (an auto-attack's, STRIKE_SHARE): its damage and its Rage
 function meleeStrike(c, t, o = {}) {
   if (!t || !t.alive) return 0;
   if (c.kind === 'player') startSwing(c, o.off ? 'off' : null, o.auto ? null : SWING_HIT); else c.anim.atk = 0;
   const st = c.st;
   if (rollDodge(c, t)) return 0;
+  // the opener from stealth lands as a whole swing, not a strike's share of one
+  if (o.share && hasFlag(c, 'stealth')) o = Object.assign({}, o, { share: 1 });
   let dmg = o.off ? (rand(st.owmin, st.owmax) + (st.ap / 14) * st.owspd) * DUAL_OFF_MULT * (1 + tal(c, 'offDmg')) : rand(st.wmin, st.wmax) + (st.ap / 14) * st.wspd * (st.grip || 1);
-  dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
+  dmg = dmg * (o.mult || 1) * (o.share || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
   const crit = (tal(c, 'ambush') > 0 && hasFlag(c, 'stealth')) || pinnedBy(t, c) || Math.random() < st.crit + talentCrit(c);
-  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto, off: o.off });
-  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')));
+  const done = dealDamage(c, t, dmg, 'physical', { melee: true, crit, auto: o.auto, off: o.off, share: o.share });
+  if (c.kind === 'player' && c.resType === 'rage' && !o.noRage && done > 0) c.res = Math.min(c.st.maxRes, c.res + (crit ? 13 : 9) * (o.off ? 0.5 : st.grip > 1 ? st.wspd / TWO_HAND_RAGE_SPEED : 1) * (1 + tal(c, 'rage')) * (o.share || 1));
   // the view kicks the way the hero's blow goes (Game.update eases it back): harder on a crit, less for the off hand's stab
   // a two-hander's blow lands heavier: a harder kick and a short jolt of the screen (shakeK may turn it down)
   const heavy = c.kind === 'player' && !o.off && !c.form && c.equip && c.equip.weapon && TWO_HAND[c.equip.weapon.sub];
   if (c.kind === 'player' && done > 0) Game.kick = c.facing * (crit ? 4 : 2.5) * (o.off ? 0.6 : heavy ? 1.4 : 1);
   if (heavy && done > 0) shake(1.5);
   // the slash is as wide as the weapon: a two-hander's sweep, a one-hander's, the off hand's short stab
-  spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing, r: o.off ? 18 : st.grip > 1 ? 30 : 22, w: crit ? 1.5 : 1 });
+  spawnFx('slash', t.x - c.facing * 6, t.y - t.h * 0.55, { color: crit ? '#ffe060' : '#ffffff', dir: c.facing, r: o.off ? 18 : st.grip > 1 ? 30 : 22, w: crit ? 1.5 : 1, move: c.kind !== 'player' || (c.equip.weapon && c.equip.weapon.sub === 'staff') ? 0 : o.off ? 2 : c.anim.combo || 0 });
   return done;
 }
 
@@ -232,8 +235,8 @@ function rangedStrike(c, t, o = {}) {
   if (rollDodge(c, t)) return 0;
   const st = c.st;
   let dmg = rand(st.wmin, st.wmax) + (st.rap / 14) * st.wspd;
-  dmg = dmg * (o.mult || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
-  return dealDamage(c, t, dmg, 'physical', { crit: Math.random() < st.crit + talentCrit(c), auto: o.auto });
+  dmg = dmg * (o.mult || 1) * (o.share || 1) + (o.bonus || 0) * rand(1 - DMG_SPREAD, 1 + DMG_SPREAD);
+  return dealDamage(c, t, dmg, 'physical', { crit: Math.random() < st.crit + talentCrit(c), auto: o.auto, share: o.share });
 }
 
 // Direct hits roll within this share of their listed amount (24 -> 20 to 28);

@@ -367,25 +367,37 @@ const TWO_KEYS = [
   [0.76, 0.3, 0.15, 0.95, 0.18, 0.88],
   [1, 0, 0, 0, 0, 0],
 ];
+// The second blow of a chain: a rising cut. The blade is let down behind the back foot, then swept up
+// and forward through the enemy, the trunk lifting into it, and carried on high before it settles.
+const TWO_KEYS_RISE = [
+  [0, 0, 0, 0, 0, 0],
+  [0.12, -0.35, 0.45, -0.4, -0.05, 0],
+  [0.24, -0.6, 0.5, -0.75, -0.1, 0],
+  [0.38, 0.6, 0.3, 1.0, 0.02, 0.6],
+  [0.5, 1.55, 0.12, 2.15, 0.12, 1],
+  [0.62, 2.3, 0.1, 3.05, 0.1, 1],
+  [0.76, 1.9, 0.15, 2.6, 0.06, 0.85],
+  [1, 0, 0, 0, 0, 0],
+];
 const TWO_POSE = { ua: 0, el: 0, wa: 0, lean: 0, lunge: 0 }; // reused every frame
 const SH_AT = { x: 0, y: 0 };
 const TWO_DIP = 0.03; // how far the hips sink (of the height) as the front foot plants
 // The pose at phase k from the rest pose (restA: the near arm's resting angle; the elbow rests at 0.3),
 // along a smooth curve through the keys (cubic Hermite, each key's slope from its neighbours).
-function twoHandPose(k, restA) {
-  const K = TWO_KEYS, n = K.length - 1, r = K[0], e = K[n];
+function twoHandPose(k, restA, K = TWO_KEYS) {
+  const n = K.length - 1, r = K[0], e = K[n];
   r[1] = e[1] = restA; r[2] = e[2] = 0.3; r[3] = e[3] = restA + 0.3 + 1.4;
   let i = 0;
   while (i < n - 1 && k > K[i + 1][0]) i++;
   const a = K[i], b = K[i + 1], dt = b[0] - a[0], u = clamp((k - a[0]) / dt, 0, 1);
   const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = 3 * u * u - 2 * u * u * u, h11 = u * u * u - u * u;
   const v = TWO_V;
-  for (let c = 1; c <= 5; c++) v[c] = h00 * a[c] + h10 * dt * twoSlope(i, c) + h01 * b[c] + h11 * dt * twoSlope(i + 1, c);
+  for (let c = 1; c <= 5; c++) v[c] = h00 * a[c] + h10 * dt * twoSlope(K, i, c) + h01 * b[c] + h11 * dt * twoSlope(K, i + 1, c);
   TWO_POSE.ua = v[1]; TWO_POSE.el = v[2]; TWO_POSE.wa = v[3]; TWO_POSE.lean = v[4]; TWO_POSE.lunge = clamp(v[5], 0, 1);
   return TWO_POSE;
 }
 const TWO_V = [0, 0, 0, 0, 0, 0];
-function twoSlope(j, c) { const K = TWO_KEYS; return j <= 0 || j >= K.length - 1 ? 0 : (K[j + 1][c] - K[j - 1][c]) / (K[j + 1][0] - K[j - 1][0]); }
+function twoSlope(K, j, c) { return j <= 0 || j >= K.length - 1 ? 0 : (K[j + 1][c] - K[j - 1][c]) / (K[j + 1][0] - K[j - 1][0]); }
 
 function drawHumanoid(ctx, L, P) {
   if (L.headType || L.birdLegs || L.wings) { drawHumanoidClassic(ctx, L, P); return; }
@@ -415,7 +427,7 @@ function drawHumanoid(ctx, L, P) {
   // swing shows at most for a frame.) P.stand (js/render/render.js) eases between the two over a few
   // frames, so stepping off or stopping mid-blow does not snap the legs, the hips or the lean.
   const two = climb == null && !P.dead && !work && P.atk >= 0 && !P.ranged && !P.off && g.weapon && typeof TWO_HAND !== 'undefined' && TWO_HAND[g.weapon.sub]
-    ? twoHandPose(P.atk, (moving ? -Math.cos(ph - 0.35) * 0.62 * 0.55 : Math.sin(t * 2.1) * 0.03) + 0.19) : null;
+    ? twoHandPose(P.atk, (moving ? -Math.cos(ph - 0.35) * 0.62 * 0.55 : Math.sin(t * 2.1) * 0.03) + 0.19, P.combo === 1 ? TWO_KEYS_RISE : TWO_KEYS) : null;
   const stand = P.stand != null ? clamp(P.stand, 0, 1) : moving || ride || air ? 0 : 1;
   const plant = two && !air && !ride && !crouch && !land ? two.lunge * stand : 0;
   const twoLean = two ? two.lean * (0.5 + 0.5 * stand) : 0;
@@ -683,6 +695,20 @@ function drawHumanoid(ctx, L, P) {
       if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(-0.55, 1.5, k * k); }
       const k = (P.atk - 0.5) / 0.5; return lerp(1.5, rest, k * k);
     }
+    if (P.atk >= 0 && wpn && P.combo === 1 && !two) {
+      // the rising cut: the arm drops back past the hip, then sweeps the blade up through the enemy to high in front
+      // (level with the enemy's body at the contact, SWING_CONTACT, where a hit holds it)
+      if (P.atk < 0.24) return lerp(rest, -0.75, easeStep(0, 0.24, P.atk));
+      if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(-0.75, 1.45, k * k); }
+      if (P.atk < 0.66) { const k = (P.atk - 0.5) / 0.16; return lerp(1.45, 2.5, 1 - (1 - k) * (1 - k)); }
+      return lerp(2.5, rest, easeStep(0.66, 1, P.atk));
+    }
+    if (P.atk >= 0 && wpn && P.combo === 2 && !two) {
+      // the thrust: drawn back to the hip, then driven straight at the enemy, the blade level
+      if (P.atk < 0.24) return lerp(rest, -0.45, easeStep(0, 0.24, P.atk));
+      if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(-0.45, 1.52, k * k); }
+      const k = (P.atk - 0.5) / 0.5; return lerp(1.52, rest, k * k);
+    }
     if (P.atk >= 0 && wpn) {
       // back and up behind the shoulder, down through the blow gathering speed, then easing to rest
       if (P.atk < 0.24) return lerp(rest, 3.3, easeStep(0, 0.24, P.atk));
@@ -701,7 +727,7 @@ function drawHumanoid(ctx, L, P) {
   const arm = (front) => {
     let a = armAngle(front), grip = 0;
     const sh = shoulderAt(front), sx = sh.x, sy = sh.y;
-    let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
+    let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) && P.combo === 2 && !two ? (P.atk < 0.24 ? lerp(0.3, 1.6, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.6, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
     if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     if (two && front) { a = two.ua; elbow = two.el; } // the weapon hand leads the blow (twoHandPose)
@@ -2091,7 +2117,8 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     ctx.rotate(melee ? lerp(0.12, Math.PI - (hand.a + 1.4), swingPose(P)) : lerp(0.12, 0.32, castRaise(P)));
   } else {
     // blades and hafts are gripped across the forearm; an off-hand stab levels the blade at the enemy
-    const stab = back && P.off && P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0;
+    const thrust = P.atk >= 0 && !P.off && !P.ranged && P.combo === 2 && !hand.wa && w.sub !== 'rod' && w.sub !== 'pick' && w.sub !== 'sickle';
+    const stab = (back && P.off) || thrust ? (P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0) : 0;
     const turn = lerp(Math.PI - (hand.wa != null ? hand.wa : hand.a + 1.4), Math.PI / 2, stab); // wa: a two-handed blow sets the blade's angle itself
     ctx.rotate(turn);
     // the rod's painted tip lies len along the turned -y axis from the hand

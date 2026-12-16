@@ -123,9 +123,12 @@ body can wear any style; a minotaur's muzzle skips the five that need a bare lip
 drawn in every view, moustache over the mouth and long beards swaying as the hero moves, and Random
 rolls it too (a beard for most dwarf men, clean-shaven for most women).
 
-**Action combat.** Melee swings, ranged shots and cast bars (a greatsword or greatmace is swung with
-both hands on the grip: raised over the back shoulder, brought down through the target with the
-front foot planted, and a landed blow shakes the screen a little); creatures telegraph their big attacks
+**Action combat.** Melee swings, ranged shots and cast bars. A weapon's swing is two strikes, each for
+half its damage, so a blow lands about every second (a pair of daggers every third of a second) at the
+same damage a second; a chain of blows runs chop, rising cut, thrust, each with its own blade smear and
+a small step into the enemy (a greatsword or greatmace is swung with both hands on the grip: raised over
+the back shoulder, brought down through the target with the front foot planted, or swept up from behind
+the back foot, and a landed blow shakes the screen a little); creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
 so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush; the
 jump is low but quick, and clears a slam, a charge or a shockwave for as long as it ever did, a

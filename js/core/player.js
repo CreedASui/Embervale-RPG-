@@ -301,6 +301,11 @@ function cancelCast(p, msg) {
 //  - a bow shot lasts SHOT_T: bow up, draw, loose at the half, bow down; an auto-shot starts
 //    SHOT_LEAD early with an arrow on the string, a shot from an ability just brings the bow up
 const SWING_T = 0.42, SWING_LEAD = 0.16, SHOT_T = 0.62, SHOT_LEAD = 0.31;
+// A weapon's swing (its listed speed) is two strikes, each for half its damage: the same damage a
+// second as one slow blow, with something landing about every second instead of every two to four.
+// Everything a single blow gives (Rage, a Dawnknight's mana, a talent's or a legendary's chance) is
+// given half per strike (o.share), so a strike is worth exactly its share of the swing.
+const STRIKES = 2, STRIKE_SHARE = 1 / STRIKES;
 // SWING_HIT: the phase an auto-attack's swing is in when its damage lands (about 0.38). An ability's
 // blow lands at once, so its swing starts there instead of at a wind-up that would end after the
 // number had shown.
@@ -312,15 +317,18 @@ const SWING_CONTACT = 0.5;
 // hand 'off': the off-hand weapon's blow, a straight stab with the far arm.
 // at: start the swing at this phase (never rewinding a swing already past it, short of its follow-through).
 function startSwing(p, hand, at) {
-  const a = p.anim;
+  const a = p.anim, rate = 1 / (p.swingT || SWING_T);
   if (at != null) {
     const cur = a.atk >= 0 && !a.shot && a.atk <= 0.5 ? a.atk : 0;
-    a.atk = Math.max(cur, at); a.off = hand === 'off'; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
+    a.atk = Math.max(cur, at); a.off = hand === 'off'; a.atkRate = rate; a.shot = false; a.nock = false;
     return;
   }
   if (a.atk >= 0 && a.atk < 0.45 && !a.shot) return; // already winding up for this blow
   a.off = hand === 'off';
-  a.atk = 0; a.atkRate = 1 / SWING_T; a.shot = false; a.nock = false;
+  a.atk = 0; a.atkRate = rate; a.shot = false; a.nock = false;
+  // each blow of a chain is a different move: a chop, a rising cut, a thrust (drawHumanoid)
+  if (hand !== 'off') a.combo = Game.t - (a.comboT || -9) < 2.5 ? ((a.combo || 0) + 1) % 3 : 0;
+  if (hand !== 'off') a.comboT = Game.t;
 }
 // nock: the draw is shown from the start (the arrow leaves at the half). Without it the shot is
 // already on its way, so the bow only comes up and goes down again.
@@ -353,15 +361,23 @@ function updateAutoAttack(p, dt) {
   if (!validEnemy(p, t)) { p.autoAttack = false; return; }
   if (p.cast || !canAct(p)) return;
   const a = autoAttackInfo(p);
-  p.swing -= dt * aMod(p, 'haste') * raceHaste(p) * (1 + tal(p, 'haste'));
-  // the off-hand weapon swings on a timer of its own, half a beat after the main hand
-  if (!a.ranged && p.st.owspd) {
-    p.swingOff = (p.swingOff == null ? p.st.owspd * 0.5 : p.swingOff) - dt * aMod(p, 'haste') * raceHaste(p) * (1 + tal(p, 'haste'));
-    if (p.swingOff > 0) { if (p.swingOff <= SWING_LEAD && p.anim.atk < 0 && !p.climb && inMelee(p, t)) startSwing(p, 'off'); }
+  const haste = aMod(p, 'haste') * raceHaste(p) * (1 + tal(p, 'haste'));
+  const dual = !a.ranged && p.st.owspd;
+  // a blow's pose takes no longer than the gap to the next strike of either hand (a fast pair of
+  // daggers strikes every third of a second), and its wind-up shrinks with it
+  const gap = (dual ? Math.min(p.st.wspd, p.st.owspd) / 2 : p.st.wspd) * STRIKE_SHARE / haste;
+  p.swingT = clamp(gap * 0.9, 0.24, SWING_T);
+  const lead = SWING_LEAD * p.swingT / SWING_T;
+  p.swing -= dt * haste;
+  // the off-hand weapon strikes on a timer of its own, half a beat after the main hand
+  if (dual) {
+    const ow = p.st.owspd * STRIKE_SHARE;
+    p.swingOff = (p.swingOff == null ? ow * 0.5 : p.swingOff) - dt * haste;
+    if (p.swingOff > 0) { if (p.swingOff <= lead && p.anim.atk < 0 && !p.climb && inMelee(p, t)) startSwing(p, 'off'); }
     else if (inMelee(p, t)) {
       if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
-      p.swingOff = p.st.owspd;
-      meleeStrike(p, t, { auto: true, off: true });
+      p.swingOff = ow;
+      meleeStrike(p, t, { auto: true, off: true, share: STRIKE_SHARE });
       SFX.play('swing'); enterCombat(p);
       if (!validEnemy(p, t)) return;
     } else p.swingOff = 0;
@@ -369,34 +385,35 @@ function updateAutoAttack(p, dt) {
   if (p.swing > 0) { // about to strike: begin the wind-up, or the draw of the bow, so it ends as the blow lands
     if (p.anim.atk < 0 && !p.climb) {
       if (a.ranged) { if (usesBow(p) && p.swing <= SHOT_LEAD && Math.abs(t.x - p.x) <= a.range) { if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing; startShot(p, true); } }
-      else if (p.swing <= SWING_LEAD && inMelee(p, t)) startSwing(p);
+      else if (p.swing <= lead && inMelee(p, t)) startSwing(p);
     }
     return;
   }
+  const share = STRIKE_SHARE;
   if (a.ranged) {
     if (Math.abs(t.x - p.x) > a.range) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
-    p.swing = p.st.wspd;
+    p.swing = p.st.wspd * share;
     if (usesBow(p)) startShot(p, false); else p.anim.castDone = 0.3;
     if (p.cls === 'hunter') {
-      fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true }));
-      if (tal(p, 'doubleShot') && Math.random() < 0.25) setTimeout0(0.15, () => { if (validEnemy(p, t)) fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true, mult: 0.7 })); });
+      fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true, share }));
+      if (tal(p, 'doubleShot') && Math.random() < 0.25 * share) setTimeout0(0.15, () => { if (validEnemy(p, t)) fireProjectile(p, t, 'arrow', (tt) => rangedStrike(p, tt, { auto: true, mult: 0.7, share })); });
     }
     else {
-      const dmg = rand(p.st.wmin, p.st.wmax) * 0.8 + p.level * 0.5;
-      fireProjectile(p, t, a.proj, (tt) => dealDamage(p, tt, dmg, a.school, { crit: Math.random() < p.st.scrit }));
+      const dmg = (rand(p.st.wmin, p.st.wmax) * 0.8 + p.level * 0.5) * share;
+      fireProjectile(p, t, a.proj, (tt) => dealDamage(p, tt, dmg, a.school, { crit: Math.random() < p.st.scrit, share }));
     }
     enterCombat(p);
   } else {
     if (!inMelee(p, t)) return;
     if (p.vx === 0) p.facing = sign(t.x - p.x) || p.facing;
-    p.swing = p.st.wspd;
-    const done = meleeStrike(p, t, { auto: true, mult: 1 });
-    // a Dawnknight buys its spells with its blows: a swing that lands restores mana in step with
-    // the weapon's speed (the main hand's swing only; a talent's extra strikes do not count)
+    p.swing = p.st.wspd * share;
+    const done = meleeStrike(p, t, { auto: true, mult: 1, share });
+    // a Dawnknight buys its spells with its blows: a strike that lands restores mana in step with
+    // the weapon's speed (the main hand's only; a talent's extra strikes do not count)
     const sm = CLASSES[p.cls].swingMana;
-    if (sm && done > 0 && p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * sm * p.st.wspd);
-    talentSwingProc(p, t);
+    if (sm && done > 0 && p.resType === 'mana') p.res = Math.min(p.st.maxRes, p.res + p.st.maxRes * sm * p.st.wspd * share);
+    talentSwingProc(p, t, share);
     SFX.play('swing');
     enterCombat(p);
   }

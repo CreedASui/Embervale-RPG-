@@ -71,6 +71,33 @@ function dropIcon(it) {
   return im.complete && im.naturalWidth ? im : null;
 }
 
+// A blade's smear (an fx of type 'slash'): a crescent that sweeps on through the blow and thins away
+// behind it, thick in its middle and fine at both ends, with a bright leading edge. f.move: 0 a chop
+// (from above, down through the body), 1 a rising cut (from below, up), 2 a thrust (a straight streak).
+const SMEAR_N = 14;
+function drawSmear(ctx, f, k) {
+  const head = Math.min(1, k / 0.35), tail = Math.max(0, (k - 0.3) / 0.7), fade = 1 - k * 0.55;
+  if (head <= tail) return;
+  const r = f.r || 22, W = (f.w || 1) * 6.5 * fade, col = f.color || '#ffffff';
+  const pt = (u, d) => {
+    if (f.move === 2) return [f.x - r * 0.9 + u * r * 2.3, f.y + d * (u < 0.5 ? 1 : -1) * 0.5];
+    const a = -1.25 + u * 2.05, y = (f.move === 1 ? -1 : 1);
+    return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d) * y];
+  };
+  const out = [], inn = [];
+  for (let i = 0; i <= SMEAR_N; i++) {
+    const u = tail + (head - tail) * (i / SMEAR_N), th = W * Math.pow(Math.sin(Math.PI * clamp((u - tail) / Math.max(0.001, head - tail), 0, 1)), 0.7) * (0.45 + 0.55 * Math.sin(Math.PI * u));
+    out.push(pt(u, 0)); inn.push(pt(u, f.move === 2 ? th * 2 : th));
+  }
+  ctx.beginPath(); ctx.moveTo(out[0][0], out[0][1]);
+  for (let i = 1; i <= SMEAR_N; i++) ctx.lineTo(out[i][0], out[i][1]);
+  for (let i = SMEAR_N; i >= 0; i--) ctx.lineTo(inn[i][0], inn[i][1]);
+  ctx.closePath(); ctx.fillStyle = rgba(col, 0.55 * (1 - k)); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(out[0][0], out[0][1]);
+  for (let i = 1; i <= SMEAR_N; i++) ctx.lineTo(out[i][0], out[i][1]);
+  ctx.strokeStyle = rgba('#ffffff', 0.9 * (1 - k)); ctx.lineWidth = 1.6 * (f.w || 1); ctx.lineCap = 'round'; ctx.stroke();
+}
+
 const Render = {
   canvas: null, ctx: null, k: 1, bg: null, bgFor: null, clouds: [],
   // the HUD's insets from the stage's edges, in stage pixels (see safeArea)
@@ -577,7 +604,7 @@ const Render = {
     if (u.anim.castDone > 0) { cast = true; castColor = u.kind === 'player' && u.lastSchool ? SCHOOL_COLOR[u.lastSchool] : castColor; }
     // back: facing left, so a shield shows its inside (straps and grip)
     const castK = u.kind !== 'player' && u.cast && u.cast.total ? clamp(u.cast.el / u.cast.total, 0, 1) : null;
-    return { t: u.anim.t, walk: u.anim.walk, moving: u.alive && Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
+    return { t: u.anim.t, walk: u.anim.walk, moving: u.alive && Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, combo: u.kind === 'player' && !(u.equip && u.equip.weapon && u.equip.weapon.sub === 'staff') ? u.anim.combo || 0 : 0, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
   },
 
   drawUnit(ctx, u) {
@@ -716,6 +743,11 @@ const Render = {
     const jolt = Game.freeze > 0 && !Game.paused && p === Game.frozenUnit ? shudder(ctx, p) || 0 : 0; // a heavy blow taken
     let flinch = 0;
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; flinch = (p.anim.kbDir || 0) * 3.5 * r * r; ctx.translate(flinch, 0); } // a small flinch from the blow
+    // a melee blow steps into the enemy a little and back (a two-hander's plants its own foot: TWO_KEYS)
+    if (p.alive && p.anim.atk >= 0 && !p.anim.shot && !p.air && !p.climb && !(p.equip && p.equip.weapon && TWO_HAND[p.equip.weapon.sub])) {
+      const a = p.anim.atk, step = p.facing * 4 * easeStep(0.26, 0.5, a) * (1 - easeStep(0.6, 0.92, a));
+      flinch += step; ctx.translate(step, 0);
+    }
     ctx.scale(p.facing * US, US);
     // fishing: the rod marks where its tip is drawn, in the world (RodTip, js/render/hero.js)
     RodTip.on = false; RodTip.want = !!p.fish;
@@ -772,10 +804,10 @@ const Render = {
         // tool hand (a dual wielder's last blow may have been the off hand's)
         const tool = P.work === 'fish' ? { sub: 'rod', art: 'rod_cast', q: 0 } : P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
         const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null, offWeapon: null }) });
-        drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, off: false, nock: false, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
+        drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, off: false, nock: false, combo: 0, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
       } else if (p.alive && P.atk >= 0 && !P.cast && !P.moving && !P.air && !P.land && P.stand === 1 && typeof drawHumanoidPose === 'function') {
         // a blow struck standing: its frames are kept (drawHumanoidPose)
-        const st = poseStep(P.atk), key = 'pa:' + JSON.stringify(L) + (P.back ? ':b' : '') + (P.off ? ':o' : '') + (P.nock ? ':n' : '') + (P.ranged ? ':r' : '') + ':' + st;
+        const st = poseStep(P.atk), key = 'pa:' + JSON.stringify(L) + (P.back ? ':b' : '') + (P.off ? ':o' : '') + (P.nock ? ':n' : '') + (P.ranged ? ':r' : '') + (P.combo ? ':k' + P.combo : '') + ':' + st;
         drawHumanoidPose(ctx, L, Object.assign({}, P, { atk: (st + 0.5) / POSE_STEPS, t: 0 }), key);
       } else drawHumanoidLive(ctx, L, P);
     }
@@ -1016,9 +1048,9 @@ const Render = {
       const k = f.t / f.life;
       ctx.save();
       switch (f.type) {
-        case 'slash': { // a crescent on the far side of the body, the way the blade carries through; as wide as the weapon
+        case 'slash': { // the smear of the blade, the way it carries through the body, as wide as the weapon
           if (f.dir < 0) { ctx.translate(f.x * 2, 0); ctx.scale(-1, 1); }
-          ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = (4 * (1 - k) + 1) * (f.w || 1); ctx.beginPath(); ctx.arc(f.x, f.y, f.r || 22, -1.2 + k, 0.6 + k); ctx.stroke(); break;
+          drawSmear(ctx, f, k); break;
         }
         case 'impact': case 'burst': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const r1 = 6 + k * 18, r2 = 12 + k * 28; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); ctx.lineTo(f.x + Math.cos(a) * r2, f.y + Math.sin(a) * r2); ctx.stroke(); } break; }
         case 'ring': { ctx.strokeStyle = rgba(f.color || '#ffffff', 1 - k); ctx.lineWidth = 5 * (1 - k) + 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.3 + k * 0.7), 18 * (0.3 + k * 0.7) + 4, 0, 0, TAU); ctx.stroke(); break; }

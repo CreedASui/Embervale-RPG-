@@ -3993,11 +3993,12 @@ for (const [id, m] of Object.entries(MOBS)) {
     Game.t += 1; const before = w.res; H.dealDamage(wm, w, 100, 'nature', { dot: true });
     if (w.res !== before) err('damage over time gives no Rage');
 
-    // a Dawnknight's swing: a share of the bar (CLASSES.swingMana) per second of weapon speed, only when it lands
+    // a Dawnknight's swing: a share of the bar (CLASSES.swingMana) per second of weapon speed, only when it lands;
+    // a swing is STRIKES strikes, each giving its share
     const dk = hero('paladin', {}, 20), dm = mob(dk);
     dk.target = dm; dk.autoAttack = true; dk.swing = 0;
     H.updateAutoAttack(dk, 0.001);
-    const per = dk.st.maxRes * H.CLASSES.paladin.swingMana * dk.st.wspd;
+    const per = dk.st.maxRes * H.CLASSES.paladin.swingMana * dk.st.wspd / 2; // STRIKES (js/core/player.js)
     if (!(per > 0) || !near(dk.res, per)) err(`a Dawnknight's swing restores ${per.toFixed(1)} mana: ${dk.res}`);
     dk.res = 0; dk.swing = 0; Math.random = () => 0; H.updateAutoAttack(dk, 0.001); Math.random = () => 0.99; // dodged
     if (dk.res !== 0) err(`a swing that misses restores none: ${dk.res}`);
