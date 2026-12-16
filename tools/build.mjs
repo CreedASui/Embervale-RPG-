@@ -81,6 +81,21 @@ if (process.argv.includes('--artifact')) {
   // for large screens stays behind: the page carries only the small one)
   html = html.replace(/<source[^>]*assets\/ui\/[\w-]+\.webp[^>]*>\s*/g, '');
   html = html.replace(/src="assets\/ui\/([\w-]+)\.webp"/g, (m, id) => (ui[id] ? `src="${ui[id]}"` : m));
+  // the recorded soundtrack (assets/music, one script per theme) travels in a few JSON packs beside
+  // the page, fetched when a theme is first wanted (MusicFiles in js/audio.js)
+  for (const f of fs.readdirSync(path.join(ROOT, 'dist'))) if (/^musicpack\d+\.json$/.test(f)) fs.unlinkSync(path.join(ROOT, 'dist', f));
+  const mdir = path.join(ROOT, 'assets', 'music'), mpacks = [], mwhere = {};
+  let mcur = {}, msize = 0;
+  for (const f of (fs.existsSync(mdir) ? fs.readdirSync(mdir) : []).filter((f) => f.endsWith('.js')).sort()) {
+    const src = fs.readFileSync(path.join(mdir, f), 'utf8'), name = f.slice(0, -3);
+    const entry = JSON.parse(src.slice(src.indexOf('= ') + 2).trim().replace(/;$/, ''));
+    if (msize && msize + src.length > 9e6) { mpacks.push(mcur); mcur = {}; msize = 0; }
+    mcur[name] = entry; msize += src.length; mwhere[name] = mpacks.length + 1;
+  }
+  if (msize) mpacks.push(mcur);
+  mpacks.forEach((pk, i) => fs.writeFileSync(path.join(ROOT, 'dist', `musicpack${i + 1}.json`), JSON.stringify(pk)));
+  inline += `const MUSIC_PACKED = ${JSON.stringify(mwhere)};\nconst MUSIC_PACKS = ${JSON.stringify(mpacks.map((_, i) => `musicpack${i + 1}.json`))};\n`;
+  console.log(`music packs: ${Object.keys(mwhere).length} themes in ${mpacks.length} files`);
   // the first art pack is asked for while the page itself is still arriving (artFetchJSON picks it up)
   html = html.replace('<script src="js/boot.js"></script>', (m) => `<link rel="preload" href="artpack1.json" as="fetch" type="application/json" crossorigin="anonymous">\n${m}`);
 }
