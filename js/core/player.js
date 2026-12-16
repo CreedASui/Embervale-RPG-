@@ -152,7 +152,7 @@ function runQueue(p) {
   const q = p.queued;
   if (!q) return;
   if (Game.t - (p.queuedT || 0) > QUEUE_LIFE || (hasFlag(p, 'stun') && !q.ignoreCC) || hasFlag(p, 'fear')) { p.queued = null; return; }
-  if ((q.offGcd || p.gcd <= 0) && !p.cast && !((p.cds[q.id] || 0) > 0)) { p.queued = null; useAbility(p, q); }
+  if ((q.offGcd || p.gcd <= 0) && !p.cast && !actWinding(p) && !((p.cds[q.id] || 0) > 0)) { p.queued = null; useAbility(p, q); }
 }
 
 function useAbility(p, ab) {
@@ -169,6 +169,7 @@ function useAbility(p, ab) {
     if (!p.cast.gather && p.cast.ab && p.cast.total - p.cast.el <= QUEUE_LEAD) return queueAbility(p, ab);
     return UI.error('You are busy', 'ab:' + ab.id);
   }
+  if (actWinding(p)) return p.act.ab === ab ? undefined : queueAbility(p, ab); // a move winding up: the press is kept for after it
   const cdl = p.cds[ab.id] || 0;
   if (cdl > 0) return cdl <= QUEUE_LEAD ? queueAbility(p, ab) : UI.error('That ability is not ready yet', 'ab:' + ab.id);
   if (!ab.offGcd && p.gcd > 0) return queueAbility(p, ab);
@@ -202,7 +203,7 @@ function useAbility(p, ab) {
       if (!inst.keep) removeAura(p, inst.id); // a window (Squall Line) lasts its time out
       if (inst.id === 'pom') p.pomReady = Game.t + 20;
       if (!ab.offGcd) p.gcd = 1;
-      executeAbility(p, ab, t, !!inst.free);
+      actOrExecute(p, ab, t, !!inst.free);
       return;
     }
     p.cast = { ab, t, el: 0, total: playerCast(p, ab) / (aMod(p, 'haste') * raceHaste(p)) };
@@ -210,11 +211,78 @@ function useAbility(p, ab) {
     SFX.castStart(ab.school, p.cast.total);
     return;
   }
-  executeAbility(p, ab, t);
+  if (!ab.offGcd) p.gcd = 1;
+  actOrExecute(p, ab, t);
+}
+
+// ---- skill moves (js/data/moves.js): the body acts the ability out and it goes off on the impact
+function moveOf(p, ab) { return !p.form && typeof SKILL_MOVE !== 'undefined' && SKILL_MOVE[ab.id] ? MOVES[SKILL_MOVE[ab.id]] : null; }
+function actWinding(p) { return !!(p.act && !p.act.fired); }
+function actOrExecute(p, ab, t, free, fromCast) {
+  const m = moveOf(p, ab);
+  if (!m) return executeAbility(p, ab, t, free);
+  const from = fromCast ? m.h * m.dur : 0; // a cast was the wind-up: it releases at once, into the follow-through
+  p.act = { ab, t, m, el: from, from, hit: m.h * m.dur, fired: false, free: !!free, dx: m.body ? moveBody(m, from / m.dur).dx : 0 };
+  if (m.bow && usesBow(p)) { const a = p.anim; a.atk = Math.max(0, 0.5 - (p.act.hit - from) / SHOT_T); a.atkRate = 1 / SHOT_T; a.shot = true; a.nock = true; }
+  // a move that dashes forward kicks dust up behind the heels as it goes
+  if (m.body && !m.travel && moveBody(m, 1).dx >= 20 && !fromCast) moveFx(p, 'mv_dust', p.x - p.facing * 18, footY(p), 46, p.facing < 0);
+  // its cost is set aside at the press, as an ability without a move pays it, so the bar shows what
+  // is left (and what it would start next) during the wind-up; the impact puts it back and pays it
+  if (p.act.hit > from && !free) { const c = playerCost(p, ab); if (!(ab.toggle && p.form) && c > 0 && p.res >= c) { p.res -= c; p.act.held = c; } }
+  if (p.act.hit <= from) fireAct(p, p.act);
+}
+// A painted effect of a move (assets/fx/mv_*.webp), when its strip has loaded
+function moveFx(p, id, x, y, h, flip) {
+  if (typeof spellFx !== 'function' || !spellFx(id)) return;
+  const m = SPELL_FX_META[id];
+  Game.fx.push({ type: 'spell', ab: id, x, y, h, flip: !!flip, t: 0, life: m.life || 0.6 });
+}
+// The impact: the ability goes off (paid for and timed now). A target that fell meanwhile is traded for
+// the next one in reach; with none left, the move just plays out.
+function fireAct(p, a) {
+  a.fired = true;
+  if (a.held) { p.res += a.held; a.held = 0; } // the cost set aside at the press, paid now (or kept, if nothing goes off)
+  const ab = a.ab;
+  let t = a.t;
+  if (!p.alive || (hasFlag(p, 'stun') && !ab.ignoreCC) || hasFlag(p, 'fear')) return;
+  if (t && t !== p && !t.alive) {
+    t = validEnemy(p, p.target) ? p.target : autoTarget(p, abilityRange(ab) === 'melee' ? 140 : abilityRange(ab));
+    if (!t || checkRange(p, ab, t)) return;
+    setTarget(p, t); a.t = t;
+  }
+  if (!a.free && p.res < playerCost(p, ab) && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`, 'res');
+  if (a.m.swing) p.anim.combo = a.m.swing[0][1]; // the blade's smear takes the swing's shape
+  executeAbility(p, ab, t, a.free);
+  if (a.m.land) { // the ground takes the blow: a painted quake at the feet, a jolt and flying grit
+    const fy = footY(p), x = p.x + p.facing * (a.m.travel ? 0 : 14);
+    moveFx(p, 'mv_quake', x, fy + 4, 62, p.facing < 0);
+    burstParticles(x, fy - 4, '#c8b898', 6); shake(2.5);
+  }
+  if (a.m.smear === 3) moveFx(p, 'mv_whirl', p.x, p.y - p.h * 0.42, 70, p.facing < 0); // the wind of a whirl round the body
+  if (a.m.smear) spawnFx('slash', p.x + (a.m.smear === 4 ? p.facing * 14 : 0), p.y - p.h * (a.m.smear === 4 ? 0.62 : 0.5), { color: SCHOOL_COLOR[ab.school] || '#ffffff', dir: p.facing, r: a.m.smear === 3 ? 44 : 40, w: 1.4, move: a.m.smear, life: a.m.smear === 3 ? 0.4 : 0.3 });
+}
+// A move under way: the hero travels as its keys say (never through the target, nor while rooted or
+// stunned), and the ability goes off on the impact.
+function updateAct(p, dt) {
+  const a = p.act;
+  if (!a) return;
+  a.el += dt;
+  const u = Math.min(1, a.el / a.m.dur);
+  if (a.m.body && !a.m.travel) {
+    const d = moveBody(a.m, u).dx - a.dx;
+    a.dx += d;
+    let step = d;
+    const t = a.t && a.t !== p && a.t.alive ? a.t : null;
+    if (step > 0 && t && sign(t.x - p.x) === p.facing) step = Math.min(step, Math.max(0, Math.abs(t.x - p.x) - reach(p, t) * 0.7));
+    if (step && p.alive && !p.climb && !hasFlag(p, 'root') && !hasFlag(p, 'stun') && !p.mounted) shoveX(p, p.facing * step);
+  }
+  if (!a.fired && a.el >= a.hit) fireAct(p, a);
+  if (a.el >= a.m.dur) p.act = null;
 }
 
 function executeAbility(p, ab, t, free) {
   const cost = free || (ab.toggle && p.form) ? 0 : playerCost(p, ab);
+  const moved = moveOf(p, ab) && p.act && p.act.ab === ab; // the move is its animation, its wind-up already timed
   const cp0 = p.cp || 0;
   p.finisherCp = ab.finisher ? cp0 : 0;
   const ok = withAbCtx(ab.id, () => ab.run(p, t));
@@ -228,13 +296,14 @@ function executeAbility(p, ab, t, free) {
   if (ab.finisher && cp0 > 0 && tal(p, 'relentless')) p.res = Math.min(p.st.maxRes, p.res + tal(p, 'relentless') * cp0);
   if (ab.id === 'r_shroud' && tal(p, 'ambush') && inCombat(p)) { talentVanish(p); p.vanishReady = Game.t + 30; }
   if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
-  if (ab.cd) p.cds[ab.id] = playerCd(p, ab);
-  if (!ab.offGcd && !ab.cast) p.gcd = 1;
+  if (ab.cd) p.cds[ab.id] = playerCd(p, ab) - (moved ? p.act.el - p.act.from : 0); // counted from the press
+  if (!ab.offGcd && !ab.cast && !moved) p.gcd = 1;
   if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
   if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
-  if (ab.cast) p.anim.castDone = 0.25;
+  if (moved) { if (p.act.m.bow && usesBow(p)) startShot(p, false); }
+  else if (ab.cast) p.anim.castDone = 0.25;
   else if (ab.range === 'melee') startSwing(p, null, SWING_HIT);
-  if (ab.range !== 'melee' && !ab.cast) { if (usesBow(p) && t && t !== p && t.kind === 'mob') startShot(p, false); else p.anim.castDone = 0.3; }
+  if (!moved && ab.range !== 'melee' && !ab.cast) { if (usesBow(p) && t && t !== p && t.kind === 'mob') startShot(p, false); else p.anim.castDone = 0.3; }
 }
 
 function updateCast(p, dt) {
@@ -263,7 +332,7 @@ function updateCast(p, dt) {
     }
     const cost = playerCost(p, c.ab);
     if (p.res < cost) return UI.error(`Not enough ${resName(p)}`, 'res');
-    executeAbility(p, c.ab, c.t);
+    actOrExecute(p, c.ab, c.t, false, true);
   }
 }
 
@@ -317,6 +386,7 @@ const SWING_CONTACT = 0.5;
 // hand 'off': the off-hand weapon's blow, a straight stab with the far arm.
 // at: start the swing at this phase (never rewinding a swing already past it, short of its follow-through).
 function startSwing(p, hand, at) {
+  if (p.act) return; // a skill move is the body's animation now
   const a = p.anim, rate = 1 / (p.swingT || SWING_T);
   if (at != null) {
     const cur = a.atk >= 0 && !a.shot && a.atk <= 0.5 ? a.atk : 0;
@@ -543,6 +613,7 @@ function updatePlayer(p, dt) {
   }
 
   updateCast(p, dt);
+  updateAct(p, dt);
   updateAutoAttack(p, dt);
   updateRegen(p, dt);
   if (p.target && !p.target.alive && p.target.deadT > 0.6) { p.target = null; p.autoAttack = false; }

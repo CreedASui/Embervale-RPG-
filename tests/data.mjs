@@ -4,6 +4,8 @@
 import fs from 'node:fs';
 import { loadGame, SEED_DATE } from '../tools/load.mjs';
 import { SPEC } from '../tools/spec.mjs';
+// An ability pressed and gone off at once: its skill move's wind-up skipped (js/data/moves.js)
+function press(G, p, ab) { G.useAbility(p, ab); if (p.act && !p.act.fired) G.fireAct(p, p.act); }
 
 const G = loadGame();
 const { SCREENS, NPCS, QUESTS, MOBS, GATHER, ZONES, HUBS, CLASSES, CLASS_ORDER, RACES } = G;
@@ -526,9 +528,9 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     if ((k.state === 'chase') !== seen) err(`stealth: a level ${lvl} ${set.rank || 'normal'} creature ${seen ? 'notices' : 'lets pass'} a ${veil ? 'veiled' : 'plain'} level 20 rogue beside it (state ${k.state})`);
   }  // pressed again while veiled, Smoke Veil steps back out of it, cooldown or not
   { p = hero('rogue'); const ab = C.CLASSES.rogue.abilities.find((a) => a.id === 'r_shroud');
-    p.ranks = Object.assign(p.ranks || {}, { r_shroud: 1 }); p.cds = {}; p.gcd = 0; C.useAbility(p, ab);
+    p.ranks = Object.assign(p.ranks || {}, { r_shroud: 1 }); p.cds = {}; p.gcd = 0; press(C, p, ab);
     const on = C.hasFlag(p, 'stealth');
-    p.gcd = 0; C.useAbility(p, ab);
+    p.gcd = 0; press(C, p, ab);
     if (!on || C.hasFlag(p, 'stealth')) err(`stealth: Smoke Veil veils (${on}) and a second press unveils (${!C.hasFlag(p, 'stealth')})`);
     if (!(p.cds.r_shroud > 0)) err('stealth: stepping out of the veil keeps its cooldown running'); }
 
@@ -691,7 +693,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   p = hero('warrior'); Game.units = []; p.ranks.w_slam = 1; const slam = C.ABIL.w_slam;
   p.res = 100; p.cds.w_slam = 0.3; C.useAbility(p, slam);
   if (p.queued !== slam) err('queue: a press 0.3 s before the cooldown ends waits');
-  step(p, 0.4);
+  step(p, 0.75); // the cooldown, then the slam's leap to its landing (js/data/moves.js)
   if (p.queued || !(p.cds.w_slam > 5)) err(`queue: and fires once the cooldown is over (cooldown ${p.cds.w_slam})`);
   p.cds.w_slam = 0.5; p.gcd = 0; C.useAbility(p, slam);
   if (p.queued) err('queue: a press 0.5 s before the cooldown ends is refused');
@@ -1356,7 +1358,7 @@ for (const [id, m] of Object.entries(MOBS)) {
       const eye = has(p, 'stormeye');
       if (!eye || !eye.keep || !eye.free || Game.ground.length !== 1 || Game.ground[0].dur !== 4) err('Squall Line: Thunderhead should last 4 sec and open the window');
       p.res = 0; p.gcd = 0;
-      H.useAbility(p, ABIL.s_bolt);
+      press(H, p, ABIL.s_bolt);
       if (p.cast || p.res !== 0 || !has(p, 'stormeye') || Game.projectiles.length !== 1) err('Squall Line: a Lightning Bolt in the window should go off at once, free, and leave the window open');
       ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', {}));
       if (p.staticN) err('Static Build-up should not charge while Squall Line makes bolts instant');
@@ -1374,7 +1376,7 @@ for (const [id, m] of Object.entries(MOBS)) {
       ctx('s_jolt', () => H.dealDamage(p, m, 10, 'nature', {}));
       if (p.staticN) err('Static Build-up: no charge should build while one waits');
       p.res = 0; p.gcd = 0;
-      H.useAbility(p, ABIL.s_bolt);
+      press(H, p, ABIL.s_bolt);
       if (p.cast || p.res !== 0 || has(p, 'static_up')) err('Static Build-up: the bolt should go off at once and free, spending the charge');
       p.staticN = 2; H.applyTalents(p);
       if (p.staticN) err('a change of talents should start the count over');
@@ -1470,17 +1472,17 @@ for (const [id, m] of Object.entries(MOBS)) {
       const p = hero('warrior', { w_fury: 3 }, 10), m = mob(230);
       p.target = m; p.res = 90; H.updatePlayer(p, 0.02);
       if (has(p, 'seethe')) err('Seething: held Rage alone should not quicken attacks');
-      p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      p.gcd = 0; press(H, p, ABIL.w_blow);
       const a = has(p, 'seethe');
       if (!a || Math.abs(H.aMod(p, 'haste') - 1.12) > 1e-9 || a.dur !== H.SEETHE_DUR) err('Seething: spending Rage should give 12% faster attacks for ' + H.SEETHE_DUR + ' sec');
       if (!/6 sec/.test(G.TALENT_BY_ID.w_fury.desc(3)) || H.SEETHE_DUR !== 6) err('Seething: its text should name its time');
-      a.dur = 1; p.gcd = 0; H.useAbility(p, ABIL.w_blow);
+      a.dur = 1; p.gcd = 0; press(H, p, ABIL.w_blow);
       if (has(p, 'seethe').dur !== H.SEETHE_DUR || p.auras.filter((x) => x.id === 'seethe').length !== 1) err('Seething: a second spend should refresh the one aura');
       for (let i = 0; i < 7 / 0.1; i++) H.updateAuras(p, 0.1);
       if (has(p, 'seethe')) err('Seething: it should fade 6 sec after the last spend');
-      const q = hero('warrior', {}, 10), m2 = mob(230); q.target = m2; q.res = 90; q.gcd = 0; H.useAbility(q, ABIL.w_blow);
+      const q = hero('warrior', {}, 10), m2 = mob(230); q.target = m2; q.res = 90; q.gcd = 0; press(H, q, ABIL.w_blow);
       if (has(q, 'seethe')) err('Seething: a warrior without the talent should not seethe');
-      p.gcd = 0; H.useAbility(p, ABIL.w_blow); H.resetTalents(p); H.updatePlayer(p, 0.02);
+      p.gcd = 0; press(H, p, ABIL.w_blow); H.resetTalents(p); H.updatePlayer(p, 0.02);
       if (has(p, 'seethe')) err('Seething: a reset should take it away');
     }
     // a reworked talent counts steps, so gear no longer raises it: an old roll goes inert

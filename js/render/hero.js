@@ -416,7 +416,8 @@ function drawHumanoid(ctx, L, P) {
   const work = !P.dead && climb == null && P.work ? P.work : null, wk = P.workT || 0, crouch = work && work !== 'mine' && work !== 'fish';
   const ride = !!P.ride && !P.dead; // in the saddle: thighs forward, knees bent
   // landing from a fall (P.land, 0..1): the hips sink up to LAND_DIP of the height over feet that stay planted
-  const land = !P.dead && !air && climb == null && !ride && !crouch ? clamp(P.land || 0, 0, 1) : 0;
+  // (a skill move's dip, P.mvDip: a crouch or a kneel, up to twice as deep)
+  const land = !P.dead && !air && climb == null && !ride && !crouch ? clamp(Math.max(P.land || 0, (P.mvDip || 0) * 2), 0, 2.5) : 0;
   // running (see the legs): the whole body sinks as each foot takes the weight and lifts as it
   // leaves the ground, and the trunk nods into each step, so the top half rides on the legs
   const run = moving && !air && climb == null && !crouch;
@@ -430,7 +431,7 @@ function drawHumanoid(ctx, L, P) {
     ? twoHandPose(P.atk, (moving ? -Math.cos(ph - 0.35) * 0.62 * 0.55 : Math.sin(t * 2.1) * 0.03) + 0.19, P.combo === 1 ? TWO_KEYS_RISE : TWO_KEYS) : null;
   const stand = P.stand != null ? clamp(P.stand, 0, 1) : moving || ride || air ? 0 : 1;
   const plant = two && !air && !ride && !crouch && !land ? two.lunge * stand : 0;
-  const twoLean = two ? two.lean * (0.5 + 0.5 * stand) : 0;
+  const twoLean = (two ? two.lean * (0.5 + 0.5 * stand) : 0) + (P.dead ? 0 : P.mvLean || 0); // and a skill move's lean (js/data/moves.js)
   const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
@@ -686,8 +687,12 @@ function drawHumanoid(ctx, L, P) {
     if (crouch) return wpn ? 0.95 + Math.sin(wk * 9) * 0.32 : 0.7 + Math.sin(wk * 9 + 1.4) * 0.1; // one hand cuts or plucks, the other steadies the plant
     const carry = wpn ? !!g.weapon : !!g.offhand; // a hand with something in it swings less
     const rest = (moving ? -Math.cos(ph - 0.35) * 0.62 * (front ? 1 : -1) * (carry ? 0.55 : 0.95) : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
+    if (P.mv && P.mv.m.arms) { // a skill move's arms (js/data/moves.js); held while casting, the hands shimmer
+      const v = moveKey(P.mv.m.arms, P.mv.u, wpn ? 1 : 3, rest);
+      return v + (P.mv.hold ? Math.sin(t * 10 + (wpn ? 0 : 1.3)) * 0.06 : 0);
+    }
     if (P.cast) return lerp(rest, wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6, castRaise(P)); // a shield stays low while the other hand casts
-    if (P.atk >= 0 && P.ranged) return lerp(rest, front ? 1.57 : 1.3, bowAim(P));
+    if (P.atk >= 0 && P.ranged) return lerp(rest, (front ? 1.57 : 1.3) - Math.min(0, P.mvLean || 0) * 1.5, bowAim(P)); // a move leaning back aims the bow high
     if (P.atk >= 0 && offStab) {
       // the off hand's turn: the main hand rests while the far arm draws back to the hip and thrusts straight ahead
       if (wpn) return rest;
@@ -728,7 +733,8 @@ function drawHumanoid(ctx, L, P) {
     let a = armAngle(front), grip = 0;
     const sh = shoulderAt(front), sx = sh.x, sy = sh.y;
     let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) && P.combo === 2 && !two ? (P.atk < 0.24 ? lerp(0.3, 1.6, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.6, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
-    if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
+    if (P.mv && P.mv.m.arms && !P.dead && climb == null && !crouch) elbow = moveKey(P.mv.m.arms, P.mv.u, wpnArm(front) ? 2 : 4, 0.3);
+    else if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     if (two && front) { a = two.ua; elbow = two.el; } // the weapon hand leads the blow (twoHandPose)
     else if (two) {

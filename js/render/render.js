@@ -80,6 +80,8 @@ function drawSmear(ctx, f, k) {
   if (head <= tail) return;
   const r = f.r || 22, W = (f.w || 1) * 6.5 * fade, col = f.color || '#ffffff';
   const pt = (u, d) => {
+    if (f.move === 3) { const a = -Math.PI * 0.5 + u * TAU * 0.92; return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d) * 0.34]; } // a whirl: round the body
+    if (f.move === 4) { const a = -2.35 + u * 3.45; return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d)]; } // a great overhead arc, from behind the head to the ground
     if (f.move === 2) return [f.x - r * 0.9 + u * r * 2.3, f.y + d * (u < 0.5 ? 1 : -1) * 0.5];
     const a = -1.25 + u * 2.05, y = (f.move === 1 ? -1 : 1);
     return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d) * y];
@@ -607,6 +609,18 @@ const Render = {
     return { t: u.anim.t, walk: u.anim.walk, moving: u.alive && Math.abs(u.vx) > 5, atk: u.anim.atk, off: !!u.anim.off, combo: u.kind === 'player' && !(u.equip && u.equip.weapon && u.equip.weapon.sub === 'staff') ? u.anim.combo || 0 : 0, nock: !!u.anim.nock, wind: u.anim.wind, castK, cast, castColor, air: u.air != null ? u.air : u.y < GROUND - 2, ranged, dead: !u.alive, back: u.facing < 0, climb: u.climb ? u.anim.walk : null, work: job, workT: job === 'fish' ? u.fish.t : job ? u.cast.el : 0, ride: u.kind === 'player' && !!u.mounted };
   },
 
+  // The pose of a skill move: a blow struck in it (its swing, from moveSwing), its arms, lean, dip and
+  // lift, and the spell's light in the hands from the gathered pose to just past the release.
+  movePose(p, P, mv) {
+    const m = mv.m, sw = moveSwing(m, mv.el), o = { mv, mvLean: mv.lean, mvDip: mv.dip };
+    if (m.swing) { o.atk = sw ? sw.k : -1; o.combo = sw ? sw.combo : 0; o.off = false; o.ranged = false; o.nock = false; }
+    else if (!m.bow) { o.atk = -1; o.ranged = false; }
+    if (mv.lift > 5) o.air = true;
+    if (m.glow && mv.u >= (m.g || 0) * 0.7 && mv.u <= m.h + 0.25) { o.cast = true; o.castColor = SCHOOL_COLOR[mv.school] || '#ffffff'; o.aim = 1; }
+    else o.cast = false;
+    return Object.assign({}, P, o);
+  },
+
   drawUnit(ctx, u) {
     ctx.save();
     ctx.translate(u.x, u.y);
@@ -736,19 +750,34 @@ const Render = {
   drawPlayer(ctx, p) {
     ctx.save();
     ctx.translate(p.x, p.y);
+    // a skill move (js/data/moves.js): the body's lift, lean, dip, spin and roll; a leap carries the hero to
+    // the target's side over its wind-up (the hero arrives there in the game on the impact)
+    const act = p.alive && p.act && !p.form && !p.climb && !p.mounted ? p.act : null;
+    let mv = null;
+    if (act) {
+      const u = Math.min(1, act.el / act.m.dur), B = moveBody(act.m, u);
+      mv = { m: act.m, u, el: act.el, lean: B.lean, dip: B.dip, lift: B.lift, spin: B.spin, rot: B.rot, school: act.ab.school };
+      if (act.m.travel && !act.fired && act.t && act.t !== p) {
+        const side = p.x < act.t.x ? -1 : 1, tx = act.t.x + side * (reach(p, act.t) - 8);
+        ctx.translate((tx - p.x) * easeStep(0.08, act.m.h, u), (footY(act.t) - p.y) * easeStep(0.08, act.m.h, u));
+      }
+    }
     if (!p.climb) shadowAt(ctx, p.w * 1.2);
     if (p.air || p.climb) { const fy = floorBelow(p.x, p.y); ctx.restore(); ctx.save(); ctx.translate(p.x, fy); shadowAt(ctx, p.w * 0.9); ctx.restore(); ctx.save(); ctx.translate(p.x, p.y); }
     const lift = p.mounted ? rideLift(p) : 0;
     if (lift) ctx.translate(0, -lift);
+    if (mv && mv.lift) ctx.translate(0, -mv.lift);
     const jolt = Game.freeze > 0 && !Game.paused && p === Game.frozenUnit ? shudder(ctx, p) || 0 : 0; // a heavy blow taken
     let flinch = 0;
     if (p.anim.hurt > 0 && p.alive && p.anim.hurtK) { const r = p.anim.hurt / 0.18; flinch = (p.anim.kbDir || 0) * 3.5 * r * r; ctx.translate(flinch, 0); } // a small flinch from the blow
     // a melee blow steps into the enemy a little and back (a two-hander's plants its own foot: TWO_KEYS)
-    if (p.alive && p.anim.atk >= 0 && !p.anim.shot && !p.air && !p.climb && !(p.equip && p.equip.weapon && TWO_HAND[p.equip.weapon.sub])) {
+    if (!mv && p.alive && p.anim.atk >= 0 && !p.anim.shot && !p.air && !p.climb && !(p.equip && p.equip.weapon && TWO_HAND[p.equip.weapon.sub])) {
       const a = p.anim.atk, step = p.facing * 4 * easeStep(0.26, 0.5, a) * (1 - easeStep(0.6, 0.92, a));
       flinch += step; ctx.translate(step, 0);
     }
     ctx.scale(p.facing * US, US);
+    if (mv && mv.spin) { const c = Math.cos(mv.spin * TAU); ctx.scale(Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c, 1); } // a whirl, turning on the spot
+    if (mv && mv.rot) { ctx.translate(0, -30); ctx.rotate(mv.rot); ctx.translate(0, 30); } // a roll, about the hips
     // fishing: the rod marks where its tip is drawn, in the world (RodTip, js/render/hero.js)
     RodTip.on = false; RodTip.want = !!p.fish;
     RodTip.ox = p.x + flinch + (p.air || p.fly ? 0 : jolt); RodTip.oy = p.y - lift + (p.air || p.fly ? jolt : 0); RodTip.sx = p.facing * US; RodTip.sy = US;
@@ -763,6 +792,11 @@ const Render = {
     // a hard landing: the knees give and the body sinks over planted feet, then rises (drawn in the
     // pose, so the painted weapon and shield only move with the hands, never squashed)
     if (p.alive && p.anim.land > 0 && !p.climb && !p.mounted) { const r = clamp(p.anim.land / LAND_T, 0, 1); P = Object.assign({}, P, { land: r * r * (3 - 2 * r) * (p.anim.landK || 1) }); }
+    if (mv) P = this.movePose(p, P, mv);
+    else if (p.alive && p.cast && p.cast.ab && !p.form) { // a cast holds its move's gathered pose, the hands shimmering
+      const m = moveOf(p, p.cast.ab);
+      if (m && m.arms && m.g) P = Object.assign({}, P, { mv: { m, u: m.g, hold: true }, mvLean: moveBody(m, m.g).lean, mvDip: MV_BODY.dip });
+    }
     if (p.form === 'bear') { // Elderbark Form: the painted elderbark treant (the ironbark sprite), or a drawn one until it loads
       const fake = this.ironbark || (this.ironbark = { tpl: MOBS.ironbark, size: 1.15, h: 78 * US, dh: spriteHeight(MOBS.ironbark), anim: {} });
       fake.anim.t = p.anim.t;
@@ -794,7 +828,7 @@ const Render = {
         drawHumanoidCached(ctx, L, Object.assign({}, P, { climb: f / 12 * TAU, t: 0, moving: false, air: false, atk: -1, cast: false }), 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '') + ':c' + f);
       } else if (p.alive && P.ride) {
         drawHumanoidLive(ctx, L, Object.assign({}, P, { moving: false, air: false, t: P.t }));
-      } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work && !P.land) {
+      } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work && !P.land && !P.mv) {
         // standing and walking come from cached frames: 8 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
         if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
@@ -805,7 +839,7 @@ const Render = {
         const tool = P.work === 'fish' ? { sub: 'rod', art: 'rod_cast', q: 0 } : P.work === 'mine' ? { sub: 'pick', art: 'tool_pick', q: 0 } : P.work === 'herb' ? { sub: 'sickle', art: 'tool_sickle', q: 0 } : null;
         const WL = Object.assign({}, L, { dual: false, gear: Object.assign({}, L.gear, { weapon: tool, offhand: null, offWeapon: null }) });
         drawHumanoidLive(ctx, WL, Object.assign({}, P, { moving: false, cast: false, ranged: false, off: false, nock: false, combo: 0, atk: P.work === 'mine' ? Math.min(1, ((P.workT % 0.6) / 0.6) * 1.25) : -1 }));
-      } else if (p.alive && P.atk >= 0 && !P.cast && !P.moving && !P.air && !P.land && P.stand === 1 && typeof drawHumanoidPose === 'function') {
+      } else if (p.alive && P.atk >= 0 && !P.cast && !P.moving && !P.air && !P.land && !P.mv && P.stand === 1 && typeof drawHumanoidPose === 'function') {
         // a blow struck standing: its frames are kept (drawHumanoidPose)
         const st = poseStep(P.atk), key = 'pa:' + JSON.stringify(L) + (P.back ? ':b' : '') + (P.off ? ':o' : '') + (P.nock ? ':n' : '') + (P.ranged ? ':r' : '') + (P.combo ? ':k' + P.combo : '') + ':' + st;
         drawHumanoidPose(ctx, L, Object.assign({}, P, { atk: (st + 0.5) / POSE_STEPS, t: 0 }), key);

@@ -128,7 +128,11 @@ half its damage, so a blow lands about every second (a pair of daggers every thi
 same damage a second; a chain of blows runs chop, rising cut, thrust, each with its own blade smear and
 a small step into the enemy (a greatsword or greatmace is swung with both hands on the grip: raised over
 the back shoulder, brought down through the target with the front foot planted, or swept up from behind
-the back foot, and a landed blow shakes the screen a little); creatures telegraph their big attacks
+the back foot, and a landed blow shakes the screen a little). Every skill has its own move
+(`js/data/moves.js`): a leap that arcs onto the target, a slam that jumps and lands in a painted quake,
+a spin with a whirl around the hero, a dash that kicks up dust, a lunge, a hop back, a kneeling prayer,
+a two-handed push for a bolt; the skill's hit and effects go off at the move's impact, a cast holds the
+gathered pose and fires the moment the bar fills, and a press during a wind-up is queued; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)
 so you can jump, step out or step back (a creature rooted as it winds up a charge cannot rush; the
 jump is low but quick, and clears a slam, a charge or a shockwave for as long as it ever did, a

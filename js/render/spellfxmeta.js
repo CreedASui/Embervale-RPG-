@@ -88,4 +88,8 @@ const SPELL_FX_META = {
   aura_ember: { f: 8, w: 127, h: 170, mode: 'legend', ay: 0.927 },
   aura_star: { f: 8, w: 123, h: 170, mode: 'legend', ay: 0.928 },
   aura_leaf: { f: 8, w: 121, h: 170, mode: 'legend', ay: 0.926 },
+  // the skill moves' own (js/data/moves.js): spawned by the move, never by an ability's resolving
+  mv_quake: { f: 8, w: 300, h: 150, mode: 'move', ay: 0.72, life: 0.6 },
+  mv_whirl: { f: 8, w: 300, h: 127, mode: 'move', ay: 0.5, life: 0.5 },
+  mv_dust: { f: 8, w: 260, h: 114, mode: 'move', ay: 0.9, life: 0.5 },
 };
