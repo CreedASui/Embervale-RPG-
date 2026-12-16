@@ -10,7 +10,7 @@ const KEY_DEFS = [
   ['hp', 'Health potion', ['7', 'h']], ['mp', 'Mana potion', ['8', 'n']], ['recall', 'Recall to town', ['9']],
   ['mount', 'Mount', ['x', 'z']], ['target', 'Next target', ['Tab']],
   ['char', 'Character', ['c']], ['bags', 'Bags', ['b', 'i']], ['quests', 'Quests', ['l']], ['map', 'Map', ['m']],
-  ['spells', 'Spells', ['p', 'k']], ['talents', 'Talents', ['t', 'j']], ['crafts', 'Crafts', ['o', 'u']], ['chron', 'Deeds', ['y', 'g']],
+  ['spells', 'Spells', ['p', 'k']], ['talents', 'Skill Tree', ['t', 'j']], ['crafts', 'Crafts', ['o', 'u']], ['chron', 'Deeds', ['y', 'g']],
 ];
 const KEYS_STORE = 'embervale_keys';
 const Keys = {

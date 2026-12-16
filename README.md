@@ -50,7 +50,7 @@ Works with keyboard and mouse on desktop and with touch controls on phones and t
   </tr>
   <tr>
     <td><img src="docs/screenshots/character-creation.jpg" alt="Character creation"><br><sub><b>Character creation</b> — eight races, nine classes, two builds, twenty hairstyles, horn styles for minotaurs, a dozen beards and moustaches</sub></td>
-    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Talents</b> — three trees per class, a choice in each, one capstone per hero, two saved builds</sub></td>
+    <td><img src="docs/screenshots/talents.jpg" alt="Talents"><br><sub><b>Skill Tree</b> — five tiers of skills, upgrades and passives, one key passive per hero, two saved builds</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/character.jpg" alt="Character sheet"><br><sub><b>Character sheet</b> — your hero in the gear they wear</sub></td>
@@ -96,22 +96,25 @@ that live up there: every ledge has at least one, and they climb the ropes too. 
 for the jump has a rope on each side. A yellow name marks a passive creature you can walk past (it fights back only if you strike it); a red name attacks on sight, but only from close by and only what stands on its own footing: a creature on the floor ignores you on a ledge overhead, a pack answers a call only from its own ledge, and area spells strike one level. Ore and herbs grow on them too: a map has at most two nodes, on the floor or on any ledge, and each moves to a new spot when it grows back. A creature fighting you gives up the chase when you step onto another ledge or climb away (bosses never do).
 
 **Nine classes, eight races.** Two factions, the Dawn Concord and the Pact, each with its own
-starting zone. Every class has its own resource, abilities learned and ranked up at class trainers,
-a four-slot skill wheel and three talent trees. Every tree has two deeper rows that
-reshape how it plays, and some single-point talents teach a whole new spell; the mastery under it
-changes how that spell plays (Squall Line turns the Thunderhead into a window of instant, free
-Lightning Bolts, and with Locust Queen a Plague Swarm leaps on when its host dies). The first points
-change play too: Static Build-up turns Nature hits into a free instant bolt, Pinned Prey marks
-a target for a sure critical strike, Marrow Splinters drives a Bone Lance through every enemy fighting
-you in a line (creatures that have not joined the fight are left alone), and
-the skill wheel lights up an ability whose next cast is instant. Each tree also has a
-capstone, and a hero holds only one: a second tree is support, not a second peak. Before the capstone
-each tree asks for a choice between two talents (in most trees one hits harder and the other keeps you
-standing), and Switch trades one for the other without a reset.
-A row never asks for points in an ability the hero cannot have learned yet: what improves a late ability
-sits in a late row, and a talent whose ability is not on the skill wheel says so, with one tap to put it
-there. A tree's button spends the free points in that tree along a ready-made build, and every hero keeps
-two builds, each with its own wheel, to swap between outside a fight.
+starting zone. Every class has its own resource, a four-slot skill wheel and a **Skill Tree**.
+The Skill Tree has five tiers (Basic, Core, Technique, Mastery, Key Passive), and a tier opens once
+enough points sit in the tiers below it (5, 10, 15, 17). Every ability is a skill node: a hero learns it
+there from its level on (the first ability is known from the start), and up to four more points make it
+stronger (8% more damage and healing each, or more of what a utility skill does). Two points in a skill
+open its two upgrades, each with its own painted icon, and the hero picks one: Crushing Blow or Keen
+Blow, Searing Fireball or Swift Fireball; Switch trades one for the other without a reset. Points come
+one per level plus one for each new ability, so a hero who learns every skill it uses keeps all the passives
+it had. The Mastery tier holds three deep skills, one per branch; their first upgrade is the old mastery
+that changes how they play (Squall Line turns the Thunderhead into a window of instant, free Lightning
+Bolts, and with Locust Queen a Plague Swarm leaps on when its host dies). Passives still belong to the
+class's three branches, and the first points change play too: Static Build-up turns Nature hits into a
+free instant bolt, Pinned Prey marks a target for a sure critical strike, Marrow Splinters drives a Bone
+Lance through every enemy fighting you in a line, and the skill wheel lights up an ability whose next cast
+is instant. A hero holds one Key Passive, and each branch asks for a choice between two passives before it.
+The trainer in town no longer teaches skills: it sells ranks 2 and up of the skills a hero has learned.
+The Ready-made buttons spend the free points along a build for one branch, and every hero keeps two builds,
+each with its own wheel, to swap between outside a fight. Old heroes keep every skill they had trained;
+their other points come back to spend in the new tree, and the reset is free.
 
 **Make your hero.** Race and class sit on the left, the hero stands on a dais in the middle under a
 plate that names the pick, its role, its faction and its racial traits, with what the class does written
@@ -557,7 +560,7 @@ runs its prey down. Gear still counts, since the pet strikes with its master's p
 | Talk, enter, gather | `E`, or click anyone on screen | Tap anyone on screen, or the interact button |
 | Potions | `7` `8` | Potion buttons |
 | Town portal (back to the zone's village, out of combat) | `9` | Portal button beside the potions (hidden in a fight) |
-| Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` talents, `O` crafts, `Y` deeds, `M` map, `Esc` menu | Top bar |
+| Windows | `C` character, `B` bags, `L` quests, `P` spells, `T` Skill Tree, `O` crafts, `Y` deeds, `M` map, `Esc` menu | Top bar |
 
 ---
 

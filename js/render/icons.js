@@ -123,7 +123,27 @@ const TALENT_ART = new Set((
   'h_kinship h_packm h_eagle h_galem h_tracker h_trapm r_toxins r_viperm r_flow r_cutsm r_dusk r_fangm ' +
   'pr_clarity pr_prismm pr_radiance pr_novam pr_darkness pr_tendm s_charged ss_headm s_gusts ss_tempm s_currents ss_tidem ' +
   'm_kindle m_phoem m_permafrost m_glacm m_focus m_orbm wl_pestilence wl_swarmm wl_ossify wl_handsm wl_cinders wl_skullm ' +
-  'd_starfire d_moonm d_heartwood d_maulm d_lifebloom d_grovem'
+  'd_starfire d_moonm d_heartwood d_maulm d_lifebloom d_grovem ' +
+  // Skill Tree upgrade nodes (up_<skill>_a / _b).
+  'up_w_blow_a up_w_blow_b up_w_charge_a up_w_charge_b up_w_rend_a up_w_rend_b up_w_slam_a up_w_slam_b ' +
+  'up_w_finish_a up_w_finish_b up_w_iron_a up_w_iron_b up_w_arc_b up_w_cyclone_b up_w_bastion_b ' +
+  'up_p_strike_a up_p_strike_b up_p_heal_a up_p_heal_b up_p_hammer_a up_p_hammer_b up_p_consec_a ' +
+  'up_p_consec_b up_p_ward_a up_p_ward_b up_p_zeal_a up_p_zeal_b up_p_sunburst_b up_p_dawnwall_b ' +
+  'up_p_noon_b up_h_quick_a up_h_quick_b up_h_wolf_a up_h_wolf_b up_h_venom_a up_h_venom_b up_h_hobble_a ' +
+  'up_h_hobble_b up_h_volley_a up_h_volley_b up_h_focus_a up_h_focus_b up_h_pack_b up_h_gale_b ' +
+  'up_h_trap_b up_r_gouge_a up_r_gouge_b up_r_gut_a up_r_gut_b up_r_shroud_a up_r_shroud_b up_r_knee_a ' +
+  'up_r_knee_b up_r_whirl_a up_r_whirl_b up_r_blur_a up_r_blur_b up_r_viper_b up_r_cuts_b up_r_fang_b ' +
+  'up_pr_bolt_a up_pr_bolt_b up_pr_mend_a up_pr_mend_b up_pr_blight_a up_pr_blight_b up_pr_ward_a ' +
+  'up_pr_ward_b up_pr_terrify_a up_pr_terrify_b up_pr_spike_a up_pr_spike_b up_pr_prism_b up_pr_nova_b ' +
+  'up_pr_tendrils_b up_s_bolt_a up_s_bolt_b up_s_jolt_a up_s_jolt_b up_s_strike_a up_s_strike_b ' +
+  'up_s_heal_a up_s_heal_b up_s_totem_a up_s_totem_b up_s_static_a up_s_static_b up_s_fork_a up_s_fork_b ' +
+  'up_s_thunderhead_b up_s_tempest_b up_s_tide_b up_m_fire_a up_m_fire_b up_m_frost_a up_m_frost_b ' +
+  'up_m_ring_a up_m_ring_b up_m_burst_a up_m_burst_b up_m_blink_a up_m_blink_b up_m_meteor_a up_m_meteor_b ' +
+  'up_m_phoenix_b up_m_glacial_b up_m_orb_b up_wl_bolt_a up_wl_bolt_b up_wl_imp_a up_wl_imp_b up_wl_curse_a ' +
+  'up_wl_curse_b up_wl_siphon_a up_wl_siphon_b up_wl_dread_a up_wl_dread_b up_wl_rain_a up_wl_rain_b ' +
+  'up_wl_swarm_b up_wl_hands_b up_wl_skull_b up_d_thorn_a up_d_thorn_b up_d_bloom_a up_d_bloom_b ' +
+  'up_d_moon_a up_d_moon_b up_d_bear_a up_d_bear_b up_d_vines_a up_d_vines_b up_d_tempest_a up_d_tempest_b ' +
+  'up_d_moonfall_b up_d_maul_b up_d_grove_b'
 ).trim().split(' '));
 
 // Keys of the painted item icons; see itemArtKey in js/data/items.js.

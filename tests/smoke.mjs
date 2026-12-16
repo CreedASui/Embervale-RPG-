@@ -65,15 +65,15 @@ await shot('08-fight');
 // open windows
 for (const k of ['c', 'b', 'l', 'p', 't', 'm']) { await page.keyboard.press(k); await wait(250); await shot('09-win-' + k); await page.keyboard.press(k); }
 await page.evaluate(() => UI.openWin('menu')); await wait(200); await shot('10-menu'); await page.evaluate(() => UI.closeAll());
-// talents: a level 6 character spends a point and the stat sheet follows
+// Skill Tree: a level 6 character (5 level points + 2 skill points) spends a point and the stat sheet follows
 const tal = await page.evaluate(() => {
   const p = window.__game.Game.player; const before = p.level;
   p.level = 6; recalcPlayer(p);
   const err = learnTalent(p, TALENTS[p.cls][0].talents[0].id);
-  const r = { unspent: talentsUnspent(p), err, spent: talentSpent(p) };
+  const r = { unspent: talentsUnspent(p), err, spent: talentSpent(p), pts: talentPoints(p) };
   resetTalents(p); p.level = before; recalcPlayer(p); return r;
 });
-if (tal.spent !== 1 || tal.unspent !== 4) throw new Error('talents: ' + JSON.stringify(tal));
+if (tal.err || tal.spent !== 1 || tal.unspent !== tal.pts - 1 || tal.pts !== 7) throw new Error('talents: ' + JSON.stringify(tal));
 // finish the first quest, hand it in, take a reward and equip it
 await page.evaluate(() => { const p = window.__game.Game.player; for (let i = 0; i < 5; i++) questOnKill(p, 'young_wolf'); });
 await page.evaluate(() => { const G = window.__game.Game; G.transition = null; G.enterScreen('bv1', NPCS.aldous.x); G.interact(); });
@@ -122,11 +122,11 @@ for (const id of ids) {
   await shot('s-' + id);
 }
 // level a character to the cap and check the citadel renders with abilities
-// (abilities come from the trainer now: buy every rank, then fill the wheel)
+// (skills are learned in the Skill Tree, ranks bought from the trainer, then fill the wheel)
 const trained = await page.evaluate(() => {
   const G = window.__game.Game; const p = G.player; while (p.level < LEVEL_CAP) levelUp(p);
-  p.money = 1e7; let e, n = 0; while ((e = trainerList(p).find((x) => x.state === 'learn')) && n < 200) { trainAbility(p, e.ab.id); n++; }
-  const all = trainerList(p).every((x) => x.state === 'max');
+  autoTalents(p, 0); p.money = 1e7; let e, n = 0; while ((e = trainerList(p).find((x) => x.state === 'learn')) && n < 200) { trainAbility(p, e.ab.id); n++; }
+  const all = trainerList(p).every((x) => x.state === 'max' || (x.state === 'tree' && x.ab.talent));
   CLASSES[p.cls].abilities.slice(2, 6).forEach((ab, i) => slotAbility(p, i, ab.id));
   G.enterScreen('oc3', 300);
   return { n, all, slots: p.slots.join(',') };
@@ -221,14 +221,23 @@ checks.spellsOpen = await pp.evaluate(() => !!UI.wins.spells);
 await pp.tap('#w-spells .x');
 checks.closeButtonWorks = await pp.evaluate(() => !UI.wins.spells);
 checks.windowsScrollByTouch = await pp.evaluate(() => { UI.openWin('map'); const ta = getComputedStyle(document.querySelector('#w-map .wb')).touchAction; const b = getComputedStyle(document.body).touchAction; UI.closeAll(); return b !== 'none' && ta !== 'none'; });
-// the class trainer: open from the town trainer's dialog, learn a spell with real taps
-await pp.evaluate(() => { const G = window.__game.Game; const p = G.player; while (p.level < 4) levelUp(p); p.money = 5000; G.transition = null; G.enterScreen('sf1', 300); UI.openNPC(NPCS.t_sf); });
+// the Skill Tree: learn a new skill with real taps; it goes on the wheel
+await pp.evaluate(() => { const G = window.__game.Game; const p = G.player; while (p.level < 4) levelUp(p); p.money = 5000; G.transition = null; G.enterScreen('sf1', 300); UI.openWin('talents'); });
+await pp.waitForTimeout(250);
+await pp.tap('#w-talents [data-tal="sk_h_wolf"]');
+await pp.tap('#tal-learn');
+const tt = await pp.evaluate(() => { const p = window.__game.Game.player; return { tal: p.talents, knows: knowsAbility(p, ABIL.h_wolf), slots: p.slots }; });
+checks.treeTeaches = tt.tal.sk_h_wolf === 1 && tt.knows && tt.slots.includes('h_wolf');
+if (!checks.treeTeaches) console.log('skill tree', tt);
+await pp.screenshot({ path: path.join(OUT, 'p4-skilltree.png') });
+// the class trainer: open from the town trainer's dialog, buy a rank with real taps
+await pp.evaluate(() => { UI.closeAll(); UI.openNPC(NPCS.t_sf); });
 await pp.waitForTimeout(250);
 await pp.tap('#w-npc [data-tr]');
 checks.trainerOpens = await pp.evaluate(() => !!UI.wins.train && document.querySelectorAll('#w-train .tr-row').length === 6);
 await pp.screenshot({ path: path.join(OUT, 'p4-trainer.png') });
-await pp.tap('#w-train [data-train="h_wolf"]');
-checks.trainerTeaches = await pp.evaluate(() => { const p = window.__game.Game.player; return p.ranks.h_wolf === 1 && p.slots.includes('h_wolf') && p.money < 5000; });
+await pp.tap('#w-train [data-train="h_quick"]');
+checks.trainerTeaches = await pp.evaluate(() => { const p = window.__game.Game.player; return p.ranks.h_quick === 2 && p.money < 5000; });
 await pp.evaluate(() => UI.closeAll());
 console.log('phone taps', checks);
 for (const [k, v] of Object.entries(checks)) if (!v) errors.push('phone tap check failed: ' + k);

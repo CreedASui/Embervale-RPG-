@@ -12,7 +12,7 @@ function newCharacter(name, race, cls, skin, hair, hairStyle, body, facialHair) 
     screen: FACTIONS[RACES[race].faction].start, x: 150, hp: null, res: null,
     equip: gear, bags, bagSlots: new Array(BAG_SLOTS).fill(null), prof: {}, tools: {}, qitems: {}, quests: {}, done: [], hubs: [FACTIONS[RACES[race].faction].start], lastHub: FACTIONS[RACES[race].faction].start,
     petAlive: false, created: Date.now(), played: 0, kills: 0, deaths: 0, intro: false, era: 2,
-    ranks: { [first]: 1 }, rankV: 2, slots: [first, null, null, null], taught: { tip: 1 },
+    ranks: { [first]: 1 }, rankV: 2, treeV: SKILL_TREE_V, talents: { ['sk_' + first]: 1 }, slots: [first, null, null, null], taught: { tip: 1 },
   };
 }
 
@@ -39,6 +39,7 @@ function makePlayer(ch) {
   migrateBags(ch);
   migrateTraining(ch);
   migrateTalentSets(ch);
+  migrateSkillTree(ch);
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || []), ...(ch.bank || [])]) { migrateWeapon(it); migrateItemName(it); }
   // legendaries from before they were all named become the unique nearest to them
   for (const it of [...Object.values(ch.equip || {}), ...(ch.bags || [])]) migrateLegendary(it, ch.cls);
@@ -157,7 +158,7 @@ function runQueue(p) {
 
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
-  if (!knowsAbility(p, ab)) return UI.error(ab.talent ? `${ab.name} is learned from its talent` : p.level < ab.lvl ? `${ab.name}: a class trainer teaches it at level ${ab.lvl}` : `Learn ${ab.name} from a class trainer in town`, 'ab:' + ab.id);
+  if (!knowsAbility(p, ab)) return UI.error(p.level < ab.lvl ? `${ab.name} is learned in the Skill Tree from level ${ab.lvl}` : `Learn ${ab.name} in the Skill Tree`, 'ab:' + ab.id);
   if (!ab.ignoreCC && hasFlag(p, 'stun')) return UI.error('You are stunned', 'ab:' + ab.id);
   if (hasFlag(p, 'fear')) return UI.error('You are terrified', 'ab:' + ab.id);
   // Smoke Veil pressed again while veiled steps back out of it (its cooldown runs on from the veiling)
@@ -843,7 +844,9 @@ function levelUp(p) {
     for (const q of opened) { const n = NPCS[q.giver], sc = SCREENS[n.screen]; (places[sc ? sc.name : 'the world'] || (places[sc ? sc.name : 'the world'] = [])).push(q.name); }
     for (const k of Object.keys(places)) UI.log(`New quest${places[k].length > 1 ? 's' : ''} at ${k}: ${places[k].join(', ')}.`, 'xp');
   }
-  if (talentsUnspent(p) > 0) UI.log(`You have ${talentsUnspent(p)} unspent talent point${talentsUnspent(p) > 1 ? 's' : ''}. ${typeof Input !== 'undefined' && Input.touch ? 'Tap Talents' : `Press ${typeof Keys !== 'undefined' ? Keys.first('talents') || 'T' : 'T'}`} to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp');
+  const due = CLASSES[p.cls].abilities.filter((ab) => ab.lvl === p.level && !ab.talent && !knowsAbility(p, ab));
+  if (due.length) UI.log(`${due.map((ab) => ab.name).join(' and ')} can now be learned in the Skill Tree.`, 'xp');
+  if (talentsUnspent(p) > 0) UI.log(`You have ${talentsUnspent(p)} unspent skill point${talentsUnspent(p) > 1 ? 's' : ''}. ${typeof Input !== 'undefined' && Input.touch ? 'Tap Skill Tree' : `Press ${typeof Keys !== 'undefined' ? Keys.first('talents') || 'T' : 'T'}`} to spend ${talentsUnspent(p) > 1 ? 'them' : 'it'}.`, 'xp');
   if (swift) UI.log(`A stable master in town can now teach you Swift Riding for ${fmtMoney(SWIFT.price)}: your mounts run three-quarters again as fast.`, 'xp');
   if (p.pet && p.pet.alive) { p.pet.st = petStats(p, p.pet.petKind); p.pet.level = p.level; p.pet.hp = p.pet.st.maxHp; }
   Game.save();

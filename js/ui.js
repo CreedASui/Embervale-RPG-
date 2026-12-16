@@ -425,7 +425,7 @@ const UI = {
     this._coach = null; // a tip showing went with the old HUD; those waiting wait for their own hero (coachNext)
     // menu buttons
     const mb = $('#menubar', hud);
-    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Talents', 'T'], ['crafts', 'Crafts', 'O'], ['chron', 'Deeds', 'Y'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
+    for (const [k, label, key] of [['char', 'Character', 'C'], ['bags', 'Bags', 'B'], ['quests', 'Quests', 'L'], ['spells', 'Spells', 'P'], ['talents', 'Skill Tree', 'T'], ['crafts', 'Crafts', 'O'], ['chron', 'Deeds', 'Y'], ['map', 'Map', 'M'], ['menu', 'Menu', 'Esc']]) {
       const b = h(`<button class="mbtn" data-w="${k}" title="${label} (${key})">${{ char: '☺', bags: '▣', quests: '!', spells: '✦', talents: '❖', crafts: '⚒', chron: '★', map: '⌖', menu: '≡' }[k]}<small>${label}</small></button>`);
       b.onclick = () => { SFX.play('click'); k === 'menu' ? this.escape() : this.toggle(k); };
       mb.appendChild(b);
@@ -482,6 +482,11 @@ const UI = {
       this.log('Abilities are now taught by Class Trainers, found in every town. You keep everything you knew; new abilities and stronger ranks cost gold to learn. Your skill wheel holds four abilities: choose them in Spells (P).', 'sys', true);
       setTimeout(() => this.toast('New: Class Trainers and the skill wheel', 'info'), 1500);
     }
+    if (p.ch.treeNote) {
+      delete p.ch.treeNote; Game.save();
+      this.log('Talents are now the Skill Tree: every skill has points to put in and two upgrades to choose from, and passives open tier by tier. You keep every ability you had; all your other points are given back, free, in both builds. Open the Skill Tree to spend them, or tap a ready-made build.', 'sys', true);
+      setTimeout(() => this.toast('New: the Skill Tree · your points are back', 'info'), 1500);
+    }
     this.talentsRefunded(1200);
     this.dirty();
   },
@@ -489,10 +494,10 @@ const UI = {
   talentsRefunded(delay) {
     const p = Game.player;
     if (!p || !p.talentsWereReset) return;
-    const why = p.talentResetWhy || 'the trees changed';
+    const why = p.talentResetWhy || 'the skill tree changed';
     delete p.talentsWereReset; delete p.talentResetWhy;
-    this.log(`Your talent points were given back: ${why}. Open Talents and tap a tree to spend them again.`, 'sys', true);
-    setTimeout(() => this.toast(`Talents refunded: ${why}`, 'info'), delay);
+    this.log(`Your Skill Tree points were given back: ${why}. Open the Skill Tree and spend them again, or tap a ready-made build.`, 'sys', true);
+    setTimeout(() => this.toast(`Skill Tree refunded: ${why}`, 'info'), delay);
   },
 
   buildTouch() {
@@ -1104,7 +1109,7 @@ const UI = {
     if (!d || !el || !p) { this._ding = null; return; }
     const sub = [statGainText(d.gains), d.hp > 0 ? `+${d.hp} Health` : ''].filter(Boolean).join(' · ');
     const pills = [], tp = talentsUnspent(p);
-    if (tp > 0) pills.push(`${tp > 1 ? tp + ' talent points' : 'Talent point'}${Input.touch ? '' : ' (T)'}`);
+    if (tp > 0) pills.push(`${tp > 1 ? tp + ' skill points' : 'Skill point'}${Input.touch ? '' : ' (T)'}`);
     if (d.training.length) pills.push(`Train: ${d.training[0]}${d.training.length > 1 ? ` and ${d.training.length - 1} more` : ''}`);
     if (d.swift) pills.push('Swift Riding');
     if (d.quests) pills.push(`${d.quests} new quest${d.quests > 1 ? 's' : ''}`);
@@ -1387,7 +1392,11 @@ const UI = {
     let html = '';
     if (k === 'attack') html = `<div class="tt-name">Attack</div><div>Start attacking your target with your ${CLASSES[p.cls].auto.ranged ? 'ranged weapon' : 'weapon'}.</div><div class="tt-dim">Key: R</div>`;
     else if (k.startsWith('ab:')) html = abilityTooltip(p, ABIL[k.slice(3)]);
-    else if (k.startsWith('tal:')) { const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), gb = talentBonus(p, t.id), blk = talentBlock(p, t.id); html = `<div class="tt-name">${t.name}</div><div class="tt-dim">Rank ${r}/${t.max}${gb ? ` <span class="tt-good">+${gb} from gear</span>` : ''}</div>${r ? `<div>${t.desc(r + gb)}</div>` : ''}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}${t.spell ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.spell])}</div><div>${abilityDesc(p, ABIL[t.spell])}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`; }
+    else if (k.startsWith('tal:')) {
+      const t = TALENT_BY_ID[k.slice(4)], r = talentRank(p, t.id), gb = talentBonus(p, t.id), blk = talentBlock(p, t.id), sk = t.kind === 'skill';
+      const now = r && !(sk && r === 1) ? `<div>${t.desc(r + gb)}</div>` : '';
+      html = `<div class="tt-name">${t.name}</div><div class="tt-dim">${sk ? `Skill · ${r}/${t.max} points` : t.kind === 'up' ? `Upgrade of ${ABIL[t.ab].name}` : `Rank ${r}/${t.max}`}${gb ? ` <span class="tt-good">+${gb} from gear</span>` : ''}</div>${sk ? `<div class="tt-dim">${abilityMeta(p, ABIL[t.ab])}</div><div>${abilityDesc(p, ABIL[t.ab], knowsAbility(p, ABIL[t.ab]) ? 0 : 1)}</div>` : ''}${now}${r < t.max ? `<div${r ? ' class="tt-dim"' : ''}>${r ? 'Next: ' : ''}${t.desc(r + 1)}</div>` : ''}${blk && blk !== 'Fully learned' ? `<div class="tt-bad">${blk}</div>` : '<div class="tt-dim">Click again to learn</div>'}`;
+    }
     else if (k === 'recall') html = `<div class="tt-name">Town Portal</div><div>Return to ${escapeHTML(SCREENS[recallHub(Game.player)].name)} after a short channel. Moving breaks it off.</div><div class="tt-dim">Key: 9 · not in combat</div>`;
     else if (k.startsWith('pot:')) html = `<div class="tt-name">${k.endsWith('hp') ? 'Healing' : 'Mana'} Potion</div><div>Drink your strongest ${k.endsWith('hp') ? 'healing' : 'mana'} potion.</div><div class="tt-dim">Key: ${k.endsWith('hp') ? '7' : '8'} · buy more from merchants</div>`;
     else if (k.startsWith('bag:')) { const it = p.bags[+k.slice(4)]; if (it) html = itemTooltipHTML(it, p, wornItem(p, it)); }
@@ -1466,59 +1475,75 @@ const UI = {
     wb.innerHTML = `<div class="sw-head"><div class="sw-wheel">${wheel}</div><div class="small dim">Your skill wheel. Use the number buttons on an ability to put it on the wheel.</div></div>
       <div class="spells">${playerAbilities(p).map((ab) => {
         const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length, at = p.slots.indexOf(ab.id);
-        const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${ab.talent ? 'learned from the ' + TALENT_BY_ID[ab.talent].name + ' talent' : p.level < ab.lvl ? 'a trainer teaches it at level ' + ab.lvl : 'learn it from a class trainer'}</span>`;
+        const rank = known ? `<span class="rank">Rank ${rk}${max > 1 ? '/' + max : ''}</span>` : `<span class="dim small">· ${ab.talent ? 'a deep skill of the Skill Tree, from level ' + ab.lvl : p.level < ab.lvl ? 'learned in the Skill Tree at level ' + ab.lvl : 'learn it in the Skill Tree'}</span>`;
         const slots = known ? `<div class="sw-btns">${[0, 1, 2, 3].map((i) => `<button class="sw-b ${at === i ? 'on' : ''}" data-ab="${ab.id}" data-i="${i}">${i + 1}</button>`).join('')}</div>` : '';
         return `<div class="sp-row ${known ? '' : 'locked'} ${this.spellFocus === ab.id ? 'focus' : ''}"><img src="${Icons.ability(ab)}"><div class="sp-txt"><div class="sp-n">${ab.name} ${rank}</div><div class="small">${abilityMeta(p, ab)}</div><div class="small">${abilityDesc(p, ab, known ? 0 : 1)}</div></div>${slots}</div>`;
       }).join('')}</div>
-      <div class="small dim pad-t">New abilities and stronger ranks are taught by the Class Trainer in every town. ${classTips(p)}</div>`;
+      <div class="small dim pad-t">New abilities are learned in the Skill Tree; stronger ranks are taught by the Class Trainer in every town. ${classTips(p)}</div>`;
     wb.querySelectorAll('.sw-b').forEach((b) => (b.onclick = () => { SFX.play('click'); const i = +b.dataset.i; slotAbility(p, i, p.slots[i] === b.dataset.ab ? null : b.dataset.ab); }));
     wb.scrollTop = st;
     // come from a talent's "Put on wheel": that ability's row is lit and brought into view once
     if (this.spellFocusScroll) { this.spellFocusScroll = false; const row = wb.querySelector('.sp-row.focus'); if (row) scrollToMiddle(wb, row); }
   },
 
-  // ---------------------------------------------------------------- talents
+  // ---------------------------------------------------------------- the Skill Tree
+  // Five tiers from the top (js/data/skilltree.js): each holds its skills (a card: the skill, its
+  // points as pips, its two upgrades) and its passives by branch; the last holds the key passives.
+  // The bar below says what the selected node does and learns it.
   renderTalents() {
     const p = Game.player, w = this.wins.talents;
     if (!w) return;
-    const trees = TALENTS[p.cls];
+    const trees = TALENTS[p.cls], nodes = SKILL_NODES[p.cls];
     const free = talentsUnspent(p);
-    $('.wt', w).textContent = `${CLASSES[p.cls].name} Talents`;
-    if (!this.tsel || !TALENT_BY_ID[this.tsel] || TALENT_BY_ID[this.tsel].cls !== p.cls) this.tsel = trees[0].talents[0].id;
-    const node = (t) => {
+    $('.wt', w).textContent = `${CLASSES[p.cls].name} Skill Tree`;
+    if (!this.tsel || !TALENT_BY_ID[this.tsel] || TALENT_BY_ID[this.tsel].cls !== p.cls || !nodes.includes(TALENT_BY_ID[this.tsel])) this.tsel = nodes[0].id;
+    const node = (t, extra = '') => {
       const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
       const off = r === 0 && blk && blk !== 'No points left' && !blk.startsWith('Next point');
+      const big = t.kind === 'key' || (t.kind === 'skill' && ABIL[t.ab].talent);
       // idle: learned, but every ability it works through is off the skill wheel
-      return `<div class="tn ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${t.cap || t.mastery ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''} ${talentIdle(p, t) ? 'idle' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${Icons.talent(t)}"><span class="rk">${r}/${t.max}${talentBonus(p, t.id) ? `<i class="rk-g">+${talentBonus(p, t.id)}</i>` : ''}</span></div>`;
+      return `<div class="tn ${t.kind} ${extra} ${r ? 'has' : ''} ${r >= t.max ? 'max' : ''} ${off ? 'off' : ''} ${big ? 'cap' : ''} ${this.tsel === t.id ? 'sel' : ''} ${!blk ? 'can' : ''} ${talentIdle(p, t) ? 'idle' : ''}" data-tal="${t.id}" data-tip="tal:${t.id}"><img src="${skillNodeIcon(t)}">${t.kind === 'up' ? `<b class="up-l">${skillUpLetter(t)}</b>` : ''}<span class="rk">${r}/${t.max}${talentBonus(p, t.id) ? `<i class="rk-g">+${talentBonus(p, t.id)}</i>` : ''}</span></div>`;
     };
-    const tree = (tr) => {
-      const spent = treeSpent(p, tr.id);
-      const rows = TALENT_REQ.map((_, row) => {
-        const locked = spent < TALENT_REQ[row];
-        const ts = tr.talents.filter((t) => t.row === row);
-        // a pair to choose from reads "A or B"
-        return `<div class="tal-row ${locked ? 'locked' : ''}"><span class="req">${TALENT_REQ[row] ? (locked ? '🔒 ' : '') + TALENT_REQ[row] : ''}</span>${ts.map(node).join(ts[0] && ts[0].pick ? '<span class="or">or</span>' : '')}</div>`;
-      }).join('');
-      return `<div class="tal-tree"><div class="tt-h"><img src="${Icons.tree(p.cls, tr)}"><div><b>${tr.name}</b> <span class="gold-t">${spent}</span><div class="dim small">${tr.desc}</div>${TREE_MASTERY[tr.id] ? `<div class="small tal-mast">${masteryText(tr.id)}</div>` : ''}</div></div>${rows}</div>`;
+    const card = (sk) => {
+      const r = talentRank(p, sk.id), ups = nodes.filter((u) => u.upOf === sk.id);
+      const pips = Array.from({ length: sk.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
+      return `<div class="st-card ${r ? 'has' : ''}">${node(sk)}<div class="st-cn"><div class="st-nm">${sk.name}</div><div class="st-pips">${pips}</div><div class="dim small">${sk.free ? 'known from the start' : ABIL[sk.ab].talent ? `deep skill · ${trees.find((x) => x.id === sk.tree).name}` : `level ${sk.lvl}`}</div></div>
+        <div class="st-ups">${ups.map((u) => node(u)).join('<span class="or">or</span>')}</div></div>`;
+    };
+    const passives = (tier) => {
+      const ps = nodes.filter((t) => t.tier === tier && (t.kind === 'passive' || t.kind === 'key'));
+      if (!ps.length) return '';
+      return `<div class="st-pass">${trees.map((tr) => {
+        const mine = ps.filter((t) => t.tree === tr.id);
+        if (!mine.length) return '';
+        return `<div class="st-br"><div class="st-brh"><img src="${Icons.tree(p.cls, tr)}"><span>${tr.name}</span></div><div class="st-brn">${mine.map((t) => node(t)).join(mine[0].pick && mine.length === 2 ? '<span class="or">or</span>' : '')}</div></div>`;
+      }).join('')}</div>`;
+    };
+    const tier = (i) => {
+      const need = SKILL_TIER_REQ[i], have = tierSpent(p, i), locked = have < need;
+      const skills = nodes.filter((t) => t.kind === 'skill' && t.tier === i);
+      return `<div class="st-tier ${locked ? 'locked' : ''}"><div class="st-th"><b class="st-num">${['I', 'II', 'III', 'IV', 'V'][i]}</b><span class="st-tn">${SKILL_TIERS[i]}</span>${need ? `<span class="st-req ${locked ? '' : 'ok'}">${locked ? '🔒 ' : '✓ '}${Math.min(have, need)}/${need} points in the tiers above</span>` : ''}</div>
+        ${skills.length ? `<div class="st-skills">${skills.map(card).join('')}</div>` : ''}${passives(i)}</div>`;
     };
     const t = TALENT_BY_ID[this.tsel];
     const r = talentRank(p, t.id), blk = talentBlock(p, t.id);
-    const trName = trees.find((x) => x.id === t.tree).name;
     migrateTalentSets(p.ch);
     const act = p.ch.activeSet;
-    const offWheel = r ? talentOffWheel(p, t) : []; // only for a talent learned: one not learned asks nothing yet
-    const swap = !r && pickHeld(p, t); // the other half of a pair is learned: trade it in place
-    $('.wb', w).innerHTML = `<div class="tal">
+    const offWheel = r ? talentOffWheel(p, t) : []; // only for a node learned: one not learned asks nothing yet
+    const swap = !r && pickHeld(p, t); // the other of a pair is learned: trade it in place
+    const kind = t.kind === 'skill' ? `skill · ${r}/${t.max} points` : t.kind === 'up' ? `upgrade of ${ABIL[t.ab].name} · choose one of two` : t.kind === 'key' ? 'key passive · one per hero' : `passive · ${trees.find((x) => x.id === t.tree).name} · rank ${r}/${t.max}${t.pick ? ' · choose one of two' : ''}`;
+    const sab = t.kind === 'skill' ? ABIL[t.ab] : null;
+    $('.wb', w).innerHTML = `<div class="tal st">
       <div class="tal-top"><span class="tal-pts">Points to spend: <b class="gold-t big-n">${free}</b> <span class="dim small">· ${talentSpent(p)} spent</span></span>
         <span class="tal-sets">${p.ch.talentSets.map((_, i) => `<button class="btn sm tal-set ${i === act ? 'on' : ''}" data-set="${i}">Build ${i + 1}</button>`).join('<i>·</i>')}</span>
         <span class="tal-act"><button class="btn sm" id="tal-reset" ${talentSpent(p) ? '' : 'disabled'}>Reset (free)</button></span></div>
-      ${free > 0 ? `<div class="tal-fill">${trees.map((tr, i) => `<button class="btn sm tal-fb" data-fill="${i}" ${treeCanTake(p, i) ? '' : 'disabled'}><img src="${Icons.tree(p.cls, tr)}"><span>Spend in ${tr.name}</span></button>`).join('')}</div>` : ''}
-      <div class="tal-trees">${trees.map(tree).join('')}</div>
-      <div class="tal-info"><img src="${Icons.talent(t)}"><div class="ti-b">
-        <div><b class="${t.cap || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${trName} · rank ${r}/${t.max}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}${t.cap ? ' · capstone, one per hero' : t.mastery ? ' · mastery' : t.spell ? ' · new ability' : t.pick ? ' · choose one of two' : ''}</span></div>
-        ${r ? `<div>${t.desc(r + talentBonus(p, t.id))}</div>` : ''}
-        ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? 'Next rank: ' : ''}${t.desc(r + 1)}</div>` : ''}
-        ${t.spell ? `<div class="small dim">${abilityMeta(p, ABIL[t.spell])}</div><div class="small">${abilityDesc(p, ABIL[t.spell])}</div>` : ''}
+      ${free > 0 ? `<div class="tal-fill"><span class="dim small">Ready-made:</span>${trees.map((tr, i) => `<button class="btn sm tal-fb" data-fill="${i}" ${treeCanTake(p, i) ? '' : 'disabled'}><img src="${Icons.tree(p.cls, tr)}"><span>${tr.name}</span></button>`).join('')}</div>` : ''}
+      <div class="st-tiers">${SKILL_TIERS.map((_, i) => tier(i)).join('')}</div>
+      <div class="tal-info"><img src="${skillNodeIcon(t)}"><div class="ti-b">
+        <div><b class="${t.kind === 'key' || t.mastery ? 'gold-t' : ''}">${t.name}</b> <span class="dim small">${SKILL_TIERS[t.tier]} · ${kind}${talentBonus(p, t.id) ? ` <span class="tt-good">+${talentBonus(p, t.id)} from gear</span>` : ''}</span></div>
+        ${sab ? `<div class="small dim">${abilityMeta(p, sab)}</div><div class="small">${abilityDesc(p, sab, knowsAbility(p, sab) ? 0 : 1)}</div>` : ''}
+        ${r && !(t.kind === 'skill' && r === 1) ? `<div>${t.desc(r + talentBonus(p, t.id))}</div>` : ''}
+        ${r < t.max ? `<div class="${r ? 'dim' : ''}">${r ? (t.kind === 'skill' ? 'Next point: ' : 'Next rank: ') : ''}${t.desc(r + 1)}</div>` : ''}
         ${blk && blk !== 'Fully learned' ? `<div class="tt-bad small">${blk}</div>` : ''}
         ${offWheel.length ? `<div class="ti-wheel">${offWheel.map((id) => `<span>${ABIL[id].name} is not on your skill wheel</span><button class="btn sm" data-wheel="${id}">Put on wheel</button>`).join('')}</div>` : ''}
       </div>${swap ? `<button class="btn gold" id="tal-switch">Switch</button>` : `<button class="btn gold" id="tal-learn" ${blk ? 'disabled' : ''}>${r >= t.max ? 'Learned' : 'Learn'}</button>`}</div>
@@ -1535,18 +1560,18 @@ const UI = {
       this.talNote(`${t.name} takes the place of ${swap.name}`, 'info');
     };
     $('#tal-reset', w).onclick = () => {
-      if (inCombat(p)) { this.error('Cannot reset talents in combat'); return this.talNote('Cannot reset talents in combat'); }
-      this.confirm(`Unlearn every talent of Build ${act + 1} and get its points back? The other build is kept.`, () => { resetTalents(p); Game.save(); SFX.play('close'); this.renderTalents(); this.dirty(); });
+      if (inCombat(p)) { this.error('Cannot reset the Skill Tree in combat'); return this.talNote('Cannot reset the Skill Tree in combat'); }
+      this.confirm(`Unlearn every skill and passive of Build ${act + 1} and get its points back? Trained ranks and the other build are kept.`, () => { resetTalents(p); Game.save(); SFX.play('close'); this.renderTalents(); this.dirty(); });
     };
     // a tree button spends the free points along that tree's ready-made build
     w.querySelectorAll('[data-fill]').forEach((b) => (b.onclick = () => {
       const tr = trees[+b.dataset.fill];
-      if (!fillTalentTree(p, +b.dataset.fill)) { this.error(`No talent in ${tr.name} can take a point now`); return this.talNote(`No talent in ${tr.name} can take a point now`); }
+      if (!fillTalentTree(p, +b.dataset.fill)) { this.error(`Nothing of the ${tr.name} build can take a point now`); return this.talNote(`Nothing of the ${tr.name} build can take a point now`); }
       Game.save(); SFX.play('levelup'); spawnFx('glow', p.x, p.y, { color: '#ffd25a' });
       this.renderTalents(); if (this.wins.char) this.renderChar(); if (this.wins.spells) this.renderSpells(); this.dirty();
       // the fill may have learned talents that work through abilities left off the wheel
-      const idle = trees.reduce((n, x) => n + x.talents.filter((u) => talentIdle(p, u)).length, 0);
-      if (idle) this.talNote(`${idle} talent${idle > 1 ? 's work' : ' works'} through abilities not on your wheel (amber dot)`, 'info');
+      const idle = nodes.filter((u) => talentIdle(p, u)).length;
+      if (idle) this.talNote(`${idle} node${idle > 1 ? 's work' : ' works'} through abilities not on your wheel (amber dot)`, 'info');
     }));
     w.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => {
       const i = +b.dataset.set;
@@ -1554,7 +1579,7 @@ const UI = {
       const err = swapTalentSet(p, i);
       if (err) { this.error(err); return this.talNote(err); }
       Game.save(); SFX.play('equip');
-      const why = p.talentsWereReset && (p.talentResetWhy || 'the trees changed');
+      const why = p.talentsWereReset && (p.talentResetWhy || 'the skill tree changed');
       this.talentsRefunded(600);
       this.renderTalents(); if (this.wins.char) this.renderChar(); if (this.wins.spells) this.renderSpells(); this.dirty();
       if (why) this.talNote(`Build ${i + 1} was given back: ${why}`, 'info');
@@ -1745,7 +1770,7 @@ const UI = {
         ${nq.available.map((q) => `<div class="qopt" data-o="${q.id}"><b class="${q.daily ? 'blue-t' : 'gold-t'}">!</b> ${escapeHTML(q.name)} <span class="dim small">(level ${q.lvl})</span></div>`).join('')}
         ${nq.active.map((q) => `<div class="qopt" data-a="${q.id}"><b class="dim">?</b> ${escapeHTML(q.name)} <span class="dim small">(in progress)</span></div>`).join('')}
         ${lowQ.length ? `<div class="small dim">${npc.name} will have more work for you at level ${Math.min(...lowQ.map((q) => q.lvl - 2))}.</div>` : ''}
-        ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train abilities${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to learn)</span>` : ''}</div>` : ''}
+        ${npc.trainer ? `<div class="qopt" data-tr="1">✦ Train ability ranks${trainableCount(p) ? ` <span class="gold-t">(${trainableCount(p)} to train)</span>` : ''}</div>` : ''}
         ${npc.vendor ? '<div class="qopt" data-v="1">¤ Browse goods</div>' : ''}
         ${npc.quarter ? `<div class="qopt" data-qm="1">⚑ Show me the Quartermaster's stores <span class="dim small">(${REP_RANKS[repRank(p.rep[npc.quarter])].name})</span></div>` : ''}
         ${npc.shardVendor ? `<div class="qopt" data-qm="1">✧ Trade Rift Shards <span class="dim small">(you have ${p.shards || 0})</span></div>${this.empowerOpts ? this.empowerOpts(p) : ''}` : ''}
@@ -1804,11 +1829,12 @@ const UI = {
     const rows = trainerList(p).map((e) => {
       const ab = e.ab, have = e.cur ? `Rank ${e.cur}${e.max > 1 ? '/' + e.max : ''}` : 'Not learned';
       let act;
-      if (e.state === 'max') act = '<div class="tr-done">Fully trained</div>';
+      if (e.state === 'tree') act = `<div class="tr-lvl">${p.level < e.lvl ? 'Level ' + e.lvl : 'Not learned'}</div><div class="small dim">Skill Tree</div>`;
+      else if (e.state === 'max') act = '<div class="tr-done">Fully trained</div>';
       else if (e.state === 'level') act = `<div class="tr-lvl">${e.cur ? 'Rank ' + e.next : 'Learn'} at level ${e.lvl}</div><div class="small">${fmtMoneyHTML(e.price)}</div>`;
       else act = `<button class="btn ${p.money >= e.price ? 'gold' : ''} sm" data-train="${ab.id}" ${p.money >= e.price ? '' : 'disabled'}>${e.cur ? 'Train rank ' + e.next : 'Learn'}</button><div class="small ${p.money >= e.price ? '' : 'down'}">${fmtMoneyHTML(e.price)}</div>`;
-      const desc = e.state === 'max' ? abilityDesc(p, ab) : abilityDesc(p, ab, e.next);
-      return `<div class="tr-row ${e.state}"><img src="${Icons.ability(ab)}" data-tip="ab:${ab.id}"><div class="tr-txt"><div class="sp-n">${ab.name} <span class="rank">${have}</span></div><div class="small">${e.state === 'max' ? '' : `<span class="gold-t">${e.cur ? 'Rank ' + e.next + ':' : 'Learn:'}</span> `}${desc}</div></div><div class="tr-act">${act}</div></div>`;
+      const desc = e.state === 'tree' ? 'Learn it in the Skill Tree, then train its ranks here.' : e.state === 'max' ? abilityDesc(p, ab) : abilityDesc(p, ab, e.next);
+      return `<div class="tr-row ${e.state}"><img src="${Icons.ability(ab)}" data-tip="ab:${ab.id}"><div class="tr-txt"><div class="sp-n">${ab.name} <span class="rank">${have}</span></div><div class="small">${e.state === 'max' || e.state === 'tree' ? '' : `<span class="gold-t">Rank ${e.next}:</span> `}${desc}</div></div><div class="tr-act">${act}</div></div>`;
     }).join('');
     wb.innerHTML = `<div class="greet small">${escapeHTML(npc.greet)}</div><div class="trains">${rows}</div>
       <div class="row tr-foot"><span class="small dim">A spell keeps the strength of the rank you trained until you train the next one.</span><span>${fmtMoneyHTML(p.money)}</span></div>`;
@@ -2078,9 +2104,17 @@ function abilityMeta(p, ab) {
   return parts.join(' · ');
 }
 
+// A Skill Tree node's picture: a skill's own spell painting, an upgrade's painting where it has one
+// (a deep skill's old mastery) or else its skill's with a letter over it, a passive's talent painting.
+function skillNodeIcon(t) {
+  if (t.kind === 'skill' || (t.kind === 'up' && !TALENT_ART.has(t.id))) return Icons.ability(ABIL[t.ab]);
+  return Icons.talent(t);
+}
+function skillUpLetter(t) { return 'AB'[(SKILL_NODES[t.cls] || []).filter((u) => u.upOf === t.upOf).indexOf(t)] || ''; }
+
 function abilityTooltip(p, ab) {
   const known = knowsAbility(p, ab), rk = abilityRank(p, ab), max = abilityRanks(ab).length;
-  return `<div class="tt-name">${ab.name}${known && max > 1 ? ` <span class="tt-dim">Rank ${rk}/${max}</span>` : ''}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${abilityDesc(p, ab, known ? 0 : 1)}</div>${known ? '' : ab.talent ? `<div class="tt-bad">Learned from a talent</div>` : `<div class="tt-bad">Taught by class trainers${p.level < ab.lvl ? ' at level ' + ab.lvl : ''}</div>`}`;
+  return `<div class="tt-name">${ab.name}${known && max > 1 ? ` <span class="tt-dim">Rank ${rk}/${max}</span>` : ''}</div><div class="tt-dim">${abilityMeta(p, ab)}</div><div>${abilityDesc(p, ab, known ? 0 : 1)}</div>${known ? '' : `<div class="tt-bad">Learned in the Skill Tree${p.level < ab.lvl ? ' from level ' + ab.lvl : ''}</div>`}`;
 }
 
 function classTips(p) {

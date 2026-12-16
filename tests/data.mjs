@@ -224,55 +224,95 @@ if (Object.keys(RACES).length !== 8 || CLASS_ORDER.length !== 9) err('expected 8
   const ch = its.map((it) => G.migrateItemName(it));
   if (ch.join() !== 'true,true,true,false' || its.map((it) => it.name).join('|') !== 'Runed Staff of Starglow|Greater Elixir of Bedrock|Mountainheart Flask (Grand)|Robe of Insight') err('item names: ' + its.map((it) => it.name));
 }
-// a hero holds one capstone: with one learned, every other capstone is blocked (even with no
-// points to spend, so the tree greys it out), and a saved build holding two is given back
+// a hero holds one key passive: with one learned, every other is blocked (even with no points
+// to spend, so the tree greys it out), and a saved build holding two is given back
 for (const c of CLASS_ORDER) {
-  const p = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [] };
-  const [a, b] = G.TALENTS[c];
-  const toCap = (tr) => { // the cheapest way to the capstone: 13 points in rows 0-2 (one of the row 2 pair), then the capstone
-    for (const t of tr.talents.filter((x) => x.row < 3).sort((x, y) => x.row - y.row)) while ((p.talents[t.id] || 0) < t.max && !G.pickHeld(p, t) && G.treeSpent(p, tr.id) < G.TALENT_REQ[3]) p.talents[t.id] = (p.talents[t.id] || 0) + 1;
-    return tr.talents.find((t) => t.cap);
-  };
-  const capA = toCap(a), capB = toCap(b);
-  if (G.talentBlock(p, capA.id) || G.talentBlock(p, capB.id)) err(`${c}: a capstone is blocked before any is learned: ${G.talentBlock(p, capA.id) || G.talentBlock(p, capB.id)}`);
-  p.talents[capA.id] = 1;
+  const p = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [], slots: [null, null, null, null] };
+  G.autoTalents(p, 0);
+  const keys = G.SKILL_NODES[c].filter((t) => t.kind === 'key'), capA = keys.find((t) => p.talents[t.id]), capB = keys.find((t) => t !== capA);
+  if (keys.length !== 3 || !capA) { err(`${c}: expected three key passives, one of them in the first build`); continue; }
   const blk = G.talentBlock(p, capB.id);
-  if (!/^One capstone per hero: /.test(blk || '')) err(`${c}: ${capB.name} should be blocked by ${capA.name}, got ${blk}`);
-  if (G.talentBlock(p, capA.id) !== 'Fully learned') err(`${c}: the learned capstone reads ${G.talentBlock(p, capA.id)}`);
-  p.level = G.talentSpent(p) + 1;
-  if (!/^One capstone per hero: /.test(G.talentBlock(p, capB.id) || '')) err(`${c}: with no points left the second capstone should still read as blocked`);
-  p.level = G.LEVEL_CAP;
-  if (!G.talentsValid(p)) err(`${c}: a build with one capstone reads as invalid`);
-  p.talents[capB.id] = 1;
-  if (G.talentSpent(p) > G.talentPoints(p)) err(`${c}: two capstones should fit in ${G.talentPoints(p)} points`);
-  if (G.talentsValid(p)) err(`${c}: a build with two capstones reads as valid`);
+  if (!/^One key passive per hero: /.test(blk || '')) err(`${c}: ${capB.name} should be blocked by ${capA.name}, got ${blk}`);
+  if (G.talentBlock(p, capA.id) !== 'Fully learned') err(`${c}: the learned key passive reads ${G.talentBlock(p, capA.id)}`);
+  if (!G.talentsValid(p)) err(`${c}: a build with one key passive reads as invalid: ${G.talentsInvalidWhy(p)}`);
+  const spare = G.SKILL_NODES[c].find((t) => t.kind === 'passive' && t.tier === 0 && p.talents[t.id] > 1);
+  p.talents[spare.id]--; p.talents[capB.id] = 1; // the point for the second key comes from a passive
+  if (G.talentsValid(p)) err(`${c}: a build with two key passives reads as valid`);
   G.applyTalents(p);
-  if (G.talentSpent(p) || p.talentResetWhy !== 'a hero can hold only one capstone') err(`${c}: a two-capstone build was not given back (${G.talentSpent(p)} spent, ${p.talentResetWhy})`);
+  if (G.talentSpent(p) || p.talentResetWhy !== 'a hero can hold only one key passive') err(`${c}: a two-key build was not given back (${G.talentSpent(p)} spent, ${p.talentResetWhy})`);
 }
-// row 2 is a choice: with one of the pair learned the other is blocked (greyed out even with no
-// points left), the capstone opens on rows 0-1 and one of the pair, and a saved build holding
-// both is given back once
+// the Skill Tree (js/data/skilltree.js): every class ability is a skill node, its first point needs only
+// its level, more points and its upgrades need their tier open; an upgrade needs two points in its
+// skill and a hero takes one of the two; the first skill is free; points come with the skills
+for (const c of CLASS_ORDER) {
+  const N = G.SKILL_NODES[c], abs = CLASSES[c].abilities;
+  for (const ab of abs) {
+    const sk = G.TALENT_BY_ID['sk_' + ab.id], ups = N.filter((u) => u.upOf === 'sk_' + ab.id);
+    if (!sk || sk.kind !== 'skill' || !N.includes(sk)) { err(`${c}: ${ab.id} has no skill node`); continue; }
+    if (ups.length !== 2 || ups.some((u) => u.pick !== 'up:' + ab.id || u.max !== 1)) err(`${c}: ${ab.id} should offer two upgrades to choose from`);
+    for (const u of ups) { const d = u.desc(1); if (typeof d !== 'string' || /undefined|NaN/.test(d)) err(`${u.id}: bad description ${d}`); for (const k in u.fx) { const m = k.match(/^(?:dmg|heal|cd|cast|cost|dur|crit)_(.+)$/); if (m && !G.ABIL[m[1]]) err(`${u.id}: ${k} names no ability`); } }
+    for (let r = 1; r <= sk.max; r++) { const d = sk.desc(r); if (typeof d !== 'string' || /undefined|NaN/.test(d)) err(`${sk.id}: bad description at ${r}`); }
+    if (ab.talent && !ups.some((u) => u.mastery)) err(`${c}: the deep skill ${ab.id} should keep its mastery as an upgrade`);
+  }
+  if (N.some((t) => t.spell)) err(`${c}: a spell-teaching talent is still a node`);
+  const p = { kind: 'player', cls: c, level: 1, talents: {}, equip: {}, auras: [], slots: [abs[0].id, null, null, null] };
+  G.applyTalents(p);
+  if (!G.knowsAbility(p, abs[0]) || G.talentSpent(p) || G.talentPoints(p)) err(`${c}: a new hero knows its first skill for free`);
+  const second = abs.filter((ab) => !ab.talent && ab.lvl > 1)[0];
+  p.level = second.lvl;
+  if (G.talentPoints(p) !== second.lvl - 1 + 1) err(`${c}: ${second.name} brings its own point (${G.talentPoints(p)})`);
+  if (G.talentBlock(p, 'sk_' + second.id)) err(`${c}: ${second.name} cannot be learned at its level: ${G.talentBlock(p, 'sk_' + second.id)}`);
+  p.level = second.lvl - 1;
+  if (!/^Learned from level /.test(G.talentBlock(p, 'sk_' + second.id) || '')) err(`${c}: ${second.name} should wait for its level`);
+  p.level = second.lvl;
+  if (G.learnTalent(p, 'sk_' + second.id) || !G.knowsAbility(p, second) || !p.slots.includes(second.id) || p.ranks[second.id] !== 1) err(`${c}: learning ${second.name} should teach it at rank 1 and put it on the wheel`);
+  const [ua, ub] = N.filter((u) => u.upOf === 'sk_' + abs[0].id);
+  if (!/^Needs 2 points in /.test(G.talentBlock(p, ua.id) || '')) err(`${c}: an upgrade should need two points in its skill`);
+  p.level = 10; G.learnTalent(p, 'sk_' + abs[0].id);
+  if (G.talentRank(p, 'sk_' + abs[0].id) !== 2 || G.talentBlock(p, ua.id)) err(`${c}: a second point in ${abs[0].name} should open its upgrades: ${G.talentBlock(p, ua.id)}`);
+  G.learnTalent(p, ua.id);
+  if (!/^Choose one: /.test(G.talentBlock(p, ub.id) || '')) err(`${c}: the other upgrade should be blocked once one is chosen`);
+  for (const k in ua.fx) if (Math.abs((p.T[k] || 0) - ua.fx[k] - ((N.find((t) => t.id === 'sk_' + abs[0].id).fx[k]) || 0)) > 1e-9 && !/^(petDmg|armor|hp|petHp)$/.test(k)) err(`${c}: ${ua.id} ${k} should add ${ua.fx[k]} (has ${p.T[k]})`);
+  if (G.pickHeld(p, ub) !== ua) err(`${c}: Switch should find the chosen upgrade to trade`);
+  delete p.talents[ua.id];
+  const tier1 = N.find((t) => t.kind === 'passive' && t.tier === 1);
+  if (!/^Requires 5 points in the tiers above/.test(G.talentBlock(p, tier1.id) || '')) err(`${c}: tier II should need 5 points above: ${G.talentBlock(p, tier1.id)}`);
+  p.talents[ub.id] = 1; p.talents['sk_' + abs[0].id] = 3; // 4 points above, and an upgrade
+  G.applyTalents(p);
+  if (!G.talentsValid(p) || G.talentSpent(p) !== 4) err(`${c}: a small build of skill points reads wrong (${G.talentSpent(p)}, ${G.talentsInvalidWhy(p)})`);
+  p.talents[tier1.id] = 1;
+  if (G.talentsValid(p)) err(`${c}: a tier II passive with 4 points above reads as valid`);
+  // at level 30 every class has its level points, one per skill past the first and one for a deep skill
+  const k = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [] };
+  if (G.talentPoints(k) !== G.LEVEL_CAP - 1 + abs.filter((ab) => !ab.talent && ab.lvl > 1).length + 1) err(`${c}: ${G.talentPoints(k)} points at level ${G.LEVEL_CAP}`);
+}
+// a save from before the Skill Tree keeps its abilities (each learned in the tree) and gets every other point back
+{
+  const ch = { cls: 'mage', level: 20, rankV: 2, ranks: { m_fire: 9, m_frost: 8, m_ring: 6, m_burst: 2 } };
+  ch.talents = { m_impfire: 3, m_power: 2, m_phoenix_t: 1 }; ch.slots = ['m_fire', 'm_phoenix', 'm_frost', null];
+  G.migrateTalentSets(ch); G.migrateSkillTree(ch);
+  const want = { sk_m_fire: 1, sk_m_frost: 1, sk_m_ring: 1, sk_m_burst: 1 };
+  if (JSON.stringify(ch.talents) !== JSON.stringify(want) || JSON.stringify(ch.talentSets[0].talents) !== JSON.stringify(want) || ch.slots.join() !== 'm_fire,,m_frost,' || !ch.treeNote || ch.treeV !== G.SKILL_TREE_V) err('skill tree migration: ' + JSON.stringify(ch.talents) + ' ' + ch.slots);
+  const again = JSON.stringify(ch); G.migrateSkillTree(ch);
+  if (JSON.stringify(ch) !== again) err('the skill tree migration should run once');
+}
+// the passive pairs of tier III: with one of the pair learned the other is blocked (greyed out even
+// with no points left), and a saved build holding both is given back once
 for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) {
   const pair = tr.talents.filter((t) => t.row === 2);
-  if (pair.length !== 2 || pair.some((t) => t.pick !== tr.id + ':2') || tr.talents.some((t) => t.pick && t.row !== 2)) { err(`${c}/${tr.id}: row 2 should be one pair to choose from`); continue; }
+  if (pair.length !== 2 || pair.some((t) => t.pick !== tr.id + ':2' || t.tier !== 2) || tr.talents.some((t) => t.pick && t.row !== 2 && t.kind !== 'up')) { err(`${c}/${tr.id}: row 2 should be one pair to choose from`); continue; }
   const p = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [] };
-  for (const t of tr.talents.filter((x) => x.row < 2)) p.talents[t.id] = t.max;
-  if (G.talentBlock(p, pair[0].id) || G.talentBlock(p, pair[1].id)) err(`${c}/${tr.id}: the row 2 pair is blocked before either is learned`);
+  for (const t of G.SKILL_NODES[c].filter((x) => x.kind === 'passive' && x.tier < 2)) p.talents[t.id] = t.max;
+  if (G.talentBlock(p, pair[0].id) || G.talentBlock(p, pair[1].id)) err(`${c}/${tr.id}: the pair is blocked before either is learned`);
   p.talents[pair[0].id] = 1;
   if (G.talentBlock(p, pair[0].id)) err(`${c}/${tr.id}: a second rank of ${pair[0].name} is blocked: ${G.talentBlock(p, pair[0].id)}`);
   const blk = G.talentBlock(p, pair[1].id);
-  if (blk !== `Choose one: ${pair[0].name} is learned (Switch trades it for this)`) err(`${c}/${tr.id}: ${pair[1].name} should be blocked by ${pair[0].name}, got ${blk}`);
-  p.level = G.talentSpent(p) + 1;
-  if (!/^Choose one: /.test(G.talentBlock(p, pair[1].id) || '')) err(`${c}/${tr.id}: with no points left the other of the pair should still read as blocked`);
-  p.level = G.LEVEL_CAP;
-  p.talents[pair[0].id] = pair[0].max;
-  const cap = tr.talents.find((t) => t.cap);
-  if (G.talentBlock(p, cap.id)) err(`${c}/${tr.id}: rows 0-1 and one of the pair should open the capstone: ${G.talentBlock(p, cap.id)}`);
+  if (blk !== `Choose one: ${pair[0].name} is chosen (Switch trades it for this)`) err(`${c}/${tr.id}: ${pair[1].name} should be blocked by ${pair[0].name}, got ${blk}`);
   if (!G.talentsValid(p)) err(`${c}/${tr.id}: a build with one of the pair reads as invalid`);
   p.talents[pair[1].id] = 1;
-  if (G.talentsValid(p) || G.talentsInvalidWhy(p) !== 'the trees changed') err(`${c}/${tr.id}: a build with both of the pair reads as valid`);
+  if (G.talentsValid(p) || G.talentsInvalidWhy(p) !== 'the skill tree changed') err(`${c}/${tr.id}: a build with both of the pair reads as valid`);
   G.applyTalents(p);
-  if (G.talentSpent(p) || p.talentResetWhy !== 'the trees changed') err(`${c}/${tr.id}: a build with both of the pair was not given back`);
+  if (G.talentSpent(p) || p.talentResetWhy !== 'the skill tree changed') err(`${c}/${tr.id}: a build with both of the pair was not given back`);
 }
 // the talent window says when an ability a talent works through is off the skill wheel
 // (talentTargets): every ability a description names is one, unless the talent casts it free
@@ -283,12 +323,12 @@ for (const c of CLASS_ORDER) for (const tr of G.TALENTS[c]) {
     for (const ab of CLASSES[c].abilities) if (d.includes(ab.name) && !tg.includes(ab.id) && !(FREE_CAST[t.id] || []).includes(ab.id)) err(`${t.id}: names ${ab.name}, but no fx key or abs entry points at ${ab.id}`);
     for (const id of t.abs || []) if (!G.ABIL[id] || G.ABIL[id].cls !== c) err(`${t.id}: abs lists ${id}, not a ${c} ability`);
   }
-  const p = { kind: 'player', cls: 'shaman', level: 20, talents: { s_overload: 1 }, ranks: { s_bolt: 3, s_fork: 1 }, slots: ['s_bolt', null, null, null], equip: {}, auras: [] };
+  const p = { kind: 'player', cls: 'shaman', level: 20, talents: { s_overload: 1, sk_s_bolt: 1, sk_s_fork: 1 }, ranks: { s_bolt: 3, s_fork: 1 }, slots: ['s_bolt', null, null, null], equip: {}, auras: [] };
   const ov = G.TALENT_BY_ID.s_overload;
   if (G.talentOffWheel(p, ov).join() !== 's_fork' || G.talentIdle(p, ov)) err('Echoing Thunder with Lightning Bolt on the wheel: only Skyfall Chain is off it, and the talent is not idle');
   p.slots = [null, null, null, null];
   if (G.talentOffWheel(p, ov).join() !== 's_bolt,s_fork' || !G.talentIdle(p, ov)) err('Echoing Thunder with neither spell on the wheel should read as idle');
-  delete p.ranks.s_fork; p.slots = ['s_bolt', null, null, null];
+  delete p.talents.sk_s_fork; p.slots = ['s_bolt', null, null, null];
   if (G.talentOffWheel(p, ov).length || G.talentIdle(p, ov)) err('a spell the hero has not learned is not reported as off the wheel');
   p.talents = {}; if (G.talentIdle(p, ov)) err('an unlearned talent is never idle');
 }
@@ -331,16 +371,18 @@ for (const c of CLASS_ORDER) {
     const h = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [], slots: [null, null, null, null] };
     G.autoTalents(h, i);
     if (G.talentsUnspent(h) || G.treePoints(h)[i] !== 18 || !G.talentsValid(h)) err(`${c}: plan ${i} leaves ${G.talentsUnspent(h)} points unspent (${G.treePoints(h)})`);
-    // the tree button keeps the hero's own choice of a pair, spends only in its own tree, and puts
-    // the spell it teaches on the wheel; a full tree's button goes dark, and another tree takes the rest
-    const tr = trees[i], pair = tr.talents.filter((t) => t.row === 2), k = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, equip: {}, auras: [], slots: ['x', null, null, null] };
+    // a ready-made build button keeps the hero's own choice of a pair, spends every free point along
+    // its build, and puts the deep skill it learns on the wheel; then every button goes dark
+    const tr = trees[i], pair = tr.talents.filter((t) => t.row === 2), k = { kind: 'player', cls: c, level: G.LEVEL_CAP, talents: {}, ranks: {}, equip: {}, auras: [], slots: ['x', null, null, null] };
+    for (const ab of CLASSES[c].abilities) if (!ab.talent && ab.lvl > 1 && ab.lvl < 16) { k.talents['sk_' + ab.id] = 1; k.ranks[ab.id] = 1; }
     for (const t of tr.talents.filter((x) => x.row < 2)) k.talents[t.id] = t.max;
     k.talents[pair[1].id] = 1;
-    const n = G.fillTalentTree(k, i), spell = tr.talents.find((t) => t.spell);
-    if (n !== 6 || k.talents[pair[0].id] || k.talents[pair[1].id] !== pair[1].max || G.talentsUnspent(k) !== 11 || G.treePoints(k)[i] !== 18 || !k.slots.includes(spell.spell)) err(`${c}: tree button ${i} spent ${n}, ${JSON.stringify(k.talents)}, wheel ${k.slots}`);
-    if (G.treeCanTake(k, i) || !G.treeCanTake(k, (i + 1) % 3)) err(`${c}: after filling tree ${i} its button should go dark and the next stay lit`);
+    const before = G.talentsUnspent(k), n = G.fillTalentTree(k, i), deep = CLASSES[c].abilities.find((ab) => ab.talent && G.TALENT_BY_ID[ab.talent].tree === tr.id);
+    if (n !== before || k.talents[pair[0].id] || k.talents[pair[1].id] !== pair[1].max || G.talentsUnspent(k) || G.treePoints(k)[i] !== 18 || !G.knowsAbility(k, deep) || !k.slots.includes(deep.id)) err(`${c}: build button ${i} spent ${n} of ${before}, ${JSON.stringify(k.talents)}, wheel ${k.slots}`);
+    if ([0, 1, 2].some((j) => G.treeCanTake(k, j))) err(`${c}: with every point spent the build buttons should go dark`);
+    G.resetTalents(k);
     const j = (i + 1) % 3, m = G.fillTalentTree(k, j);
-    if (m !== 11 || G.talentsUnspent(k) || G.treePoints(k)[i] !== 18 || G.treePoints(k)[j] !== 11 || !G.talentsValid(k) || G.treeCanTake(k, j)) err(`${c}: tree button ${j} after ${i} spent ${m} (${G.treePoints(k)})`);
+    if (m !== G.talentPoints(k) || G.talentsUnspent(k) || G.treePoints(k)[j] !== 18 || !G.talentsValid(k)) err(`${c}: build button ${j} after a reset spent ${m} (${G.treePoints(k)})`);
   }
 }
 
@@ -528,7 +570,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
     if ((k.state === 'chase') !== seen) err(`stealth: a level ${lvl} ${set.rank || 'normal'} creature ${seen ? 'notices' : 'lets pass'} a ${veil ? 'veiled' : 'plain'} level 20 rogue beside it (state ${k.state})`);
   }  // pressed again while veiled, Smoke Veil steps back out of it, cooldown or not
   { p = hero('rogue'); const ab = C.CLASSES.rogue.abilities.find((a) => a.id === 'r_shroud');
-    p.ranks = Object.assign(p.ranks || {}, { r_shroud: 1 }); p.cds = {}; p.gcd = 0; press(C, p, ab);
+    p.ranks = Object.assign(p.ranks || {}, { r_shroud: 1 }); p.talents.sk_r_shroud = 1; p.cds = {}; p.gcd = 0; press(C, p, ab);
     const on = C.hasFlag(p, 'stealth');
     p.gcd = 0; press(C, p, ab);
     if (!on || C.hasFlag(p, 'stealth')) err(`stealth: Smoke Veil veils (${on}) and a second press unveils (${!C.hasFlag(p, 'stealth')})`);
@@ -690,7 +732,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   // and fires the moment it can; an earlier one is refused; a waiting press is dropped after 1.1 s or by a stun
   const step = (h, s) => { for (let i = 0; i < Math.round(s * 60); i++) { h.hp = h.st.maxHp; C.updatePlayer(h, 1 / 60); Game.t += 1 / 60; } };
   Game.ropes = []; Game.plats = [];
-  p = hero('warrior'); Game.units = []; p.ranks.w_slam = 1; const slam = C.ABIL.w_slam;
+  p = hero('warrior'); Game.units = []; p.ranks.w_slam = 1; p.talents.sk_w_slam = 1; const slam = C.ABIL.w_slam;
   p.res = 100; p.cds.w_slam = 0.3; C.useAbility(p, slam);
   if (p.queued !== slam) err('queue: a press 0.3 s before the cooldown ends waits');
   step(p, 0.75); // the cooldown, then the slam's leap to its landing (js/data/moves.js)
@@ -703,7 +745,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   step(p, 0.2); if (p.queued) err('queue: and is dropped after 1.1 s');
   p.gcd = 5; C.useAbility(p, slam); p.auras.push({ id: 'stun_test', flags: { stun: 1 }, dur: 9, max: 9, el: 0 }); step(p, 1 / 60); p.auras.pop();
   if (p.queued) err('queue: a stun drops a waiting press');
-  p = hero('mage'); m = mob(p); Game.units = [m]; m.x = p.x + 250; p.target = m; p.facing = 1; p.ranks.m_frost = 1; p.res = p.st.maxRes;
+  p = hero('mage'); m = mob(p); Game.units = [m]; m.x = p.x + 250; p.target = m; p.facing = 1; p.ranks.m_frost = 1; p.talents.sk_m_frost = 1; p.res = p.st.maxRes;
   C.useAbility(p, C.ABIL.m_fire);
   if (!p.cast || p.cast.ab.id !== 'm_fire') err('queue: the mage begins a Fireball');
   C.useAbility(p, C.ABIL.m_frost);
@@ -1283,18 +1325,19 @@ for (const [id, m] of Object.entries(MOBS)) {
   const { Game } = H;
   Object.assign(Game, { mode: 'play', t: 100, units: [], projectiles: [], ground: [], timers: [], drops: [], fx: [], particles: [], texts: [], screen: { id: 'sim', zone: 'greywood' }, screenState: { sim: { dead: {}, gathered: {} } } });
   const ch = H.newCharacter('T', 'human', 'mage', '#fff', '#000');
-  ch.level = 30; ch.ranks = { m_fire: 1, m_frost: 1, m_ring: 1, m_burst: 1, m_blink: 1 }; ch.slots = ['m_fire', 'm_frost', null, null];
-  const fire = G.talentPlan('mage', 0).slice(0, 12); ch.talents = {}; for (const id of fire) ch.talents[id] = (ch.talents[id] || 0) + 1;
+  ch.level = 30; ch.ranks = { m_fire: 1, m_frost: 1, m_ring: 1, m_burst: 1, m_blink: 1, m_meteor: 1 }; ch.slots = ['m_fire', 'm_frost', null, null];
+  const fire = G.talentPlan('mage', 0).slice(0, 6); ch.talents = { sk_m_fire: 1, sk_m_frost: 1, sk_m_ring: 1, sk_m_burst: 1, sk_m_blink: 1, sk_m_meteor: 1 }; for (const id of fire) ch.talents[id] = (ch.talents[id] || 0) + 1;
   const p = H.makePlayer(ch); Game.player = p;
   if (ch.talentSets.length !== 2 || ch.activeSet !== 0 || JSON.stringify(ch.talentSets[0].talents) !== JSON.stringify(ch.talents) || Object.keys(ch.talentSets[1].talents).length || ch.talentSets[1].slots !== null) err('an old save should keep its build as the first of two: ' + JSON.stringify(ch.talentSets));
+  p.slots = ['m_fire', 'm_frost', 'm_ring', null];
   H.fillTalentTree(p, 0);
   const fireT = JSON.stringify(p.talents), fireW = p.slots.join();
-  if (!p.slots.includes('m_phoenix')) err('the tree button should put Firebird on the wheel: ' + fireW);
+  if (!p.slots.includes('m_phoenix')) err('the build button should put Firebird on the wheel: ' + fireW);
   H.addAura(p, { id: 'pom', name: 'Stopped Clock', dur: 30, instant: '*' }, p);
   // the second build, never taken up, starts from the wheel the hero has, less the first build's spells
-  if (H.swapTalentSet(p, 1) || ch.activeSet !== 1 || H.talentSpent(p) || p.slots.join() !== fireW.replace('m_phoenix', '') || p.auras.some((a) => a.id === 'pom')) err(`the empty build: ${H.talentSpent(p)} spent, wheel ${p.slots}, auras ${p.auras.map((a) => a.id)}`);
+  if (H.swapTalentSet(p, 1) || ch.activeSet !== 1 || H.talentSpent(p) || p.slots.join() !== 'm_fire,,,' || p.auras.some((a) => a.id === 'pom')) err(`the empty build: ${H.talentSpent(p)} spent, wheel ${p.slots}, auras ${p.auras.map((a) => a.id)}`);
   H.fillTalentTree(p, 1);
-  if (H.treePoints(p)[1] !== 18 || !p.slots.includes('m_glacial')) err('the second build fills its own tree: ' + H.treePoints(p) + ' ' + p.slots);
+  if (H.treePoints(p)[1] !== 18 || !H.knowsAbility(p, H.ABIL.m_glacial)) err('the second build fills its own tree: ' + H.treePoints(p) + ' ' + p.slots);
   const frostT = JSON.stringify(p.talents), frostW = p.slots.join();
   if (H.swapTalentSet(p, 0) || JSON.stringify(p.talents) !== fireT || p.slots.join() !== fireW) err(`back to the first build: ${JSON.stringify(p.talents)} wheel ${p.slots}`);
   p.combatT = Game.t;
@@ -1309,7 +1352,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   ch.talentSets[0].talents = { [pair[0].id]: 2, [pair[1].id]: 1 };
   for (const t of G.TALENTS.mage[0].talents.filter((x) => x.row < 2)) ch.talentSets[0].talents[t.id] = t.max;
   H.swapTalentSet(p, 0);
-  if (H.talentSpent(p) || !p.talentsWereReset || p.talentResetWhy !== 'the trees changed' || p.slots.includes('m_phoenix')) err('a stored build holding both of a pair should be given back: ' + JSON.stringify(p.talents));
+  if (H.talentSpent(p) || !p.talentsWereReset || p.talentResetWhy !== 'the skill tree changed' || p.slots.includes('m_phoenix')) err('a stored build holding both of a pair should be given back: ' + JSON.stringify(p.talents));
 }
 
 // the early hooks and the masteries change how a spell plays: each one does what its text says
@@ -1559,11 +1602,11 @@ for (const [id, m] of Object.entries(MOBS)) {
       const tr = G.TALENTS.rogue[2];
       ch.talents = {};
       for (const t of tr.talents) ch.talents[t.id] = t.max; // the old way: both of the row 2 pair, the spell and the mastery
-      ch.slots = ['r_gouge', 'r_fang', null, null];
+      ch.slots = ['r_gouge', 'r_fang', null, null]; ch.treeV = H.SKILL_TREE_V;
       const p = H.makePlayer(ch);
       if (!p.talentsWereReset || H.talentSpent(p) || p.slots.includes('r_fang')) err(`an old build should be given back with its spell off the wheel: ${p.slots}`);
       H.fillTalentTree(p, 2);
-      H.grantTalentSpell(p, 'r_fang');
+      p.slots[3] = null; H.grantTalentSpell(p, 'r_fang'); H.grantTalentSpell(p, 'r_fang');
       if (p.slots.filter((x) => x === 'r_fang').length !== 1) err('refilling the tree should put the spell on the wheel once: ' + p.slots);
     }
     // Switch trades the learned half of a pair for the other in place, out of combat only
@@ -1571,7 +1614,7 @@ for (const [id, m] of Object.entries(MOBS)) {
       const p = hero('warrior', {}, 30, 0), pair = G.TALENTS.warrior[0].talents.filter((t) => t.row === 2);
       const r = p.talents[pair[0].id], spent = H.talentSpent(p);
       p.combatT = Game.t;
-      if (H.switchPick(p, pair[1].id) !== 'Cannot change talents in combat') err('Switch should be refused in combat');
+      if (H.switchPick(p, pair[1].id) !== 'Cannot change the Skill Tree in combat') err('Switch should be refused in combat');
       p.combatT = -99;
       const e = H.switchPick(p, pair[1].id);
       if (e || p.talents[pair[0].id] || p.talents[pair[1].id] !== r || H.talentSpent(p) !== spent || !H.talentsValid(p) || !p.T.w_arcm) err(`Switch: ${e}, ${JSON.stringify(p.talents)}`);

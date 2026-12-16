@@ -470,7 +470,7 @@ while (Game.t < MAX_HOURS * 3600) {
   if (p.level !== ECO.lvl) ecoLevel();
   ecoAfford();
   G.Input.jumpPressed = false; G.Input.dropPressed = false;
-  if (TAL !== 'none' && G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL);
+  if (G.talentsUnspent(p) > 0) G.autoTalents(p, TAL === 'none' ? -1 : TAL === 'main' ? G.TALENT_MAIN[p.cls] : +TAL); // 'none' still learns skills
   if (!p.alive) {
     stats.deaths++; stats.diedAt = stats.diedAt || {}; stats.diedAt[Game.screen.id] = (stats.diedAt[Game.screen.id] || 0) + 1;
     stats.diedLvl.push(p.level);

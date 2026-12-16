@@ -1,6 +1,7 @@
 'use strict';
-// Talent points: spending, resetting, and the summed effects (p.T) that the
-// stat and combat code reads. Data lives in js/data/talents.js.
+// The Skill Tree's points (js/data/skilltree.js): spending, resetting, and the summed effects (p.T)
+// that the stat and combat code reads. p.talents holds every node a hero has put points in: skills,
+// their upgrades, passives and the key passive. The passives are the old talents (js/data/talents.js).
 
 // The ability whose effects are resolving right now ('auto' for weapon swings,
 // null for anything else). Projectiles, auras, ground effects and timers
@@ -14,12 +15,15 @@ function withAbCtx(id, fn) {
 }
 
 function tal(u, key) { return (u && u.T && u.T[key]) || 0; }
-// How many talent points the hero has in each of its three trees.
+// The points a node holds toward its branch (an old tree: its ready-made build, its mastery bonus, the
+// pace of js/core/stats.js): a deep skill counts its first point only, as the talent that taught it did.
+function branchShare(t, r) { return t.kind === 'skill' ? Math.min(1, r) : r; }
+// How many points the hero has in each of its three branches.
 function treePoints(p) {
   const n = [0, 0, 0], trees = TALENTS[p.cls] || [];
   for (const id in p.talents || {}) {
-    const t = TALENT_BY_ID[id], i = t && t.cls === p.cls ? trees.findIndex((x) => x.id === t.tree) : -1;
-    if (i >= 0) n[i] += p.talents[id];
+    const t = TALENT_BY_ID[id], i = t && t.cls === p.cls && t.tree ? trees.findIndex((x) => x.id === t.tree) : -1;
+    if (i >= 0) n[i] += branchShare(t, p.talents[id]);
   }
   return n;
 }
@@ -32,7 +36,15 @@ function talentOwner(u) {
   return null;
 }
 
-function talentPoints(p) { return Math.max(0, p.level - 1); }
+// A point every level from 2, and one more each time a class ability comes due: the level of each
+// skill past the first, and DEEP_LVL for the deep skill of the hero's choice.
+const DEEP_LVL = TALENT_REQ[4] + 2;
+function skillPointsDue(cls, level) {
+  let n = level >= DEEP_LVL ? 1 : 0;
+  for (const ab of (CLASSES[cls] || { abilities: [] }).abilities) if (!ab.talent && ab.lvl > 1 && ab.lvl <= level) n++;
+  return n;
+}
+function talentPoints(p) { return Math.max(0, p.level - 1) + skillPointsDue(p.cls, p.level); }
 function talentRank(p, id) { return (p.talents && p.talents[id]) || 0; }
 // Ranks that gear adds to a learned talent, past its maximum if need be (up to TALENT_OVER).
 // A talent marked noGear counts steps or charges rather than a plain amount: gear rolled
@@ -44,12 +56,23 @@ function talentBonus(p, id) {
   for (const s in p.equip || {}) { const it = p.equip[s]; if (it && it.fx && it.fx['tl_' + id]) n += it.fx['tl_' + id]; }
   return Math.min(TALENT_OVER, n);
 }
-function talentSpent(p) { let n = 0; for (const k in p.talents || {}) n += p.talents[k]; return n; }
+// Points spent: a skill's free first rank (the class's first ability) is no point.
+function nodeSpent(t, r) { return Math.max(0, r - ((t && t.free) || 0)); }
+function talentSpent(p) { let n = 0; for (const k in p.talents || {}) n += nodeSpent(TALENT_BY_ID[k], p.talents[k]); return n; }
 function treeSpent(p, treeId) {
   let n = 0;
-  for (const k in p.talents || {}) if (TALENT_BY_ID[k] && TALENT_BY_ID[k].tree === treeId) n += p.talents[k];
+  for (const k in p.talents || {}) { const t = TALENT_BY_ID[k]; if (t && t.tree === treeId) n += branchShare(t, p.talents[k]); }
   return n;
 }
+// Points in the tiers below this one: a tier opens at SKILL_TIER_REQ of them.
+function tierSpent(p, tier) {
+  let n = 0;
+  for (const k in p.talents || {}) { const t = TALENT_BY_ID[k]; if (t && t.cls === p.cls && t.tier < tier) n += nodeSpent(t, p.talents[k]); }
+  return n;
+}
+// A skill's first point needs only its level (the point came with it); a deep skill and every
+// other point need their tier open.
+function tierGated(t, r) { return t.tier > 0 && !(t.kind === 'skill' && r === 0 && !ABIL[t.ab].talent); }
 function talentsUnspent(p) { return talentPoints(p) - talentSpent(p); }
 
 // A hero holds one capstone: the one it has learned other than `except`, or null.
@@ -58,25 +81,30 @@ function heldCapstone(p, except) {
   return null;
 }
 
-// A hero learns one talent of each row 2 pair: the one it holds instead of t, or null.
+// A hero takes one of each pair (a skill's two upgrades, the passive pairs of tier III): the one it
+// holds instead of t, or null.
 function pickHeld(p, t) {
   if (!t || !t.pick) return null;
-  const tr = (TALENTS[t.cls] || []).find((x) => x.id === t.tree);
-  return (tr ? tr.talents : []).find((x) => x.pick === t.pick && x.id !== t.id && talentRank(p, x.id) > 0) || null;
+  return (SKILL_NODES[t.cls] || []).find((x) => x.pick === t.pick && x.id !== t.id && talentRank(p, x.id) > 0) || null;
 }
 
-// Why a point cannot go into this talent right now, or null.
+// Why a point cannot go into this node right now, or null.
 function talentBlock(p, id) {
   const t = TALENT_BY_ID[id];
   if (!t || t.cls !== p.cls) return 'Not your class';
-  if (talentRank(p, id) >= t.max) return 'Fully learned';
-  // before the points check, so a second capstone or the other half of a pair stays greyed out even with no points to spend
-  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One capstone per hero: ${o.name} is learned (Reset to choose another)`; }
-  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is learned (Switch trades it for this)`; }
+  if (t.spell) return `${ABIL[t.spell].name} is a skill of the tree now`;
+  const r = talentRank(p, id);
+  if (r >= t.max) return 'Fully learned';
+  // before the points check, so a second key passive or the other of a pair stays greyed out even with no points to spend
+  if (t.cap) { const o = heldCapstone(p, id); if (o) return `One key passive per hero: ${o.name} is learned (Reset to choose another)`; }
+  if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is chosen (Switch trades it for this)`; }
+  if (t.kind === 'skill' && p.level < t.lvl) return `Learned from level ${t.lvl}`;
+  if (t.kind === 'up' && talentRank(p, t.upOf) < 2) return `Needs 2 points in ${ABIL[t.ab].name}`;
   if (talentsUnspent(p) <= 0) return p.level >= LEVEL_CAP ? 'No points left' : `Next point at level ${p.level + 1}`;
-  const need = TALENT_REQ[t.row];
-  const have = treeSpent(p, t.tree);
-  if (have < need) return `Requires ${need} points in ${TALENTS[p.cls].find((x) => x.id === t.tree).name} (${have}/${need})`;
+  if (tierGated(t, r)) {
+    const need = SKILL_TIER_REQ[t.tier], have = tierSpent(p, t.tier);
+    if (have < need) return `Requires ${need} points in the tiers above (${have}/${need})`;
+  }
   return null;
 }
 
@@ -88,19 +116,25 @@ function grantTalentSpell(p, sid) {
   if (i >= 0) p.slots[i] = sid;
   if (typeof UI !== 'undefined' && UI.toast) UI.toast(`Learned ${ABIL[sid].name}${on || i >= 0 ? '' : '. Put it on your skill wheel from Spells.'}`, 'gold');
 }
-// A talent spell whose talent the hero no longer holds leaves the wheel.
+// A skill the hero no longer knows leaves the wheel.
 function dropLostTalentSpells(p) {
   if (!p.slots) return;
-  for (let i = 0; i < p.slots.length; i++) { const ab = ABIL[p.slots[i]]; if (ab && ab.talent && !talentRank(p, ab.talent)) p.slots[i] = null; }
+  for (let i = 0; i < p.slots.length; i++) { const ab = ABIL[p.slots[i]]; if (ab && !knowsAbility(p, ab)) p.slots[i] = null; }
+}
+// A skill learned in the tree: it has its first trained rank (js/core/training.js) and goes on the wheel.
+function learnedSkill(p, t, toast) {
+  if (!p.ranks) p.ranks = {};
+  if (!ABIL[t.ab].talent && !(p.ranks[t.ab] > 0)) p.ranks[t.ab] = 1;
+  if (toast) grantTalentSpell(p, t.ab);
 }
 
 function learnTalent(p, id) {
   const err = talentBlock(p, id);
   if (err) return err;
+  const t = TALENT_BY_ID[id];
   p.talents[id] = talentRank(p, id) + 1;
+  if (t.kind === 'skill' && p.talents[id] === 1) learnedSkill(p, t, true);
   applyTalents(p);
-  const sid = TALENT_BY_ID[id].spell;
-  if (sid) grantTalentSpell(p, sid);
   return null;
 }
 
@@ -113,16 +147,16 @@ function clearTalentAuras(p) {
 
 function resetTalents(p) {
   p.talents = {};
-  applyTalents(p); // takes the talent spells off the wheel
+  applyTalents(p); // takes the skills off the wheel (the first one stays)
   clearTalentAuras(p);
 }
 
-// Of a row 2 pair, take the other talent instead of the one learned, at the same rank: the
-// tree keeps its points, so the rows above stay open. Out of combat only, like a reset.
+// Of a pair, take the other instead of the one learned, at the same rank: the tier keeps its
+// points, so the tiers below stay open. Out of combat only, like a reset.
 function switchPick(p, id) {
   const t = TALENT_BY_ID[id], o = t && t.cls === p.cls ? pickHeld(p, t) : null;
   if (!o) return 'Nothing to switch';
-  if (inCombat(p)) return 'Cannot change talents in combat';
+  if (inCombat(p)) return 'Cannot change the Skill Tree in combat';
   const r = talentRank(p, o.id);
   if (r > t.max) return `${t.name} holds only ${t.max} points`;
   delete p.talents[o.id];
@@ -152,39 +186,40 @@ function talentIdle(p, t) {
   return known.length > 0 && known.every((id) => !(p.slots || []).includes(id));
 }
 
-// A tree button of the talent window: spend the free points in tree i, along its plan, and
-// put the spells it teaches on the wheel. Returns how many points went in.
+// A ready-made build button of the Skill Tree: spend the free points along build i (js/data/skilltree.js
+// skillPlan), and put the skills it learns on the wheel. Returns how many points went in.
 function fillTalentTree(p, i) {
-  const before = talentSpent(p), had = new Set(Object.keys(p.talents).filter((id) => p.talents[id] > 0));
+  const before = talentSpent(p);
   autoTalents(p, i, true);
-  for (const id in p.talents) { const t = TALENT_BY_ID[id]; if (t && t.spell && p.talents[id] > 0 && !had.has(id)) grantTalentSpell(p, t.spell); }
   return talentSpent(p) - before;
 }
-// Whether tree i has a talent that can take a point now (the tree button is lit).
+// Whether build i has a node that can take a point now (its button is lit).
 function treeCanTake(p, i) {
-  const tr = (TALENTS[p.cls] || [])[i];
-  return !!tr && tr.talents.some((t) => !talentBlock(p, t.id));
+  const trees = TALENTS[p.cls] || [];
+  if (!trees[i]) return false;
+  const plan = skillPlan(p.cls, i, null).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
+  return plan.some((id) => talentRank(p, id) < plan.filter((x) => x === id).length && !talentBlock(p, id));
 }
 
-// Spend the character's points along a talent plan (bots, the tree buttons of the talent
-// window). The second tree is the one the hero has already put points in, and a row 2
-// choice the hero has made stands. With onlyTree the points go into treeIdx alone.
-// A talent that works from a later level (t.from: the ability it hooks arrives then)
-// waits while another talent of its row can take the point.
-function autoTalents(p, treeIdx, onlyTree) {
-  const n = treePoints(p), trees = TALENTS[p.cls] || [];
+// Spend the character's points along a build (bots, the build buttons of the Skill Tree): its
+// skills as they come due, then the plan of branch treeIdx (-1: the skills alone). The second
+// branch is the one the hero has already put points in, and a choice of a pair the hero has made
+// stands. A passive that works from a later level (t.from: the ability it hooks arrives then)
+// waits while another of its tier can take the point. With toast, a skill learned says so and
+// goes on the wheel.
+function autoTalents(p, treeIdx, toast) {
+  const n = treePoints(p);
   let other = null;
   for (let i = 0; i < n.length; i++) if (i !== treeIdx && n[i] > 0 && (other == null || n[i] > n[other])) other = i;
-  let plan = talentPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
-  if (onlyTree && trees[treeIdx]) plan = plan.filter((id) => TALENT_BY_ID[id].tree === trees[treeIdx].id);
+  const plan = skillPlan(p.cls, treeIdx, other).map((id) => { const o = pickHeld(p, TALENT_BY_ID[id]); return o ? o.id : id; });
   const count = (id) => plan.filter((x) => x === id).length;
   const open = (id) => talentRank(p, id) < count(id) && !talentBlock(p, id);
-  for (const id of plan) {
-    if (talentsUnspent(p) <= 0) break;
-    if (!open(id)) continue;
+  // a point at a time, each into the first node of the plan that can take it (as a hero levelling would)
+  const waits = (id) => { const t = TALENT_BY_ID[id]; return t.from > p.level && plan.some((x) => x !== id && TALENT_BY_ID[x].tier === t.tier && !(TALENT_BY_ID[x].from > p.level) && open(x)); };
+  for (let id; talentsUnspent(p) > 0 && (id = plan.find((x) => open(x) && !waits(x)));) {
     const t = TALENT_BY_ID[id];
-    if (t.from > p.level && plan.some((x) => x !== id && TALENT_BY_ID[x].tree === t.tree && TALENT_BY_ID[x].row === t.row && !(TALENT_BY_ID[x].from > p.level) && open(x))) continue;
     p.talents[id] = talentRank(p, id) + 1;
+    if (t.kind === 'skill' && p.talents[id] === 1) learnedSkill(p, t, toast);
   }
   applyTalents(p);
 }
@@ -194,7 +229,8 @@ function talentFx(p) {
   for (const id in p.talents || {}) {
     const t = TALENT_BY_ID[id];
     if (!t || t.cls !== p.cls) continue;
-    const r = Math.min(p.talents[id], t.max) + talentBonus(p, id);
+    // a skill's fx is what each point past the first adds
+    const r = (t.kind === 'skill' ? Math.max(0, Math.min(p.talents[id], t.max) - 1) : Math.min(p.talents[id], t.max)) + talentBonus(p, id);
     for (const k in t.fx) T[k] = (T[k] || 0) + t.fx[k] * r;
   }
   for (const tr of TALENTS[p.cls] || []) { // tree mastery
@@ -211,21 +247,25 @@ function talentFx(p) {
   return T;
 }
 
-// Why the current trees no longer allow this talent build, or null: every learned
-// talent needs its row's points in the rows below it, a hero learns one talent of
-// each row 2 pair, and it holds one capstone.
+// Why the current Skill Tree no longer allows this build, or null: every node needs its tier's
+// points in the tiers below it (a skill's first point its level), an upgrade two points in its
+// skill, a hero takes one of each pair, and it holds one key passive.
 function talentsInvalidWhy(p) {
   let caps = 0;
   for (const id in p.talents) {
-    const t = TALENT_BY_ID[id];
-    if (!t || !p.talents[id]) continue;
+    const t = TALENT_BY_ID[id], r = p.talents[id];
+    if (!t || !r) continue;
     if (t.cap) caps++;
-    if (p.talents[id] > t.max || pickHeld(p, t)) return 'the trees changed';
-    let below = 0;
-    for (const k in p.talents) { const u = TALENT_BY_ID[k]; if (u && u.tree === t.tree && u.row < t.row) below += p.talents[k]; }
-    if (below < TALENT_REQ[t.row]) return 'the trees changed';
+    if (t.spell || r > t.max || pickHeld(p, t)) return 'the skill tree changed';
+    if (t.kind === 'skill' && p.level < t.lvl) return 'the skill tree changed';
+    if (t.kind === 'up' && talentRank(p, t.upOf) < 2) return 'the skill tree changed';
+    if (tierGated(t, r - 1) && tierSpent(p, t.tier) < SKILL_TIER_REQ[t.tier]) return 'the skill tree changed'; // its last point's gate
   }
-  return caps > 1 ? 'a hero can hold only one capstone' : null;
+  return caps > 1 ? 'a hero can hold only one key passive' : null;
+}
+// Every skill's free first rank (the class's first ability).
+function freeSkills(p) {
+  for (const t of SKILL_NODES[p.cls] || []) if (t.free && talentRank(p, t.id) < t.free) { p.talents[t.id] = t.free; learnedSkill(p, t, false); }
 }
 function talentsValid(p) { return !talentsInvalidWhy(p); }
 
@@ -241,7 +281,8 @@ function applyTalents(p) {
     p.talents = {}; p.talentsWereReset = true; p.talentResetWhy = why;
     clearTalentAuras(p);
   }
-  dropLostTalentSpells(p); // a build given back (or changed) takes its talent spells off the wheel
+  freeSkills(p);
+  dropLostTalentSpells(p); // a build given back (or changed) takes its skills off the wheel
   p.staticN = 0; p.kindleN = 0; // the counts toward Static Build-up and Kindled Faith start over
   p.T = talentFx(p);
   if (p.st) recalcPlayer(p, true);

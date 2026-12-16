@@ -1,6 +1,6 @@
 'use strict';
-// Spell ranks and class trainers. An ability is learned, and later improved a
-// rank at a time, from a Class Trainer in any town, for gold. Each rank has a
+// Spell ranks and class trainers. An ability is learned in the Skill Tree (js/data/skilltree.js),
+// and later improved a rank at a time, from a Class Trainer in any town, for gold. Each rank has a
 // level: it can be trained from that level on, and the ability's numbers use
 // it (rl(c) in js/data/classes.js) instead of the caster's own level, so a
 // spell stays as strong as the rank you paid for until you train the next one.
@@ -27,10 +27,15 @@ function oldAbilityRanks(ab) {
 
 // What a rank costs at the trainer: grows with the level it opens at.
 // Training is where a character's gold goes: about a fifth of what it earns on the way up.
-// A new spell costs the full price; a further rank half of it (there are twice as many as there used to be).
-function trainPrice(lvl, rank) { const full = Math.round(lvl * lvl * 30 + 60); return rank > 1 ? Math.round(full / 2) : full; }
+// A further rank costs about half the full price (there are twice as many as there used to be), a little
+// more since the first rank comes with the Skill Tree's point instead of gold.
+function trainPrice(lvl, rank) { const full = Math.round(lvl * lvl * 30 + 60); return rank > 1 ? Math.round(full * 0.53) : full; }
 
-function abilityRank(p, ab) { return ab.talent ? (talentRank(p, ab.talent) > 0 ? 1 : 0) : (p.ranks && p.ranks[ab.id]) || 0; }
+// A skill is known once the Skill Tree has a point in it; its rank is what the trainer taught (at least the first).
+function abilityRank(p, ab) {
+  if (!talentRank(p, 'sk_' + ab.id)) return 0;
+  return ab.talent ? 1 : Math.max(1, (p.ranks && p.ranks[ab.id]) || 0);
+}
 function knowsAbility(p, ab) { return abilityRank(p, ab) > 0; }
 // The level an ability works at for this caster: its trained rank's level.
 function abilityLevel(p, ab) {
@@ -72,10 +77,12 @@ function descRanges(p, txt) {
 }
 
 // The trainer's list for a player: every class ability with its next rank.
-// state: 'learn' (open to train), 'level' (needs a higher level), 'max'.
+// state: 'learn' (open to train), 'level' (needs a higher level), 'max', 'tree' (not learned in the
+// Skill Tree yet: lvl is the level it can be from).
 function trainerList(p) {
   return CLASSES[p.cls].abilities.filter((ab) => !ab.talent).map((ab) => {
     const ranks = abilityRanks(ab), cur = abilityRank(p, ab);
+    if (!cur) return { ab, cur, max: ranks.length, lvl: ab.lvl, state: 'tree' };
     if (cur >= ranks.length) return { ab, cur, max: ranks.length, state: 'max' };
     const lvl = ranks[cur], price = trainPrice(lvl, cur + 1);
     return { ab, cur, next: cur + 1, max: ranks.length, lvl, price, state: p.level >= lvl ? 'learn' : 'level' };
@@ -89,11 +96,7 @@ function trainAbility(p, id) {
   if (p.money < e.price) { UI.error('Not enough money'); return false; }
   p.money -= e.price;
   p.ranks[id] = e.next;
-  if (e.next === 1) { // a new spell goes on the wheel if there is room
-    const i = p.slots.indexOf(null);
-    if (i >= 0) p.slots[i] = id;
-    UI.toast(`Learned ${e.ab.name}${i >= 0 ? '' : '. Put it on your skill wheel from Spells (P).'}`, 'gold');
-  } else UI.toast(`${e.ab.name} is now rank ${e.next}`, 'gold');
+  UI.toast(`${e.ab.name} is now rank ${e.next}`, 'gold');
   SFX.play('learn');
   spawnFx('levelup', p.x, p.y, {});
   UI.dirty();
@@ -120,10 +123,11 @@ function migrateTraining(ch) {
   if (!ch.ranks) {
     ch.ranks = {};
     for (const ab of abs) {
-      if (ab.lvl > ch.level) continue;
+      if (ab.lvl > ch.level || ab.talent) continue;
       ch.ranks[ab.id] = abilityRanks(ab).filter((L) => L <= ch.level).length;
     }
     if (ch.level > 1) ch.trainingIntro = true;
+    ch.treeV = 'add'; // and learns them in the Skill Tree, beside whatever else it holds (migrateSkillTree)
   }
   else if (ch.rankV !== 2) {
     // ranks used to come every four levels: keep each spell at the strength it was trained to
@@ -136,6 +140,27 @@ function migrateTraining(ch) {
   ch.rankV = 2;
   if (!Array.isArray(ch.slots)) ch.slots = abs.filter((ab) => ch.ranks[ab.id]).slice(0, WHEEL_SLOTS).map((ab) => ab.id);
   while (ch.slots.length < WHEEL_SLOTS) ch.slots.push(null);
-  const known = (id) => ABIL[id] && (ABIL[id].talent ? ch.talents && ch.talents[ABIL[id].talent] : ch.ranks[id]);
+  const known = (id) => ABIL[id] && (ch.talents && (ch.talents['sk_' + id] || ch.talents[ABIL[id].talent]) || (!ABIL[id].talent && ch.ranks[id]));
   ch.slots = ch.slots.slice(0, WHEEL_SLOTS).map((id) => (id && known(id) ? id : null));
+}
+
+// The Skill Tree replaced the talent trees: a hero from before keeps every ability it had trained
+// (each learned in the tree, as the point that came with it), and every other point comes back to be
+// spent again, in both of its builds. The deep spells were taught by talents: they are learned again
+// in the tree, where they need their tier open. ch.treeNote tells the player once.
+const SKILL_TREE_V = 1;
+// A save from before training (ch.ranks made up from its level: 'add') keeps what else it holds.
+function migrateSkillTree(ch) {
+  if (ch.treeV === SKILL_TREE_V) return;
+  const keep = ch.treeV === 'add';
+  const had = !keep && [ch.talents || {}, ...(ch.talentSets || []).map((x) => x.talents || {})].some((T) => Object.keys(T).some((k) => T[k] > 0 && !k.startsWith('sk_')));
+  const known = {};
+  for (const ab of CLASSES[ch.cls].abilities) if (!ab.talent && ab.lvl <= (ch.level || 1) && ch.ranks && ch.ranks[ab.id] > 0) known['sk_' + ab.id] = 1;
+  ch.talents = Object.assign(keep ? Object.assign({}, ch.talents || {}) : {}, known);
+  for (const set of ch.talentSets || []) set.talents = Object.assign(keep ? Object.assign({}, set.talents || {}) : {}, known);
+  const ok = (id) => !id || (ABIL[id] && known['sk_' + id]) || (ABIL[id] && ABIL[id].lvl <= 1 && !ABIL[id].talent);
+  if (Array.isArray(ch.slots)) ch.slots = ch.slots.map((id) => (ok(id) ? id : null));
+  for (const set of ch.talentSets || []) if (Array.isArray(set.slots)) set.slots = set.slots.map((id) => (ok(id) ? id : null));
+  if (had) ch.treeNote = true;
+  ch.treeV = SKILL_TREE_V;
 }
