@@ -446,10 +446,14 @@ past, chimneys smoke, banners flutter, lanterns and braziers flicker, and grass 
 bends when you run through it. All of it is scenery (nothing can be targeted or picked up), a screen
 holds at most 34 moving sprites, and Reduce motion in the settings stills it.
 
-**Composed sound.** Music, ambience and spell effects are synthesized live in code; every zone
-and town has its own theme. Hits, swings and landings never repeat at one pitch, a run of
-pickups climbs, your own killing blow rings, and fanfares play in the key of the music, which
-dips under them.
+**A recorded soundtrack.** Every zone, town, dungeon and boss fight has its own theme, written out
+note by note and played by a sampled orchestra and folk band: recorders, fiddles, bagpipes, lutes and
+mandolins, strings, brass, choir, harp, and frame drums, taiko and timpani. The dance tunes and marches
+have a beat to nod along to (jigs in the harbour and the village tavern, a maqsum under the savanna's
+reed, war drums on the volcano), the crypts and the snow stay hushed. In combat a drum layer joins the
+zone's theme in time and leaves after the fight. Ambience and spell effects are synthesized live in
+code. Hits, swings and landings never repeat at one pitch, a run of pickups climbs, your own killing
+blow rings, and fanfares play in the key of the music, which dips under them.
 
 ## The world
 
@@ -561,7 +565,10 @@ js/core/            formulas, talents, training, combat, creature AI, player, qu
 js/data/legend.js, js/core/legend.js, js/render/legend.js, js/ui_legend.js
                     the level-30 systems: renown, gems and sets, the Rift, rares, deeds and bestiary
 js/render/          drawing: characters (hero.js side view, heroback.js the climb from behind), sprites and animations (anims.js is generated), scenery, icons, frames
-js/audio.js         synthesized effects, ambience and the composed soundtrack (WebAudio)
+js/audio.js         synthesized effects and ambience, and the soundtrack's player (WebAudio)
+tools/music/        the soundtrack: themes.py (every theme's melodies, chords, band and grooves) and
+                    engine.py (MIDI, a sampled orchestra through FluidSynth, mixing, seamless loops);
+                    python3 tools/music/build.py writes assets/music/<theme>.js (Opus)
 js/input.js, ui.js  keyboard/touch input and the interface
 assets/             SpriteCook art (asset IDs in assets/spritecook-assets.json)
 android/            the Android app (a full-screen WebView around the same game files)
@@ -600,6 +607,7 @@ Tests and tools (Node 18+):
 node tests/data.mjs          world data integrity: every quest, NPC, door and link resolves
 node tests/smoke.mjs         browser test (Playwright): plays, opens every window, visits every screen
 node tests/legend.mjs        browser test of the level-30 systems: renown, gems, sets, the Rift, rares, deeds
+node tests/music.mjs         browser test of the soundtrack: every recording decodes, fight drums join and leave, the band stands in
 node tools/balance.mjs       XP progression per zone using only quest kills
 node tools/fightsim.mjs      every class against same-level creatures, packs of three, every boss (with the
                              median boss fight against its 35-60 s target, then again with no potions) and every

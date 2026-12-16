@@ -1,13 +1,14 @@
 'use strict';
-// Sound for Embervale, all synthesized with WebAudio (no audio files):
+// Sound for Embervale, synthesized with WebAudio, and a recorded soundtrack:
 //  - SFX.play(name): one-shot effects for combat, spells and the interface;
 //    SFX.castStart(school, secs) while a spell is being cast, SFX.ability(ab)
 //    for abilities whose effect makes no sound of its own.
-//  - The soundtrack: every zone, town, dungeon and boss fight has its own theme
-//    (key, mode, tempo, instruments, chord progressions and a melody built from a
-//    repeating motif, so a place always keeps its tune), played by small
-//    synthesized instruments through a hall reverb. Fights add percussion;
-//    engaging a boss switches to the boss theme.
+//  - The soundtrack: every zone, town, dungeon and boss fight has its own theme,
+//    recorded (tools/music writes each one out for a sampled orchestra: folk band,
+//    strings, brass, choir and drums; see MusicFiles). Fights bring in a drum layer;
+//    engaging a boss switches to the boss theme. Where a recording is missing, a
+//    small synthesized band plays the theme instead (TUNES: key, mode, tempo,
+//    instruments, chord progressions and a melody built from a repeating motif).
 //  - Ambience: sparse sounds of the place (birds, wind, waves, frogs, drips, lava).
 
 const MODES = {
@@ -53,7 +54,7 @@ const DRUMS = {
 // one per bar); form: order of sections (R = a quiet bar-4 breather, no melody);
 // lead/echo/acc/pad/bass: instrument parts; drums: always on; fight: added in combat.
 const TUNES = {
-  title: { key: 62, mode: 'ionian', bpm: 74, meter: 4, A: [1, 5, 6, 4, 1, 5, 4, 5], B: [6, 4, 1, 5, 6, 4, 2, 5], form: 'AABA',
+  title: { key: 62, mode: 'mixolydian', bpm: 74, meter: 4, A: [1, 5, 6, 4, 1, 5, 4, 5], B: [6, 4, 1, 5, 6, 4, 2, 5], form: 'AABA',
     lead: { inst: 'brass', rhythm: 'heroic', vel: 0.8 }, echo: { inst: 'harp', oct: 12, vel: 0.3 },
     acc: { inst: 'harp', pattern: 'arp', oct: -12, vel: 0.5 }, pad: { inst: 'strings', oct: -12, vel: 0.7 },
     bass: { inst: 'cello', pattern: 'half', oct: -24, vel: 0.8 }, drums: 'timpani' },
@@ -148,6 +149,13 @@ const TUNES = {
   town_lantern: { key: 65, mode: 'ionian', bpm: 84, meter: 3, A: [1, 4, 5, 1, 1, 4, 2, 5], B: [6, 4, 1, 5, 6, 2, 5, 1], form: 'AABA',
     lead: { inst: 'flute', rhythm: 'waltz', vel: 0.65 }, acc: { inst: 'lute', pattern: 'waltz', oct: -12, vel: 0.45 },
     pad: { inst: 'accordion', oct: -12, vel: 0.3 }, bass: { inst: 'pbass', pattern: 'root', oct: -24, vel: 0.5 } },
+  // the desert: a slow caravan in A hijaz on the dunes, a cool D hijaz in the oasis
+  dunes: { key: 69, mode: 'harmonic', bpm: 90, meter: 4, A: [1, 1, 6, 5, 1, 1, 4, 5], B: [6, 6, 4, 5, 6, 4, 5, 5], form: 'AABA',
+    lead: { inst: 'reed', rhythm: 'lyrical', vel: 0.7, rest: 0.1 }, acc: { inst: 'oud', pattern: 'strum', oct: -12, vel: 0.45 },
+    bass: { inst: 'pbass', pattern: 'drone', oct: -24, vel: 0.55 }, drums: 'desert', fight: 'desertFight' },
+  town_oasis: { key: 62, mode: 'phrygdom', bpm: 92, meter: 4, A: [1, 2, 1, 1, 4, 2, 1, 1], B: [4, 4, 7, 1, 7, 2, 1, 1], form: 'AABA',
+    lead: { inst: 'reed', rhythm: 'lyrical', vel: 0.65, rest: 0.12 }, acc: { inst: 'oud', pattern: 'strum', oct: -12, vel: 0.42 },
+    bass: { inst: 'pbass', pattern: 'drone', oct: -24, vel: 0.5 }, drums: 'desert' },
 };
 
 // Loudness trims per theme (measured), and the music level under the effects.
@@ -156,7 +164,7 @@ const TUNE_GAIN = {
   graveyard: 1.31, crypt: 1.05, cave: 1.13, hold: 1.06, temple: 1.26, citadel: 1, boss: 0.85, town_abbey: 1,
   town_village: 0.89, town_tents: 0.97, town_port: 1.12, town_stilts: 1.17, town_forge: 1.09, town_lodge: 0.95,
   sky: 1.1, astral: 1, town_skyport: 0.95, jungle: 1, town_canopy: 1,
-  autumn: 1.05, town_lantern: 0.95,
+  autumn: 1.05, town_lantern: 0.95, dunes: 1.13, town_oasis: 1.1,
 };
 const MUSIC_VOL = 0.4;
 
@@ -507,6 +515,77 @@ const DUCK = { levelup: 1.5, questdone: 1.1, bossdie: 2.2, death: 2.5, drop5: 1.
 // or phrygian-dominant tune takes its own tonic, whose fifth chord is major.
 const MODE_MAJOR = { ionian: 0, dorian: -2, phrygian: -4, lydian: -5, mixolydian: -7, aeolian: -9 };
 
+// ------------------------------------------------------------ recorded themes
+// Every theme also exists as a recording (tools/music: the themes written out and played by a sampled
+// orchestra), a seamless loop with a drum layer of a few bars that loops beside it and joins in combat.
+// They load when wanted, one file per theme (assets/music/<name>.js; the single-page build packs them,
+// MUSIC_PACKED), and decode into the few kept at hand. The synthesized band above stands in wherever a
+// recording is missing or will not decode.
+const FILE_GAIN = 0.84; // a recording's level: the band's loudness (measured: node tests/music.mjs --level)
+// A decoded minute and a half of stereo takes some 35 MB, so a small phone keeps fewer at hand.
+const MUSIC_KEEP = (() => { const m = typeof navigator !== 'undefined' && navigator.deviceMemory; return m && m <= 2 ? 1 : m && m <= 4 ? 2 : 3; })();
+const MusicFiles = {
+  st: {}, rec: {}, order: [], packs: {}, KEEP: MUSIC_KEEP,
+  // 'ready', 'loading' or 'missing'; asks for it the first time. prefetch: no claim on staying.
+  want(c, name, prefetch) {
+    const st = this.st[name];
+    if (st) return st;
+    if (prefetch && Object.values(this.st).includes('loading')) return 'loading';
+    this.st[name] = 'loading';
+    this.load(name).then((d) => this.decode(c, d)).then((r) => {
+      this.rec[name] = r; this.st[name] = 'ready'; this.touch(name, prefetch);
+    }).catch(() => { this.st[name] = 'missing'; });
+    return 'loading';
+  },
+  // most recent last; beyond KEEP the oldest is let go (and fetched again if wanted again)
+  touch(name, last) {
+    const o = this.order.filter((n) => n !== name);
+    if (last) o.unshift(name); else o.push(name);
+    const playing = SFX.session && SFX.session.name;
+    while (o.length > this.KEEP) {
+      const i = o.findIndex((n) => n !== playing && n !== name);
+      if (i < 0) break;
+      const [gone] = o.splice(i, 1);
+      delete this.rec[gone]; delete this.st[gone];
+    }
+    this.order = o;
+  },
+  load(name) {
+    const W = window, take = () => {
+      const d = W.MUSIC_DATA && W.MUSIC_DATA[name];
+      if (d && typeof MUSIC_PACKED === 'undefined') delete W.MUSIC_DATA[name]; // the script comes again if wanted again
+      return d ? Promise.resolve(d) : Promise.reject(new Error('no ' + name));
+    };
+    if (W.MUSIC_DATA && W.MUSIC_DATA[name]) return take();
+    if (typeof MUSIC_PACKED !== 'undefined') {
+      const k = MUSIC_PACKED[name];
+      if (!k || typeof fetch === 'undefined') return Promise.reject(new Error('no ' + name));
+      const url = MUSIC_PACKS[k - 1];
+      this.packs[url] = this.packs[url] || fetch(url).then((r) => r.json()).then((j) => { W.MUSIC_DATA = Object.assign(W.MUSIC_DATA || {}, j); });
+      return this.packs[url].then(take);
+    }
+    if (typeof document === 'undefined') return Promise.reject(new Error('no document'));
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'assets/music/' + name + '.js'; s.async = true;
+      s.onload = () => { s.remove(); take().then(res, rej); };
+      s.onerror = () => { s.remove(); rej(new Error('no ' + name)); };
+      document.head.appendChild(s);
+    });
+  },
+  decode(c, d) {
+    const one = (b64) => {
+      const s = atob(b64), u = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      return new Promise((res, rej) => { const p = c.decodeAudioData(u.buffer, res, rej); if (p && p.then) p.then(res, rej); });
+    };
+    return Promise.all([one(d.main), d.fight ? one(d.fight) : null]).then(([main, fight]) => {
+      if (main.duration < d.loop / d.sr - 0.25) throw new Error('short recording');
+      return { main, fight, loop: d.loop / d.sr, fightLoop: d.fightLoop ? d.fightLoop / d.sr : 0 };
+    });
+  },
+};
+
 const SFX = {
   ctx: null, enabled: true, musicOn: true, volume: 1, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
   session: null, old: [], wantMood: null, wantT: 0, fight: false, beds: [], ambName: null, ambEv: {}, ambNext: {}, tOff: 0,
@@ -526,7 +605,7 @@ const SFX = {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       let c;
-      try { c = new AC({ sampleRate: 32000 }); } catch (e) { c = new AC(); } // a third less work than 48 kHz
+      try { c = new AC({ sampleRate: 48000 }); } catch (e) { c = new AC(); } // the recordings' own rate: no resampling
       this.build(c);
     } catch (e) { this.ctx = null; }
   },
@@ -547,7 +626,7 @@ const SFX = {
     this.amb = c.createGain(); this.amb.gain.value = 1.2; this.amb.connect(this.master);
     this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicOn ? MUSIC_VOL : 0;
     const dry = c.createGain(); dry.gain.value = 0.8; this.musicBus.connect(dry); dry.connect(comp);
-    const mSend = c.createGain(); mSend.gain.value = 0.45; this.musicBus.connect(mSend); mSend.connect(this.verb);
+    const mSend = c.createGain(); mSend.gain.value = 0.45; this.musicBus.connect(mSend); mSend.connect(this.verb); this.mSend = mSend;
     const len = c.sampleRate * 4;
     this.noiseBuf = c.createBuffer(1, len, c.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
@@ -823,13 +902,25 @@ const SFX = {
     if (this.enabled) this.updateAmbience(now);
     this.old = this.old.filter((o) => { if (now > o.t) { o.g.disconnect(); return false; } return true; });
     if (!this.musicOn) { if (this.session) this.endSession(); return; }
-    if (!this.session || this.session.name !== mood) {
-      // switch only once the wanted theme has held for a moment
-      if (this.wantMood !== mood) { this.wantMood = mood; this.wantT = now; }
-      if (!this.session || now - this.wantT > (mood === 'boss' ? 0.3 : 1)) this.startSession(mood);
+    if (this.wantMood !== mood) { this.wantMood = mood; this.wantT = now; }
+    // the recording when it is ready; the synthesized band where there is none, or one is slow to come
+    const st = this.noFiles ? 'missing' : MusicFiles.want(c, mood);
+    const use = st === 'ready' ? 'file' : st === 'missing' || now - this.wantT > 8 ? 'synth' : null;
+    const cur = this.session;
+    if (use && !(cur && cur.name === mood && (cur.file || use === 'synth'))) {
+      // switch only once the wanted theme has held for a moment (at once from its own stand-in)
+      if (!cur || cur.name === mood || now - this.wantT > (mood === 'boss' ? 0.3 : 1)) {
+        if (use === 'file') this.startFileSession(mood); else this.startSession(mood);
+      }
     }
     const S = this.session;
     if (!S) return;
+    if (S.file) {
+      const on = this.fight && !!S.fg;
+      if (on !== S.fightOn) { S.fightOn = on; S.fg.gain.setTargetAtTime(on ? 1 : 0, now, on ? 0.12 : 0.9); }
+      if (st === 'ready' && mood !== 'boss' && playing) MusicFiles.want(c, 'boss', true); // ready for the next boss
+      return;
+    }
     if (S.t < now) S.t = now + 0.05; // after a pause, pick up from here
     while (S.t < now + 0.7) this.scheduleBar(S);
   },
@@ -839,14 +930,39 @@ const SFX = {
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(TUNE_GAIN[name] || 1, now + (had ? 3 : 1.5));
     g.connect(this.musicBus);
+    this.musicVerb(0.45);
     const seed = strHash(name);
     this.session = { name, T, g, t: now + (had ? 1 : 0.1), si: 0, bi: 0, cycle: 0, form: T.form.split(''),
       mel: { A: composeMelody(T, T.A, seed), B: T.B ? composeMelody(T, T.B, seed + 101) : null } };
   },
+  // A recorded theme: the loop, and its fight drums looping in time beside it, silent until a fight.
+  startFileSession(name) {
+    const c = this.ctx, now = c.currentTime, R = MusicFiles.rec[name], had = !!this.session;
+    if (had) this.endSession();
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(FILE_GAIN, now + (had ? 2.5 : 1.2));
+    g.connect(this.musicBus);
+    this.musicVerb(0.04); // the recording has its own hall
+    const t0 = now + (had ? 0.5 : 0.05);
+    const loop = (buf, len, out) => {
+      const s = c.createBufferSource();
+      s.buffer = buf; s.loop = true; s.loopStart = 0; s.loopEnd = Math.min(len, buf.duration);
+      s.connect(out); s.start(t0);
+      return s;
+    };
+    const src = loop(R.main, R.loop, g);
+    let fsrc = null, fg = null;
+    if (R.fight) { fg = c.createGain(); fg.gain.value = 0; fg.connect(g); fsrc = loop(R.fight, R.fightLoop, fg); }
+    this.session = { name, T: TUNES[name] || TUNES.meadow, g, file: true, src, fsrc, fg, fightOn: false };
+    MusicFiles.touch(name);
+  },
+  // the hall reverb's share of the music: the synthesized band's, or a trace under a recording
+  musicVerb(v) { if (this.mSend) this.mSend.gain.setTargetAtTime(v, this.ctx.currentTime, 0.8); },
   endSession() {
     const S = this.session, now = this.ctx.currentTime;
     if (!S) return;
     S.g.gain.cancelScheduledValues(now); S.g.gain.setValueAtTime(S.g.gain.value, now); S.g.gain.linearRampToValueAtTime(0, now + 2);
+    if (S.file) for (const s of [S.src, S.fsrc]) if (s) try { s.stop(now + 2.1); } catch (e) { /* already stopped */ }
     this.old.push({ g: S.g, t: now + 6 });
     this.session = null;
   },
