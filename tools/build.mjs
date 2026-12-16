@@ -88,7 +88,7 @@ if (process.argv.includes('--artifact')) {
   let mcur = {}, msize = 0;
   for (const f of (fs.existsSync(mdir) ? fs.readdirSync(mdir) : []).filter((f) => f.endsWith('.js')).sort()) {
     const src = fs.readFileSync(path.join(mdir, f), 'utf8'), name = f.slice(0, -3);
-    const entry = JSON.parse(src.slice(src.indexOf('= ') + 2).trim().replace(/;$/, ''));
+    const entry = JSON.parse(src.slice(src.indexOf('] = ') + 4).trim().replace(/;$/, ''));
     if (msize && msize + src.length > 9e6) { mpacks.push(mcur); mcur = {}; msize = 0; }
     mcur[name] = entry; msize += src.length; mwhere[name] = mpacks.length + 1;
   }
