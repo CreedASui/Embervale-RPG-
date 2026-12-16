@@ -130,7 +130,7 @@ a small step into the enemy (a greatsword or greatmace is swung with both hands 
 the back shoulder, brought down through the target with the front foot planted, or swept up from behind
 the back foot, and a landed blow shakes the screen a little). Every skill has its own move
 (`js/data/moves.js`): a leap that arcs onto the target, a slam that jumps and lands in a painted quake,
-a spin with a whirl around the hero, a dash that kicks up dust, a lunge, a hop back, a kneeling prayer,
+a spin whose blades leave ribbons round the hero (nothing else drawn over the body), a dash that kicks up dust, a lunge, a hop back, a kneeling prayer,
 a two-handed push for a bolt; the skill's hit and effects go off at the move's impact, a cast holds the
 gathered pose and fires the moment the bar fills, and a press during a wind-up is queued; creatures telegraph their big attacks
 on the ground (a red circle for a slam, a red lane for a charge, a red ring at its feet for a bash)

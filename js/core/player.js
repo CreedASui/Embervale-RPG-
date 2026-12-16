@@ -258,8 +258,7 @@ function fireAct(p, a) {
     moveFx(p, 'mv_quake', x, fy + 4, 62, p.facing < 0);
     burstParticles(x, fy - 4, '#c8b898', 6); shake(2.5);
   }
-  if (a.m.smear === 3) moveFx(p, 'mv_whirl', p.x, p.y - p.h * 0.42, 70, p.facing < 0); // the wind of a whirl round the body
-  if (a.m.smear) spawnFx('slash', p.x + (a.m.smear === 4 ? p.facing * 14 : 0), p.y - p.h * (a.m.smear === 4 ? 0.62 : 0.5), { color: SCHOOL_COLOR[ab.school] || '#ffffff', dir: p.facing, r: a.m.smear === 3 ? 44 : 40, w: 1.4, move: a.m.smear, life: a.m.smear === 3 ? 0.4 : 0.3 });
+  if (a.m.smear) spawnFx('slash', p.x + p.facing * 14, p.y - p.h * 0.62, { color: SCHOOL_COLOR[ab.school] || '#ffffff', dir: p.facing, r: 40, w: 1.4, move: a.m.smear, life: 0.3 });
 }
 // A move under way: the hero travels as its keys say (never through the target, nor while rooted or
 // stunned), and the ability goes off on the impact.

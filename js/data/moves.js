@@ -23,7 +23,10 @@
 //   travel the hero flies to the target's side over the wind-up (a leap), landing on the impact
 //   bow   a bow is drawn at the start and loosed on the impact
 //   land  the impact is a landing or a blow on the ground: dust and a jolt
-//   smear a smear of its own at the impact: 3 a full turn round the body, 4 a great overhead arc
+//   smear a smear of its own at the impact: 4 a great overhead arc
+//   whirl [from, to, turns]: the body turns on the spot from phase `from` to `to`, speeding up, at full
+//         speed, slowing down (whirlAt); the blades leave ribbons round it and nothing else is drawn over
+//         the body (drawBladeSweep, js/render/render.js)
 //   glow  the hands carry the spell's light from the gathered pose through the release
 const MOVES = {
   // ---- weapon moves
@@ -37,12 +40,12 @@ const MOVES = {
     body: [[0, 0, 0, 0, 0], [0.15, 0.15, 0.3, 0, 6], [0.5, 0.2, 0.4, 0, 14], [0.8, 0.15, 0.3, 0, 20], [1, 0, 0, 0, 20]] },
   sweep: { dur: 0.55, h: 0.36, swing: [[0.36, 1]], wind: 0.14, rec: 0.22,
     body: [[0, 0, 0, 0, 0], [0.2, 0.2, 0.8, 0, 0], [0.36, 0.3, 1, 0, 10], [0.65, 0.18, 0.6, 0, 12], [1, 0, 0, 0, 12]] },
-  spin: { dur: 0.55, h: 0.2, smear: 3,
-    arms: [[0, null, null, null, null], [0.1, 1.6, 0.05, -1.35, 0.1], [0.85, 1.6, 0.05, -1.35, 0.1], [1, null, null, null, null]],
-    body: [[0, 0, 0, 0, 0, 0], [0.1, 0.05, 0.35, 0, 0, 0], [0.85, 0.05, 0.35, 0, 8, 1], [1, 0, 0, 0, 8, 1]] },
-  cyclone: { dur: 0.9, h: 0.14, smear: 3,
-    arms: [[0, null, null, null, null], [0.08, 1.6, 0.05, -1.35, 0.1], [0.9, 1.6, 0.05, -1.35, 0.1], [1, null, null, null, null]],
-    body: [[0, 0, 0, 0, 0, 0], [0.08, 0.05, 0.4, 0, 0, 0], [0.9, 0.05, 0.4, 0, 14, 2], [1, 0, 0, 0, 14, 2]] },
+  spin: { dur: 0.6, h: 0.2, whirl: [0.08, 0.88, 1],
+    arms: [[0, null, null, null, null], [0.08, 1.6, 0.05, -1.35, 0.1], [0.88, 1.6, 0.05, -1.35, 0.1], [1, null, null, null, null]],
+    body: [[0, 0, 0, 0, 0], [0.08, 0.05, 0.35, 0, 0], [0.88, 0.05, 0.35, 0, 8], [1, 0, 0, 0, 8]] },
+  cyclone: { dur: 0.95, h: 0.14, whirl: [0.06, 0.92, 2],
+    arms: [[0, null, null, null, null], [0.06, 1.6, 0.05, -1.35, 0.1], [0.92, 1.6, 0.05, -1.35, 0.1], [1, null, null, null, null]],
+    body: [[0, 0, 0, 0, 0], [0.06, 0.05, 0.4, 0, 0], [0.92, 0.05, 0.4, 0, 14], [1, 0, 0, 0, 14]] },
   slam: { dur: 0.62, h: 0.5, swing: [[0.5, 0]], wind: 0.16, rec: 0.2, land: 1, smear: 4,
     body: [[0, 0, 0, 0, 0], [0.1, 0, 0.6, 0, 0], [0.3, -0.12, 0, 40, 4], [0.5, 0.2, 0, 0, 8], [0.56, 0.25, 1, 0, 8], [0.8, 0.1, 0.4, 0, 8], [1, 0, 0, 0, 8]] },
   leap: { dur: 0.6, h: 0.55, swing: [[0.55, 0]], wind: 0.14, rec: 0.2, travel: 1, land: 1, smear: 4,
@@ -141,8 +144,19 @@ function moveBody(m, u) {
   const B = MV_BODY, K = m.body;
   if (!K) { B.lean = B.dip = B.lift = B.dx = B.spin = B.rot = 0; return B; }
   B.lean = moveKey(K, u, 1, 0); B.dip = Math.max(0, moveKey(K, u, 2, 0)); B.lift = Math.max(0, moveKey(K, u, 3, 0));
-  B.dx = moveKey(K, u, 4, 0); B.spin = moveKey(K, u, 5, 0); B.rot = moveKey(K, u, 6, 0);
+  B.dx = moveKey(K, u, 4, 0); B.spin = m.whirl ? whirlAt(m.whirl, u) * m.whirl[2] : moveKey(K, u, 5, 0); B.rot = moveKey(K, u, 6, 0);
   return B;
+}
+// How far a whirl has turned at phase u (0..1 of its turns), and with `speed` how fast it turns (0..1 of
+// its top speed): it speeds up over its first fifth, turns at an even speed, and slows over its last
+// fifth, so it never turns back on itself as a curve through keys would.
+const WHIRL_RAMP = 0.2;
+// How far the blades are held out flat for a whirl at phase u (0..1): out as it starts, in as it ends.
+function whirlHold(w, u) { const k = clamp(Math.min(u / w[0], (1 - u) / (1 - w[1])), 0, 1); return k * k * (3 - 2 * k); }
+function whirlAt(w, u, speed) {
+  const x = clamp((u - w[0]) / (w[1] - w[0]), 0, 1), q = WHIRL_RAMP, V = 1 / (1 - q);
+  if (speed) return x < q ? x / q : x > 1 - q ? (1 - x) / q : 1;
+  return x < q ? (V * x * x) / (2 * q) : x > 1 - q ? 1 - (V * (1 - x) * (1 - x)) / (2 * q) : V * (q / 2 + x - q);
 }
 // The swing under way at `el` seconds into the move: its shape and how far through it is (0..1, the
 // contact at 0.5), or null between blows.

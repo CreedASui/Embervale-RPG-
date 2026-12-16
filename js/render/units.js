@@ -394,9 +394,11 @@ function drawWeaponClassic(ctx, w, hand, H, P, back) {
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, -H * 0.66, H * 0.14, 0, TAU); ctx.fill();
     ctx.restore(); return;
   }
-  // blades are gripped across the forearm: direction = forearm angle + 1.4 rad
-  ctx.rotate(Math.PI - (hand.a + 1.4));
+  // blades are gripped across the forearm: direction = forearm angle + 1.4 rad (held out flat in a whirl)
+  const turn = P.mv && P.mv.m.whirl ? lerp(Math.PI - (hand.a + 1.4), Math.PI - hand.a, whirlHold(P.mv.m.whirl, P.mv.u)) : Math.PI - (hand.a + 1.4);
+  ctx.rotate(turn);
   const len = w.sub === 'dagger' ? H * 0.26 : w.sub === 'mace' || w.sub === 'axe' ? H * 0.42 : H * 0.5;
+  if (typeof bladeSweepAt === 'function') bladeSweepAt(w, hand, turn, len);
   if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 8; }
   if (w.sub === 'sword' || w.sub === 'dagger') {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-2.2, -4); ctx.lineTo(2.2, -4); ctx.lineTo(1.4, -len); ctx.lineTo(0, -len - 5); ctx.lineTo(-1.4, -len); ctx.closePath(); ctx.fill();

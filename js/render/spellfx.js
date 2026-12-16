@@ -65,6 +65,7 @@ function drawFxFrame(ctx, id, fr, x, y, h, flip, alpha) {
 
 // After an ability resolves: its burst on the target or the caster.
 function spellFxCast(c, ab, t) {
+  if (c.act && c.act.ab.id === ab.id && c.act.m.whirl) return; // a whirl shows only its blades' ribbons (drawBladeSweep)
   if (typeof cfxCast === 'function') cfxCast(c, ab); // an area burst rolls a ring out along the ground
   if (typeof wrapCast === 'function' && wrapCast(c, ab)) return; // it circles the body instead (js/render/wrapfx.js)
   const m = spellFx(ab.id);

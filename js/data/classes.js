@@ -217,7 +217,7 @@ const CLASSES = {
         desc: () => 'Spin, hitting all nearby enemies for 70% weapon damage. Awards 1 combo point.',
         run: (c) => {
           const foes = enemiesNear(c, c.x, 100);
-          spawnFx('ring', c.x, c.y - 30, { color: '#e0e0e0', r: 100 });
+          if (!(c.act && c.act.m.whirl)) spawnFx('ring', c.x, c.y - 30, { color: '#e0e0e0', r: 100 }); // a whirl shows only its blades
           for (const e of foes) meleeStrike(c, e, { mult: 0.7, ignoreRange: true });
           if (foes.length) addCombo(c, 1);
           return true;

@@ -77,6 +77,15 @@ const WEAPON_LEN = { greatsword: 0.8, greatmace: 0.72, sword: 0.56, dagger: 0.28
 // the world (ox, oy: the feet; sx, sy: the scale, sx negative facing left); drawWeapon writes the
 // world point and sets on. One object, rewritten each frame.
 const RodTip = { want: false, on: false, x: 0, y: 0, ox: 0, oy: 0, sx: 1, sy: 1 };
+// The blades of a whirl as drawn this frame: each one's hand and tip in the hero's own frame, and the
+// weapon, for their ribbons (drawBladeSweep, js/render/render.js)
+const BladeSweep = { want: false, n: 0, list: [{}, {}] };
+const BLADE_TILT = 0.12; // how far a held-out arm dips towards the eye in a whirl (radians at the nearest)
+function bladeSweepAt(w, hand, turn, len) {
+  if (!BladeSweep.want || BladeSweep.n > 1) return;
+  const b = BladeSweep.list[BladeSweep.n++];
+  b.w = w; b.hx = hand.x; b.hy = hand.y; b.tx = hand.x + Math.sin(turn) * len; b.ty = hand.y - Math.cos(turn) * len;
+}
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
@@ -689,7 +698,10 @@ function drawHumanoid(ctx, L, P) {
     const rest = (moving ? -Math.cos(ph - 0.35) * 0.62 * (front ? 1 : -1) * (carry ? 0.55 : 0.95) : Math.sin(t * 2.1 + (front ? 0 : 1)) * 0.03) + 0.14 + (front ? 0.05 : -0.08);
     if (P.mv && P.mv.m.arms) { // a skill move's arms (js/data/moves.js); held while casting, the hands shimmer
       const v = moveKey(P.mv.m.arms, P.mv.u, wpn ? 1 : 3, rest);
-      return v + (P.mv.hold ? Math.sin(t * 10 + (wpn ? 0 : 1.3)) * 0.06 : 0);
+      // in a whirl, an arm held out dips as it comes round towards the eye and rises going away, so the
+      // blade runs along the tilted circle of its ribbon (drawBladeSweep)
+      const tilt = P.mv.m.whirl && P.mv.spin ? -BLADE_TILT * Math.sin(P.mv.spin * TAU) : 0;
+      return v + tilt + (P.mv.hold ? Math.sin(t * 10 + (wpn ? 0 : 1.3)) * 0.06 : 0);
     }
     if (P.cast) return lerp(rest, wpn ? 1.95 + Math.sin(t * 10) * 0.08 : shield ? 0.5 : 1.6, castRaise(P)); // a shield stays low while the other hand casts
     if (P.atk >= 0 && P.ranged) return lerp(rest, (front ? 1.57 : 1.3) - Math.min(0, P.mvLean || 0) * 1.5, bowAim(P)); // a move leaning back aims the bow high
@@ -2119,14 +2131,17 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     return;
   }
   if (w.sub === 'staff') {
-    const melee = P.atk >= 0 && !P.ranged;
-    ctx.rotate(melee ? lerp(0.12, Math.PI - (hand.a + 1.4), swingPose(P)) : lerp(0.12, 0.32, castRaise(P)));
+    const melee = P.atk >= 0 && !P.ranged, sr = melee ? lerp(0.12, Math.PI - (hand.a + 1.4), swingPose(P)) : P.mv && P.mv.m.whirl ? lerp(lerp(0.12, 0.32, castRaise(P)), Math.PI - hand.a, whirlHold(P.mv.m.whirl, P.mv.u)) : lerp(0.12, 0.32, castRaise(P));
+    ctx.rotate(sr);
+    bladeSweepAt(w, hand, sr, len);
   } else {
     // blades and hafts are gripped across the forearm; an off-hand stab levels the blade at the enemy
     const thrust = P.atk >= 0 && !P.off && !P.ranged && P.combo === 2 && !hand.wa && w.sub !== 'rod' && w.sub !== 'pick' && w.sub !== 'sickle';
     const stab = (back && P.off) || thrust ? (P.atk >= 0 ? easeStep(0.08, 0.36, P.atk) * (1 - easeStep(0.72, 1, P.atk)) : 0) : 0;
-    const turn = lerp(Math.PI - (hand.wa != null ? hand.wa : hand.a + 1.4), Math.PI / 2, stab); // wa: a two-handed blow sets the blade's angle itself
+    let turn = lerp(Math.PI - (hand.wa != null ? hand.wa : hand.a + 1.4), Math.PI / 2, stab); // wa: a two-handed blow sets the blade's angle itself
+    if (P.mv && P.mv.m.whirl) turn = lerp(turn, Math.PI - hand.a, whirlHold(P.mv.m.whirl, P.mv.u)); // a whirl: the blade held out along the arm, flat
     ctx.rotate(turn);
+    bladeSweepAt(w, hand, turn, len);
     // the rod's painted tip lies len along the turned -y axis from the hand
     if (w.sub === 'rod' && !back && RodTip.want) {
       RodTip.x = RodTip.ox + RodTip.sx * (hand.x + Math.sin(turn) * len); RodTip.y = RodTip.oy + RodTip.sy * (hand.y - Math.cos(turn) * len); RodTip.on = true;

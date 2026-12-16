@@ -75,12 +75,38 @@ function dropIcon(it) {
 // behind it, thick in its middle and fine at both ends, with a bright leading edge. f.move: 0 a chop
 // (from above, down through the body), 1 a rising cut (from below, up), 2 a thrust (a straight streak).
 const SMEAR_N = 14;
+// A whirl's blades (MOVES.*.whirl): each blade leaves a ribbon along the circle it sweeps round the body,
+// from halfway up the blade to its tip, bright at the blade and fading behind it, as long as
+// the turn is fast. The circle is tilted (BLADE_TILT, seen from a little above), so its far half is drawn
+// behind the hero and its near half over it. p.sweepBlades: the blades as last drawn (hero-local).
+const SWEEP_N = 18, SWEEP_ARC = 2.6, SWEEP_SQ = 0.12;
+function drawBladeSweep(ctx, p, mv, near) {
+  const L = p.sweepBlades, sp = whirlAt(mv.m.whirl, mv.u, true);
+  if (!L || !L.length || sp <= 0.02) return;
+  const phi = mv.spin * TAU, arc = SWEEP_ARC * Math.min(1, sp * 1.4), f = p.facing * US, sn = Math.sin(phi);
+  const pt = (b, r, psi, out) => { const x = b.hx + (b.tx - b.hx) * r, y = b.hy + (b.ty - b.hy) * r; out[0] = f * Math.cos(psi) * x; out[1] = US * (y + SWEEP_SQ * x * (Math.sin(psi) - sn)); return out; };
+  const a0 = [0, 0], a1 = [0, 0], b0 = [0, 0], b1 = [0, 0];
+  ctx.lineCap = 'round';
+  for (const b of L) {
+    const col = b.q >= 3 && QUALITY[b.q] ? QUALITY[b.q].color : '#d8e8ff';
+    for (let i = 0; i < SWEEP_N; i++) {
+      const k0 = i / SWEEP_N, k1 = (i + 1) / SWEEP_N, p0 = phi - arc * k0, p1 = phi - arc * k1;
+      const xm = b.tx * Math.sin((p0 + p1) / 2); // the depth of the blade there: towards the eye is positive
+      if ((xm > 0) !== near) continue;
+      pt(b, 1, p0, a0); pt(b, 1, p1, a1); pt(b, 0.55, p0, b0); pt(b, 0.55, p1, b1);
+      const fade = Math.pow(1 - k0, 1.6) * sp;
+      ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(b0[0], b0[1]); ctx.closePath();
+      ctx.fillStyle = rgba(col, 0.34 * fade); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]);
+      ctx.strokeStyle = rgba('#ffffff', 0.9 * fade); ctx.lineWidth = 2.2 * (1 - k0 * 0.6); ctx.stroke();
+    }
+  }
+}
 function drawSmear(ctx, f, k) {
   const head = Math.min(1, k / 0.35), tail = Math.max(0, (k - 0.3) / 0.7), fade = 1 - k * 0.55;
   if (head <= tail) return;
   const r = f.r || 22, W = (f.w || 1) * 6.5 * fade, col = f.color || '#ffffff';
   const pt = (u, d) => {
-    if (f.move === 3) { const a = -Math.PI * 0.5 + u * TAU * 0.92; return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d) * 0.34]; } // a whirl: round the body
     if (f.move === 4) { const a = -2.35 + u * 3.45; return [f.x + Math.cos(a) * (r - d), f.y + Math.sin(a) * (r - d)]; } // a great overhead arc, from behind the head to the ground
     if (f.move === 2) return [f.x - r * 0.9 + u * r * 2.3, f.y + d * (u < 0.5 ? 1 : -1) * 0.5];
     const a = -1.25 + u * 2.05, y = (f.move === 1 ? -1 : 1);
@@ -775,8 +801,11 @@ const Render = {
       const a = p.anim.atk, step = p.facing * 4 * easeStep(0.26, 0.5, a) * (1 - easeStep(0.6, 0.92, a));
       flinch += step; ctx.translate(step, 0);
     }
+    // a whirl: the far half of its blades' ribbons behind the hero, the near half over it (below)
+    const sweep = mv && mv.m.whirl ? ctx.getTransform() : null;
+    if (sweep) { drawBladeSweep(ctx, p, mv, false); BladeSweep.want = true; BladeSweep.n = 0; }
     ctx.scale(p.facing * US, US);
-    if (mv && mv.spin) { const c = Math.cos(mv.spin * TAU); ctx.scale(Math.abs(c) < 0.12 ? 0.12 * (c < 0 ? -1 : 1) : c, 1); } // a whirl, turning on the spot
+    if (mv && mv.spin) { const c = Math.cos(mv.spin * TAU); ctx.scale(Math.abs(c) < 0.03 ? (c < 0 ? -0.03 : 0.03) : c, 1); } // a whirl, turning on the spot (edge-on for an instant)
     if (mv && mv.rot) { ctx.translate(0, -30); ctx.rotate(mv.rot); ctx.translate(0, 30); } // a roll, about the hips
     // fishing: the rod marks where its tip is drawn, in the world (RodTip, js/render/hero.js)
     RodTip.on = false; RodTip.want = !!p.fish;
@@ -846,6 +875,13 @@ const Render = {
       } else drawHumanoidLive(ctx, L, P);
     }
     RodTip.want = false;
+    if (sweep) {
+      BladeSweep.want = false;
+      const s = p.sweepBlades || (p.sweepBlades = []);
+      s.length = 0;
+      for (let i = 0; i < BladeSweep.n; i++) { const b = BladeSweep.list[i]; s.push({ hx: b.hx, hy: b.hy, tx: b.tx, ty: b.ty, q: b.w && b.w.q }); }
+      ctx.filter = 'none'; ctx.save(); ctx.setTransform(sweep); drawBladeSweep(ctx, p, mv, true); ctx.restore();
+    }
     ctx.filter = 'none';
     ctx.restore();
     if (p.alive && hasFlag(p, 'stun')) for (let i = 0; i < 3; i++) { const a = Game.t * 5 + i * 2.1; circle(ctx, p.x + Math.cos(a) * 12, p.y - p.h - 8 + Math.sin(a) * 3, 2.5, '#ffe040'); }
