@@ -441,7 +441,12 @@ function drawHumanoid(ctx, L, P) {
   const stand = P.stand != null ? clamp(P.stand, 0, 1) : moving || ride || air ? 0 : 1;
   const plant = two && !air && !ride && !crouch && !land ? two.lunge * stand : 0;
   const twoLean = (two ? two.lean * (0.5 + 0.5 * stand) : 0) + (P.dead ? 0 : P.mvLean || 0); // and a skill move's lean (js/data/moves.js)
-  const bob = (run ? H * (0.008 + 0.017 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * 0.005) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
+  // Keep the feet apart and flex the knees. Weight follows the upper body through
+  // the strike, with a lower centre of gravity for close-range fighters.
+  const ready = L.cls && !(g.weapon && typeof TWO_HAND !== "undefined" && TWO_HAND[g.weapon.sub]) && !moving && !air && !P.dead && !ride && !work && climb == null && !P.mv && !two;
+  const guard = ready ? (L.cls === 'rogue' ? 1.3 : L.robe ? 0.55 : 1) : 0;
+  const drive = ready && !P.ranged ? swingPose(P) : 0;
+  const bob = H * (0.018 * guard + 0.018 * drive) + (run ? H * (0.010 + 0.021 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * (guard ? 0.007 : 0.005)) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
@@ -458,7 +463,7 @@ function drawHumanoid(ctx, L, P) {
   const legCol = g.legs || tint(chestCol, -0.15);
   const bootCol = g.feet || tint(legCol, -0.35);
   const sleeveMetal = plate || mail;
-  const lean = (moving ? 0.075 + 0.024 * stride * (L.robe ? 0.5 : 1) : 0) + twoLean;
+  const lean = (moving ? 0.096 + 0.029 * stride * (L.robe ? 0.5 : 1) : 0) + twoLean;
   // the trunk turns about the ground under it: the shoulders (and the arms on them) go with it, and the
   // hips are carried back over the legs (as a runner's are, see the legs' step)
   const twoSin = Math.sin(twoLean), twoCos = Math.cos(twoLean), hipShift = -hipY * twoSin;
@@ -569,6 +574,12 @@ function drawHumanoid(ctx, L, P) {
       const k = Math.min(1, plant * 3); // from the standing leg into the reach without a jump
       a = lerp(a, Math.atan2(dx, dy) + al, k); bend = lerp(bend, 2 * al, k);
       gait = { rot: gait ? lerp(gait.rot, 0, k) : 0 };
+    } else if (guard) {
+      const dx = side * H * (robe ? 0.037 : 0.068) * Math.sqrt(guard) - hipShift;
+      const al = Math.acos(Math.min(0.999, Math.hypot(dx, hipY) / legLen));
+      a = Math.atan2(dx, -hipY) + al;
+      bend = 2 * al;
+      gait = { rot: 0 };
     } else if (!run && land > 0) {
       // standing, the foot stays where it stood (under the hip, as the straight leg had it) and the
       // knee bends forward to take the drop; the boot stays flat on the ground
@@ -732,7 +743,7 @@ function drawHumanoid(ctx, L, P) {
       if (P.atk < 0.5) { const k = (P.atk - 0.24) / 0.26; return lerp(3.3, 0.7, k * k); }
       const k = (P.atk - 0.5) / 0.5; return lerp(0.7, rest, 1 - (1 - k) * (1 - k));
     }
-    return rest;
+    return rest + guard * (front ? -0.14 : 0.14) + guard * breath * 0.025;
   };
   const armLen = H * 0.36;
   // a shoulder, turned with the trunk in a two-handed blow (twoLean, about the ground under the hips)
@@ -747,6 +758,7 @@ function drawHumanoid(ctx, L, P) {
     let elbow = P.atk >= 0 && offStab ? (wpnArm(front) ? 0.3 : P.atk < 0.24 ? lerp(0.3, 1.7, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.7, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.cast ? lerp(0.3, 0, castRaise(P)) : P.atk >= 0 && P.ranged ? lerp(0.3, wpnArm(front) ? 0 : bowPull(P) * 1.1, bowAim(P)) : P.atk >= 0 && wpnArm(front) && P.combo === 2 && !two ? (P.atk < 0.24 ? lerp(0.3, 1.6, easeStep(0, 0.24, P.atk)) : P.atk < 0.5 ? lerp(1.6, 0.04, (P.atk - 0.24) / 0.26) : lerp(0.04, 0.3, (P.atk - 0.5) / 0.5)) : P.atk >= 0 && wpnArm(front) ? lerp(0.3, -0.25, swingPose(P)) : 0.3;
     if (P.mv && P.mv.m.arms && !P.dead && climb == null && !crouch) elbow = moveKey(P.mv.m.arms, P.mv.u, wpnArm(front) ? 2 : 4, 0.3);
     else if (moving && !(P.atk >= 0) && !P.cast) elbow += 0.3 + Math.max(0, Math.sin(a)) * 0.6; // a runner's arms stay bent, more so as they swing forward
+    if (guard && !(P.atk >= 0) && !P.cast) elbow += guard * (front ? 0.34 : 0.12);
     if (climb != null) elbow = 3.08 - a; // forearm straight up the rope
     if (two && front) { a = two.ua; elbow = two.el; } // the weapon hand leads the blow (twoHandPose)
     else if (two) {
@@ -1514,7 +1526,25 @@ function drawHeroEar(ctx, L, r, race, skin) {
 }
 
 // ------------------------------------------------------------------ heads
+// Paintings use their own jaw and hair. Helmets and individual custom choices
+// still use the modular head, so ear, beard and helmet cutouts continue to fit.
+const faceSheet = typeof Image === 'undefined' ? null : new Image();
+if (faceSheet) {
+  faceSheet.onload = () => { _heroCache.clear(); clearPoseCache(); if (typeof kitRedrawBusts === 'function') kitRedrawBusts(); };
+  faceSheet.src = typeof FACE_DATA !== 'undefined' ? FACE_DATA : 'assets/ui/faces.webp';
+}
+const faceRects = [
+  [7,0,296,282],[312,8,311,299],[626,6,296,302],[946,4,298,288],
+  [5,308,296,305],[310,319,295,290],[624,313,316,312],[945,305,304,315],
+  [0,629,314,288],[320,630,297,305],[625,630,299,303],[944,624,310,303],
+  [5,932,296,303],[317,936,288,303],[622,935,313,310],[942,932,307,300],
+];
 function drawHeroHead(ctx, L, x, y, r, P) {
+  if (L.paintIndex != null && faceSheet && faceSheet.naturalWidth) {
+    const i = L.paintIndex, [sx,sy,w,h] = faceRects[i], scale = r * [2.42,2.69,2.55,2.44,2.44,2.38,3.06,2.86,2.78,2.49,2.57,2.53,2.5,2.39,3.05,2.85][i] / w;
+    ctx.drawImage(faceSheet,sx,sy,w,h,x-w*scale*(i === 8 ? .58 : .51),y-h*scale*(i === 1 ? .42 : .5),w*scale,h*scale);
+    return;
+  }
   const skin = L.skin || '#e0b090';
   const race = L.race || 'human';
   const hair = L.hair || '#3a2a1a';
@@ -2431,7 +2461,7 @@ function drawHumanoidPose(ctx, L, P, key) {
 }
 function clearPoseCache() { _poseCache.clear(); _poseBytes = 0; }
 // The breathing frame for a time, and the time that frame is drawn at.
-function idleFrame(t) { const f = Math.floor(t * 2.67) % 8; return { f, t: f * 0.374 }; }
+function idleFrame(t, frames = 8) { const f = Math.floor(t * frames / 2.992) % frames; return { f, t: f * 2.992 / frames }; }
 // The step of a walk cycle, its phase, and a time that loops with it (cape flutter).
 const WALK_FRAMES = 24;
 function walkFrame(walk) {

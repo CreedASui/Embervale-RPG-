@@ -283,7 +283,14 @@ const Render = {
       ctx.translate((Math.sin(T * 47.3) * 0.6 + Math.sin(T * 83.9 + 1.7) * 0.4) * sh + kick, shy);
     }
     // wide screens (towns) scroll: the backdrop stretches across the whole width
-    const cam = this.camX = clamp(Game.player.x - VW / 2, 0, WORLD_W - VW);
+    const hero = Game.player;
+    // Ease the view toward the road ahead without delaying the actual controls.
+    const lead = hero.alive && !hero.climb && !Settings.calm ? clamp(hero.vx * 0.32, -64, 64) : 0;
+    if (this.panScreen !== Game.screen || Math.abs(hero.x - this.panX) > 110 || Settings.calm) this.lookAhead = 0;
+    this.panScreen = Game.screen;
+    this.panX = hero.x;
+    this.lookAhead = lerp(this.lookAhead || 0, lead, 1 - Math.exp(-dt * (lead ? 5 : 3)));
+    const cam = this.camX = clamp(hero.x + this.lookAhead - VW / 2, 0, WORLD_W - VW);
     // and the view climbs with the player, so a high ledge is not under the top bars
     const camY = this.camY = this.followY(dt);
     this.rowY = (STAGE_H - VH + camY + shy) * k; // the canvas row the world's y 0 lands on (bending grass meets whole rows, Life.bent)
@@ -304,7 +311,9 @@ const Render = {
     const p = Game.player;
     const list = Game.units.slice();
     list.sort((a, b) => (a.alive ? 1 : 0) - (b.alive ? 1 : 0) || (a.kind === 'pet' ? 1 : 0) - (b.kind === 'pet' ? 1 : 0));
-    for (const n of Game.npcs) this.drawNpc(ctx, n);
+    // Reserve room for names, service titles and markers in busy towns.
+    const labels = [];
+    for (const n of Game.npcs) this.drawNpc(ctx, n, labels);
     if (p.target && p.target.alive) this.drawSelection(ctx, p.target);
     for (const u of list) if (u.alive && u.tpl && (u.tpl.rare || u.tpl.world)) drawRareGlow(ctx, u);
     for (const u of list) if (u.alive && u.gleam) drawGleam(ctx, u, false);
@@ -858,9 +867,9 @@ const Render = {
       } else if (p.alive && P.ride) {
         drawHumanoidLive(ctx, L, Object.assign({}, P, { moving: false, air: false, t: P.t }));
       } else if (p.alive && P.atk < 0 && !P.cast && !P.air && !P.work && !P.land && !P.mv) {
-        // standing and walking come from cached frames: 8 breaths, 24 steps a stride
+        // standing and walking come from cached frames: 24 breaths, 24 steps a stride
         const key = 'pl:' + JSON.stringify(L) + (P.back ? ':b' : '');
-        if (!P.moving) { const fr = idleFrame(P.t); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
+        if (!P.moving) { const fr = idleFrame(P.t, 24); drawHumanoidCached(ctx, L, Object.assign({}, P, { t: fr.t }), key + ':i' + fr.f); }
         else { const fr = walkFrame(P.walk); drawHumanoidCached(ctx, L, Object.assign({}, P, { walk: fr.walk, t: fr.t }), key + ':w' + fr.f); }
       } else if (p.alive && P.work && !P.air) {
         // at work: the tool in hand instead of weapon and shield; a pick swing every 0.6 s, always with the
@@ -893,7 +902,7 @@ const Render = {
       const label = (p.cast.name || 'Gathering').replace(/\.+$/, ''); ctx.strokeText(label, p.x, p.y - p.h - 26); ctx.fillText(label, p.x, p.y - p.h - 26); }
   },
 
-  drawNpc(ctx, n) {
+  drawNpc(ctx, n, labels = []) {
     n.anim.t += this.dt || 0; // real time, so idles play at one speed on every screen (and hold through a hit-stop)
     ctx.save(); ctx.translate(n.x, n.y);
     shadowAt(ctx, 34 * US);
@@ -912,11 +921,18 @@ const Render = {
     }
     ctx.restore();
     // name and marker
-    const top = n.y - h - 14;
+    const sub = n.npc.title || (n.npc.vendor ? 'Merchant' : '');
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    const half = Math.max(ctx.measureText(n.npc.name).width, ctx.measureText(sub).width) / 2 + 7;
+    const x = clamp(n.x, half, WORLD_W - half);
+    let top = n.y - h - 16;
+    while (labels.some(a => Math.abs(a.x - x) < a.half + half && Math.abs(a.y - top) < 56)) top -= 56;
+    labels.push({ x, y:top, half });
     ctx.textAlign = 'center';
-    labelText(ctx, n.npc.name, n.x, top, 'bold 12px "Trebuchet MS", sans-serif', '#5fe35f', 'rgba(0,0,0,0.75)', 3);
-    const sub = n.npc.title ? `<${n.npc.title}>` : n.npc.vendor ? '<Merchant>' : '';
-    if (sub) labelText(ctx, sub, n.x, top + 13, '11px "Trebuchet MS", sans-serif', '#b8f0b8', 'rgba(0,0,0,0.75)', 3);
+    rr(ctx,x-half,top-13,half*2,sub ? 31 : 18,5);
+    ctx.fillStyle = 'rgba(6,16,27,.80)'; ctx.fill();
+    labelText(ctx, n.npc.name, x, top, 'bold 12px "Trebuchet MS", sans-serif', '#a6efbe', '#08121e', 2);
+    if (sub) labelText(ctx, sub, x, top + 13, '11px "Trebuchet MS", sans-serif', '#f2ddad', '#08121e', 2);
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
     const mk = npcMarker(Game.player, n.id);
     const my = top - 18 + Math.sin(Game.t * 3) * 3;
@@ -1210,7 +1226,7 @@ const Render = {
     ctx.drawImage(bgs[key], 0, 0, VW, VH);
     ctx.globalAlpha = 1;
     const g = ctx.createRadialGradient(VW / 2, VH * 0.56, 120, VW / 2, VH * 0.56, 640);
-    g.addColorStop(0, 'rgba(8,6,16,0.08)'); g.addColorStop(0.45, 'rgba(8,6,16,0.5)'); g.addColorStop(1, 'rgba(6,4,12,0.88)');
+    g.addColorStop(0, 'rgba(7,14,29,0.32)'); g.addColorStop(0.45, 'rgba(8,6,16,0.5)'); g.addColorStop(1, 'rgba(6,4,12,0.88)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     if (pv) UI.drawPreview(ctx, this.titleT);
   },

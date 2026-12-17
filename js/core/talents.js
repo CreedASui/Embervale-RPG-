@@ -97,6 +97,7 @@ function talentBlock(p, id) {
   if (r >= t.max) return 'Fully learned';
   // before the points check, so a second key passive or the other of a pair stays greyed out even with no points to spend
   if (t.cap) { const o = heldCapstone(p, id); if (o) return `One key passive per hero: ${o.name} is learned (Reset to choose another)`; }
+  if (linkRequirement(p, t)) return linkRequirement(p, t);
   if (t.pick) { const o = pickHeld(p, t); if (o) return `Choose one: ${o.name} is chosen (Switch trades it for this)`; }
   if (t.kind === 'skill' && p.level < t.lvl) return `Learned from level ${t.lvl}`;
   if (t.kind === 'up' && talentRank(p, t.upOf) < 2) return `Needs 2 points in ${ABIL[t.ab].name}`;
@@ -157,6 +158,7 @@ function switchPick(p, id) {
   const t = TALENT_BY_ID[id], o = t && t.cls === p.cls ? pickHeld(p, t) : null;
   if (!o) return 'Nothing to switch';
   if (inCombat(p)) return 'Cannot change the Skill Tree in combat';
+  if (linkRequirement(p, t)) return linkRequirement(p, t);
   const r = talentRank(p, o.id);
   if (r > t.max) return `${t.name} holds only ${t.max} points`;
   delete p.talents[o.id];
@@ -168,7 +170,7 @@ function switchPick(p, id) {
 
 // The abilities a talent works through: those its fx keys name, the spell it teaches
 // and its abs list. The talent window says when one the hero knows is not on the wheel.
-const TALENT_TARGET_KEY = /^(?:dmg|cd|cast|cost|dur|crit)_(.+)$/;
+const TALENT_TARGET_KEY = /^(?:dmg|heal|cd|cast|cost|dur|crit)_(.+)$/;
 function talentTargets(t) {
   const out = [];
   const add = (id) => { if (id && ABIL[id] && !out.includes(id)) out.push(id); };
@@ -256,7 +258,7 @@ function talentsInvalidWhy(p) {
     const t = TALENT_BY_ID[id], r = p.talents[id];
     if (!t || !r) continue;
     if (t.cap) caps++;
-    if (t.spell || r > t.max || pickHeld(p, t)) return 'the skill tree changed';
+    if (t.spell || linkRequirement(p, t) || r > t.max || pickHeld(p, t)) return 'the skill tree changed';
     if (t.kind === 'skill' && p.level < t.lvl) return 'the skill tree changed';
     if (t.kind === 'up' && talentRank(p, t.upOf) < 2) return 'the skill tree changed';
     if (tierGated(t, r - 1) && tierSpent(p, t.tier) < SKILL_TIER_REQ[t.tier]) return 'the skill tree changed'; // its last point's gate
@@ -659,4 +661,35 @@ function talentVanish(p) {
   }
   p.combatT = -99; p.autoAttack = false;
   spawnFx('blink', p.x, p.y - 30, {});
+}
+
+function linkRequirement(p, t) {
+  if (t.kind !== 'link') return null;
+  const missing = t.abs.filter(id => !talentRank(p, 'sk_' + id));
+  return missing.length ? 'Learn ' + missing.map(id => ABIL[id].name).join(' and ') + ' first' : null;
+}
+
+function triggerSkillLink(p, source) {
+  const seconds = tal(p, 'link_' + source);
+  if (!seconds) return;
+  const target = TALENT_BY_ID['link_' + source].abs[1];
+  if (p.cds[target] > 0) {
+    const cut = Math.min(p.cds[target], seconds);
+    p.cds[target] -= cut;
+    if (typeof ftext === 'function') ftext(p, ABIL[target].name + (p.cds[target] ? ' −' + (+cut.toFixed(1)) + 's' : ' ready'), '#81ead8', 0.75);
+  }
+}
+
+// Stage the deduction on a copy so removing a prerequisite never resets the build.
+function refundTalent(p, id) {
+  const err = talentSetBlock(p);
+  if (err) return err;
+  const t = TALENT_BY_ID[id], ranks = { ...p.talents };
+  if (!t || t.cls !== p.cls || !nodeSpent(t, ranks[id] || 0)) return 'No paid ranks';
+  if (!--ranks[id]) delete ranks[id];
+  if (!talentsValid({ ...p, talents: ranks })) return 'Refund dependent upgrades, links or higher tiers first';
+  p.talents = ranks;
+  clearTalentAuras(p);
+  applyTalents(p);
+  return null;
 }

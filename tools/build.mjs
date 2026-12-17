@@ -75,7 +75,9 @@ if (process.argv.includes('--artifact')) {
   // ART_PACKED: each packed painting's pack, by number (from 1)
   inline += `const ART_PACKED = ${JSON.stringify(Object.fromEntries(packs.flatMap((pk, i) => Object.keys(pk).map((p) => [p, i + 1]))))};\nconst ART_PACKS = ${JSON.stringify(packs.map((_, i) => `artpack${i + 1}.json`))};\nconst ART_PACK_BYTES = ${JSON.stringify(packJson.map((j) => Buffer.byteLength(j)))};\n`;
   console.log(`art packs: ${loose.length} images in ${packs.length} files (${packs.map((pk) => (JSON.stringify(pk).length / 1048576).toFixed(1) + ' MB').join(', ')})`);
+  fs.copyFileSync(path.join(ROOT, 'assets', 'combat.js'), path.join(ROOT, 'dist', 'combat.js'));
   const ui = pack('ui');
+  inline += `const FACE_DATA = ${JSON.stringify(ui.faces)};\n`;
   html = html.replace(/url\((['"]?)assets\/ui\/([\w-]+)\.webp\1\)/g, (m, q, id) => (ui[id] ? `url("${ui[id]}")` : m));
   // and the loading screen's own painting, so it shows with the page's first paint (the sharper one
   // for large screens stays behind: the page carries only the small one)

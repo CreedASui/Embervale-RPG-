@@ -204,3 +204,27 @@ function skillPlan(cls, treeIdx, otherIdx) {
   }
   return order;
 }
+
+// One optional link per build. Pairings live outside branch mastery and auto-builds.
+// A successful cast advances another skill already cooling down, never a stored charge.
+const SKILL_LINKS = {
+  warrior: [['Momentum','w_blow','w_charge',1.5], ['Fault Line','w_rend','w_slam',1], ['Last Stand','w_finish','w_iron',6]],
+  paladin: [['Vigil','p_heal','p_hammer',2], ['Sacred Ground','p_strike','p_consec',2], ['Radiance','p_hammer','p_zeal',8]],
+  hunter: [['Quarry','h_venom','h_quick',1], ['Crossfire','h_quick','h_volley',2], ['Pursuit','h_volley','h_hobble',3]],
+  rogue: [['Getaway','r_gut','r_shroud',3], ['Blade Dance','r_gouge','r_whirl',0.5], ['Footwork','r_knee','r_blur',8]],
+  priest: [['Sanctuary','pr_mend','pr_ward',1.5], ['Omen','pr_blight','pr_terrify',3], ['Judgment','pr_bolt','pr_spike',1.5]],
+  shaman: [['Stormfront','s_bolt','s_jolt',1], ['Conduit','s_strike','s_totem',3], ['Tidal Surge','s_heal','s_fork',2]],
+  mage: [['Winter Court','m_frost','m_ring',3], ['Falling Stars','m_fire','m_meteor',2], ['Phase Shift','m_burst','m_blink',2]],
+  warlock: [['Soul Feast','wl_bolt','wl_siphon',1.5], ['Dire Pact','wl_curse','wl_dread',2], ['Burial Rite','wl_siphon','wl_rain',4]],
+  druid: [['Briar Path','d_thorn','d_vines',2], ['Moon Tide','d_moon','d_tempest',1.5], ['Overgrowth','d_bloom','d_grove',2]],
+};
+for (const [cls, links] of Object.entries(SKILL_LINKS)) {
+  for (const [name, source, target, seconds] of links) {
+    const id = 'link_' + source;
+    const node = { id, cls, name, kind: 'link', tier: 2, max: 1, noGear: 1, abs: [source, target],
+      pick: 'link_' + cls, fx: { [id]: seconds },
+      desc: () => `Cast ${ABIL[source].name} to cut ${seconds}s from the remaining cooldown of ${ABIL[target].name}.` };
+    SKILL_NODES[cls].push(node);
+    TALENT_BY_ID[id] = node;
+  }
+}

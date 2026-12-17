@@ -91,6 +91,12 @@ function lookForPlayer(p) {
   L.cls = p.cls;
   L.trimQ = Math.max(e.chest ? e.chest.q : 0, e.legs ? e.legs.q : 0, e.head ? e.head.q : 0);
   if (typeof heroKitLook === 'function') heroKitLook(L, e, g); // painted armour pieces for what is worn
+  if (!e.head && (!p.hairStyle || p.hairStyle === 'default') && (!p.facialHair || p.facialHair === 'default')
+      && p.skin === race.skins[0] && p.hair === race.hairs[0] && typeof faceSheet !== 'undefined' && faceSheet && faceSheet.naturalWidth) {
+    L.paintIndex = RACE_ORDER.indexOf(p.race) + (L.fem ? 8 : 0);
+    L.longHair = false;
+    L.fhair = null; // the dwarf beard is already in the painting
+  }
   return L;
 }
 

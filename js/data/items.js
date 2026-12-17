@@ -755,6 +755,10 @@ function starterGear(clsKey) {
   g.feet = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'feet', sub: cls.start.legs, rng });
   if (cls.offhand === 'shield') g.offhand = genEquip({ ilvl: 1, q: 1, cls: clsKey, slot: 'offhand', sub: 'shield', rng });
   for (const k in g) { g[k].name = g[k].name.replace(/^(Worn|Simple)/, 'Recruit\'s').replace(/^Fine|^Sturdy/, 'Recruit\'s'); g[k].price = 1; delete g[k].kv; } // a recruit's clothes are one matched first outfit
+  // Matched painted sets, cosmetic only. A saved recruit keeps their old clothing.
+  const outfit = { warrior: 'plate1iron', paladin: 'plate1', hunter: 'leather1hide', rogue: 'leather1',
+    priest: 'cloth1', shaman: 'leather1tan', mage: 'cloth1russet', warlock: 'cloth1moss', druid: 'leather1hide' };
+  for (const slot of ['chest', 'legs', 'feet']) g[slot].kit = outfit[clsKey];
   g.weapon.look = g.weapon.sub; // recruits carry the plain, classic look of their weapon (a shaman's iron mace, not a spiked club)
   if (typeof RECRUIT_LOOKS !== 'undefined' && RECRUIT_LOOKS[g.weapon.sub]) g.weapon.look = RECRUIT_LOOKS[g.weapon.sub]; // (a bare wooden staff, not one with a crystal)
   return g;

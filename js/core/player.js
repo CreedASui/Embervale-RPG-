@@ -288,6 +288,7 @@ function executeAbility(p, ab, t, free) {
   const ok = withAbCtx(ab.id, () => ab.run(p, t));
   p.finisherCp = 0;
   if (ok === false) return;
+  triggerSkillLink(p, ab.id);
   SFX.ability(ab);
   if (typeof spellFxCast === 'function') spellFxCast(p, ab, t);
   p.lastSchool = ab.school;
