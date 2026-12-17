@@ -1,527 +1,96 @@
-"""Every theme of the soundtrack: key, mode, tempo, form, chords, melodies and the band that plays them.
-See engine.py for the notation. Section tags: I intro; A1, A2 ... plays of the A section; B1 ... of B.
-A part's 'on' names the tags (or whole sections, 'A') it plays in."""
-from engine import Theme, parse_mel
+"""Songs of the Vale. Each tune has two eight-bar strains, written in scale degrees
+(8 = upper tonic, 9 = upper second). Each space starts a bar. The accompaniment
+follows the melody, with different settings for dance, lament, hymn and march."""
+from engine import Theme
 
-# ------------------------------------------------------------ grooves (one bar each)
-ROCK = {'kick': 'x.....x.x.......', 'snare': '....x.......x...', 'tamb': 'o.x.o.x.o.x.o.x.'}
-ROCK2 = {'kick': 'x.....x.x..x....', 'snare': '....x.......x..g', 'tamb': 'oxo.oxo.oxo.oxo.', 'tomlo': '..........g...g.'}
-LIGHT4 = {'kick': 'x.......x.......', 'tamb': '..o...o...o...o.', 'tomlo': '......g.......g.'}
-FILL4 = {'tommid': '........x.x.....', 'tomlo': '............x.x.', 'snare': '....x...........', 'tamb': 'o.x.o.x.........'}
-EPIC = {'kick': 'x.......x.x.....', 'tomlo': 'x..x..x...x..x..', 'snare': '....x.......x...'}
-EPIC2 = {'kick': 'x..x..x.x..x..x.', 'tomlo': 'x..x..x...x..x..', 'snare': '....x.......x..o', 'tomlo2': '..g...g...g...g.'}
-EFILL = {'tomlo': 'x.x.x.x.x.x.xxxx', 'tommid': '........x.x.x.x.', 'snare': '............xxxx'}
-MARCH = {'kick': 'x.......x.......', 'snare': 'x..gx.g.x..gx.gg', 'tomlo': '..........x.....'}
-MAQSUM = {'kick': 'x.......x.......', 'congalo': 'x.......x.......', 'bongohi': '..x...x.....x...', 'rim': '.g..g.g..g..g.g.', 'tamb': 'o.o.o.o.o.o.o.o.'}
-MAQSUM2 = {'kick': 'x.......x..x....', 'congalo': 'x.......x..x....', 'bongohi': '..x.x.x...x.x.x.', 'congahi': '.g.g...g.g...g..', 'tamb': 'oxoooxoooxoooxoo'}
-DFILL = {'bongohi': 'x.x.x.x.xxxxxxxx', 'congalo': 'x.....x.....x...'}
-JUNG = {'kick': 'x.......x.......', 'congalo': 'x..x......x..x..', 'congahi': '..x...x.x...x..x', 'bongohi': '.g..g.....g..g..', 'shaker': 'o.x.o.x.o.x.o.x.'}
-JUNG2 = {'kick': 'x.....x.x.......', 'congalo': 'x..x..x...x..x..', 'congahi': '..x.x..x..x.x..x', 'bongohi': 'g.gg.g.gg.gg.g.g', 'shaker': 'oxoxoxoxoxoxoxox', 'snare': '....o.......o...'}
-SWAMP = {'kick': 'x.......x.......', 'congalo': 'x.....o...x.....', 'bongolo': '....o.......o.o.', 'shaker': '..o...o...o...o.'}
-TRIBAL = {'kick': 'x.......x.......', 'tomlo': 'x.......x.....o.', 'tomlo2': '....x..o....x...'}
-HEART = {'kick': 'x..o............', 'tomlo2': '........o.......'}
-# 6/8 (meter 3, twelve sixteenths) and 3/4
-JIG = {'kick': 'x.....x.....', 'clap': '......x.....', 'tamb': 'o.x.x.o.x.x.', 'tomlo': '..g.g...g.g.'}
-JIG2 = {'kick': 'x...x.x.....', 'clap': '......x.....', 'snare': '......o.....', 'tamb': 'oxxxxxoxxxxx', 'tomlo': 'x.g.g.x.g.g.'}
-JFILL = {'tommid': 'x.x.x.......', 'tomlo': '......x.x.x.', 'clap': '............'}
-WALTZ = {'kick': 'x...........', 'tamb': '....o...o...', 'tomlo': 'x.......g...'}
-WALTZ2 = {'kick': 'x.......x...', 'tamb': 'o.x.o.x.o.x.', 'tomlo': 'x...g...g...', 'clap': '....x...x...'}
-WFILL = {'tommid': '....x.x.....', 'tomlo': '........x.x.'}
+# Map, tonic, mode, pulse, setting, soloist, answering voice, plucked strings,
+# two strains. The last return leaves space before the loop restarts.
+BOOK = """
+title 62 dorian 82 march horns strings harp 158 76 5653 4 356 543 232 1 856 987 654 5 468 765 2342 1
+meadow 65 ionian 110 reel recorder fiddle lute 135 656 5342 3 4565 321 232 1 568 9876 565 3 465 3432 275 1
+forest 64 dorian 76 air flute oboe harp 153 2 351 67 865 432 32 1 586 54 3532 4 643 532 27 1
+savanna 57 phrygian 100 march horns shenai dulcimer 115 654 32 1 435 42 232 1 558 765 434 2 641 345 32 1
+dunes 62 phrygian 74 air oboe flute lute 1232 1 456 54 342 31 212 1 565 87 6564 5 454 32 312 1
+beach 62 mixolydian 126 reel fiddle recorder mandolin 155 6876 532 3 456 571 232 1 887 658 765 5 468 534 3212 1
+swamp 57 dorian 72 lament clarinet bassoon lute 132 1 467 5 645 31 27 1 536 75 432 3 265 432 32 1
+volcanic 50 aeolian 108 march brass horns dulcimer 1151 276 345 2 666 543 242 1 587 658 7654 5 433 256 352 1
+snow 67 ionian 78 air flute celesta harp 531 2 356 8 765 343 21 1 856 9 8785 6 453 212 35 1
+graveyard 62 aeolian 66 lament oboe choir harp 531 7 612 3 432 31 27 1 656 8 763 5 421 32 72 1
+crypt 57 phrygian 62 hymn choir bassoon lute 12 13 432 1 54 31 2 1 45 64 53 2 341 32 21 1
+cave 55 dorian 64 lament bassoon flute harp 15 6 53 2 43 12 7 1 68 75 32 4 62 31 27 1
+hold 55 mixolydian 88 march horns trombone lute 155 78 565 3 441 53 27 1 885 68 753 5 654 31 25 1
+temple 60 dorian 70 hymn choir oboe harp 135 4 32 1 567 65 42 1 85 76 543 6 45 32 35 1
+citadel 50 phrygian 96 march trombone choir dulcimer 121 55 6543 2 141 35 42 1 565 87 654 3 424 32 52 1
+boss 57 aeolian 138 march strings brass dulcimer 1158 765 656 5 4332 31 252 1 888 9876 5358 7 643 542 3232 1
+town_abbey 65 ionian 78 hymn oboe choir harp 135 8 76 5 465 31 23 1 568 9 853 4 62 35 32 1
+town_village 62 ionian 114 reel fiddle flute lute 1353 456 535 2 343 165 232 1 586 7876 535 3 468 532 3212 1
+town_tents 57 mixolydian 96 reel oboe horns lute 151 347 654 5 431 23 275 1 568 765 4342 3 625 432 321 1
+town_port 67 mixolydian 132 reel recorder fiddle mandolin 531 155 687 5 3456 543 272 1 8876 567 853 2 465 321 235 1
+town_stilts 60 dorian 92 reel clarinet recorder lute 134 65 531 2 454 321 252 1 568 787 654 3 425 343 232 1
+town_forge 55 dorian 104 march horns fiddle lute 151 353 456 5 776 543 252 1 556 875 676 5 435 323 27 1
+town_lodge 62 ionian 84 air violin flute harp 351 23 468 5 653 423 32 1 858 76 535 6 431 23 52 1
+town_oasis 64 phrygian 86 air flute oboe lute 1321 2 4565 3 542 31 23 1 565 68 754 5 643 212 32 1
+sky 65 lydian 82 air flute strings harp 158 97 653 5 354 32 57 1 865 78 953 6 531 23 52 1
+astral 57 aeolian 88 hymn choir violin harp 15 75 68 3 426 53 27 1 589 87 653 4 625 32 75 1
+town_skyport 67 ionian 94 air recorder flute harp 358 65 321 2 468 53 25 1 986 78 565 3 645 31 232 1
+jungle 60 dorian 112 march panflute horns dulcimer 156 531 434 6 765 423 232 1 885 656 4532 3 642 351 27 1
+town_canopy 65 mixolydian 102 reel flute recorder lute 153 456 787 5 346 532 23 1 865 756 531 3 464 321 275 1
+autumn 62 dorian 88 air violin oboe lute 315 6 853 4 653 21 72 1 568 76 534 3 465 31 232 1
+town_lantern 65 ionian 86 air oboe violin harp 135 65 321 4 645 32 25 1 853 62 353 5 465 31 232 1
+"""
 
-A, B, I = ['A'], ['B'], ['I']
-ALL = None
+def strain(bars, meter, style):
+    notes, chords = [], []
+    for i, bar in enumerate(bars):
+        deg = list(map(int, bar))
+        # Vary harmonies on the return to the same scale tone.
+        choices = ['1141','2525','1316','4244','1553','6464','5355'][(deg[0]-1)%7]
+        chords.append('1' if i == 7 else choices[i%4])
+        lengths = {1:[8], 2:[5,3] if i%2 else [4,4], 3:[4,2,2] if i%2 else [2,2,4],
+                   4:[2,2,2,2]}[len(bar)]
+        if meter == 3:
+            lengths = {1:[6], 2:[4,2], 3:[2,2,2] if style == 'air' or i%2 else [3,1,2],
+                       4:[2,1,1,2]}[len(bar)]
+        pos = i*meter
+        for j,(d,length) in enumerate(zip(deg,lengths)):
+            dur = length/2
+            release = 0.5 if i in (3,7) and j == len(deg)-1 else 0
+            if meter == 4 and pos == i*meter + 2 and (d - int(chords[-1])) % 7 not in (0, 2, 4):
+                chords[-1] += "/" + "1234565"[(d-1)%7]
+            notes.append((pos, dur-release, d, 0, 0, False))
+            pos += dur
+    return (notes, 8*meter), ' '.join(chords)
 
+def score(row):
+    name, key, mode, bpm, style, lead, reply, pluck, *bars = row.split()
+    assert len(bars) == 16
+    dance, march = style == 'reel', style == 'march'
+    meter = 3 if style in ('reel','air') else 4
+    a, ca = strain(bars[:8], meter, style)
+    b, cb = strain(bars[8:], meter, style)
+    grid = {'reel':'012321','air':'0.2132','march':'0.21.20.','hymn':'0..2..1.','lament':'0...2.1.'}[style]
+    choir = 'oohs' if style in ('lament','hymn') else 'stringsSlow'
+    parts = [
+        dict(type='mel', inst=lead, on=['A1','B2','A2'], vel=85, dyn={'A1':.84,'A2':.76,'B2':1.08}),
+        dict(type='mel', inst=reply, on=['B1'], vel=85),
+        dict(type='arp', inst=pluck, grid={'*':grid,'I':'0..2..','C':'0.213.'}, low=48, vel=74, ring=2.4),
+        dict(type='bass', inst='celliPizz' if dance else 'celliSlow', low=36,
+             grid='R..F..' if dance else 'R..R..F.' if march else 'R...', vel=70, on=['A','B']),
+        dict(type='pad', inst=choir, range=(49,70), n=3, vel=59, on=['I','B2','C','A2']),
+        dict(type='drone', inst='violas', low=48, on=['A1','C'], vel=49, iv=[0,7])]
+    if dance or march:
+        parts.append(dict(type='drums', groove={'*':{'tomlo':'x..o..','tamb':'..o..o'} if dance else
+                          {'tomlo':'x..o..x.','tommid':'....o..g'}}, on=['B','A2'], vel=80))
+    if name in ('title','boss','citadel','volcanic','hold'):
+        parts.append(dict(type='perc', inst='timpani', grid='x..o..x.', on=['B2','A2'], vel=85))
+    fight = None
+    if name not in ('boss','title') and not name.startswith('town_'):
+        groove = {'tomlo':'x..o..','tommid':'..o..g','tamb':'o.o.o.'} if meter==3 else {
+            'tomlo':'x..o..x.','tommid':'..g.x..o','tamb':'o...o.o.'}
+        fight = [dict(type='drums', groove={'*':groove}, fill={'tomhi':'....goxo'}, vel=90)]
+    return Theme(name,int(key),mode,int(bpm),meter,['I','A1','B1','C','B2','A2'],
+                 {'I':'1 1 4 5','A':ca,'B':cb,'C':'6 4 1 5'},parts,mel={'A':a,'B':b},
+                 fight=fight, beat=-7 if march else -10, fight_lu=-6, gain=-1)
 
-def T(name, key, mode, bpm, meter, form, chords, mel, parts, **kw):
-    m = {k: parse_mel(v, meter, f'{name}.{k}') for k, v in mel.items()}
-    lines = {k: {kk: parse_mel(vv, meter, f'{name}.{k}.{kk}') for kk, vv in v.items()} for k, v in kw.pop('lines', {}).items()}
-    return Theme(name, key, mode, bpm, meter, form, chords, parts, mel=m, lines=lines, **kw)
-
-
-THEMES = []
-
-# ------------------------------------------------------------ title: the main theme, horns then the full orchestra
-THEMES.append(T('title', 62, 'mixolydian', 84, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '6 4 1 5M', 'A': '1 7 4 1 6 4 5M 5M', 'B': '4 5 6 6 4 5 7 5M', 'F': '1'},
-    {'A': "5,q. 1e 2q 3q | 4h 2q 7,q | 1q 4q 6q. 5e | 3h. rq | 6q. 5e 6q 1'q | 1'h 6q 4q | 5q. 6e #7q 2'q | 5h. rq",
-     'B': "1'h 2'q 3'q | 2'h 1'q 7q | 6h. 1'q | 3'h 2'q 1'q | 1'q. 7e 6q 4q | 5q. 6e 7q 2'q | 4'h 2'q 7q | #7h 5h"},
-    [dict(type='mel', inst='horns', on=['A1'], vel=96),
-     dict(type='mel', inst='brass', on=['A2', 'A3'], vel=104),
-     dict(type='mel', inst='trumpet', on=['A3'], oct=1, vel=70),
-     dict(type='mel', inst='violins', on=B, oct=0, vel=100),
-     dict(type='mel', inst='choir', on=B, oct=0, vel=88),
-     dict(type='mel', inst='horns', on=['B1'], oct=-1, harm=-2, vel=70),
-     dict(type='pad', inst='stringsSlow', range=(50, 69), vel=70, on=['I', 'A1']),
-     dict(type='pad', inst='choir', range=(55, 72), vel=70, on=['A2', 'A3']),
-     dict(type='arp', inst='harp', grid='0.1.2.3.4.3.2.1.', low=50, vel=80, on=['I', 'A1', 'B1']),
-     dict(type='arp', inst='violas', grid='0101202101012021', low=57, vel=72, ring=1.0, on=['A2', 'A3']),
-     dict(type='bass', inst='celli', grid='R..R..R.R..R..R.', low=38, vel=96, stacc=0.6, on=['A2', 'B1', 'A3']),
-     dict(type='bass', inst='celliSlow', grid='R...............', low=38, vel=80, on=['I', 'A1']),
-     dict(type='bass', inst='basses', grid='R.......R.......', low=26, vel=90, on=ALL),
-     dict(type='perc', inst='timpani', grid={'I': 'x...............', 'A1': 'x.......x.......', '*': 'x..x..x.x.......'}, low=38, vel=100),
-     dict(type='roll', inst='timpani', low=38, before=['A1', 'A2', 'A3']),
-     dict(type='perc', inst='taiko', grid='x..x..x...x.....', low=36, vel=90, on=['A2', 'B1', 'A3']),
-     dict(type='drums', groove={'A2': EPIC, 'B1': EPIC, 'A3': EPIC2}, fill=EFILL, crash=['A2', 'B1', 'A3'], vel=90)],
-    gain=0))
-
-# ------------------------------------------------------------ meadow: a folk dance with a beat
-THEMES.append(T('meadow', 67, 'ionian', 116, 4, ['I', 'A1', 'A2', 'B1', 'B2', 'A3'],
-    {'I': '1 4 1 5', 'A': '1 5 6 4 1 5 4/5 1', 'B': '4 1 5 6 4 1 2/5 5', 'F': '1 4 1 5'},
-    {'A': "1e 2e 3q 5q 3e 2e | 2q. 3e 2q 7,q | 1q 3q 6q 5e 3e | 4q. 3e 1h | 1e 2e 3q 5q 1'q | 7q. 6e 5q 2q | 4e 3e 4e 6e 5q 2q | 1h. rq",
-     'B': "6q 1'e 2'e 1'q 6q | 5e 6e 5e 3e 1q 3q | 2q 5q 7q. 6e | 6h 3'q 2'q | 1'e 2'e 1'q 6q 4q | 5e 6e 5e 3e 1q 2q | 2q 4q 5q 7,q | 2h 5,h"},
-    [dict(type='mel', inst='recorder', on=['A1', 'A3'], vel=96),
-     dict(type='mel', inst='whistle', on=['A3'], oct=1, vel=60),
-     dict(type='mel', inst='fiddle', on=['A2', 'B1', 'B2'], vel=92),
-     dict(type='mel', inst='recorder', on=['B2'], harm=-2, vel=70),
-     dict(type='comp', inst='lute', grid='x..x..x.x..x..x.', range=(50, 66), vel=88, on=ALL),
-     dict(type='comp', inst='mandolin', grid='..x...x...x...x.', range=(62, 76), vel=70, len=0.3, on=['A2', 'B1', 'B2', 'A3']),
-     dict(type='bass', inst='bassesPizz', grid='R..R..F.R..R..A.', low=36, vel=100, on=['A1', 'A2', 'B1', 'B2', 'A3']),
-     dict(type='bass', inst='bassesPizz', grid='R.......R.......', low=36, vel=90, on=I),
-     dict(type='pad', inst='stringsSlow', range=(55, 72), vel=55, on=B),
-     dict(type='pad', inst='accordion', range=(55, 69), vel=45, rhythm='x.......x.......', on=['A3']),
-     dict(type='drums', groove={'I': LIGHT4, 'A1': ROCK, 'A2': ROCK, 'B1': ROCK2, 'B2': ROCK2, 'A3': ROCK2}, fill=FILL4, crash=['B1', 'A3'], vel=92)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x..x..x...x..x..', 'snare': '....x.......x.xx', 'kick': 'x.....x.x.......'}}, fill={'tommid': '........x.x.x.x.'}, vel=95)]))
-
-# ------------------------------------------------------------ forest: flute and harp over a soft hand-drum groove
-THEMES.append(T('forest', 62, 'dorian', 96, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 4 1 4', 'A': '1 4 7 1 1 4 3 5', 'B': '3 7 4 1 3 7 4 4', 'F': '1 4 1 4'},
-    {'A': "5q. 4e 3q 1q | 1q 4q 6h | 4q. 5e 4q 2q | 1h. rq | 5q. 4e 3q 5q | 6q 1'q 6q 4q | 5h 3q 4e 5e | 5h. rq",
-     'B': "7q. 6e 5q 3q | 4h 2q 7,q | 1q 2q 4q 6q | 5h 3h | 3'q. 2'e 7q 5q | 4q 5q 7q 5q | 6q. 5e 4q 2q | 4h. rq"},
-    [dict(type='mel', inst='flute', oct=1, on=['A1', 'A3'], vel=92),
-     dict(type='mel', inst='oboe', oct=0, on=['A2'], vel=90),
-     dict(type='mel', inst='violin', oct=1, on=B, vel=90),
-     dict(type='mel', inst='flute', oct=1, harm=-2, on=['A3'], vel=60),
-     dict(type='arp', inst='harp', grid='0.2.4.2.1.3.5.3.', low=50, vel=78, on=ALL),
-     dict(type='arp', inst='pizz', grid='0...2...1...2...', low=50, vel=80, ring=0.6, on=['A2', 'B1', 'A3']),
-     dict(type='pad', inst='stringsSlow', range=(50, 67), vel=55, on=['B1', 'A3']),
-     dict(type='bass', inst='celliPizz', grid='R.....R...R.....', low=36, vel=95, on=ALL),
-     dict(type='drums', groove={'I': {'shaker': '..o...o...o...o.'}, 'A1': SWAMP, '*': {'kick': 'x.....x.........', 'congalo': 'x..x......x.....', 'congahi': '..x...x.x...x...', 'shaker': 'o.x.o.x.o.x.o.x.'}}, fill={'congahi': '........x.x.x.x.'}, vel=85)],
-    fight=[dict(type='drums', groove={'*': TRIBAL}, vel=100), dict(type='perc', inst='taiko', grid='x.......x..x....', low=36, vel=90)]))
-
-# ------------------------------------------------------------ savanna: phrygian-dominant reed over a maqsum
-THEMES.append(T('savanna', 64, 'phrygdom', 100, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 2 1 2', 'A': '1 1 2 1 1 7 2 1', 'B': '4 4 7 1 6 2 1 1', 'F': '1 2 1 2'},
-    {'A': "1e 2e 3e 4e 3q 2e 1e | 5q. 4e 3e 2e 1q | 2q 4q 6q 4q | 3e 2e 1h. | 5e 6e 5e 4e 3q 5q | 4q. 2e 7,q 2q | 2e 3e 2e 1e 2q 4q | 1h. rq",
-     'B': "4q 6q 1'q 6e 5e | 4h. rq | 4e 4e 2q 7,q 2q | 3h 1h | 6q. 5e 6q 1'q | 2'q. 1'e 6q 4q | 3q 2e 1e 3q 5q | 1w"},
-    [dict(type='mel', inst='shenai', on=['A1', 'A3'], vel=92),
-     dict(type='mel', inst='violin', on=['A2'], oct=1, vel=88),
-     dict(type='mel', inst='shenai', on=['A2'], oct=0, vel=60),
-     dict(type='mel', inst='strings', on=B, oct=1, vel=95),
-     dict(type='mel', inst='shenai', on=B, oct=0, vel=70),
-     dict(type='comp', inst='sitar', grid='x..x..x...x..x..', range=(52, 64), vel=80, spread=0.03, on=ALL),
-     dict(type='arp', inst='dulcimer', grid='0102010201020102', low=52, vel=62, ring=1.2, on=['A2', 'B1', 'A3']),
-     dict(type='drone', inst='celliSlow', low=40, iv=[0, 7], every=4, vel=70, on=ALL),
-     dict(type='bass', inst='basses', grid='R..R..R.R..R.F..', low=28, stacc=0.7, vel=95, on=['A1', 'A2', 'B1', 'A3']),
-     dict(type='drums', groove={'I': {'congalo': 'x.......x.......', 'rim': '..o...o.....o...'}, 'A1': MAQSUM, 'A2': MAQSUM, 'B1': MAQSUM2, 'A3': MAQSUM2}, fill=DFILL, vel=95),
-     dict(type='perc', inst='taiko', grid='x.......x.......', low=36, vel=70, on=['B1', 'A3'])],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x..x..x.x..x..x.', 'congahi': '..x...x...x...x.', 'snare': '....x.......x...'}}, fill={'bongohi': 'xxxxxxxxxxxxxxxx'}, vel=96),
-           dict(type='perc', inst='taiko', grid='x..x..x.x.......', low=36, vel=95)]))
-
-# ------------------------------------------------------------ dunes: a slow caravan in A hijaz
-THEMES.append(T('dunes', 69, 'harmonic', 90, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 1 5', 'A': '1 1 6 5 1 1 4 5', 'B': '6 6 4 5 6 4 5 5', 'F': '1 1 1 5'},
-    {'A': "1q. 7,e 1q 3q | 5q 4e 3e 2e 1e 7,q | 6q. 5e 6q 1'q | 7q. 6e 5h | 3q. 2e 3q 5q | 5e 6e 5e 4e 3q 1q | 4q 6q 1'q 6q | 7q. 6e 7h",
-     'B': "1'q. 6e 1'q 3'q | 3'e 2'e 1'e 7e 6q 5q | 4q. 5e 6q 4q | 5h 7,h | 6q 1'q 3'q 2'e 1'e | 1'q. 6e 4q 6q | 5q 7q 2'q 7q | 5w"},
-    [dict(type='mel', inst='shakuhachi', oct=-1, on=['A1', 'A3'], vel=95),
-     dict(type='mel', inst='oboe', oct=-1, on=['A2'], vel=90),
-     dict(type='mel', inst='violinsSlow', oct=-1, on=B, vel=95),
-     dict(type='mel', inst='shakuhachi', oct=-1, on=['B1'], harm=-2, vel=60),
-     dict(type='comp', inst='lute', grid='x...x.x...x.x...', range=(45, 60), vel=85, on=ALL),
-     dict(type='arp', inst='koto', grid='0.....2...1.....', low=57, vel=72, on=['A2', 'B1', 'A3']),
-     dict(type='drone', inst='bassesSlow', low=33, iv=[0, 7], every=4, vel=70, on=ALL),
-     dict(type='bass', inst='celliPizz', grid='R..R....R..R..F.', low=33, vel=95, on=['A1', 'A2', 'B1', 'A3']),
-     dict(type='drums', groove={'I': {'congalo': 'x.......x.......'}, '*': {'congalo': 'x..x....x.......', 'bongohi': '......x.....x.x.', 'rim': '..g.......g.....', 'tamb': '....o.......o...', 'kick': 'x.......x.......'}}, fill={'bongohi': '........x.x.xxxx'}, vel=90)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x..x..x...x.x...', 'congahi': '..x...x...x...x.', 'kick': 'x.......x.......'}}, vel=96),
-           dict(type='perc', inst='taiko', grid='x.....x.x.......', low=36, vel=92)]))
-
-# ------------------------------------------------------------ beach: a shanty in 6/8
-THEMES.append(T('beach', 65, 'mixolydian', 168, 3, ['I', 'A1', 'A2', 'B1', 'A3', 'B2', 'A4', 'B3', 'A5'],
-    {'I': '1 4 1 7', 'A': '1 4 1 7 1 4 7 1', 'B': '4 4 1 1 7 7 4/5 1', 'F': '1 4 1 7'},
-    {'A': "1q 1e 3q 5e | 4q 6e 4q 1e | 3q 2e 1q 3e | 7,q. 2q. | 1q 1e 3q 5e | 6q 5e 4q 6e | 4q 2e 7,q. | 1h.",
-     'B': "4q 6e 1'q 6e | 1'q 6e 4q. | 5q 3e 1q 3e | 5q 6e 5q 3e | 7q 5e 2q. | 4q 2e 7,q. | 4q 6e 5q 5e | 1h."},
-    [dict(type='mel', inst='accordion', on=['A1', 'A3', 'A5'], vel=92),
-     dict(type='mel', inst='fiddle', on=['A2', 'A4', 'B2', 'B3'], vel=92),
-     dict(type='mel', inst='whistle', oct=1, on=['B1', 'A4', 'B3'], vel=70),
-     dict(type='mel', inst='accordion', harm=-2, on=['B2', 'A4', 'A5'], vel=60),
-     dict(type='comp', inst='guitar', grid='x...u.x...u.', range=(52, 67), vel=82, on=ALL),
-     dict(type='bass', inst='acbass', grid='R.....F.....', low=33, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'kick': 'x.....x.....', 'clap': '......x.....'}, 'A1': JIG, 'A2': JIG, 'B1': JIG2, 'A3': JIG, 'B2': JIG2, 'A4': JIG2, 'B3': JIG2, 'A5': JIG}, fill=JFILL, crash=['B1', 'A4'], vel=92)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x.x.x.x.x.x.', 'snare': '......x.....', 'kick': 'x.....x.....'}}, vel=96)]))
-
-# ------------------------------------------------------------ swamp: a lazy, swung bayou groove
-THEMES.append(T('swamp', 60, 'aeolian', 84, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 6 1 5M', 'A': '1 6 7 1 1 6 4 5M', 'B': '6 7 3 1 6 7 4 5M', 'F': '1 6 1 5M'},
-    {'A': "5q. 3e 1q 3q | 6h 1'q 6q | 7q 2'q 4q 2'q | 1'h. rq | 5e 6e 5e 4e 3q 1q | 3q. 1e 6,h | 4q 6q 1'q 6q | #7q. 6e 5h",
-     'B': "1'q. 7e 6q 3q | 4q 2q 7,h | 3q 5q 7q 5q | 1h 5,h | 3'q. 2'e 1'q 6q | 2'q 7q 4q 2q | 1'q 6q 4q 3q | 2q #7,q 5,h"},
-    [dict(type='mel', inst='clarinet', on=['A1', 'A2'], vel=95),
-     dict(type='mel', inst='bassoon', oct=-1, on=['A2'], vel=70),
-     dict(type='mel', inst='harmonica', on=['B1'], vel=88),
-     dict(type='arp', inst='dulcimer', grid='0.2.1.2.0.2.1.2.', low=55, vel=65, on=ALL),
-     dict(type='comp', inst='banjo', grid='..x...x...x...x.', range=(55, 67), vel=60, len=0.3, on=['B1', 'A2']),
-     dict(type='pad', inst='stringsSlow', range=(48, 64), vel=45, on=B),
-     dict(type='bass', inst='celliPizz', grid='R..r..R.F.....A.', low=36, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'shaker': '..o...o...o...o.'}, '*': SWAMP}, fill={'congahi': '........x.x.x...'}, vel=88)],
-    fight=[dict(type='drums', groove={'*': TRIBAL}, vel=100), dict(type='perc', inst='taiko', grid='x.....x.x.......', low=36, vel=85)],
-    swing=0.33))
-
-# ------------------------------------------------------------ volcanic: a war march in C minor
-THEMES.append(T('volcanic', 60, 'harmonic', 128, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 6 5', 'A': '1 6 b7 1 1 6 4 5', 'B': '6 b7 1 1 6 b7 5 5', 'F': '1 1 6 5'},
-    {'A': "1q 1e 1e 3q 5q | 6q. 5e 3q 1q | 2q. 4e b7,q 2q | 1h. rq | 5q 5e 6e 5q 3q | 1'q. b7e 6q 3q | 4q 6q 1'q 6q | 7,q 2q 5h",
-     'B': "3'h 1'h | 2'h b7h | 1'q. 2'e 3'q 5'q | 3'h. rq | 3'q. 2'e 1'q 6q | 4q. 5e 6q b7q | 7q. 1'e 2'q 7q | 5h. rq"},
-    [dict(type='mel', inst='brass', on=['A1', 'A2', 'A3'], vel=104),
-     dict(type='mel', inst='horns', oct=-1, on=['A2', 'A3'], vel=80),
-     dict(type='mel', inst='choir', on=B, vel=95),
-     dict(type='mel', inst='violins', on=B, vel=90),
-     dict(type='arp', inst='strings', grid='0011001100110011', low=48, vel=80, ring=0.9, on=ALL),
-     dict(type='pad', inst='choir', range=(52, 67), vel=60, on=['A2', 'A3']),
-     dict(type='bass', inst='celli', grid='R.RR.RR.R.RR.RR.', low=36, stacc=0.5, vel=96, on=ALL),
-     dict(type='bass', inst='basses', grid='R.......R.......', low=24, vel=90, on=ALL),
-     dict(type='perc', inst='taiko', grid={'I': 'x.......x.......', '*': 'x..x..x...x..x..'}, low=36, vel=100),
-     dict(type='perc', inst='timpani', grid='x.......x.x.....', low=36, vel=95, on=['A2', 'B1', 'A3']),
-     dict(type='hit', inst='brass', grid='x.....x.....x...', range=(48, 60), vel=80, on=['B1']),
-     dict(type='drums', groove={'I': {'tomlo': 'x.......x.......'}, '*': EPIC2}, fill=EFILL, crash=['A1', 'B1', 'A3'], vel=92)],
-    fight=[dict(type='drums', groove={'*': {'snare': '..x...x...x...xx', 'tomlo2': 'x.x.x.x.x.x.x.x.', 'crash': 'x...............'}}, vel=92)]))
-
-# ------------------------------------------------------------ snow: a glittering waltz
-THEMES.append(T('snow', 71, 'aeolian', 138, 3, ['I', 'A1', 'A2', 'B1', 'B2', 'A3', 'A4'],
-    {'I': '1 6 1 6', 'A': '1 6 3 7 1 6 4 5M', 'B': '4 5 1 6 4 5M 1 1', 'F': '1 6 1 6'},
-    {'A': "5h 4e 3e | 3h 1q | 3q 5q 7q | 4h 7,q | 5h 4e 3e | 3q 6q 1'q | 1'q. 7e 6q | 5h 2q",
-     'B': "4q 6q 1'q | 2'h 1'e 7e | 1'h 5q | 6h 5e 4e | 4q 6q 1'q | 2'q 1'q #7q | 1'h. | rh."},
-    [dict(type='mel', inst='celesta', on=['A1', 'A3'], vel=95),
-     dict(type='mel', inst='flute', on=['A2', 'A4'], vel=88),
-     dict(type='mel', inst='glock', oct=1, on=['A4'], vel=55),
-     dict(type='mel', inst='violinsSlow', on=B, vel=92),
-     dict(type='mel', inst='flute', on=['B2'], harm=-2, vel=60),
-     dict(type='comp', inst='harp', grid='x...o...o...', range=(52, 67), vel=78, on=ALL),
-     dict(type='pad', inst='choir', range=(54, 69), vel=55, on=['B1', 'B2', 'A4']),
-     dict(type='pad', inst='stringsSlow', range=(50, 66), vel=55, on=['A2', 'A3', 'A4']),
-     dict(type='bass', inst='celliPizz', grid='R...........', low=35, vel=95, on=ALL),
-     dict(type='drums', groove={'I': {'triangle': 'x...........'}, '*': {'kick': 'x...........', 'triangle': 'x...o...o...', 'tamb': '....o...o...'}}, vel=80)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x.....x.....', 'snare': '....x...x...', 'kick': 'x...........'}}, vel=95), dict(type='perc', inst='timpani', grid='x.....x.....', low=35, vel=90)]))
-
-# ------------------------------------------------------------ graveyard: a crooked music-box waltz
-THEMES.append(T('graveyard', 69, 'harmonic', 96, 3, ['I', 'A1', 'B1', 'A2', 'B2'],
-    {'I': '1 1 4 5', 'A': '1 4 5 1 6 4 5 5', 'B': '4 1 6 5 4 1 5 1', 'F': '1 1 4 5'},
-    {'A': "5h 3q | 4h 6q | 5q 7,q 2q | 1h. | 6h 1'q | 6q. 5e 4q | 7,h 2q | 5h.",
-     'B': "1'h 6q | 5h 3q | 1'q 7q 6q | 5h. | 1'q 6q 4q | 3q 5q 1'q | 7q. 6e 7q | 1'h."},
-    [dict(type='mel', inst='musicbox', on=['A1'], oct=0, vel=95),
-     dict(type='mel', inst='celesta', on=['A2'], vel=90),
-     dict(type='mel', inst='violinsSlow', oct=-1, on=['A2'], vel=70),
-     dict(type='mel', inst='choir', oct=-1, on=B, vel=90),
-     dict(type='pad', inst='organ', range=(50, 64), vel=55, on=ALL),
-     dict(type='bass', inst='celliPizz', grid='R...F...F...', low=33, vel=95, on=ALL),
-     dict(type='toll', inst='churchbell', every=4, notes=[-24], vel=70, on=ALL),
-     dict(type='drums', groove={'*': {'kick': 'x...........', 'blocklo': '....o...o...'}}, vel=80, on=['A2', 'B2'])],
-    fight=[dict(type='perc', inst='timpani', grid='x.....x.....', low=33, vel=100), dict(type='drums', groove={'*': {'tomlo': 'x...x...x...', 'snare': '........xx..'}}, vel=90)]))
-
-# ------------------------------------------------------------ crypt: a chant under the stones
-THEMES.append(T('crypt', 62, 'phrygian', 66, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 2 1 1', 'A': '1 2 1 7 1 6 2 1', 'B': '6 7 1 1 6 2 1 1', 'F': '1 2 1 1'},
-    {'A': "1h 2q 3q | 2h. 1q | 3q. 2e 1h | 7,w | 5h 4q 3q | 6h 3h | 2h 4h | 1w",
-     'B': "3h 4q 6q | 4h 3q 2q | 1h. 2q | 3w | 1'h 6h | 6h 4h | 3h 2q 1q | 1w"},
-    [dict(type='mel', inst='choir', oct=-1, on=['A1', 'A2'], vel=95),
-     dict(type='mel', inst='celliSlow', oct=-1, on=['A2'], vel=80),
-     dict(type='mel', inst='oohs', oct=0, on=B, vel=90),
-     dict(type='pad', inst='organ', range=(45, 60), vel=55, on=ALL),
-     dict(type='pad', inst='stringsSlow', range=(50, 65), vel=50, on=['B1', 'A2']),
-     dict(type='drone', inst='bassesSlow', low=26, iv=[0, 7], every=4, vel=80, on=ALL),
-     dict(type='toll', inst='churchbell', every=2, notes=[-24], vel=60, on=ALL),
-     dict(type='drums', groove={'*': HEART}, vel=90),
-     dict(type='perc', inst='taiko', grid='x...............', low=36, vel=70, on=['B1', 'A2'])],
-    fight=[dict(type='drums', groove={'*': TRIBAL}, vel=100), dict(type='perc', inst='timpani', grid='x..x..x.........', low=38, vel=90)]))
-
-# ------------------------------------------------------------ cave: drips, a drone and a slow pulse
-THEMES.append(T('cave', 69, 'aeolian', 84, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 1 6 6', 'A': '1 6 4 5 1 6 4 5M', 'B': '6 7 1 1 6 7 5M 5M', 'F': '1 1 6 5'},
-    {'A': "5h. 3q | 1h 6,h | 4q. 3e 4q 6q | 5h. rq | 1'h 7q 5q | 6h 1'h | 1'q. 6e 4h | 5h. rq",
-     'B': "6q 1'q 3'h | 2'h 7q 5q | 1'h. rq | 5h 3h | 6q. 5e 6q 1'q | 7h 2'h | #7h 2'h | 5w"},
-    [dict(type='mel', inst='panflute', oct=0, on=['A1'], vel=88),
-     dict(type='mel', inst='shakuhachi', oct=0, on=['A2'], vel=88),
-     dict(type='mel', inst='violinsSlow', oct=0, on=B, vel=85),
-     dict(type='arp', inst='kalimba', grid='0..2..4...2..3..', low=57, vel=80, ring=3.0, on=ALL),
-     dict(type='arp', inst='harp', grid='4.......2.......', low=57, vel=60, on=['B1', 'A2']),
-     dict(type='pad', inst='stringsSlow', range=(45, 62), vel=50, on=ALL),
-     dict(type='drone', inst='bassesSlow', low=28, iv=[0], every=4, vel=80, on=ALL),
-     dict(type='drums', groove={'I': HEART, '*': {'kick': 'x.....x.........', 'tomlo2': '........o.....g.', 'shaker': '..g...g...g...g.'}}, vel=85)],
-    fight=[dict(type='drums', groove={'*': TRIBAL}, vel=100), dict(type='perc', inst='taiko', grid='x.......x..x....', low=36, vel=90)]))
-
-# ------------------------------------------------------------ hold: a dwarven hall, horns and anvils
-THEMES.append(T('hold', 63, 'dorian', 92, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 4 1', 'A': '1 4 7 1 1 4 3 5M', 'B': '3 7 4 1 3 7 4 5M', 'F': '1 4 1 4'},
-    {'A': "1q. 1e 3q 5q | 4h 6q 1'q | 7q. 6e 4q 2q | 1h. rq | 5q. 4e 3q 1q | 6q 4q 6q 1'q | 3q. 5e 7q 5q | 5q #7q 2'h",
-     'B': "3h 5q 7q | 7h 4h | 4q. 6e 1'h | 5h 3h | 3q. 5e 7h | 2'h 7h | 1'q 6q 4q 6q | #7h 5h"},
-    [dict(type='mel', inst='horns', on=['A1', 'A3'], vel=100),
-     dict(type='mel', inst='trombone', oct=-1, on=['A2', 'A3'], vel=85),
-     dict(type='mel', inst='oohs', oct=0, on=B, vel=95),
-     dict(type='mel', inst='celli', oct=-1, on=B, vel=80),
-     dict(type='pad', inst='oohs', range=(48, 62), vel=60, on=['A2', 'A3']),
-     dict(type='comp', inst='mandolin', grid='x.x.x.x.x.x.x.x.', range=(55, 67), vel=60, len=0.25, on=['A2', 'B1', 'A3']),
-     dict(type='bass', inst='tuba', grid='R.......F.......', low=27, vel=100, on=ALL),
-     dict(type='perc', inst='agogo', grid='x.......o.....o.', note=72, vel=70, on=['A1', 'A2', 'B1', 'A3']),
-     dict(type='drums', groove={'I': {'kick': 'x.......x.......'}, '*': {'kick': 'x.....x.x.......', 'tomlo': '....x.......x...', 'triangle': '....x.......x...'}}, fill=FILL4, crash=['B1'], vel=90)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x..x..x...x..x..', 'snare': '....x.......x...', 'kick': 'x.......x.......'}}, vel=98)]))
-
-# ------------------------------------------------------------ temple: an ancient rite
-THEMES.append(T('temple', 65, 'phrygian', 72, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 2 1 1', 'A': '1 2 1 7 1 6 2 1', 'B': '6 7 1 1 6 2 1 1', 'F': '1 2 1 1'},
-    {'A': "5q. 3e 1h | 2h 4q 6q | 5h 3q 2q | 7,w | 1q 3q 5q 1'q | 1'h 6q 5q | 4h. 2q | 1w",
-     'B': "6h 1'q 3'q | 2'h 7q 4q | 1'h 5h | 3w | 3'q. 2'e 1'q 6q | 6h 4h | 5q 3q 2q 3q | 1w"},
-    [dict(type='mel', inst='shakuhachi', oct=0, on=['A1'], vel=92),
-     dict(type='mel', inst='choir', oct=-1, on=['A2'], vel=95),
-     dict(type='mel', inst='sitar', oct=0, on=B, vel=85),
-     dict(type='mel', inst='choir', oct=-1, on=B, vel=80),
-     dict(type='pad', inst='organ', range=(48, 62), vel=45, on=ALL),
-     dict(type='drone', inst='bassesSlow', low=29, iv=[0, 7], every=4, vel=80, on=ALL),
-     dict(type='toll', inst='tubular', every=4, notes=[0, 7], vel=60, on=ALL),
-     dict(type='perc', inst='taiko', grid='x.......x.....x.', low=36, vel=85, on=['A1', 'B1', 'A2']),
-     dict(type='drums', groove={'*': {'kick': 'x...............', 'china': 'x...............', 'tomlo2': '........o.......'}}, vel=60, on=['B1'])],
-    fight=[dict(type='drums', groove={'*': TRIBAL}, vel=100), dict(type='perc', inst='taiko', grid='x..x..x...x.....', low=36, vel=95)]))
-
-# ------------------------------------------------------------ citadel: brass, march and the Andalusian fall
-THEMES.append(T('citadel', 62, 'harmonic', 112, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 b7 6 5', 'A': '1 b7 6 5 1 b7 6 5', 'B': '4 1 6 5 4 1 5 5', 'F': '1 b7 6 5'},
-    {'A': "5q 5e 5e 1'q 5q | 4q. 3e 2q b7,q | 1q 3q 6q. 5e | 5h 7,h | 5q 5e 5e 1'q 3'q | 2'q. 1'e b7q 4q | 6q. 5e 4q 3q | 5h. rq",
-     'B': "4h 6q 1'q | 3'h 2'q 1'q | 6q. 5e 6q 1'q | 7h 5h | 4h 6q 1'q | 3'q. 4'e 3'q 1'q | 7q 1'q 2'q 7q | 5w"},
-    [dict(type='mel', inst='trumpet', on=['A1'], vel=96),
-     dict(type='mel', inst='brass', on=['A2', 'A3'], vel=104),
-     dict(type='mel', inst='horns', oct=-1, on=['A3'], vel=80),
-     dict(type='mel', inst='violins', on=B, vel=95),
-     dict(type='mel', inst='choir', on=B, vel=85),
-     dict(type='arp', inst='strings', grid='0.0.1.0.2.0.1.0.', low=50, vel=80, ring=0.9, on=['A2', 'B1', 'A3']),
-     dict(type='pad', inst='stringsSlow', range=(50, 66), vel=60, on=['I', 'A1']),
-     dict(type='bass', inst='celli', grid='R..R..R.R...R...', low=38, stacc=0.6, vel=95, on=ALL),
-     dict(type='bass', inst='basses', grid='R.......R.......', low=26, vel=90, on=ALL),
-     dict(type='perc', inst='timpani', grid='x.......x.......', low=38, vel=95),
-     dict(type='roll', inst='timpani', low=38, before=['A1']),
-     dict(type='drums', groove={'I': {'snare': 'x..gx.g.x..gx.gg'}, '*': MARCH}, fill={'snare': 'x.x.x.x.xxxxxxxx'}, crash=['A2', 'B1', 'A3'], vel=88)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x..x..x...x..x..', 'kick': 'x.......x.......', 'snare': '....x.......x.xx'}}, vel=96),
-           dict(type='perc', inst='taiko', grid='x..x..x.........', low=36, vel=95)]))
-
-# ------------------------------------------------------------ boss: everything, fast
-THEMES.append(T('boss', 62, 'harmonic', 150, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 1 5', 'A': '1 1 6 5 1 1 b7 5', 'B': '6 b7 1 1 6 b7 5 5'},
-    {'A': "1q. 1e 3q 1q | 5q. 4e 3q 2q | 1q. 6,e 1q 3q | 7,h. rq | 1q. 1e 5q 1'q | 3'q. 2'e 1'q 5q | 4q. 3e 2q b7,q | 7,q 2q 5h",
-     'B': "3'h 1'h | 2'h b7h | 1'q. 2'e 3'q 5'q | 3'h. rq | 3'h 6h | 4'h 2'h | 2'q. 1'e 7q 5q | 7w"},
-    [dict(type='mel', inst='brass', on=A, vel=110),
-     dict(type='mel', inst='horns', oct=-1, on=['A2', 'A3'], vel=90),
-     dict(type='mel', inst='choir', on=B, vel=100),
-     dict(type='mel', inst='violins', on=B, vel=95),
-     dict(type='arp', inst='strings', grid='0101010101010101', low=50, vel=85, ring=0.8, on=ALL),
-     dict(type='pad', inst='choir', range=(50, 65), vel=70, on=['A2', 'A3']),
-     dict(type='bass', inst='celli', grid='RRRRRRRRRRRRRRRR', low=38, stacc=0.5, vel=95, on=ALL),
-     dict(type='bass', inst='basses', grid='R.......R.......', low=26, vel=95, on=ALL),
-     dict(type='perc', inst='taiko', grid='x..x..x.x..x..x.', low=36, vel=105),
-     dict(type='perc', inst='timpani', grid='x.......x.......', low=38, vel=100),
-     dict(type='hit', inst='brass', grid='x..x..x.........', range=(46, 58), vel=90, on=['I']),
-     dict(type='drums', groove={'I': {'tomlo': 'x..x..x.x..x..x.', 'snare': '....x.......x...'}, '*': {'kick': 'x..x..x.x..x..x.', 'snare': '....x.......x...', 'tomlo': '..x...x...x...x.', 'tomlo2': 'x...x...x...x...', 'ride': 'x.x.x.x.x.x.x.x.'}}, fill=EFILL, crash=['A1', 'A2', 'B1', 'A3'], vel=95)],
-    gain=1.0))
-
-# ------------------------------------------------------------ towns
-THEMES.append(T('town_abbey', 65, 'ionian', 80, 3, ['I', 'A1', 'B1', 'A2', 'B2'],
-    {'I': '1 4 1 5', 'A': '1 4 1 5 1 4 5 1', 'B': '6 4 1 5 6 2 5 1'},
-    {'A': "3h 2q | 1h 4q | 3q 5q 3q | 2h. | 3h 4q | 6q. 5e 4q | 2h 7,q | 1h.",
-     'B': "6h 5q | 4h 6q | 5h 3q | 2h. | 6q 1'q 6q | 4q. 6e 2q | 5q 2q 7,q | 1h."},
-    [dict(type='mel', inst='recorder', oct=1, on=['A1'], vel=88),
-     dict(type='mel', inst='oohs', oct=0, on=B, vel=90),
-     dict(type='mel', inst='flute', oct=1, on=['A2'], vel=85),
-     dict(type='mel', inst='recorder', oct=1, harm=-2, on=['A2'], vel=55),
-     dict(type='pad', inst='organ', range=(50, 65), vel=55, on=ALL),
-     dict(type='arp', inst='harp', grid='0.2.4.3.2.1.', low=53, vel=72, on=ALL),
-     dict(type='bass', inst='celliSlow', grid='R...........', low=36, vel=85, on=ALL),
-     dict(type='toll', inst='bells', every=8, notes=[12, 19], vel=55, on=['A1', 'A2'])]))
-
-THEMES.append(T('town_village', 67, 'ionian', 168, 3, ['I', 'A1', 'A2', 'B1', 'A3', 'B2', 'A4'],
-    {'I': '1 4 1 5', 'A': '1 1 4 5 1 1 4/5 1', 'B': '4 1 4 5 4 1 2/5 1'},
-    {'A': "1e 2e 3e 5q 3e | 1'q 7e 5q 3e | 4q 6e 1'q 6e | 5q 2e 7,q 2e | 1e 2e 3e 5q 3e | 5q 3e 5q 1'e | 4q 3e 2q 7,e | 1q. 5,q.",
-     'B': "6q 5e 6q 1'e | 1'q 7e 1'q 5e | 6q 5e 6q 1'e | 2'q. 7q. | 1'q 6e 4q 6e | 5q 3e 1q 3e | 2q 4e 5q 7,e | 1h."},
-    [dict(type='mel', inst='fiddle', on=['A1', 'A3', 'B1'], vel=95),
-     dict(type='mel', inst='whistle', oct=1, on=['A2', 'A4'], vel=80),
-     dict(type='mel', inst='fiddle', harm=-2, on=['A4', 'B2'], vel=70),
-     dict(type='mel', inst='recorder', oct=1, on=['B2'], vel=80),
-     dict(type='comp', inst='lute', grid='x...u.x...u.', range=(50, 66), vel=88, on=ALL),
-     dict(type='comp', inst='mandolin', grid='o.o.o.o.o.o.', range=(62, 74), vel=55, len=0.22, on=['A2', 'B1', 'A3', 'B2', 'A4']),
-     dict(type='bass', inst='acbass', grid='R.....F.....', low=33, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'kick': 'x.....x.....'}, 'A1': JIG, 'A2': JIG, 'B1': JIG2, 'A3': JIG, 'B2': JIG2, 'A4': JIG2}, fill=JFILL, crash=['B1', 'A4'], vel=92)]))
-
-THEMES.append(T('town_tents', 64, 'phrygian', 96, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 2 1 7', 'A': '1 2 1 7 1 2 7 1', 'B': '6 7 1 1 6 7 2 2'},
-    {'A': "1q. 3e 5q 3q | 2q. 4e 6q 4q | 5q 3q 1e 2e 3q | 7,h 2h | 1q. 3e 5q 1'q | 6q. 5e 4q 2q | 4q. 2e 7,q 2q | 1h. rq",
-     'B': "3q 5q 1'h | 7q. 6e 4h | 5q. 4e 3q 5q | 1'h. rq | 3'q. 2'e 1'q 6q | 7q 6q 4q 2q | 2q 4q 6q 4q | 2h. rq"},
-    [dict(type='mel', inst='horns', on=['A1', 'A2'], vel=100),
-     dict(type='mel', inst='shenai', oct=0, on=['A2'], vel=65),
-     dict(type='mel', inst='violins', oct=0, on=B, vel=92),
-     dict(type='comp', inst='sitar', grid='x..x..x...x.....', range=(52, 64), vel=78, on=ALL),
-     dict(type='drone', inst='celliSlow', low=40, iv=[0, 7], every=4, vel=75, on=ALL),
-     dict(type='bass', inst='basses', grid='R..R..R.R.......', low=28, stacc=0.7, vel=95, on=ALL),
-     dict(type='perc', inst='taiko', grid='x.....x.x.......', low=36, vel=90, on=ALL),
-     dict(type='drums', groove={'I': {'tomlo': 'x.......x.......'}, '*': {'kick': 'x.....x.x.......', 'tomlo': 'x..x..x...x..x..', 'snare': '....x.......x...', 'tamb': 'o.o.o.o.o.o.o.o.'}}, fill=EFILL, crash=['B1'], vel=88)]))
-
-THEMES.append(T('town_port', 69, 'dorian', 156, 3, ['I', 'A1', 'A2', 'B1', 'A3', 'B2', 'A4', 'B3', 'A5'],
-    {'I': '1 1 7 7', 'A': '1 1 7 7 1 1 4/5 1', 'B': '3 7 4 1 3 7 5 5'},
-    {'A': "1q 2e 3q 5e | 5q 4e 3q 1e | 7,q 2e 4q 2e | 4q 5e 4q 2e | 1q 2e 3q 5e | 1'q 7e 5q 3e | 4q 6e 5q 7e | 1h.",
-     'B': "3q 5e 7q 5e | 7q 6e 4q 2e | 4q 6e 1'q 6e | 5q 3e 1q. | 3'q 2'e 7q 5e | 7q 4e 2q 7,e | 5q 7e 2'q 7e | 5h."},
-    [dict(type='mel', inst='accordion', oct=-1, on=['A1', 'A3', 'B1', 'A5'], vel=95),
-     dict(type='mel', inst='fiddle', oct=0, on=['A2', 'A4', 'B2', 'B3'], vel=92),
-     dict(type='mel', inst='accordion', oct=-1, harm=-2, on=['A4', 'B2', 'B3'], vel=65),
-     dict(type='comp', inst='guitar', grid='x...u.x...u.', range=(52, 66), vel=85, on=ALL),
-     dict(type='bass', inst='acbass', grid='R.....F.....', low=33, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'kick': 'x.....x.....', 'clap': '......x.....'}, 'A1': JIG, 'A2': JIG, 'B1': JIG2, 'A3': JIG, 'B2': JIG2, 'A4': JIG2, 'B3': JIG2, 'A5': JIG}, fill=JFILL, crash=['B1', 'A4'], vel=94)]))
-
-THEMES.append(T('town_stilts', 62, 'dorian', 100, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 4 1 4', 'A': '1 4 1 4 1 4 5 1', 'B': '7 4 1 1 7 4 5 5'},
-    {'A': "1e 3e 5e 3e 1q 5,q | 4e 6e 1'e 6e 4q 2q | 5q. 3e 1q 3q | 4h. rq | 1e 3e 5e 1'e 5q 3q | 6q. 4e 1q 4q | 5q 7q 2'q 7q | 1h. rq",
-     'B': "7,q. 2e 4q 2q | 1q. 4e 6q 4q | 5e 6e 5e 3e 1q 3q | 1h 5,h | 4q. 2e 7,q 2q | 6q 4q 1q 4q | 5e 7e 2'e 7e 5q 2q | 5h. rq"},
-    [dict(type='mel', inst='marimba', oct=1, on=['A1', 'A2'], vel=100),
-     dict(type='mel', inst='panflute', oct=1, on=B, vel=88),
-     dict(type='mel', inst='kalimba', oct=1, on=['A2'], vel=60),
-     dict(type='arp', inst='kalimba', grid='0.2.1.2.0.2.1.2.', low=50, vel=60, on=['B1']),
-     dict(type='bass', inst='acbass', grid='R..R..F.R.....A.', low=36, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'congalo': 'x..x......x.....', 'shaker': 'o.x.o.x.o.x.o.x.'}, '*': JUNG}, fill={'congahi': '........x.x.x.x.'}, vel=90)]))
-
-THEMES.append(T('town_forge', 62, 'mixolydian', 108, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 7 1', 'A': '1 7 4 1 1 7 4/5 1', 'B': '4 4 1 1 7 7 5M 5M'},
-    {'A': "1q. 2e 3q 5q | 4q. 2e 7,h | 1q 4q 6q 4q | 3h 1h | 5q. 6e 5q 3q | 4q 2q 7,q 2q | 1q 6,q 5q 2q | 1h. rq",
-     'B': "6q. 5e 4q 2q | 1h 4h | 3q. 4e 5q 1'q | 1'h. rq | 7q. 1'e 2'q 7q | 4h 2h | 5q #7q 2'q #7q | 5h. rq"},
-    [dict(type='mel', inst='horns', on=['A1'], vel=100),
-     dict(type='mel', inst='bagpipe', oct=0, on=['A2', 'A3'], vel=80),
-     dict(type='mel', inst='brass', oct=0, on=B, vel=100),
-     dict(type='mel', inst='horns', oct=-1, on=['A3'], vel=80),
-     dict(type='comp', inst='mandolin', grid='x.x.x.x.x.x.x.x.', range=(57, 69), vel=65, len=0.25, on=ALL),
-     dict(type='drone', inst='celliSlow', low=38, iv=[0, 7], every=4, vel=65, on=['A2', 'A3']),
-     dict(type='bass', inst='tuba', grid='R.....F.R.......', low=26, vel=100, on=ALL),
-     dict(type='perc', inst='agogo', grid='x...x...x...x.x.', note=74, vel=70, on=['A1', 'A2', 'B1', 'A3']),
-     dict(type='drums', groove={'I': {'kick': 'x.....x.x.......', 'cowbell': 'x...x...x...x...'}, '*': {'kick': 'x.....x.x.......', 'snare': '....x.......x...', 'tomlo': '..........g.g...', 'cowbell': 'o.......o.......'}}, fill=FILL4, crash=['A2', 'B1', 'A3'], vel=94)]))
-
-THEMES.append(T('town_lodge', 64, 'ionian', 144, 3, ['I', 'A1', 'B1', 'A2', 'B2', 'A3', 'B3'],
-    {'I': '1 4 1 5', 'A': '1 4 6 5 1 4 5 1', 'B': '4 5 3 6 4 5 1 1'},
-    {'A': "5h 3q | 4h 6q | 6q. 5e 3q | 5h. | 5q 1'q 7q | 6h 4q | 2q 5q 7,q | 1h.",
-     'B': "1'h 6q | 7q. 6e 5q | 3h 5q | 6h. | 4q 6q 1'q | 2'q. 1'e 7q | 1'h 5q | 1'h."},
-    [dict(type='mel', inst='fiddle', oct=1, on=['A1', 'B2', 'A3'], vel=92),
-     dict(type='mel', inst='accordion', oct=1, on=['B1', 'A2', 'B3'], vel=88),
-     dict(type='mel', inst='fiddle', oct=1, harm=-2, on=['A2'], vel=65),
-     dict(type='comp', inst='guitar', grid='x...o...o...', range=(52, 66), vel=82, on=ALL),
-     dict(type='bass', inst='acbass', grid='R.......F...', low=36, vel=95, on=ALL),
-     dict(type='drums', groove={'*': {'kick': 'x...........', 'tamb': '....o...o...'}}, vel=78, on=['B1', 'A2', 'B2', 'A3', 'B3'])]))
-
-THEMES.append(T('town_oasis', 62, 'phrygdom', 92, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 2 1 1', 'A': '1 2 1 1 4 2 1 1', 'B': '4 4 7 1 7 2 1 1'},
-    {'A': "5q. 4e 3q 2e 1e | 2h 4q 6q | 3q. 2e 3q 5q | 1h. rq | 4q. 5e 6q 5q | 6q 4q 2q 4q | 3q 2e 1e 3q 5q | 1w",
-     'B': "1'q. 6e 4q 6q | 6q 5q 4h | 7q. 6e 4q 2q | 3h 1h | 7q. 1'e 2'q 7q | 2'h 6h | 5q. 4e 3q 2q | 1w"},
-    [dict(type='mel', inst='shakuhachi', oct=0, on=['A1'], vel=92),
-     dict(type='mel', inst='oboe', oct=0, on=['A2'], vel=88),
-     dict(type='mel', inst='violinsSlow', oct=1, on=B, vel=88),
-     dict(type='arp', inst='koto', grid='0.1.2.1.0.1.2.1.', low=50, vel=70, on=ALL),
-     dict(type='comp', inst='lute', grid='x..x..x...x.....', range=(50, 62), vel=78, on=['B1', 'A2']),
-     dict(type='drone', inst='celliSlow', low=38, iv=[0, 7], every=4, vel=65, on=ALL),
-     dict(type='drums', groove={'I': {'congalo': 'x.......x.......'}, '*': MAQSUM}, fill=DFILL, vel=80)]))
-
-# ------------------------------------------------------------ Starfall Reach
-THEMES.append(T('sky', 66, 'lydian', 120, 3, ['I', 'A1', 'A2', 'B1', 'B2', 'A3'],
-    {'I': '1 2 1 2', 'A': '1 2 1 6 1 2 5 5', 'B': '6 2 1 5 6 2 5 1', 'F': '1 2 1 2'},
-    {'A': "5h 3q | 4h 6q | 3q 5q 1'q | 6h. | 5h 1'q | 2'q. 1'e 6q | 5q 7q 2'q | 5h.",
-     'B': "3'h 1'q | 2'h 6q | 1'q. 7e 5q | 7h. | 6q 1'q 3'q | 2'q. 3'e 2'q | 7h 5q | 1'h."},
-    [dict(type='mel', inst='celesta', oct=0, on=['A1'], vel=95),
-     dict(type='mel', inst='flute', oct=0, on=['A2', 'A3'], vel=90),
-     dict(type='mel', inst='celesta', oct=1, on=['A3'], vel=60),
-     dict(type='mel', inst='violinsSlow', oct=0, on=B, vel=92),
-     dict(type='mel', inst='oohs', oct=-1, on=['B2'], vel=75),
-     dict(type='arp', inst='harp', grid='0.2.4.5.4.2.', low=54, vel=78, on=ALL),
-     dict(type='pad', inst='choir', range=(54, 68), vel=55, on=['A2', 'B1', 'B2', 'A3']),
-     dict(type='bass', inst='celliPizz', grid='R...F...F...', low=35, vel=90, on=ALL),
-     dict(type='drums', groove={'*': {'triangle': 'x...........', 'kick': 'x...........', 'tamb': '....o...o...'}}, vel=70, on=['B1', 'B2', 'A3'])],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x.....x.....', 'snare': '....x...x...', 'kick': 'x...........'}}, vel=95), dict(type='perc', inst='timpani', grid='x.....x.....', low=35, vel=90)]))
-
-THEMES.append(T('astral', 59, 'harmonic', 116, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 1 6 5', 'A': '1 6 4 5 1 b7 6 5', 'B': '6 4 1 5 6 b7 5 5', 'F': '1 1 6 5'},
-    {'A': "1q. 2e 3q 5q | 3h 1q 6,q | 4q. 3e 1q 6,q | 7,h. rq | 1q. 2e 3q 5q | b7q 2q 4q 2q | 3q. 4e 3q 1q | 5h 7,h",
-     'B': "1'h 3'h | 1'h 6q 4q | 5q. 6e 1'q 3'q | 2'h. rq | 3'q. 2'e 1'q 6q | 2'q. 1'e b7q 4q | 7q 2'q 7q 5q | 5w"},
-    [dict(type='mel', inst='horns', oct=1, on=['A1'], vel=100),
-     dict(type='mel', inst='brass', oct=1, on=['A2', 'A3'], vel=105),
-     dict(type='mel', inst='choir', oct=1, on=B, vel=98),
-     dict(type='mel', inst='violins', oct=1, on=B, vel=90),
-     dict(type='arp', inst='strings', grid='0.1.2.1.0.1.2.1.', low=52, vel=78, ring=0.9, on=ALL),
-     dict(type='arp', inst='celesta', grid='4.2.5.2.4.2.5.2.', low=62, vel=55, on=['A1', 'B1']),
-     dict(type='pad', inst='choir', range=(54, 69), vel=60, on=['A2', 'A3']),
-     dict(type='bass', inst='celli', grid='R..R..R.R..R..R.', low=35, stacc=0.6, vel=95, on=ALL),
-     dict(type='bass', inst='basses', grid='R.......R.......', low=23, vel=90, on=ALL),
-     dict(type='perc', inst='taiko', grid='x..x..x...x.....', low=36, vel=95, on=['A2', 'B1', 'A3']),
-     dict(type='perc', inst='timpani', grid='x.......x.......', low=35, vel=90),
-     dict(type='drums', groove={'*': EPIC}, fill=EFILL, crash=['A2', 'B1', 'A3'], vel=88, on=['A2', 'B1', 'A3'])],
-    fight=[dict(type='drums', groove={'*': {'snare': '..x...x...x...xx', 'tomlo2': 'x.x.x.x.x.x.x.x.', 'kick': 'x.......x.......'}}, vel=92)]))
-
-THEMES.append(T('town_skyport', 69, 'lydian', 108, 3, ['I', 'A1', 'B1', 'A2', 'B2'],
-    {'I': '1 2 1 5', 'A': '1 2 1 5 6 2 5 1', 'B': '6 2 1 6 6 2 5 5'},
-    {'A': "1h 3q | 4h 2q | 5q 3q 1q | 5h. | 6h 1'q | 2'q. 1'e 6q | 7q 5q 2q | 1h.",
-     'B': "3'h 1'q | 2'h 4q | 1'q 7q 5q | 6h. | 6q 1'q 3'q | 2'q. 4'e 2'q | 7h 5q | 5h."},
-    [dict(type='mel', inst='flute', oct=0, on=['A1', 'A2'], vel=92),
-     dict(type='mel', inst='glock', oct=1, on=['A2'], vel=55),
-     dict(type='mel', inst='violins', oct=0, on=B, vel=90),
-     dict(type='arp', inst='harp', grid='0.2.4.5.4.2.', low=57, vel=76, on=ALL),
-     dict(type='pad', inst='stringsSlow', range=(54, 69), vel=50, on=B),
-     dict(type='bass', inst='celliPizz', grid='R...F...F...', low=33, vel=92, on=ALL),
-     dict(type='drums', groove={'*': {'kick': 'x...........', 'tamb': '....o...o...', 'triangle': 'x...........'}}, vel=72, on=['B1', 'A2', 'B2'])]))
-
-# ------------------------------------------------------------ Thunderfern Basin
-THEMES.append(T('jungle', 64, 'mixolydian', 108, 4, ['I', 'A1', 'A2', 'B1', 'A3'],
-    {'I': '1 7 1 7', 'A': '1 7 1 4 1 7 4 1', 'B': '4 1 7 1 4 5 7 7', 'F': '1 7 1 4'},
-    {'A': "1e 1e 3e 5e 3q 1q | 7,e 7,e 2e 4e 2q 7,q | 5q. 3e 1q 3q | 4q 6q 1'q 6q | 1e 1e 3e 5e 1'q 5q | 4q. 2e 7,q 2q | 6q 4q 1q 4q | 1h. rq",
-     'B': "1'q. 6e 4q 6q | 5q. 3e 1q 5q | 4q 2q 7,q 2q | 3h 1h | 6e 4e 6e 1'e 6q 4q | 5q 7q 2'q 7q | 7,q. 2e 4q 2q | 7,h. rq"},
-    [dict(type='mel', inst='marimba', oct=1, on=['A1', 'A3'], vel=105),
-     dict(type='mel', inst='panflute', oct=1, on=['A2', 'B1'], vel=92),
-     dict(type='mel', inst='kalimba', oct=1, on=['A3'], vel=65),
-     dict(type='mel', inst='marimba', oct=0, harm=-2, on=['B1'], vel=70),
-     dict(type='arp', inst='kalimba', grid='0.2.1.2.0.2.1.2.', low=52, vel=58, on=['A2']),
-     dict(type='comp', inst='guitar', grid='..x...x...x...x.', range=(55, 67), vel=60, len=0.3, on=['A2', 'B1', 'A3']),
-     dict(type='bass', inst='acbass', grid='R..R..F.R..R..A.', low=33, vel=100, on=ALL),
-     dict(type='drums', groove={'I': {'congalo': 'x..x......x..x..', 'shaker': 'o.x.o.x.o.x.o.x.'}, 'A1': JUNG, 'A2': JUNG, 'B1': JUNG2, 'A3': JUNG2}, fill={'congahi': '........x.x.x.x.', 'congalo': '............x.x.'}, crash=['B1'], vel=95)],
-    fight=[dict(type='drums', groove={'*': {'tomlo2': 'x..x..x.x..x..x.', 'tomlo': 'x..x..x.x..x..x.', 'congahi': 'x.xx.ox.x.xx.ox.'}}, vel=96)]))
-
-THEMES.append(T('town_canopy', 67, 'mixolydian', 96, 4, ['I', 'A1', 'B1', 'A2'],
-    {'I': '1 4 1 7', 'A': '1 4 1 7 1 4 5 1', 'B': '4 1 7 4 4 1 5 5'},
-    {'A': "3q. 2e 1q 5,q | 4q 6q 1'h | 5q. 6e 5q 3q | 7h 4h | 3q. 2e 1q 3q | 6q. 5e 4q 6q | 5q 7q 2'q 7q | 1h. rq",
-     'B': "1'q. 6e 4q 6q | 5h 3h | 7q. 1'e 2'q 7q | 1'h 6h | 1'q. 2'e 1'q 6q | 5q. 6e 5q 3q | 2q 5q 7q 5q | 5h. rq"},
-    [dict(type='mel', inst='flute', oct=0, on=['A1', 'A2'], vel=92),
-     dict(type='mel', inst='marimba', oct=1, on=B, vel=95),
-     dict(type='mel', inst='flute', harm=-2, on=['A2'], vel=60),
-     dict(type='arp', inst='marimba', grid='0.2.1.2.0.2.1.2.', low=50, vel=62, on=['A1', 'A2']),
-     dict(type='bass', inst='acbass', grid='R.....F.R.......', low=36, vel=95, on=ALL),
-     dict(type='drums', groove={'*': {'kick': 'x.......x.......', 'congalo': 'x.....o...x.....', 'congahi': '...o......o..o..', 'shaker': 'o.o.o.o.o.o.o.o.'}}, vel=82)]))
-
-# ------------------------------------------------------------ Amberfall Wolds
-THEMES.append(T('autumn', 62, 'dorian', 150, 3, ['I', 'A1', 'A2', 'B1', 'B2', 'A3', 'A4', 'B3'],
-    {'I': '1 7 1 7', 'A': '1 7 4 1 1 7 4 5', 'B': '3 7 4 1 3 7 5 1', 'F': '1 7 4 1'},
-    {'A': "1q 3q 5q | 4h 2q | 1q 6,q 4,q | 5,h. | 5q 3q 1q | 2q 4q 7q | 6q. 5e 4q | 5h.",
-     'B': "3'h 7q | 2'h 7q | 1'q 6q 4q | 5h 3q | 7q 3'q 2'q | 2'q. 1'e 7q | 5h 7q | 1'h."},
-    [dict(type='mel', inst='fiddle', oct=1, on=['A1', 'A3', 'B2'], vel=95),
-     dict(type='mel', inst='recorder', oct=1, on=['A2', 'A4', 'B1'], vel=90),
-     dict(type='mel', inst='fiddle', oct=1, harm=-2, on=['A4', 'B3'], vel=65),
-     dict(type='mel', inst='accordion', oct=1, on=['B3'], vel=85),
-     dict(type='comp', inst='mandolin', grid='x...o...o...', range=(55, 69), vel=80, on=ALL),
-     dict(type='pad', inst='accordion', range=(55, 67), vel=40, rhythm='x...........', on=['A2', 'B1', 'A4']),
-     dict(type='bass', inst='acbass', grid='R.......F...', low=33, vel=98, on=ALL),
-     dict(type='drums', groove={'I': {'kick': 'x...........'}, 'A1': WALTZ, 'A2': WALTZ, 'B1': WALTZ2, 'B2': WALTZ2, 'A3': WALTZ, 'A4': WALTZ2, 'B3': WALTZ2}, fill=WFILL, crash=['B1', 'A4'], vel=88)],
-    fight=[dict(type='drums', groove={'*': {'tomlo': 'x...x...x...', 'snare': '....x...x...', 'kick': 'x...........'}}, vel=96)]))
-
-THEMES.append(T('town_lantern', 65, 'ionian', 120, 3, ['I', 'A1', 'B1', 'A2', 'B2'],
-    {'I': '1 4 1 5', 'A': '1 4 5 1 1 4 2 5', 'B': '6 4 1 5 6 2 5 1'},
-    {'A': "1q 3q 5q | 6h 4q | 5q. 4e 2q | 3h. | 5q 1'q 7q | 6q 4q 6q | 6q 4q 2q | 5h 7,q",
-     'B': "6h 1'q | 1'q. 7e 6q | 5h 3q | 2h. | 3'q 2'q 1'q | 6q 4q 2q | 5q 7q 2'q | 1'h."},
-    [dict(type='mel', inst='recorder', oct=1, on=['A1', 'A2'], vel=92),
-     dict(type='mel', inst='violin', oct=1, on=B, vel=88),
-     dict(type='mel', inst='recorder', oct=1, harm=-2, on=['A2'], vel=60),
-     dict(type='comp', inst='lute', grid='x...o...o...', range=(52, 67), vel=82, on=ALL),
-     dict(type='pad', inst='accordion', range=(55, 67), vel=40, on=['B1', 'A2', 'B2']),
-     dict(type='bass', inst='acbass', grid='R.......F...', low=36, vel=95, on=ALL),
-     dict(type='drums', groove={'*': {'kick': 'x...........', 'tamb': '....o...o...'}}, vel=75, on=['B1', 'A2', 'B2'])]))
-
-# How hard each theme hits: its drums' level under the lead, in LU (the band dances in the
-# dance themes, keeps time in the marches, and stays out of the way where it should be quiet).
-BEAT = {'title': -4, 'meadow': -3, 'forest': -6, 'savanna': -3, 'dunes': -5, 'beach': -3, 'swamp': -5, 'volcanic': -3,
-        'snow': -9, 'graveyard': -9, 'crypt': -7, 'cave': -7, 'hold': -4, 'temple': -7, 'citadel': -3, 'boss': -2,
-        'town_village': -3, 'town_tents': -3, 'town_port': -3, 'town_stilts': -4, 'town_forge': -3, 'town_lodge': -8,
-        'town_oasis': -6, 'sky': -9, 'astral': -4, 'town_skyport': -9, 'jungle': -3, 'town_canopy': -6, 'autumn': -4,
-        'town_lantern': -8}
-for _t in THEMES: _t.beat = BEAT.get(_t.name, -5)
-
-BY_NAME = {t.name: t for t in THEMES}
+THEMES = [score(row) for row in BOOK.strip().splitlines()]
+BY_NAME = {t.name:t for t in THEMES}

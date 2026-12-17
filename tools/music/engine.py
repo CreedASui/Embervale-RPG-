@@ -21,7 +21,7 @@ import numpy as np
 
 PPQ = 480
 SR = 48000
-SF = '/usr/share/sounds/sf3/MuseScore_General_Full.sf3'
+SF = os.environ.get('EMBER_SF', '/usr/share/sounds/sf2/MuseScore_General_Full.sf2')
 
 MODES = {
     'ionian': [0, 2, 4, 5, 7, 9, 11], 'dorian': [0, 2, 3, 5, 7, 9, 10], 'phrygian': [0, 1, 3, 5, 7, 8, 10],
@@ -137,7 +137,7 @@ class Theme:
             if q == '' and acc != 0: third = 4
         iv = [0, third % 12 if third % 12 else 12, fifth % 12]
         if sev: iv.append(seventh % 12)
-        return root % 12, iv
+        return (self.key + root) % 12, iv
 
     # ------------------------------------------------------------ build
     def bar_list(self):
@@ -466,8 +466,8 @@ def build(T, fight=False):
 # ------------------------------------------------------------ audio
 def render_wav(midi_path, wav_path):
     subprocess.run(['fluidsynth', '-ni', '-q', '-r', str(SR), '-g', '0.35', '-F', wav_path,
-                    '-o', 'synth.polyphony=768', '-o', 'synth.reverb.room-size=0.72', '-o', 'synth.reverb.damp=0.35',
-                    '-o', 'synth.reverb.width=1.0', '-o', 'synth.reverb.level=0.8', '-o', 'synth.chorus.active=0',
+                    '-o', 'synth.dynamic-sample-loading=1', '-o', 'synth.polyphony=768', '-o', 'synth.reverb.room-size=0.72', '-o', 'synth.reverb.damp=0.35',
+                    '-o', 'synth.reverb.width=1.0', '-o', 'synth.reverb.level=0.55', '-o', 'synth.chorus.active=0',
                     SF, midi_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     import wave
     w = wave.open(wav_path, 'rb')
@@ -494,7 +494,9 @@ def lufs(a):
     b2, a2 = [1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621]
     y = lfilter(b2, a2, lfilter(b1, a1, a, axis=0), axis=0)
     blk, hop = int(0.4 * SR), int(0.1 * SR)
-    ms = np.array([np.mean(np.sum(y[i:i + blk] ** 2, axis=1)) for i in range(0, max(1, len(y) - blk), hop)])
+    power = np.cumsum(np.r_[0., np.einsum('ij,ij->i', y, y)])
+    starts = np.arange(0, max(1, len(y) - blk), hop)
+    ms = (power[np.minimum(len(y), starts + blk)] - power[starts]) / blk
     ms = ms[ms > 0]
     if not len(ms): return -70
     l = -0.691 + 10 * np.log10(ms)
@@ -521,7 +523,7 @@ def encode(a, path, kbps):
 
 TARGET_LUFS = -17.0
 # Each instrument's stem is set this many LU under the lead (drums by the theme's 'beat').
-ROLE_LEVEL = {'lead': 0.0, 'counter': -6.0, 'comp': -8.0, 'pad': -10.0, 'bass': -6.5, 'fx': -9.0}
+ROLE_LEVEL = {'lead': 0.0, 'counter': -6.0, 'comp': -8.0, 'pad': -9.0, 'bass': -9.0, 'fx': -9.0}
 
 
 def highpass(a, hz):
@@ -569,7 +571,7 @@ def mix(S, stems, beat_lu, L):
     return out, ref, rep
 
 
-def make(T, outdir, work, kbps=64, fight_kbps=40, preview=None):
+def make(T, outdir, work, kbps=128, fight_kbps=80, preview=None):
     os.makedirs(work, exist_ok=True)
     beat = 60.0 / T.bpm
     S, nbars = build(T)
@@ -581,7 +583,7 @@ def make(T, outdir, work, kbps=64, fight_kbps=40, preview=None):
     g = 10 ** ((TARGET_LUFS + T.gain - lufs(a)) / 20)
     main = soft_limit(a * g)
     ogg = encode(main, os.path.join(work, T.name + '.ogg'), kbps)
-    entry = {'sr': SR, 'loop': L, 'bpm': T.bpm, 'meter': T.meter, 'bars': nbars}
+    entry = {'sr': SR, 'loop': L, 'bpm': T.bpm, 'meter': T.meter, 'bars': nbars, 'key': T.key, 'mode': T.mode}
     data = {'main': base64.b64encode(open(ogg, 'rb').read()).decode()}
     if T.fight:
         F, fb = build(T, fight=True)

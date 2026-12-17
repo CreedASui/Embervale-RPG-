@@ -581,7 +581,7 @@ const MusicFiles = {
     };
     return Promise.all([one(d.main), d.fight ? one(d.fight) : null]).then(([main, fight]) => {
       if (main.duration < d.loop / d.sr - 0.25) throw new Error('short recording');
-      return { main, fight, loop: d.loop / d.sr, fightLoop: d.fightLoop ? d.fightLoop / d.sr : 0 };
+      return { main, fight, key: d.key, mode: d.mode, loop: d.loop / d.sr, fightLoop: d.fightLoop ? d.fightLoop / d.sr : 0 };
     });
   },
 };
@@ -953,7 +953,7 @@ const SFX = {
     const src = loop(R.main, R.loop, g);
     let fsrc = null, fg = null;
     if (R.fight) { fg = c.createGain(); fg.gain.value = 0; fg.connect(g); fsrc = loop(R.fight, R.fightLoop, fg); }
-    this.session = { name, T: TUNES[name] || TUNES.meadow, g, file: true, src, fsrc, fg, fightOn: false };
+    this.session = { name, T: R.mode ? R : TUNES[name] || TUNES.meadow, g, file: true, src, fsrc, fg, fightOn: false };
     MusicFiles.touch(name);
   },
   // the hall reverb's share of the music: the synthesized band's, or a trace under a recording

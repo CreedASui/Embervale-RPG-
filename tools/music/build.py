@@ -21,7 +21,7 @@ def lint(T):
             if not strong or d < 0.5: continue
             tok = chord_at((0, 0, 0, 0, prog[bar % len(prog)]), pos, T.meter)
             root, iv = T.chord_pcs(tok)
-            pc = (T.deg_midi(deg, octv, acc) - T.key) % 12
+            pc = T.deg_midi(deg, octv, acc) % 12
             if pc not in [(root + x) % 12 for x in iv]:
                 bad.append(f'{T.name}.{key} bar {bar + 1} beat {pos + 1:g}: degree {deg} over {tok}')
     return bad
