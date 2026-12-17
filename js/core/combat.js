@@ -120,6 +120,7 @@ function dealDamage(src, tgt, amt, school, o = {}) {
   for (const a of tgt.auras) {
     if (a.absorb > 0 && amt > 0) { const take = Math.min(a.absorb, amt); a.absorb -= take; amt -= take; absorbed += take; if (a.absorb <= 0) a.dur = 0; }
   }
+  if (absorbed && !o.dot && tgt.kind === 'player') SFX.play('block');
   if (amt <= 0) { ftext(tgt, 'Absorb', '#ffffff', 0.85, 'status'); return 0; }
   if (tgt.kind === 'player' && tgt.T) amt = talentOnHurt(tgt, src, amt, o);
   // the hero's last few hurts, for the death recap: who, with what (o.what, o.kind), and how much

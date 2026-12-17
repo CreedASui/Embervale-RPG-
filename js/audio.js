@@ -587,17 +587,18 @@ const MusicFiles = {
 };
 
 const SFX = {
-  ctx: null, enabled: true, musicOn: true, volume: 1, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
+  ctx: null, enabled: true, musicOn: true, musicLevel: 1, volume: 1, last: {}, noiseBuf: null, mood: 'meadow', ksCache: {},
   session: null, old: [], wantMood: null, wantT: 0, fight: false, beds: [], ambName: null, ambEv: {}, ambNext: {}, tOff: 0,
   det: 0, _pickT: -1e9, _ladder: 0, // det: cents added to every voice built while one sound plays (see play)
 
   init() {
     const s = Store.get('embervale.settings', {});
     this.enabled = s.sfx !== false; this.musicOn = s.music !== false;
+    this.musicLevel = Number.isFinite(s.musicLevel) ? clamp(s.musicLevel, 0, 1) : 1;
     this.volume = typeof s.volume === 'number' ? Math.max(0, Math.min(1, s.volume)) : 1;
   },
   // merged into what is kept there: the comfort switches (Settings in util.js) share the key
-  saveSettings() { Store.set('embervale.settings', Object.assign(storedSettings(), { sfx: this.enabled, music: this.musicOn, volume: this.volume })); },
+  saveSettings() { Store.set('embervale.settings', Object.assign(storedSettings(), { sfx: this.enabled, music: this.musicOn, musicLevel: this.musicLevel, volume: this.volume })); },
 
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -607,6 +608,7 @@ const SFX = {
       let c;
       try { c = new AC({ sampleRate: 48000 }); } catch (e) { c = new AC(); } // the recordings' own rate: no resampling
       this.build(c);
+      this.loadCombat();
     } catch (e) { this.ctx = null; }
   },
 
@@ -624,7 +626,7 @@ const SFX = {
     const fxSend = c.createGain(); fxSend.gain.value = 0.16; this.master.connect(fxSend); fxSend.connect(this.verb);
     this.sfxIn = c.createGain(); this.sfxIn.connect(this.master);
     this.amb = c.createGain(); this.amb.gain.value = 1.2; this.amb.connect(this.master);
-    this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicOn ? MUSIC_VOL : 0;
+    this.musicBus = c.createGain(); this.musicBus.gain.value = this.musicOn ? MUSIC_VOL * this.musicLevel : 0;
     const dry = c.createGain(); dry.gain.value = 0.8; this.musicBus.connect(dry); dry.connect(comp);
     const mSend = c.createGain(); mSend.gain.value = 0.45; this.musicBus.connect(mSend); mSend.connect(this.verb); this.mSend = mSend;
     const len = c.sampleRate * 4;
@@ -790,11 +792,55 @@ const SFX = {
   },
 
   // ------------------------------------------------------------ effects
+  // An audio sprite avoids opening a decoder on every strike. All offsets are
+  // in source frames so resampling by the browser leaves the cut points intact.
+  loadCombat() {
+    if (typeof document === 'undefined' || this.combatLoading || this.combatBank) return;
+    const script = document.createElement('script'), ctx = this.ctx;
+    this.combatLoading = true;
+    script.src = typeof MUSIC_PACKED === 'undefined' ? 'assets/combat.js' : 'combat.js';
+    script.onerror = () => { script.remove(); this.combatLoading = false; };
+    script.onload = async () => {
+      script.remove();
+      const data = window.EMBER_COMBAT;
+      delete window.EMBER_COMBAT;
+      try {
+        const raw = atob(data.opus), bytes = new Uint8Array(raw.length);
+        for (let i=0; i<raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        const buffer = await ctx.decodeAudioData(bytes.buffer);
+        if (Object.values(data.index).every(([start,n]) => (start+n)/data.rate <= buffer.duration))
+          this.combatBank = { buffer, index:data.index, rate:data.rate, turns:{} };
+      } catch (_) { /* The synthesized effects remain available without Opus. */ }
+      finally { this.combatLoading = false; }
+    };
+    document.head.appendChild(script);
+  },
+  combatCue(key, cents = 0) {
+    const bank = this.combatBank;
+    if (!bank || !bank.index[key]) return false;
+    if (!this.enabled || this.ctx.state !== 'running') return true;
+    const variants = key === 'hit' ? 3 : key === 'swing' || key === 'hurt' ? 2 : 1;
+    const turn = bank.turns[key] || 0;
+    bank.turns[key] = (turn+1) % variants;
+    const [start,len] = bank.index[turn ? key+(turn+1) : key];
+    const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+    src.buffer = bank.buffer;
+    src.playbackRate.value = 2 ** (cents / 1200);
+    gain.gain.value = key.startsWith('mat_') ? .24 : key === 'crit' ? .94 :
+      key === 'crit_spell' || key === 'kill' ? .45 : key === 'swing' || key === 'whiff' ? .52 : .75;
+    src.connect(gain); gain.connect(this.sfxIn);
+    src.start(this.now(), start/bank.rate, len/bank.rate);
+    return true;
+  },
   play(name) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = performance.now();
     if (this.last[name] && now - this.last[name] < 45) return;
     this.last[name] = now;
+    // An ability owns its release. Impacts still fire when the projectile lands.
+    if (this.combatBank && typeof AB_CTX !== 'undefined' && this.combatBank.index[AB_CTX] &&
+        /^(cast_|bow$|throw$|summon$|blink$|charge$|shift$|heal$)/.test(name)) return;
+    if (this.combatBank && this.combatBank.index[name] && this.combatCue(name, (VARY[name] || 28)*(2*Math.random()-1))) return;
     const r = SOUNDS[name];
     if (!r) return; // a name no sound has yet is quiet
     let det = (VARY[name] || 0) * (2 * Math.random() - 1);
@@ -832,12 +878,16 @@ const SFX = {
   duck(hold) {
     if (!this.ctx || !this.musicOn || !this.musicBus) return;
     const t = this.ctx.currentTime;
-    for (const [p, v] of [[this.musicBus.gain, MUSIC_VOL], [this.amb.gain, 1.2]]) {
+    for (const [p, v] of [[this.musicBus.gain, MUSIC_VOL * this.musicLevel], [this.amb.gain, 1.2]]) {
       p.cancelScheduledValues(t); p.setValueAtTime(p.value, t);
       p.setTargetAtTime(v * (p === this.amb.gain ? 0.5 : 0.35), t, 0.02); p.setTargetAtTime(v, t + hold, 0.25);
     }
   },
-  ability(ab) { const s = ABILITY_SFX[ab.id]; if (s) this.play(s); },
+  ability(ab) {
+    if (this.combatCue(ab.id, (Math.random() - .5) * 46)) return;
+    const s = ABILITY_SFX[ab.id];
+    if (s) this.play(s);
+  },
   // A swell while a spell is being cast, in the colour of its school.
   castStart(school, secs) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
@@ -872,8 +922,17 @@ const SFX = {
     this.musicOn = on;
     if (this.musicBus) { // a dip under a fanfare still on its way back must not undo this
       const g = this.musicBus.gain, t = this.ctx.currentTime;
-      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(on ? MUSIC_VOL : 0, t, 0.2);
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(on ? MUSIC_VOL * this.musicLevel : 0, t, 0.2);
       if (!on) { this.amb.gain.cancelScheduledValues(t); this.amb.gain.setValueAtTime(this.amb.gain.value, t); this.amb.gain.setTargetAtTime(1.2, t, 0.2); }
+    }
+    this.saveSettings();
+  },
+  setMusicLevel(v) {
+    this.musicLevel = clamp(v, 0, 1);
+    if (this.musicBus) {
+      const g = this.musicBus.gain, t = this.ctx.currentTime;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(this.musicOn ? MUSIC_VOL * this.musicLevel : 0, t, 0.04);
     }
     this.saveSettings();
   },

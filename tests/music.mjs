@@ -32,6 +32,28 @@ await page.mouse.click(5, 5);
 await page.evaluate(() => SFX.unlock());
 await page.waitForFunction(() => SFX.ctx && SFX.ctx.state === 'running', null, { timeout: 10000 });
 
+// Check every cue in the decoded buffer, its routing, and the two independent faders.
+await page.waitForFunction(() => !!SFX.combatBank, null, {timeout:30000});
+const effects = await page.evaluate(() => {
+  const {index, buffer, rate} = SFX.combatBank, samples = buffer.getChannelData(0);
+  const silent = Object.entries(index).filter(([, [start,len]]) => {
+    const a = Math.round(buffer.sampleRate*start/rate), b = Math.round(buffer.sampleRate*(start+len)/rate);
+    return !samples.subarray(a,b).some(v => Math.abs(v) > .01);
+  }).map(([id]) => id);
+  const ids = CLASS_ORDER.flatMap(cls => CLASSES[cls].abilities.map(ab => ab.id));
+  const missing = ids.filter(id => !index[id]);
+  SFX.ability(ABIL.m_fire);
+  SFX.play('hit'); SFX.play('crit'); SFX.play('block');
+  SFX.setMusicLevel(.37); SFX.setVolume(.82);
+  const kept = storedSettings();
+  SFX.setMusicLevel(1); SFX.setVolume(1);
+  return {silent,missing,total:Object.keys(index).length,skills:ids.length,played:Object.keys(SFX.combatBank.turns),
+    mix:kept.musicLevel === .37 && kept.volume === .82};
+});
+if (effects.silent.length || effects.missing.length || !effects.mix ||
+    !['m_fire','hit','crit','block'].every(key => effects.played.includes(key))) fail(JSON.stringify(effects));
+console.log(effects.total+' combat cues, '+effects.skills+' skill releases',effects);
+
 // the title theme, from its recording
 await page.waitForFunction(() => SFX.session && SFX.session.file && SFX.session.name === 'title', null, { timeout: 30000 })
   .catch(() => fail('the title theme did not start from its recording'));
