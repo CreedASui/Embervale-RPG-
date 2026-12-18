@@ -89,7 +89,32 @@ function bladeSweepAt(w, hand, turn, len) {
 
 const RACE_EYES = { human: '#4a6aa0', dwarf: '#5a4428', elf: '#2f9a78', gnome: '#7a40c0', orc: '#b83020', undead: null, minotaur: '#2a1a10', troll: '#d8a020' };
 const CAPE_COLOR = { warrior: '#7e2620', paladin: '#e6dcc0', hunter: '#3e5a2e', shaman: '#2a4a7a', rogue: '#3a2030', druid: '#5a4a26', mage: '#2a3a8a', priest: '#e8dfc4', warlock: '#2a1638' };
-const CAPE_CLASS = { warrior: 1, paladin: 1, hunter: 1, shaman: 1 }; // these wear one from their first plate or mail
+// Left-facing ornament on the trailing shoulder of a right-facing character.
+// Each cut includes its own transparent border. The joint is the lower right.
+const MANTLE_CUTS = {
+  warrior:[42,38,340,360], paladin:[449,27,327,372], hunter:[850,32,350,365],
+  rogue:[40,425,340,365], priest:[449,424,320,370], shaman:[845,428,362,366],
+  mage:[36,811,341,383], warlock:[424,812,350,384], druid:[830,806,370,385]
+};
+const mantleSheet = typeof Image === 'undefined' ? null : new Image();
+if (mantleSheet) {
+  mantleSheet.onload = () => {
+    _heroCache.clear(); clearPoseCache();
+    if (typeof kitRedrawBusts === 'function') kitRedrawBusts();
+    if (typeof UI !== 'undefined' && UI.dirty) UI.dirty();
+  };
+  mantleSheet.src = typeof MANTLE_DATA !== 'undefined' ? MANTLE_DATA : 'assets/ui/mantles.webp';
+}
+function drawMantle(ctx,L,H,x,y,tilt) {
+  const cut = MANTLE_CUTS[L.cls];
+  if (!cut || !L.crest || !mantleSheet || !mantleSheet.complete || !mantleSheet.naturalWidth) return;
+  const [sx,sy,w,h] = cut;
+  const size = H * [0,.20,.27,.36][L.crest];
+  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt);
+  ctx.drawImage(mantleSheet,sx,sy,w,h,-size*w/h,-size,size*w/h,size);
+  ctx.restore();
+}
+
 
 // Colour math is cached: tint() and tintA() parse hex strings, and a character
 // asks for the same few dozen tints every frame.
@@ -489,7 +514,11 @@ function drawHumanoid(ctx, L, P) {
   ctx.save();
   // ---- behind the body: cape, quiver, scarf ends, long hair
   twoRot();
-  if (L.cape && !P.dead) drawCape(ctx, L, { H, tw, shY, hipY, hunch, bob, air, flow, trim, q });
+  if (L.cape && !P.dead) {
+    const rank = L.outfitTier || q;
+    drawCape(ctx,L,{ H,tw,shY,hipY,hunch,bob,air,flow:flow + Math.max(0,rank-2)*H*.031,trim:TRIM[rank],q:rank });
+    if (L.crest) drawMantle(ctx,L,H,hunch*.6 - tw*.23,shY+H*.115,-.11 - flow*.012);
+  }
   if (scarf && !P.dead) drawScarfTails(ctx, scarf, hunch * 0.6 - tw * 0.18, shY - 1, H, flow);
   if (L.longHair && L.paintIndex == null && !L.helm && !L.hood && !L.hat) {
     const hp = heroHeadPos(L), r = hp.r;
@@ -848,7 +877,9 @@ function drawHumanoid(ctx, L, P) {
     ctx.save();
     if (twoLean && h) ctx.translate(h.sx - (hunch + (front ? tw * 0.05 : -tw * 0.08) + kArmX), h.sy - (shY + 3 + kArmY)); // on the turned trunk
     ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
-    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kwt)) shoulderArt(front, h); // sized with the trunk it sits on
+    // Keep the attachment on the upper arm as the plate grows.
+    const pauldronScale = [1,.84,.91,.98,1.04,1.10][L.outfitTier || 0];
+    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * pauldronScale * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kwt)) shoulderArt(front, h); // sized with the trunk it sits on
     ctx.restore();
   };
   const shoulderArt = (front, h) => {
@@ -1540,10 +1571,10 @@ if (locksSheet) {
 }
 // Crop in atlas pixels. Crown anchors are independent of ponytail length.
 const faceRects = [
-  [33,35,253,270],[333,44,276,264],[642,42,272,260],[966,56,269,247],
-  [18,330,273,289],[333,336,261,274],[623,333,314,283],[934,340,310,282],
-  [38,651,245,260],[334,651,273,264],[646,650,266,261],[970,665,258,245],
-  [22,949,269,278],[332,952,267,273],[621,955,313,272],[934,953,310,275],
+  [28,30,267,278],[327,38,289,272],[630,39,293,272],[958,51,283,259],
+  [14,324,286,299],[324,328,274,292],[611,329,326,295],[935,332,317,294],
+  [29,643,267,277],[325,647,292,274],[631,646,291,274],[960,658,282,262],
+  [17,943,285,291],[323,949,282,284],[611,952,325,282],[936,947,315,288],
 ];
 const beardSheet = typeof Image === 'undefined' ? null : new Image();
 if (beardSheet) {
@@ -2197,7 +2228,10 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   const iw = img.naturalWidth, ih = img.naturalHeight;
   const gx = grip[0] * iw, gy = grip[1] * ih, tx = grip[2] * iw, ty = grip[3] * ih;
   const vlen = Math.hypot(tx - gx, ty - gy);
-  const len = H * (WEAPON_LEN[w.sub] || 0.45);
+  // Preserve the grip spacing of bows, staves and two-handers.
+  const tier = typeof lookTierOf === 'function' ? lookTierOf(key) : 0;
+  const blade = ['sword','axe','dagger','mace'].includes(w.sub);
+  const len = H * (WEAPON_LEN[w.sub] || 0.45) * (blade ? [1,.90,.95,1,1.04,1.09][tier] : 1);
   const s = len / vlen;
   ctx.save();
   ctx.translate(hand.x, hand.y);
@@ -2214,7 +2248,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
     // (only faintly while it rests across the hips, so the light does not wash over the body)
     const bel = lookLight(key), bt = (P && P.t) || 0, held = bowAim(P) > 0.5 || castRaise(P) > 0.5;
     if (bel) { ctx.shadowColor = held ? bel : tintA(bel, 0.5); ctx.shadowBlur = held ? 8 + 4 * Math.sin(bt * 4.2) : 3; }
-    else if (w.q >= 3) { ctx.shadowColor = held ? QUALITY[w.q].color : tintA(QUALITY[w.q].color, 0.5); ctx.shadowBlur = held ? 7 + 5 * Math.sin(bt * 4) : 3; }
+    else if (w.q >= 3) { ctx.shadowColor = held ? QUALITY[w.q].color : tintA(QUALITY[w.q].color, 0.5); ctx.shadowBlur = held ? (w.q === 3 ? 3 : 6) + 1.5 * Math.sin(bt * 4) : 2; }
     ctx.drawImage(img, -gx * s, -gy * s, iw * s, ih * s);
     if (bel) { ctx.shadowBlur = 0; ctx.rotate(Math.PI / 2 + Math.atan2(ty - gy, tx - gx)); lookAura(ctx, lookElement(key), bel, 'bow', vlen * s, bt, held ? 1 : 0.5); }
     ctx.restore();
@@ -2256,7 +2290,7 @@ function drawWeapon(ctx, w, hand, H, P, back) {
   if (WEAPON_FLIP[key]) { const phi = Math.atan2(ty - gy, tx - gx); ctx.rotate(phi); ctx.scale(1, -1); ctx.rotate(-phi); }
   // rare and better weapons glow in their quality's colour, pulsing; epic and legendary ones sparkle at the tip
   const pt = (P && P.t) || 0;
-  if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = 7 + 5 * Math.sin(pt * 4); }
+  if (w.q >= 3) { ctx.shadowColor = QUALITY[w.q].color; ctx.shadowBlur = (w.q === 3 ? 3 : 6) + 1.5 * Math.sin(pt * 4); }
   // a fifth-tier look glows in its own element instead, and carries a little of it in the air
   const el = lookLight(key);
   if (el) { ctx.shadowColor = el; ctx.shadowBlur = 8 + 4 * Math.sin(pt * 4.2); }

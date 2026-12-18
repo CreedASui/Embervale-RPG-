@@ -72,10 +72,16 @@ function lookForPlayer(p) {
   // facial hair: the chosen style, or the race's own (a dwarf man's full beard); null for a bare face
   L.fhair = typeof facialHairOf === 'function' ? facialHairOf(p.race, p.facialHair, L.fem) : L.beard && !L.fem ? 'full' : null;
   L.beard = !!L.fhair;
-  // warriors, dawnknights, hunters and stormcallers wear a cape over plate or mail; any class gets one with a rare or better chest piece
-  if (e.chest && CAPE_COLOR[p.cls] && (CAPE_CLASS[p.cls] ? e.chest.sub === 'plate' || e.chest.sub === 'mail' || e.chest.q >= 3 : e.chest.q >= 3)) {
+  // Read the displayed chest, including saved wardrobe looks. A new weapon or
+  // a level-up alone should never replace the silhouette of an existing outfit.
+  const chest = e.chest;
+  const tier = chest ? chest.lt || lookTier(chest) : 0;
+  L.outfitTier = tier;
+  if (tier >= 2 && CAPE_COLOR[p.cls]) {
     L.cape = CAPE_COLOR[p.cls];
-    if (p.cls === 'rogue') L.capeLen = 'short';
+    if (tier === 2 || p.cls === 'rogue') L.capeLen = 'short';
+    // Fine, epic, legendary. A class crest belongs to the chest, never the helm.
+    L.crest = tier === 5 ? 3 : tier === 4 ? (chest.q >= 4 ? 2 : 1) : 0;
   }
   const pieceQ = (it) => (it ? it.q || 0 : 0);
   L.pq = { head: pieceQ(e.head), chest: pieceQ(e.chest), legs: pieceQ(e.legs), hands: pieceQ(e.hands), feet: pieceQ(e.feet) };

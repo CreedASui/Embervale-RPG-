@@ -31,7 +31,7 @@ const PRELOAD_IDLE_MS = 60000; // and only for a minute: what has not come by th
 // The interface paintings (assets/ui) the stylesheet and the windows use, decoded ahead where they are
 // separate files (the single-page build carries them inside the page already).
 const PRELOAD_UI = [
-  'ancestry', 'archetypes', 'faces', 'locks', 'beards',
+  'ancestry', 'archetypes', 'faces', 'locks', 'beards', 'mantles',
   'bar_hp', 'bar_mp', 'bar_track', 'bar_track2', 'big', 'big_gem', 'btn', 'btn_gold', 'btn_gold_hover', 'btn_off', 'card',
   'cast_fill', 'check_off', 'check_on', 'close', 'gm_banner', 'gm_close', 'gm_close_down', 'gm_divider', 'gm_fill', 'gm_gbtn',
   'gm_gbtn_hover', 'gm_gbtn_off', 'gm_knob', 'gm_mbtn', 'gm_mbtn_down', 'gm_mbtn_hover', 'gm_mbtn_off', 'gm_panel', 'gm_portrait',

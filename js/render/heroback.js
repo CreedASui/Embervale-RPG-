@@ -323,7 +323,9 @@ function drawHumanoidBack(ctx, L, P) {
   const hemSway = -cs * 2.4 * u;
   if (L.cape) {
     const short = L.capeLen === 'short';
-    drawCapeBack(ctx, L, { sw, shY, hipY, hem: short ? hipY + H * 0.1 : -H * 0.23, sx: hemSway, q, trim, cls, u, short });
+    const rank = L.outfitTier || q;
+    if (L.crest) drawMantle(ctx,L,H,-sw*.08,shY+H*.11,-.12);
+    drawCapeBack(ctx, L, { sw, shY, hipY, hem: short ? hipY + H * 0.1 : -H * 0.23, sx: hemSway, q:rank, trim:TRIM[rank], cls, u, short });
   } else if (robe && !L.hood) {
     // the robe's hood, down on the back
     const hood = () => { ctx.beginPath(); ctx.moveTo(-sw * 0.3, shY - 1 * u); ctx.quadraticCurveTo(-sw * 0.42, shY + th * 0.34, 0, shY + th * 0.5); ctx.quadraticCurveTo(sw * 0.42, shY + th * 0.34, sw * 0.3, shY - 1 * u); ctx.quadraticCurveTo(0, shY + 3 * u, -sw * 0.3, shY - 1 * u); ctx.closePath(); };
