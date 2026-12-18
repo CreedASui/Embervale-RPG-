@@ -85,15 +85,11 @@ for (const k in KIT_LOOKS) KIT_POOL[k] = KIT_LOOKS[k].concat((KIT_MORE[k] || [])
 
 // The painted set an armour piece belongs to: by its armour type and how fine it may look
 // (lookTier in js/data/items.js), the same one every time for the same item. it.kit names one outright
-// (a look kept in the wardrobe remembers the outfit it was found in). lead: the outfit the chest is worn
-// as (heroKitLook); a piece of the new outfits (kv) of the chest's armour type and look tier wears that
-// outfit too, its painted style or not, so the hero is dressed in one matched set and a new chest brings a
-// new outfit. A piece made before the new outfits keeps the one it always had.
-function kitIdFor(it, lead) {
+// (a look kept in the wardrobe remembers the outfit it was found in).
+function kitIdFor(it) {
   if (!it || !KIT_TYPES[it.sub] || !KIT_SLOTS.includes(it.slot)) return null;
   if (it.kit && KIT_DATA[it.kit] && it.kit.startsWith(it.sub)) return it.kit;
   const tier = it.lt || (typeof lookTier === 'function' ? lookTier(it) : 1);
-  if (it.kv && lead && KIT_DATA[lead] && lead.startsWith(it.sub + tier) && /^[a-z]*$/.test(lead.slice(it.sub.length + 1)) && KIT_DATA[lead].p[KIT_PIECE[it.slot]]) return lead;
   const st = /^[a-z]+_([a-z]+)([57])$/.exec(it.look || '');
   if (st && st[1] === it.sub) { const id = it.sub + tier + KIT_STYLE[it.sub][st[2] === '5' ? 0 : 1]; if (KIT_DATA[id]) return id; }
   const pool = (it.kv ? KIT_POOL : KIT_LOOKS)[it.sub + tier];
@@ -107,9 +103,9 @@ function kitIdFor(it, lead) {
 // the paintings: g.<slot> the material, L.kt.<slot> its trim.
 function heroKitLook(L, e, g) {
   let kit = null, kt = null;
-  const lead = kitIdFor(e.chest) || kitIdFor(e.legs); // the chest leads the outfit (the legs, with no chest)
+  // Resolve each slot independently so a new chest cannot repaint the other items.
   for (const slot of KIT_SLOTS) {
-    const id = kitIdFor(e[slot], lead);
+    const id = kitIdFor(e[slot]);
     if (!id) continue;
     (kit || (kit = {}))[slot] = id;
     const d = KIT_DATA[id], c = d.c, k = slot === 'head' ? c.helm : slot === 'chest' ? c.torso : slot === 'legs' ? c.thigh : slot === 'hands' ? c.fore : c.shin;

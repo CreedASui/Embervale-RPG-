@@ -732,7 +732,7 @@ for (const [id, m] of Object.entries(MOBS)) if (m.xp && !m.rare) {
   // and fires the moment it can; an earlier one is refused; a waiting press is dropped after 1.1 s or by a stun
   const step = (h, s) => { for (let i = 0; i < Math.round(s * 60); i++) { h.hp = h.st.maxHp; C.updatePlayer(h, 1 / 60); Game.t += 1 / 60; } };
   Game.ropes = []; Game.plats = [];
-  p = hero('warrior'); Game.units = []; p.ranks.w_slam = 1; p.talents.sk_w_slam = 1; const slam = C.ABIL.w_slam;
+  p = hero('warrior'); Game.units = []; mob(p); p.ranks.w_slam = 1; p.talents.sk_w_slam = 1; const slam = C.ABIL.w_slam;
   p.res = 100; p.cds.w_slam = 0.3; C.useAbility(p, slam);
   if (p.queued !== slam) err('queue: a press 0.3 s before the cooldown ends waits');
   step(p, 0.75); // the cooldown, then the slam's leap to its landing (js/data/moves.js)
@@ -3761,8 +3761,7 @@ for (const [id, m] of Object.entries(MOBS)) {
   if (!W.wardrobeLearn(hero, piece('plate1iron')) || !W.wardrobeLearn(hero, piece('plate1scrap')) || Object.keys(looks).length !== 3) err('finding another outfit of a kept icon adds a look');
   if (W.wardrobeLearn(hero, piece('plate1iron')) || Object.keys(looks).length !== 3) err('an outfit found again is not a new look');
   if (!/class="wd-kit" style="background:#[0-9a-f]{6};border-color:#[0-9a-f]{6}"/.test(W.kitSwatch(sa)) || W.kitSwatch({ slot: 'chest', sub: 'plate' }) || W.kitSwatch({ slot: 'weapon', sub: 'sword', kit: 'nosuchkit' })) err('a wardrobe cell shows which outfit its look is');
-  // the chest leads the outfit: the hero's new pieces of the chest's armour type and look tier wear its
-  // outfit, painted style or not, so a full set is one matched outfit; a named outfit (a wardrobe look) still wins
+  // Every worn item must retain the same artwork as its own wardrobe preview.
   let one = 0, sets = 0;
   for (const sub of ['cloth', 'leather', 'mail', 'plate']) for (let l = 1; l <= 30; l++) for (const q of [1, 2, 3, 4]) for (let i = 0; i < 6; i++) {
     const e = {}; let t0 = 0, same = true;
@@ -3773,14 +3772,14 @@ for (const [id, m] of Object.entries(MOBS)) {
     }
     if (!same) continue;
     const L = { helm: '#111111' }; K.heroKitLook(L, e, {});
-    const ids = new Set(Object.values(L.kit || {}));
-    sets++; if (ids.size === 1 && ids.has(K.kitIdFor(e.chest))) one++; else err(`a full ${sub} set of look tier ${t0} is worn as ${[...ids].join(', ')}`);
-    if (L.kit.chest !== K.kitIdFor(e.chest)) err('the chest wears its own outfit');
+    sets++;
+    if (Object.keys(e).every(slot => L.kit[slot] === K.kitIdFor(e[slot]))) one++;
+    else err('an equipped item lost its own look in a mixed set');
   }
-  if (sets < 200 || one !== sets) err(`full sets worn as one outfit: ${one} of ${sets}`);
+  if (sets < 200 || one !== sets) err(`outfits with independent slot art: ${one} of ${sets}`);
   const pc = (slot, extra) => Object.assign({ kind: 'equip', slot, sub: 'plate', q: 2, ilvl: 3, name: 'Piece ' + slot, kv: 1, lt: 1 }, extra);
   let L = {}; K.heroKitLook(L, { chest: pc('chest', { kit: 'plate1scrap' }), head: pc('head', { kit: 'plate1iron' }), legs: pc('legs'), feet: pc('feet', { kv: 0, name: 'Old Boots' }), hands: pc('hands', { lt: 2 }) }, {});
-  if (L.kit.chest !== 'plate1scrap' || L.kit.legs !== 'plate1scrap') err('a new piece wears the outfit the chest is worn as');
+  if (L.kit.chest !== 'plate1scrap' || L.kit.legs !== K.kitIdFor(pc('legs'))) err('a new piece keeps its artwork');
   if (L.kit.head !== 'plate1iron') err('a piece that names its outfit keeps it under another chest');
   if (L.kit.feet !== K.kitIdFor(pc('feet', { kv: 0, name: 'Old Boots' }))) err('a piece made before the new outfits keeps its own outfit');
   if (!L.kit.hands.startsWith('plate2')) err('a piece of another look tier keeps an outfit of its own tier');
@@ -3789,9 +3788,9 @@ for (const [id, m] of Object.entries(MOBS)) {
   L = {}; K.heroKitLook(L, { chest: pc('chest', { kit: 'plate1iron', lt: 3 }), legs: pc('legs', { lt: 3, look: 'legs_plate5' }) }, {});
   if (L.kit.legs !== 'plate3ember') err('a piece in a painted style wears its style under a chest of another tier\'s outfit');
   L = {}; K.heroKitLook(L, { chest: pc('chest', { lt: 3, look: 'chest_plate7' }), legs: pc('legs', { lt: 3, look: 'legs_plate5' }), head: pc('head', { lt: 3 }) }, {});
-  if (L.kit.chest !== 'plate3sun' || L.kit.legs !== 'plate3sun' || L.kit.head !== 'plate3sun') err('a chest in a painted style dresses the hero in its style');
+  if (L.kit.chest !== 'plate3sun' || L.kit.legs !== 'plate3ember' || L.kit.head !== K.kitIdFor(pc('head',{lt:3}))) err('a chest changed the legs or helm');
   L = {}; K.heroKitLook(L, { legs: pc('legs', { kit: 'plate1iron' }), feet: pc('feet') }, {});
-  if (L.kit.feet !== 'plate1iron') err('with no chest, the legs lead the outfit');
+  if (L.kit.feet !== K.kitIdFor(pc('feet'))) err('the legs changed the boots');
 }
 
 // The Amberfall Wolds (js/data/zone_amberfall.js, js/data/zone_amberfall_dress.js): between the coast and

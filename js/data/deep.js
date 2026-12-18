@@ -23,7 +23,7 @@ const DEEP = {
       id: 'w_arc', name: 'Sundering Arc', icon: ['sword', '#e09040', '#301808'], cost: 20, cd: 8, range: 'melee', school: 'physical',
       desc: (c) => `Sweep your weapon in a wide arc: weapon damage plus ${R(10 + 3 * rl(c))} to every enemy in front of you, and they take ${tal(c, 'w_arcm') ? 20 : 10}% more physical damage for 8 sec.`,
       run: (c) => {
-        const hit = enemiesNear(c, c.x + c.facing * 50, 105);
+        const hit = foesAhead(c, 155);
         for (const e of hit) { meleeStrike(c, e, { bonus: 10 + 3 * rl(c), noRage: true }); addAura(e, { id: 'sunder', name: 'Sundered', dur: 8, debuff: 1, mods: { taken: tal(c, 'w_arcm') ? 1.2 : 1.1 }, icon: ['sword', '#e09040', '#301808'] }, c); }
         if (tal(c, 'w_arcm') && hit.length) c.res = Math.min(c.st.maxRes, c.res + 5 * hit.length);
         shake(3); return true;
@@ -35,6 +35,7 @@ const DEEP = {
       desc: (c) => `Spin into a cyclone of steel: 3 strikes over 1.2 sec, each dealing ${R(6 + 2.4 * rl(c) + c.st.ap * 0.08)} to every enemy around you.${tal(c, 'w_cyclm') ? ' Each enemy struck heals you for 1.5% of your maximum health.' : ''}`,
       run: (c) => {
         for (let i = 0; i < 3; i++) setTimeout0(i * 0.4, () => {
+          if (!canAct(c)) return;
           for (const e of enemiesNear(c, c.x, 110)) { spellDamage(c, e, 6 + 2.4 * rl(c) + c.st.ap * 0.08, 'physical', { canCrit: true, melee: true }); if (tal(c, 'w_cyclm')) healUnit(c, c, c.st.maxHp * 0.015, { hot: true }); }
         });
         return true;
@@ -117,9 +118,9 @@ const DEEP = {
       id: 'h_gale', name: 'Piercing Gale', icon: ['arrow', '#80e0ff', '#103040'], cost: mc(16, 4), cd: 9, range: 460, school: 'physical',
       desc: (c) => `Loose an arrow wrapped in a gale that pierces every enemy in a line for ranged damage plus ${R(10 + 3.5 * rl(c))}.${tal(c, 'h_galem') ? ' The gale throws back every enemy it hits and carries you a long step away.' : ''}`,
       run: (c, t) => {
-        const x0 = c.x, dir = c.facing, gale = tal(c, 'h_galem'); // the line runs from where the arrow was loosed
+        const x0 = c.x, lane = footY(t), dir = c.facing, gale = tal(c, 'h_galem'); // the line runs from where the arrow was loosed
         fireProjectile(c, t, 'arrow', () => {
-          for (const e of Game.units) if (e.alive && isHostile(c, e) && (e.x - x0) * dir > -10 && Math.abs(e.x - x0) <= 470 && sameLevel(c, e)) {
+          for (const e of Game.units) if (e.alive && isHostile(c, e) && (e.x - x0) * dir >= 0 && Math.abs(e.x - x0) <= 460 && levelWith(e, lane)) {
             rangedStrike(c, e, { bonus: 10 + 3.5 * rl(c) });
             if (gale && e.alive && e.rank !== 'boss') shoveX(e, dir * 60); // Gale Mastery
           }
@@ -168,7 +169,7 @@ const DEEP = {
       id: 'r_cuts', name: 'Hundred Cuts', icon: ['dagger', '#e0e0f0', '#303040'], cost: 45, cd: 10, range: 'melee', school: 'physical',
       desc: (c) => `A blur of steel: 5 quick strikes for 45% weapon damage each. Awards 2 combo points${tal(c, 'r_cutsm') ? ', and 1 more for every strike that lands a critical hit' : ''}.`,
       run: (c, t) => {
-        for (let i = 0; i < 5; i++) setTimeout0(i * 0.1, () => meleeStrike(c, t, { mult: 0.45 })); // Thousand Cuts: talentAfterHit
+        for (let i = 0; i < 5; i++) setTimeout0(i * 0.1, () => { if (canAct(c) && t.alive && inMelee(c,t)) meleeStrike(c, t, { mult: 0.45 }); }); // Thousand Cuts: talentAfterHit
         addCombo(c, 2); return true;
       } },
       passive: { id: 'r_flow', name: 'Blade Flow', max: 2, icon: ['swirl', '#d0d0e0', '#202030'], fx: { haste: 0.05, energy: 0.05 }, desc: (r) => `+${5 * r}% attack speed and ${5 * r}% faster Energy.` },
@@ -177,7 +178,11 @@ const DEEP = {
       id: 'r_fang', name: 'Duskfang', icon: ['moon', '#9060e0', '#200840'], cost: 30, cd: 12, range: 300, school: 'shadow',
       desc: (c) => `Step through the shadows behind the target and bite: weapon damage plus ${R(10 + 3 * rl(c))}, always a critical strike. Awards 2 combo points.`,
       run: (c, t) => {
-        c.x = clamp(t.x - t.facing * (reach(c, t) - 6), 20, WORLD_W - 20); c.facing = t.x > c.x ? 1 : -1;
+        const from = c.x;
+        c.x = t.x; c.y = c.gy = footY(t); c.air = false; c.vy = 0; c.climb = null;
+        shoveX(c, -t.facing * (reach(c,t)-6));
+        c.facing = t.x > c.x ? 1 : -1;
+        spawnFx('dash',from,c.y,{tx:c.x});
         const dmg = rand(c.st.wmin, c.st.wmax) + (c.st.ap / 14) * c.st.wspd + 10 + 3 * rl(c);
         dealDamage(c, t, dmg, 'physical', { melee: true, crit: true });
         addCombo(c, tal(c, 'r_fangm') ? 3 : 2);
@@ -239,9 +244,10 @@ const DEEP = {
       mastery: { id: 'ss_headm', name: 'Squall Line', icon: ['bolt', '#ffffff', '#304070'], fx: { ss_headm: 1 }, desc: () => 'While your Thunderhead rumbles overhead (4 sec), Lightning Bolt and Skyfall Chain cast instantly and cost no mana.', abs: ['s_bolt', 's_fork'] } },
     { tree: 'enh', spell: {
       id: 's_tempest', name: 'Tempest Blades', icon: ['swirl', '#90e0c0', '#103020'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'nature',
-      desc: (c) => `Three blades of wind and lightning cut the target: weapon damage plus ${R(5 + 2 * rl(c))} each${tal(c, 'ss_tempm') ? ', and each has a 30% chance to discharge lightning' : ''}.`,
+      desc: (c) => `Three blades of wind and lightning cut the target: 60% weapon damage plus ${R(5 + 2 * rl(c))} each${tal(c, 'ss_tempm') ? ', and each has a 30% chance to discharge lightning' : ''}.`,
       run: (c, t) => {
         for (let i = 0; i < 3; i++) setTimeout0(i * 0.15, () => {
+          if (!canAct(c) || !t.alive || !inMelee(c,t)) return;
           meleeStrike(c, t, { mult: 0.6, bonus: 5 + 2 * rl(c) });
           if (tal(c, 'ss_tempm') && Math.random() < 0.3) spellDamage(c, t, 5 + 2 * rl(c) + c.st.sp * 0.2, 'nature');
         });
@@ -254,8 +260,8 @@ const DEEP = {
       desc: (c) => `A wave crashes out from you: you are healed for ${R(18 + 6.5 * rl(c) + c.st.sp * 0.7)}, and enemies in front of you are pushed back and slowed by 50% for 4 sec.`,
       run: (c) => {
         healUnit(c, c, 18 + 6.5 * rl(c) + c.st.sp * 0.7);
-        for (const e of enemiesNear(c, c.x + c.facing * 60, 110)) {
-          e.x = clamp(e.x + c.facing * 70, 20, WORLD_W - 20);
+        for (const e of foesAhead(c, 170)) {
+          if (e.rank !== 'boss') shoveX(e, c.facing * 70);
           addAura(e, { id: 'slow_tide', name: 'Drenched', dur: 4, debuff: 1, mods: { speed: 0.5 }, icon: ['drop', '#40b0ff', '#082040'] }, c);
           if (tal(c, 'ss_tidem')) spellDamage(c, e, 8 + 3 * rl(c) + c.st.sp * 0.3, 'nature');
         }
@@ -381,7 +387,7 @@ const DEEP = {
       id: 'd_maul', name: 'Ancient Maul', icon: ['paw', '#b08040', '#302008'], cost: mc(16, 3), cd: 8, range: 'melee', school: 'physical', inForm: true,
       desc: (c) => `A huge swipe of bark and claw: weapon damage plus ${R(10 + 3.5 * rl(c))} to every enemy in front of you${tal(c, 'd_maulm') ? ', and you are healed for 3% of your maximum health per enemy struck' : ''}. Keeps you in Elderbark Form.`,
       run: (c) => {
-        const hit = enemiesNear(c, c.x + c.facing * 50, 100);
+        const hit = foesAhead(c, 150);
         for (const e of hit) meleeStrike(c, e, { bonus: 10 + 3.5 * rl(c) });
         if (tal(c, 'd_maulm')) healUnit(c, c, c.st.maxHp * 0.03 * hit.length, { hot: true });
         shake(3); return true;

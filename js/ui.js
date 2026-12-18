@@ -259,7 +259,7 @@ const UI = {
       <div class="panel cr-right">
         <div class="cr-h">Appearance</div>
         ${row('body', 'Body')}${palette('skin', 'Skin tone')}${palette('hair', 'Hair colour')}${row('style', 'Hairstyle')}${row('facial', 'Facial hair')}
-        <div class="cr-tools"><button class="gbtn" id="cr-default">Painted look</button><button class="gbtn cr-rand" id="c-rand">Randomize</button></div>
+        <div class="cr-tools"><button class="gbtn" id="cr-default">Reset look</button><button class="gbtn cr-rand" id="c-rand">Randomize</button></div>
         <div class="cr-status"></div>
         <input id="c-name" maxlength="14" placeholder="Name your hero" autocomplete="off" spellcheck="false">
         <div class="cr-btns"><button class="gbtn" id="c-back">Back</button><button class="gbtn gold" id="c-ok">Create hero</button></div>
@@ -272,7 +272,7 @@ const UI = {
     for (let i = 0; i < Math.max(...fr.map((x) => x.length)); i++) for (const col of fr) {
       const r = col[i];
       if (!r) { races.appendChild(h('<div></div>')); continue; }
-      const b = h(`<button class="pick" data-r="${r}"><i class="ancestry" style="background-position:${RACE_ORDER.indexOf(r)%4*100/3}% ${Math.floor(RACE_ORDER.indexOf(r)/4)*100}%"></i><span class="pk-name">${RACES[r].name}</span></button>`);
+      const b = h(`<button class="pick" data-r="${r}"><canvas width="96" height="96" class="ancestry"></canvas><span class="pk-name">${RACES[r].name}</span></button>`);
       b.onclick = () => {
         // horns and hair are different lists, and a minotaur has fewer facial styles: keep what still fits
         const keep = (list, i, to) => Math.max(0, to.findIndex(([k]) => k === list[i][0]));
@@ -319,6 +319,13 @@ const UI = {
     };
     const refresh = () => {
       races.querySelectorAll('.pick').forEach((b) => b.classList.toggle('sel', b.dataset.r === st.race));
+      for (const icon of races.querySelectorAll('canvas.ancestry')) {
+        const race = icon.parentElement.dataset.r, R = RACES[race];
+        const look = lookForPlayer({race, cls:st.cls, body:st.body, skin:R.skins[0], hair:R.hairs[0], equip:{}});
+        const g = icon.getContext('2d');
+        g.clearRect(0,0,96,96);
+        drawHeroHead(g, look, 46, 46, look.horns ? 27 : 33, {t:0});
+      }
       classes.querySelectorAll('.pick').forEach((b) => b.classList.toggle('sel', b.dataset.c === st.cls));
       const R = RACES[st.race], C = CLASSES[st.cls], F = FACTIONS[R.faction];
       st.skin %= R.skins.length; st.hair %= R.hairs.length; st.style %= stylesFor(st.race).length; st.facial %= facialFor(st.race).length;
@@ -336,10 +343,16 @@ const UI = {
       // the race's own facial hair is named for what it shows
       const fl = facialFor(st.race), fh = st.facial ? fl[st.facial][0] : facialHairOf(st.race, 'default', st.body === 'f') || 'none';
       val('style', stylesFor(st.race)[st.style][1]); val('facial', fl.find(([x]) => x === fh)[1]);
-      $('.cr-status', el).textContent = st.skin || st.hair || st.style || st.facial ? 'Custom look · individual features' : 'Painted look · change features to customize';
+      $('.cr-status', el).textContent = 'Choose Face for a closer look';
       this.preview = { race: st.race, cls: st.cls, skin: R.skins[st.skin], hair: R.hairs[st.hair], hairStyle: stylesFor(st.race)[st.style][0], facialHair: facialFor(st.race)[st.facial][0], body: st.body, level: 1, equip: starterGear(st.cls), screen: F.start };
     };
     refresh();
+    // A WebView can report dimensions before the atlas has decoded.
+    for (const sheet of [faceSheet,locksSheet,beardSheet]) {
+      if (sheet && !sheet.complete) sheet.addEventListener('load', () => {
+        if (el.isConnected && this.createState === st) refresh();
+      }, {once:true});
+    }
     setTimeout(() => { try { if (!Input.touch) name.focus(); } catch (e) { /* ignore */ } }, 50);
   },
 
@@ -399,15 +412,16 @@ const UI = {
     const elapsed = t - (st.start || 0), phase = (elapsed % 1.65) / 0.82;
     const magic = fight && CLASSES[pv.cls].start.weapon === 'staff';
     if (face) {
-      const hp = heroHeadPos(L), zoom = 65 / hp.r;
+      const hp = heroHeadPos(L), zoom = (L.horns || FH_LONG[L.fhair] ? 44 : 53) / hp.r;
       ctx.beginPath(); ctx.arc(0, -120, 114, 0, TAU); ctx.clip();
       ctx.fillStyle = '#101927'; ctx.fillRect(-120,-240,240,240);
-      ctx.translate(0,-140); ctx.scale(zoom,zoom); ctx.translate(-2,-hp.y);
+      ctx.translate(0,-146); ctx.scale(zoom,zoom); ctx.translate(-2,-hp.y);
     } else ctx.scale(sc, sc);
     drawHumanoid(ctx, L, { t, walk: elapsed * 8, moving: run, atk: fight && !magic && phase < 1 ? phase : -1,
       combo: Math.floor(elapsed / 1.65) % 3, cast: magic, aim: magic ? Math.sin(Math.PI * phase / 2) ** 2 : 0,
       castColor: col, ranged: pv.cls === 'hunter' });
     ctx.restore();
+    if (face) { ctx.restore(); return; }
     // embers drift up around the hero
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 26; i++) {
@@ -689,7 +703,9 @@ const UI = {
       b.classList.toggle('nores', p.res < (inst && inst.free ? 0 : playerCost(p, ab)) && !(ab.toggle && p.form));
       b.classList.toggle('active', (ab.toggle && p.form === 'bear') || (ab.id === 'r_shroud' && hasFlag(p, 'stealth')) || (p.cast && p.cast.ab === ab));
       const far = p.target && p.target.alive && ab.range && ab.range !== 0 && checkRange(p, ab, p.target);
-      b.classList.toggle('far', !!far);
+      const radius = CONTACT_RADIUS[ab.id];
+      const empty = radius && !enemiesNear(p,p.x,radius,1).length;
+      b.classList.toggle('far', !!(far || empty));
       b.classList.toggle('queued', p.queued === ab); // pressed early: it fires the moment it can
     }
     for (const b of hud.querySelectorAll('#wheel .wh-pot')) {
@@ -884,20 +900,22 @@ const UI = {
   },
 
   // The quests in the tracker: those ready to hand in first, then those whose work is on this screen
-  // (a creature here they need, or a place to search), then the rest, nearest first. Under each name one
-  // dim line points the way (questStep); a phone shows the three that matter most.
+  // (a creature here they need, or a place to search), then the rest, nearest first. Show the next task only. Tap for the full journal.
   renderTracker() {
     const p = Game.player;
     const el = $('#tracker', this.hud);
     const ids = Object.keys(p.quests);
     if (!ids.length) { if (el._html !== '') el.innerHTML = el._html = ''; return; }
-    const cap = Input.touch ? 3 : 6;
-    const html = trackerOrder(p).slice(0, cap).map((id) => {
-      const q = QUESTS[id], st = p.quests[id];
-      const done = questIsComplete(p, q);
-      const lines = q.obj ? q.obj.map((o, i) => `<div class="tq-o ${st.prog[i] >= o.n ? 'ok' : ''}" data-o="${id}:${i}">- ${escapeHTML(objLabel(o))}: ${st.prog[i]}/${o.n}</div>`).join('') : `<div class="tq-o">- Speak to ${escapeHTML(NPCS[q.to].name)}</div>`;
-      return `<div class="tq ${done ? 'done' : ''}"><div class="tq-n">${escapeHTML(q.name)}${done ? ' (Complete)' : ''}</div>${this.questWay(p, q)}${done && q.obj ? `<div class="tq-o ok">Return to ${escapeHTML(NPCS[questFinisher(q)].name)}</div>` : lines}</div>`;
-    }).join('') + (ids.length > cap ? `<div class="tq-o dim">+${ids.length - cap} more${Input.touch ? '' : ' (L)'}</div>` : '');
+    const id = ids.find(k => p.quests[k].pinned) || trackerOrder(p)[0], q = QUESTS[id], st = p.quests[id];
+    const i = questOpenObj(p,q);
+    const o = i < 0 ? null : q.obj[i];
+    const label = o ? objLabel(o) : (q.obj ? 'Return to ' : 'Speak to ') + NPCS[questFinisher(q)].name;
+    const count = o ? (st.prog[i] || 0) + '/' + o.n : '✓';
+    const way = this.questWay(p,q,true);
+    const html = `<button type="button" class="tq${o ? '' : ' done'}" aria-label="Open quest log · ${escapeHTML(q.name)}">
+      <span class="tq-o" data-o="${id}:${i}"><span>${escapeHTML(label)}</span><b>${count}</b></span>
+      <span class="tq-dir">${way || '<div class="tq-w">' + escapeHTML(q.name) + '</div>'}${ids.length > 1 ? '<small>+' + (ids.length-1) + '</small>' : ''}</span></button>`;
+    el.onclick = () => { this.qsel = id; this.openWin('quests'); };
     if (el._html === html) return; // unchanged: no rewrite (a tick's pulse keeps playing)
     el.innerHTML = el._html = html;
     const b = this._bump;
@@ -907,13 +925,13 @@ const UI = {
   },
   // The way line under a quest's name: ◆ here, or the way to go (← → by the edges, ⤓ into a cave, ⇥ through
   // another door) and where it leads, with the screens left to cross; ✈ a town to travel to that is nearer.
-  questWay(p, q) {
+  questWay(p, q, compact = false) {
     const s = questStep(p, q);
     if (!s) return '';
     if (s.how === 'here') return '<div class="tq-w">◆ Here</div>';
     const go = s.how === 'left' ? '←' : s.how === 'right' ? '→' : SCREENS[s.door.to].cave ? '⤓' : '⇥';
     const way = `<div class="tq-w">${go} ${escapeHTML(SCREENS[s.target].name)}${s.hops > 1 ? ` · ${s.hops} away` : ''}</div>`;
-    return s.fly ? `${way}<div class="tq-w">✈ Faster: fly to ${escapeHTML(SCREENS[s.fly].name)}</div>` : way;
+    return s.fly && !compact ? `${way}<div class="tq-w">✈ Faster: fly to ${escapeHTML(SCREENS[s.fly].name)}</div>` : way;
   },
   // An objective just ticked: its tracker line pulses gold as it is drawn again.
   trackerBump(qid, i) { this._bump = { key: qid + ':' + i, until: performance.now() + 350 }; this.dirty(); },
@@ -1300,7 +1318,16 @@ const UI = {
       ${fxl.length ? `<div class="char-fx"><div class="ph sm">Gear effects</div>${fxl.join('')}</div>` : '<div class="small dim pad-t">Rare and better gear adds effects to your abilities; they are listed here.</div>'}
     </div>`);
     w.querySelectorAll('[data-ctab]').forEach((el) => { el.onclick = () => { if (this.charTab !== el.dataset.ctab) { this.charTab = el.dataset.ctab; SFX.play('click'); this.renderChar(); } }; });
-    this.drawCharModel($('#char-model', w), p);
+    const model = $('#char-model',w);
+    if (model) {
+      const turn = h('<button class="btn sm turn-hero" type="button">Turn around</button>');
+      model.parentElement.appendChild(turn);
+      turn.onclick = () => {
+        this.inspectLeft = !this.inspectLeft;
+        this.drawCharModel(model,p);
+      };
+      this.drawCharModel(model,p);
+    }
     if (tab === 'looks') this.bindWardrobe(w, p);
     w.querySelectorAll('[data-eq]').forEach((el) => { el.onclick = (e) => this.slotClick(e, 'eq', el.dataset.eq); el.oncontextmenu = (e) => { e.preventDefault(); unequipItem(p, el.dataset.eq); }; });
   },
@@ -1322,9 +1349,11 @@ const UI = {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath(); ctx.ellipse(W / 2, floor, H * k * 0.32, H * k * 0.06, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save();
-    ctx.translate(W / 2, floor);
-    ctx.scale(k, k);
-    try { drawHumanoid(ctx, L, { t: 0.6, walk: 0, moving: false, atk: -1, cast: false, ranged: false }); } catch (e) { /* drawing is cosmetic */ }
+    const left = !!this.inspectLeft;
+    // Leave room on the weapon side, even when showing the shield face.
+    ctx.translate(W * (left ? .56 : .44), floor);
+    ctx.scale(left ? -k : k, k);
+    try { drawHumanoid(ctx, L, { t: 0.6, back:left, walk: 0, moving: false, atk: -1, cast: false, ranged: false }); } catch (e) { /* drawing is cosmetic */ }
     ctx.restore();
   },
 
@@ -1460,10 +1489,17 @@ const UI = {
     $('.wt', w).textContent = `Quest Log (${ids.length})`;
     if (!this.qsel || !p.quests[this.qsel]) this.qsel = ids[0];
     const q = this.qsel && QUESTS[this.qsel];
-    $('.wb', w).innerHTML = `<div class="qlog"><div class="ql-list">${ids.length ? ids.map((id) => `<div class="ql-row ${id === this.qsel ? 'sel' : ''} ${questIsComplete(p, QUESTS[id]) ? 'done' : ''}" data-q="${id}"><span style="color:${conColor(QUESTS[id].lvl, p.level)}">[${QUESTS[id].lvl}]</span> ${escapeHTML(QUESTS[id].name)}</div>`).join('') : '<div class="dim pad">No active quests. Look for NPCs with a yellow <b class="gold-t">!</b></div>'}
+    $('.wb', w).innerHTML = `<div class="qlog"><div class="ql-list">${ids.length ? ids.map((id) => `<div class="ql-row ${id === this.qsel ? 'sel' : ''} ${questIsComplete(p, QUESTS[id]) ? 'done' : ''}" data-q="${id}">${p.quests[id].pinned ? '◆ ' : ''}<span style="color:${conColor(QUESTS[id].lvl, p.level)}">[${QUESTS[id].lvl}]</span> ${escapeHTML(QUESTS[id].name)}</div>`).join('') : '<div class="dim pad">No active quests. Look for NPCs with a yellow <b class="gold-t">!</b></div>'}
       <div class="small dim pad-t">Completed: ${p.done.size}</div></div>
-      <div class="ql-detail">${q ? questDetailHTML(p, q, true) + `<div class="row"><button class="btn sm" id="ql-ab">Abandon</button></div>` : ''}</div></div>`;
+      <div class="ql-detail">${q ? questDetailHTML(p, q, true) + `<div class="row"><button class="btn sm" id="ql-pin">${p.quests[q.id].pinned ? 'Unpin' : 'Pin objective'}</button><button class="btn sm" id="ql-ab">Abandon</button></div>` : ''}</div></div>`;
     w.querySelectorAll('[data-q]').forEach((el) => (el.onclick = () => { this.qsel = el.dataset.q; this.renderQuests(); }));
+    const pin = $('#ql-pin', w);
+    if (pin) pin.onclick = () => {
+      const wanted = !p.quests[q.id].pinned;
+      for (const id of ids) delete p.quests[id].pinned;
+      if (wanted) p.quests[q.id].pinned = true;
+      this.renderTracker(); this.renderQuests(); Game.save();
+    };
     const ab = $('#ql-ab', w); if (ab) ab.onclick = () => this.confirm(`Abandon "${q.name}"?`, () => abandonQuest(p, q.id));
     this.bindRewardTips(w, q);
   },
@@ -2175,7 +2211,10 @@ function abilityMeta(p, ab) {
   const cast = playerCast(p, ab), cd = playerCd(p, ab);
   parts.push(cast ? `${+cast.toFixed(2)} sec cast` : 'Instant');
   if (cd) parts.push(`${+cd.toFixed(1)} sec cooldown`);
-  if (ab.range === 'melee') parts.push('Melee range'); else if (ab.range) parts.push(`${ab.range} range`);
+  if (ab.range === 'melee') parts.push('Melee range');
+  else if (ab.range) parts.push((ab.minRange ? ab.minRange + '–' : '') + ab.range + ' range');
+  else if (CONTACT_RADIUS[ab.id]) parts.push('Needs a foe within ' + CONTACT_RADIUS[ab.id]);
+  else if (ab.target === 'self') parts.push('Self');
   return parts.join(' · ');
 }
 

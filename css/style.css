@@ -1526,3 +1526,17 @@ body:not(.calm) .win .wb { animation:unfurl .17s ease-out; }
 #stage.short #w-talents .st-content { scrollbar-width:thin; }
 #stage.short #w-talents .st-named { font-size:11px; }
 #stage.short #w-talents .st-path .st-named { font-size:12px; }
+
+/* Leave a clear lane for play. The journal holds the rest of the list. */
+#ui #tracker { width:clamp(144px,21vw,188px); }
+#ui #tracker .tq { display:block; width:100%; pointer-events:auto; cursor:pointer; padding:4px 7px; margin:0; background:linear-gradient(90deg,#06101ac7,#08132073); border:0; border-left:2px solid #cfa55f; text-shadow:0 1px 2px #000; font:inherit; }
+#tracker .tq-o,#tracker .tq-dir { display:flex; align-items:center; gap:5px; padding:0; line-height:15px; font-size:12px; }
+#tracker .tq-o span,#tracker .tq-w { min-width:0; flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; padding:0; }
+#tracker .tq-o b { color:#ffdb87; font-variant-numeric:tabular-nums; }
+#tracker .tq-dir small { color:#eee2ca; }
+#ui #tracker .done { border-color:#89cc8a; }
+#tracker .done .tq-o { color:#abecaa; }
+#ui .fight #tracker .tq-dir { display:none; }
+canvas.ancestry { background: radial-gradient(ellipse at 50% 75%,#60513d,#0d1826); }
+.char-model { position:relative; overflow:hidden; }
+.char-model .turn-hero { position:absolute; top:5px; right:5px; font-size:11px; padding:5px 8px; min-height:28px; }

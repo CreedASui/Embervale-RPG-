@@ -39,6 +39,10 @@ function enemiesNear(c, x, r, max, at) {
   return max ? out.slice(0, max) : out;
 }
 
+// Frontal skills check direction as well as the outer edge of the attack.
+function foesAhead(c, range) {
+  return enemiesNear(c,c.x,range).filter(u => (u.x-c.x)*c.facing >= 0 && Math.abs(u.x-c.x) <= range);
+}
 function setTimeout0(delay, fn) { Game.timers.push({ at: Game.t + delay, fn, ab: AB_CTX }); }
 // Screen shake (Render.frame turns it into a smooth wobble): a new jolt adds a little of the one
 // still running instead of replacing it, up to a ceiling, and the whole decays smoothly (Game.update).
@@ -478,9 +482,9 @@ function updateGround(dt) {
       g.tickT -= g.tick;
       quietHit(() => withAbCtx(g.ab || null, () => {
         for (const e of enemiesNear(g.src, g.x, g.r, 0, g.y)) g.fn(e);
-        if (g.onSelf && g.src && g.src.alive && Math.abs(g.src.x - g.x) <= g.r) g.onSelf(g.src);
+        if (g.onSelf && g.src && g.src.alive && levelWith(g.src,g.y) && Math.abs(g.src.x - g.x) <= g.r) g.onSelf(g.src);
       }));
-      if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: GROUND - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });
+      if (g.rain) for (let k = 0; k < 6; k++) Game.particles.push({ x: g.x + rand(-g.r, g.r), y: g.y - rand(160, 260), vx: 60, vy: 520, life: 0.45, t: 0, c: g.color, s: 4 });
     }
     if (g.el >= g.dur) Game.ground.splice(i, 1);
   }

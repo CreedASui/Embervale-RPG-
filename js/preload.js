@@ -31,7 +31,7 @@ const PRELOAD_IDLE_MS = 60000; // and only for a minute: what has not come by th
 // The interface paintings (assets/ui) the stylesheet and the windows use, decoded ahead where they are
 // separate files (the single-page build carries them inside the page already).
 const PRELOAD_UI = [
-  'ancestry', 'archetypes', 'faces',
+  'ancestry', 'archetypes', 'faces', 'locks', 'beards',
   'bar_hp', 'bar_mp', 'bar_track', 'bar_track2', 'big', 'big_gem', 'btn', 'btn_gold', 'btn_gold_hover', 'btn_off', 'card',
   'cast_fill', 'check_off', 'check_on', 'close', 'gm_banner', 'gm_close', 'gm_close_down', 'gm_divider', 'gm_fill', 'gm_gbtn',
   'gm_gbtn_hover', 'gm_gbtn_off', 'gm_knob', 'gm_mbtn', 'gm_mbtn_down', 'gm_mbtn_hover', 'gm_mbtn_off', 'gm_panel', 'gm_portrait',
@@ -49,8 +49,8 @@ function heroKitIds(ch) {
   try {
     if (typeof lookForPlayer === 'function') { const L = lookForPlayer(ch); return L.kit ? Object.values(L.kit) : []; }
   } catch (e) { /* an odd save: by its gear below */ }
-  const e = ch.equip || {}, lead = kitIdFor(e.chest) || kitIdFor(e.legs);
-  return KIT_SLOTS.map((s) => kitIdFor(e[s], lead)).filter(Boolean);
+  const e = ch.equip || {};
+  return KIT_SLOTS.map((s) => kitIdFor(e[s])).filter(Boolean);
 }
 
 // The paintings one screen is made of, each through add(kind, path, extra): its backdrop and what it is

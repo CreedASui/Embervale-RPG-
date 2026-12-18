@@ -156,6 +156,9 @@ function runQueue(p) {
   if ((q.offGcd || p.gcd <= 0) && !p.cast && !actWinding(p) && !((p.cds[q.id] || 0) > 0)) { p.queued = null; useAbility(p, q); }
 }
 
+// Only immediate, offensive pulses need contact. Ground zones, buffs and mixed
+// shield/heal abilities are still useful before enemies arrive.
+const CONTACT_RADIUS = { w_slam:120, r_whirl:100, pr_terrify:130, m_burst:115, d_tempest:135 };
 function useAbility(p, ab) {
   if (!p.alive || Game.mode !== 'play' || Game.transition) return;
   if (!knowsAbility(p, ab)) return UI.error(p.level < ab.lvl ? `${ab.name} is learned in the Skill Tree from level ${ab.lvl}` : `Learn ${ab.name} in the Skill Tree`, 'ab:' + ab.id);
@@ -166,7 +169,7 @@ function useAbility(p, ab) {
   // A press near the end of a cast, a cooldown or the global cooldown is kept (queueAbility) and fires the
   // moment it can; one made earlier is refused as before. A gathering or the portal never queues anything.
   if (p.cast) {
-    if (p.cast.ab === ab) return;
+    if (p.cast.ab === ab && (ab.cd || p.cast.total - p.cast.el > QUEUE_LEAD)) return;
     if (!p.cast.gather && p.cast.ab && p.cast.total - p.cast.el <= QUEUE_LEAD) return queueAbility(p, ab);
     return UI.error('You are busy', 'ab:' + ab.id);
   }
@@ -196,6 +199,8 @@ function useAbility(p, ab) {
     if (err) return UI.error(err, 'ab:' + ab.id);
     p.facing = sign(t.x - p.x) || p.facing;
   }
+  const radius = CONTACT_RADIUS[ab.id];
+  if (radius && !enemiesNear(p,p.x,radius,1).length) return UI.error('No enemies nearby','ab:'+ab.id);
   if (ab.can) { const err = ab.can(p, t); if (err) return UI.error(err, 'ab:' + ab.id); }
   if (p.form && !ab.toggle && !ab.inForm) setForm(p, null); // Ancient Maul is the form's own blow
 
@@ -242,15 +247,22 @@ function moveFx(p, id, x, y, h, flip) {
 // the next one in reach; with none left, the move just plays out.
 function fireAct(p, a) {
   a.fired = true;
-  if (a.held) { p.res += a.held; a.held = 0; } // the cost set aside at the press, paid now (or kept, if nothing goes off)
+  if (a.held) { p.res = Math.min(p.st.maxRes, p.res + a.held); a.held = 0; } // the cost set aside at the press, paid now (or kept, if nothing goes off)
   const ab = a.ab;
   let t = a.t;
   if (!p.alive || (hasFlag(p, 'stun') && !ab.ignoreCC) || hasFlag(p, 'fear')) return;
-  if (t && t !== p && !t.alive) {
-    t = validEnemy(p, p.target) ? p.target : autoTarget(p, abilityRange(ab) === 'melee' ? 140 : abilityRange(ab));
-    if (!t || checkRange(p, ab, t)) return;
-    setTarget(p, t); a.t = t;
+  if (t && t !== p) {
+    // Respect deliberate switches. A lost target must not pull an idle pack.
+    if (!validEnemy(p,t)) {
+      const next = p.target;
+      if (!validEnemy(p,next) || checkRange(p,ab,next)) return;
+      a.t = t = next;
+    }
+    if (ab.can && ab.can(p,t)) return UI.error(ab.can(p,t),'ab:'+ab.id);
+    if (abilityRange(ab) === 'melee' && !inMelee(p,t)) return UI.error('Out of reach','ab:'+ab.id);
+    p.facing = sign(t.x-p.x) || p.facing;
   }
+  if (CONTACT_RADIUS[ab.id] && !enemiesNear(p,p.x,CONTACT_RADIUS[ab.id],1).length) return;
   if (!a.free && p.res < playerCost(p, ab) && !(ab.toggle && p.form)) return UI.error(`Not enough ${resName(p)}`, 'res');
   if (a.m.swing) p.anim.combo = a.m.swing[0][1]; // the blade's smear takes the swing's shape
   executeAbility(p, ab, t, a.free);
@@ -299,8 +311,9 @@ function executeAbility(p, ab, t, free) {
   if (p.resType === 'mana' && cost > 0) p.lastSpendT = Game.t;
   if (ab.cd) p.cds[ab.id] = playerCd(p, ab) - (moved ? p.act.el - p.act.from : 0); // counted from the press
   if (!ab.offGcd && !ab.cast && !moved) p.gcd = 1;
-  if (ab.id !== 'r_shroud' && hasFlag(p, 'stealth') && t !== p) removeAura(p, 'stealth');
-  if (t && t !== p && t.kind === 'mob') { p.autoAttack = true; enterCombat(p); }
+  const nightstep = ab.id === 'r_fang' && tal(p,'r_fangm') && hasFlag(p,'stealth');
+  if (!nightstep && hasFlag(p,'stealth') && t !== p) removeAura(p,'stealth');
+  if (t && t !== p && t.kind === 'mob') { p.autoAttack = !nightstep; enterCombat(p); }
   if (moved) { if (p.act.m.bow && usesBow(p)) startShot(p, false); }
   else if (ab.cast) p.anim.castDone = 0.25;
   else if (ab.range === 'melee') startSwing(p, null, SWING_HIT);
@@ -323,7 +336,7 @@ function updateCast(p, dt) {
     if (c.el >= c.total) { p.cast = null; if (c.recall) finishRecall(p, c.recall); else finishGather(p, c.obj); }
     return;
   }
-  if (c.t !== p && !c.t.alive) { p.cast = null; UI.error('Target died', 'target'); return; }
+  if (c.t !== p && !validEnemy(p,c.t)) { p.cast = null; UI.error('Target died', 'target'); return; }
   c.el += dt;
   if (c.el >= c.total) {
     p.cast = null;

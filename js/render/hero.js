@@ -491,7 +491,7 @@ function drawHumanoid(ctx, L, P) {
   twoRot();
   if (L.cape && !P.dead) drawCape(ctx, L, { H, tw, shY, hipY, hunch, bob, air, flow, trim, q });
   if (scarf && !P.dead) drawScarfTails(ctx, scarf, hunch * 0.6 - tw * 0.18, shY - 1, H, flow);
-  if (L.longHair && !L.helm && !L.hood && !L.hat) {
+  if (L.longHair && L.paintIndex == null && !L.helm && !L.hood && !L.hat) {
     const hp = heroHeadPos(L), r = hp.r;
     const hy = hp.y + bob, hx = hunch + H * 0.015 - r * 0.25;
     const sway = moving ? Math.sin(ph) * 2 : Math.sin(t * 1.3) * 0.8;
@@ -1530,21 +1530,63 @@ function drawHeroEar(ctx, L, r, race, skin) {
 // still use the modular head, so ear, beard and helmet cutouts continue to fit.
 const faceSheet = typeof Image === 'undefined' ? null : new Image();
 if (faceSheet) {
-  faceSheet.onload = () => { _heroCache.clear(); clearPoseCache(); if (typeof kitRedrawBusts === 'function') kitRedrawBusts(); };
+  faceSheet.onload = () => { lookLayers.clear(); _heroCache.clear(); clearPoseCache(); if (typeof kitRedrawBusts === 'function') kitRedrawBusts(); };
   faceSheet.src = typeof FACE_DATA !== 'undefined' ? FACE_DATA : 'assets/ui/faces.webp';
 }
+const locksSheet = typeof Image === 'undefined' ? null : new Image();
+if (locksSheet) {
+  locksSheet.onload = faceSheet.onload;
+  locksSheet.src = typeof LOCKS_DATA !== 'undefined' ? LOCKS_DATA : 'assets/ui/locks.webp';
+}
+// Crop in atlas pixels. Crown anchors are independent of ponytail length.
 const faceRects = [
-  [7,0,296,282],[312,8,311,299],[626,6,296,302],[946,4,298,288],
-  [5,308,296,305],[310,319,295,290],[624,313,316,312],[945,305,304,315],
-  [0,629,314,288],[320,630,297,305],[625,630,299,303],[944,624,310,303],
-  [5,932,296,303],[317,936,288,303],[622,935,313,310],[942,932,307,300],
+  [33,35,253,270],[333,44,276,264],[642,42,272,260],[966,56,269,247],
+  [18,330,273,289],[333,336,261,274],[623,333,314,283],[934,340,310,282],
+  [38,651,245,260],[334,651,273,264],[646,650,266,261],[970,665,258,245],
+  [22,949,269,278],[332,952,267,273],[621,955,313,272],[934,953,310,275],
 ];
+const beardSheet = typeof Image === 'undefined' ? null : new Image();
+if (beardSheet) {
+  beardSheet.onload = faceSheet.onload;
+  beardSheet.src = typeof BEARD_DATA !== 'undefined' ? BEARD_DATA : 'assets/ui/beards.webp';
+}
+// Last value is the mouth line, measured down from the top of the sprite.
+const beardCuts = {
+  short:[66,25,293,284,176], goatee:[485,26,287,317,176], chops:[885,18,319,300,179],
+  full:[56,355,303,357,175], long:[483,350,291,462,140], braided:[906,356,295,456,139],
+  forked:[66,812,297,429,136], moustache:[490,913,292,175,83],
+  handlebar:[899,913,315,204,90], droop:[490,913,292,175,83]
+};
+const crownCuts = {
+  short:[53,50,236,201, 0,0,236], long:[357,35,228,274, 29,0,199],
+  ponytail:[650,45,264,240, 52,0,212], braid:[1001,29,204,298, 0,0,204],
+  bun:[43,362,239,206, 38,0,201], spiky:[341,346,261,221, 0,0,261],
+  topknot:[680,335,229,246, 16,48,213], bob:[976,360,243,215, 0,0,243],
+  wavy:[24,640,262,282, 64,0,198], fringe:[352,658,239,200, 0,0,239],
+  highpony:[640,635,272,267, 86,35,186], pigtails:[976,654,244,254, 22,0,222],
+  sidebraid:[59,961,217,293, 0,0,217], curly:[350,968,251,209, 0,0,251],
+  locs:[652,961,265,269, 15,0,250], slick:[986,973,222,195, 0,0,222]
+};
+const lookLayers = new Map();
+// Blend in a private canvas once per dye. No pixel reads on local file URLs.
+function dyedLayer(sheet, rect, dye, hair) {
+  const key = (hair ? 'h' : 's') + rect[0] + '/' + rect[1] + dye;
+  if (lookLayers.has(key)) return lookLayers.get(key);
+  const [x,y,w,h] = rect, tile = document.createElement('canvas');
+  tile.width = w; tile.height = h;
+  const g = tile.getContext('2d'), paint = () => g.drawImage(sheet,x,y,w,h,0,0,w,h);
+  paint();
+  g.globalCompositeOperation = hair ? 'hard-light' : 'multiply';
+  g.globalAlpha = hair ? .78 : .64;
+  g.fillStyle = dye; g.fillRect(0,0,w,h);
+  g.globalCompositeOperation = 'color'; g.globalAlpha = .68; g.fillRect(0,0,w,h);
+  g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; paint();
+  if (lookLayers.size >= 40) lookLayers.delete(lookLayers.keys().next().value);
+  lookLayers.set(key,tile);
+  return tile;
+}
 function drawHeroHead(ctx, L, x, y, r, P) {
-  if (L.paintIndex != null && faceSheet && faceSheet.naturalWidth) {
-    const i = L.paintIndex, [sx,sy,w,h] = faceRects[i], scale = r * [2.42,2.69,2.55,2.44,2.44,2.38,3.06,2.86,2.78,2.49,2.57,2.53,2.5,2.39,3.05,2.85][i] / w;
-    ctx.drawImage(faceSheet,sx,sy,w,h,x-w*scale*(i === 8 ? .58 : .51),y-h*scale*(i === 1 ? .42 : .5),w*scale,h*scale);
-    return;
-  }
+  const painted = L.paintIndex != null && faceSheet && faceSheet.complete && faceSheet.naturalWidth;
   const skin = L.skin || '#e0b090';
   const race = L.race || 'human';
   const hair = L.hair || '#3a2a1a';
@@ -1559,7 +1601,14 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   if (L.horns && race === 'minotaur') { ctx.save(); ctx.translate(-r * 0.36, r * 0.02); drawHorn(ctx, r, L.hornStyle, true); ctx.restore(); }
 
   // ---- head shape
-  if (race === 'minotaur') {
+  if (painted) {
+    const i = L.paintIndex, mino = race === 'minotaur', troll = race === 'troll';
+    const w = mino ? 2.69 : troll ? 2.52 : race === 'gnome' ? 2.25 : 2.1;
+    const left = troll ? -1.17 : race === 'elf' ? -1.24 : -1.02;
+    const tile = dyedLayer(faceSheet,faceRects[i],skin,false);
+    ctx.drawImage(tile,left*r,-r,w*r,r*(mino ? 2.21 : 2.12));
+    if (fh === 'stubble') drawStubble(ctx,r,hair);
+  } else if (race === 'minotaur') {
     // bull: skull, long muzzle, ear
     ctx.beginPath(); ctx.arc(0, 0, r * 1.02, -0.2, 2.5, true);
     ctx.quadraticCurveTo(r * 0.1, r * 1.15, r * 0.9, r * 1.0);
@@ -1662,7 +1711,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   const kcap = !covered && L.kit && L.kit.head && typeof heroKit === 'function' && typeof KIT_DATA !== 'undefined' && KIT_DATA[L.kit.head] && KIT_DATA[L.kit.head].hair === 2 ? heroKit(L.kit.head) : null;
   if (kcap) { ctx.save(); ctx.beginPath(); ctx.rect(-r * 3, -r * 0.92, r * 6, r * 6); ctx.clip(); drawHeroHair(ctx, L, r, race, hair, t); ctx.restore(); }
   else if (!covered) drawHeroHair(ctx, L, r, race, hair, t);
-  if ((L.ears === 'long' || L.ears === 'big') && !L.helm && !L.hood && race !== 'minotaur') drawHeroEar(ctx, L, r, race, skin);
+  if (!painted && (L.ears === 'long' || L.ears === 'big') && !L.helm && !L.hood && race !== 'minotaur') drawHeroEar(ctx, L, r, race, skin);
   if (fh && fh !== 'stubble') drawFacialHair(ctx, L, r, P, fh);
   if (L.tusks && FH_JAW[fh]) drawTusks(ctx, L, r, fem); // the tusks come up through the beard
   if (L.mask) {
@@ -1679,7 +1728,7 @@ function drawHeroHead(ctx, L, x, y, r, P) {
   if (khd && kitDraw(ctx, khd, 'helm', 0, 0, 0, r / KIT_R / KIT_Q, false)) {
     // what a race keeps outside any helmet: a minotaur's near horn comes through the crown, long ears through the sides
     if (L.horns && race === 'minotaur') drawHorn(ctx, r, L.hornStyle, false);
-    else if (L.ears === 'long' && (khd.hair || /^(cloth|leather)/.test(L.kit.head))) drawHeroEar(ctx, L, r, race, skin); // through a hood or beside a cap, not through steel
+    else if (!painted && L.ears === 'long' && (khd.hair || /^(cloth|leather)/.test(L.kit.head))) drawHeroEar(ctx, L, r, race, skin); // through a hood or beside a cap, not through steel
     ctx.restore(); return;
   }
   if (L.helm) {
@@ -1820,6 +1869,18 @@ function fhMoustacheBeard(ctx, hair) { ctx.beginPath(); ctx.ellipse(fX(0.78), fY
 // below: only the part that hangs over the chest (the overlay on a drawn collar), no moustache.
 function drawFacialHair(ctx, L, r, P, fh, below) {
   const hair = L.hair || '#3a2a1a', mino = L.race === 'minotaur';
+  if (L.paintIndex != null && beardSheet && beardSheet.complete && beardSheet.naturalWidth && beardCuts[fh]) {
+    const cut = beardCuts[fh], moustache = ['moustache','handlebar','droop'].includes(fh);
+    const w = r * (moustache ? (fh === 'handlebar' ? 1.34 : 1.03) : mino ? 1.56 : 1.55);
+    const sy = w / cut[2] * (fh === 'droop' ? 1.72 : 1);
+    const lip = mino ? .91 : L.race === 'gnome' ? .50 : .61;
+    ctx.save();
+    ctx.translate(r * (mino ? 1.39 : L.race === 'elf' ? .84 : 1.04),r*lip);
+    if (mino) { ctx.beginPath(); ctx.rect(-2*r,0,3*r,4*r); ctx.clip(); }
+    ctx.drawImage(dyedLayer(beardSheet,cut,hair,true),-w,-cut[4]*sy,w,cut[3]*sy);
+    ctx.restore();
+    return;
+  }
   fhFit(L, r);
   // the long ends sway with the stride, and drift a little standing
   const sw = P.dead || P.ride ? 0 : P.moving ? Math.sin(P.walk || 0) * 0.1 : Math.sin((P.t || 0) * 1.3) * 0.025;
@@ -1936,6 +1997,13 @@ function drawHeroHair(ctx, L, r, race, hair, t) {
   };
   const style = L.hairStyle || null; // null: the race's own hair
   if (style === 'bald') return;
+  if (L.paintIndex != null && locksSheet && locksSheet.complete && locksSheet.naturalWidth && !L.mohawk && race !== 'minotaur' && style !== 'buzz') {
+    const k = style || ({human:'slick',dwarf:'curly',elf:'long',gnome:'spiky',orc:'topknot',undead:'fringe'}[race] || 'short');
+    const cut = crownCuts[k] || crownCuts.short;
+    const [, ,w,h,x0,y0,span] = cut, scale = r * 2.28 / span;
+    ctx.drawImage(dyedLayer(locksSheet,cut,hair,true), -1.21*r-x0*scale, -r*(k === 'spiky' ? 1.45 : 1.23)-y0*scale, w*scale,h*scale);
+    return;
+  }
   if (L.mohawk) {
     ctx.beginPath(); ctx.moveTo(-r * 0.8, -r * 0.55);
     const tips = [[-0.95, -1.35], [-0.45, -1.85], [0.05, -1.7], [0.5, -1.3]];

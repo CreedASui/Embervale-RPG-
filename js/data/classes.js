@@ -155,8 +155,8 @@ const CLASSES = {
         id: 'h_volley', name: 'Volley Burst', icon: ['burst', '#c0a040', '#302000'], lvl: 12, cost: mc(15, 3.75), cd: 8, range: 440, school: 'physical',
         desc: (c) => `Fire at up to 3 enemies in front of you, each arrow dealing 80% weapon damage plus ${R(4 + 2 * rl(c))}.`,
         run: (c, t) => {
-          const list = [t, ...enemiesNear(c, c.x + c.facing * 220, 240).filter((e) => e !== t)].slice(0, 3);
-          list.forEach((e, i) => setTimeout0(i * 0.08, () => fireProjectile(c, e, 'arrow', (tt) => rangedStrike(c, tt, { mult: 0.8, bonus: 4 + 2 * rl(c) }))));
+          const list = [t, ...foesAhead(c,440).filter(e => e !== t).sort((a,b) => Math.abs(a.x-t.x)-Math.abs(b.x-t.x))].slice(0, 3);
+          list.forEach((e, i) => setTimeout0(i * 0.08, () => canAct(c) && e.alive && fireProjectile(c, e, 'arrow', (tt) => rangedStrike(c, tt, { mult: 0.8, bonus: 4 + 2 * rl(c) }))));
           return true;
         },
       },
@@ -319,8 +319,16 @@ const CLASSES = {
         desc: (c) => `Lightning falls from the sky and leaps between up to 3 enemies, ${R(8 + 5 * rl(c) + c.st.sp * 0.5)} Nature damage to the first and 30% less per leap.`,
         run: (c, t) => {
           let src = { x: c.x + c.facing * 14, y: c.y - 44 }, amt = 8 + 5 * rl(c) + c.st.sp * 0.5;
-          const hit = [t, ...enemiesNear(c, t.x, 200, 0, t).filter((e) => e !== t)].slice(0, 3);
-          for (const e of hit) { spawnFx('lightning', src.x, src.y, { tx: e.x, ty: e.y - e.h * 0.5 }); spellDamage(c, e, amt, 'nature', { canCrit: true }); src = { x: e.x, y: e.y - e.h * 0.5 }; amt *= 0.7; }
+          // Each leap originates at the last victim. Never cross an empty gap or hit twice.
+          const seen = new Set();
+          for (let e = t; e && seen.size < 3;) {
+            seen.add(e);
+            spawnFx('lightning', src.x, src.y, { tx:e.x, ty:e.y-e.h*.5 });
+            spellDamage(c,e,amt,'nature',{canCrit:true});
+            src = { x:e.x, y:e.y-e.h*.5 };
+            amt *= .7;
+            e = enemiesNear(c,e.x,200,0,e).find(u => !seen.has(u) && Math.abs(u.x-src.x) <= 200);
+          }
           return true;
         },
       },
