@@ -147,7 +147,7 @@ function kitDraw(ctx, k, name, x, y, rot, s, far, w, keep) {
 // shoulder line and behind it, the pauldron and the limb pieces to KIT_ROOM (body units at a man's
 // build; a woman's limbs are slighter). room2: the room behind, for the cuirass.
 const KIT_THICK = 0.7;
-const KIT_ROOM = { pauldron: 9.2, uarm: 6.4, fore: 5.9, thigh: 8.4, shin: 6.9 };
+const KIT_ROOM = { pauldron: 8.5, uarm: 6.4, fore: 5.9, thigh: 8.4, shin: 6.9 };
 function kitFit(k, name, room, room2) {
   const w = k && k.w && k.w[name];
   if (!w) return 1;

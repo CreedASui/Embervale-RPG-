@@ -1,18 +1,16 @@
-# Embervale Reborn 1.178 • 18 December 2026
+# Embervale Reborn 1.179 • 18 December 2026
 
-Apply these files over Reborn 1.177 at 34eef496dfc68656b45ae0b57124de1133c83b3e. The original VERSION.txt identifies 52f8c89. The separate Android package uses com.embervale.legends, versionCode 179 and the previous signing certificate. Main release channel settings are unchanged.
+Apply these five files over 1.178 on embervale-reborn at 4ccbf56aef3d09d21673efb1217c156ffec12bac. Original VERSION.txt base 52f8c89. The separate APK uses com.embervale.legends, versionCode 180, and the same signing certificate.
 
-## Appearance
+## Character fit
 
-- assets/ui/faces.webp replaces the 16 face profiles with simpler shapes, reduced shading and clearer eyes. The 1254 × 1254 sheet retains the existing race and body order.
-- assets/ui/mantles.webp adds nine painted shoulder ornaments on a 1254 × 1254 sheet. Both generated sheets are included and need no additional art.
-- js/render/units.js uses the visible chest item and its wardrobe override. Recruits go without capes. Tier two adds a bronze-trimmed short cape and tier three adds silver trim and a longer cut except for rogues. Tier four introduces a class ornament, larger on epics. Legendary gear gets the largest version.
-- js/render/hero.js fits the new face cuts, draws the ornaments, grows shoulder armour and one-handed weapons with gear and reduces early glow. js/render/heroback.js carries the cape and ornament changes into climbing poses.
-- js/preload.js and tools/build.mjs support the extra sheet in the game and the standalone web build.
-- tests/progression.mjs renders six example outfits per class with a fixed weapon family and checks that a starter chest removes the crest independently of the weapon.
+- js/render/hero.js gives painted shoes exclusive use of the foot. A missing sheet still gets a complete drawn boot. The painted sole sets the ankle position and the greave follows the knee and ankle, with a small overlap to hide the seam. Shortening the rotating cuff keeps the top of the boot from swinging out of the greave. Two-handed characters plant their feet farther apart. The chest fits a narrower rib cage, preserving belt height. Shoulder pieces follow the upper arm from a lower attachment point. Tall pieces have a height limit.
+- js/render/herokit.js reduces the standard shoulder width allowance from 9.2 to 8.5 body units.
+- js/render/heroback.js adjusts chest width, shoulder height and guard size in the climbing pose.
+- tests/progression.mjs checks both painted feet and greaves, their joins through six poses, and standing foot separation. It retains the existing nine-class gear progression checks.
 
-## Verification
+## Checks and scope
 
-Passed data, skills, links, wardrobe, progression and smoke tests, balance check and standalone artifact build. Verified APK alignment, v2 and v3 signatures and all 2,907 packaged web files against the working tree. No physical Android device test. Dedicated fishing, legend and music suites were not repeated this pass.
+The progression test passed for 64 sheets across six poses and 54 example outfits. Data, skills, links, wardrobe, gameplay smoke and standalone web build checks passed. APK alignment, v2 and v3 signatures and all 2,907 packaged web files verified. No new art needed. Equipment rules, stats, save format and combat timing are unchanged.
 
-No XP, stats, drop rates or save schema changes. Item level and rarity determine the visual tier. Some items share artwork and helmets can obscure faces. The comparison uses sample sets including named relics, not guaranteed drops.
+No physical Android test. The joint checks sample race and body combinations and do not cover every mixed outfit or every frame. The dedicated angler, music and legend tests were not repeated.

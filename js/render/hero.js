@@ -470,15 +470,19 @@ function drawHumanoid(ctx, L, P) {
   // the strike, with a lower centre of gravity for close-range fighters.
   const ready = L.cls && !(g.weapon && typeof TWO_HAND !== "undefined" && TWO_HAND[g.weapon.sub]) && !moving && !air && !P.dead && !ride && !work && climb == null && !P.mv && !two;
   const guard = ready ? (L.cls === 'rogue' ? 1.3 : L.robe ? 0.55 : 1) : 0;
+  // Two-handed grips keep their arm pose, but need a stance of their own
+  // so the two boots do not coincide while carrying a staff or bow.
+  const stance = guard || (L.cls && !moving && !air && !P.dead && !ride && !work && !P.mv
+    ? (L.robe ? .54 : .86) * (1 - plant) : 0);
   const drive = ready && !P.ranged ? swingPose(P) : 0;
-  const bob = H * (0.018 * guard + 0.018 * drive) + (run ? H * (0.010 + 0.021 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * (guard ? 0.007 : 0.005)) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
+  const bob = H * (0.018 * stance + 0.018 * drive) + (run ? H * (0.010 + 0.021 * stride) * (L.robe ? 0.5 : 1) : moving ? 0 : breath * H * (stance ? 0.007 : 0.005)) + (crouch ? H * 0.078 : 0) + land * H * LAND_DIP + plant * H * TWO_DIP; // a crouch drops the hips by what the bent knees lose
   const hunch = L.hunch ? H * 0.05 : 0;
   const hipY = -H * 0.47 + bob, shY = -H * 0.795 + bob - breath * 0.3;
   const legLen = H * 0.47;
   const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1);
   // the trunk, and with it every chest piece; mail and plate sit closer to the body, most of all on the broad races
   const heavyChest = (L.chestType || (L.helm ? 'plate' : null)) === 'plate' || L.chestType === 'mail';
-  const build = trunkBuild(W, heavyChest, !!(L.kit && L.kit.chest)), tw = H * 0.3 * build * (fem ? 0.87 : 0.91);
+  const build = trunkBuild(W, heavyChest, !!(L.kit && L.kit.chest)), tw = H * (L.kit?.chest ? 0.264 : 0.3) * build * (fem ? 0.87 : 0.91);
   const th = hipY - shY;
   const robe = !!L.robe;
   const chestType = L.chestType || (L.helm ? 'plate' : null);
@@ -517,7 +521,7 @@ function drawHumanoid(ctx, L, P) {
   if (L.cape && !P.dead) {
     const rank = L.outfitTier || q;
     drawCape(ctx,L,{ H,tw,shY,hipY,hunch,bob,air,flow:flow + Math.max(0,rank-2)*H*.031,trim:TRIM[rank],q:rank });
-    if (L.crest) drawMantle(ctx,L,H,hunch*.6 - tw*.23,shY+H*.115,-.11 - flow*.012);
+    if (L.crest) drawMantle(ctx,L,H,hunch*.6 - tw*.23,shY+H*.142,-.11 - flow*.012);
   }
   if (scarf && !P.dead) drawScarfTails(ctx, scarf, hunch * 0.6 - tw * 0.18, shY - 1, H, flow);
   if (L.longHair && L.paintIndex == null && !L.helm && !L.hood && !L.hat) {
@@ -595,16 +599,17 @@ function drawHumanoid(ctx, L, P) {
       const sw = u < RUN_STANCE ? 0 : (u - RUN_STANCE) / (1 - RUN_STANCE);
       gait = { rot: lerp(rot, bend - a + 0.15, easeStep(0, 0.2, sw) * (1 - easeStep(0.8, 1, sw))) };
     }
+    const spread = side * H * (robe ? .052 : .073) * Math.sqrt(stance);
     if (plant > 0) {
       // a two-handed blow: the front foot steps out and plants, the back leg braces behind, both boots
       // flat on the ground under hips that sink (TWO_DIP); a robe's steps stay inside its skirt. From a
       // stride (stand easing in or out) the legs blend between the step and the plant.
-      const reach = (side > 0 ? 0.8 : -0.55) * half * (robe ? 0.5 : 1) * plant, dx = reach - hipShift, dy = -hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
+      const reach = spread + (side > 0 ? 0.8 : -0.55) * half * (robe ? 0.5 : 1) * plant, dx = reach - hipShift, dy = -hipY, d = Math.min(legLen * 0.998, Math.hypot(dx, dy)), al = Math.acos(d / legLen);
       const k = Math.min(1, plant * 3); // from the standing leg into the reach without a jump
       a = lerp(a, Math.atan2(dx, dy) + al, k); bend = lerp(bend, 2 * al, k);
       gait = { rot: gait ? lerp(gait.rot, 0, k) : 0 };
-    } else if (guard) {
-      const dx = side * H * (robe ? 0.037 : 0.068) * Math.sqrt(guard) - hipShift;
+    } else if (stance) {
+      const dx = spread - hipShift;
       const al = Math.acos(Math.min(0.999, Math.hypot(dx, hipY) / legLen));
       a = Math.atan2(dx, -hipY) + al;
       bend = 2 * al;
@@ -620,6 +625,10 @@ function drawHumanoid(ctx, L, P) {
     const fx = kx + Math.sin(a - bend) * half, fy = ky + Math.cos(a - bend) * half;
     const dim = side < 0 ? -0.24 : 0;
     const pants = tint(kl && kl.b && kl.b.thigh ? skin : legCol, dim), boots = tint(bootCol, dim);
+    // A painted boot owns the whole ankle. Its pivot follows the sole contact
+    // point, including the toe roll. Never put the fallback boot underneath.
+    const foot = kf && kf.p.foot;
+    let ankleX, ankleY;
     const isPlate = legsType === 'plate' && !ksh;
     // thigh, then the shin with a calf
     muscle(ctx, hx, hipY, kx, ky, legW * 1.04, legW * 1.08, legW * 0.8, pants, isPlate);
@@ -639,18 +648,20 @@ function drawHumanoid(ctx, L, P) {
       ctx.fillStyle = tint('#2a2420', dim); ctx.fill(); ink(ctx);
       ctx.restore();
     } else {
-      const mx = kx + (fx - kx) * 0.45, my = ky + (fy - ky) * 0.45;
-      seg(ctx, mx, my, ax, ay, legW * 0.76, legW * 0.7, boots, isPlate);
-      // folded cuff at the top of the shaft
-      const cx2 = kx + (fx - kx) * 0.55, cy2 = ky + (fy - ky) * 0.55;
-      seg(ctx, mx, my, cx2, cy2, legW * 0.86, legW * 0.84, tint(boots, isPlate ? 0.12 : 0.1), isPlate);
-      if (pq.feet >= 2 && !ksh) { // a band of trim round the cuff
-        const nx = -(fy - ky), ny = fx - kx, nl = Math.hypot(nx, ny) || 1, o = legW * 0.4;
-        ctx.beginPath(); ctx.moveTo(mx - nx / nl * o, my - ny / nl * o); ctx.lineTo(mx + nx / nl * o, my + ny / nl * o); ctx.strokeStyle = tint(TRIM[pq.feet], dim); ctx.lineWidth = 1.5; ctx.stroke();
-      }
-      if (!isPlate) { // lacing on the shaft
-        ctx.strokeStyle = tintA(tint(boots, 0.45), 0.7); ctx.lineWidth = 0.6;
-        for (const k of [0.62, 0.71]) { const lx = kx + (fx - kx) * k, ly = ky + (fy - ky) * k; ctx.beginPath(); ctx.moveTo(lx + legW * 0.05, ly - 1); ctx.lineTo(lx + legW * 0.32, ly + 1); ctx.stroke(); }
+      if (!foot) {
+        const mx = kx + (fx - kx) * 0.45, my = ky + (fy - ky) * 0.45;
+        seg(ctx, mx, my, ax, ay, legW * 0.76, legW * 0.7, boots, isPlate);
+        // folded cuff at the top of the shaft
+        const cx2 = kx + (fx - kx) * 0.55, cy2 = ky + (fy - ky) * 0.55;
+        seg(ctx, mx, my, cx2, cy2, legW * 0.86, legW * 0.84, tint(boots, isPlate ? 0.12 : 0.1), isPlate);
+        if (pq.feet >= 2 && !ksh) { // a band of trim round the cuff
+          const nx = -(fy - ky), ny = fx - kx, nl = Math.hypot(nx, ny) || 1, o = legW * 0.4;
+          ctx.beginPath(); ctx.moveTo(mx - nx / nl * o, my - ny / nl * o); ctx.lineTo(mx + nx / nl * o, my + ny / nl * o); ctx.strokeStyle = tint(TRIM[pq.feet], dim); ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        if (!isPlate) { // lacing on the shaft
+          ctx.strokeStyle = tintA(tint(boots, 0.45), 0.7); ctx.lineWidth = 0.6;
+          for (const k of [0.62, 0.71]) { const lx = kx + (fx - kx) * k, ly = ky + (fy - ky) * k; ctx.beginPath(); ctx.moveTo(lx + legW * 0.05, ly - 1); ctx.lineTo(lx + legW * 0.32, ly + 1); ctx.stroke(); }
+        }
       }
       const fw = legW * (isPlate ? 1.12 : 1.04);
       // the foot turns with the shin around the ankle: toe down as it lifts
@@ -667,39 +678,55 @@ function drawHumanoid(ctx, L, P) {
       const hang = air && side < 0 ? clamp((-shin - 0.3) / 0.6, 0, 1) : 0;
       // (running, the boot turns about the end of the shin, so it stays in line with the leg)
       const pfx = fx - fw * 0.08 * push + fw * HANG_X * hang + (gait ? fw * 0.45 * Math.sin(rot) : 0), py = (gait ? Math.min(fy - fw * 0.45 * Math.cos(rot), -low) : push > 0 ? Math.min(fy - fw * 0.45 + fw * 0.5 * push, -low) : fy - fw * 0.45) + fw * HANG_Y * hang;
-      ctx.save();
-      ctx.translate(pfx, py);
-      ctx.rotate(rot);
-      // a rounded boot: curved heel, flat sole, round toe cap, instep rising into the shin
-      const bootPath = () => {
-        ctx.beginPath();
-        ctx.moveTo(-fw * 0.34, -fw * 0.36);
-        ctx.bezierCurveTo(-fw * 0.52, -fw * 0.12, -fw * 0.56, fw * 0.3, -fw * 0.4, fw * 0.45);
-        ctx.lineTo(fw * 0.76, fw * 0.45);
-        ctx.bezierCurveTo(fw * 1.08, fw * 0.45, fw * 1.12, fw * 0.1, fw * 0.84, fw * 0.02);
-        ctx.bezierCurveTo(fw * 0.58, -fw * 0.05, fw * 0.36, -fw * 0.15, fw * 0.26, -fw * 0.38);
-        ctx.closePath();
-      };
-      bootPath();
-      ctx.fillStyle = band(ctx, 0, -fw * 0.4, 0, fw * 0.45, boots); ctx.fill();
-      ctx.save(); ctx.clip();
-      ctx.fillStyle = tint(boots, -0.38); ctx.fillRect(-fw, fw * 0.3, fw * 2.4, fw * 0.3); // sole welt
-      if (isPlate) { // sabaton lames
-        ctx.strokeStyle = tintA(tint(boots, -0.55), 0.7); ctx.lineWidth = 0.7;
-        for (const k of [0.25, 0.5]) { ctx.beginPath(); ctx.moveTo(fw * k, -fw * 0.2); ctx.quadraticCurveTo(fw * (k + 0.08), fw * 0.1, fw * k, fw * 0.3); ctx.stroke(); }
+      if (!foot) {
+        ctx.save();
+        ctx.translate(pfx, py);
+        ctx.rotate(rot);
+        // a rounded boot: curved heel, flat sole, round toe cap, instep rising into the shin
+        const bootPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-fw * 0.34, -fw * 0.36);
+          ctx.bezierCurveTo(-fw * 0.52, -fw * 0.12, -fw * 0.56, fw * 0.3, -fw * 0.4, fw * 0.45);
+          ctx.lineTo(fw * 0.76, fw * 0.45);
+          ctx.bezierCurveTo(fw * 1.08, fw * 0.45, fw * 1.12, fw * 0.1, fw * 0.84, fw * 0.02);
+          ctx.bezierCurveTo(fw * 0.58, -fw * 0.05, fw * 0.36, -fw * 0.15, fw * 0.26, -fw * 0.38);
+          ctx.closePath();
+        };
+        bootPath();
+        ctx.fillStyle = band(ctx, 0, -fw * 0.4, 0, fw * 0.45, boots); ctx.fill();
+        ctx.save(); ctx.clip();
+        ctx.fillStyle = tint(boots, -0.38); ctx.fillRect(-fw, fw * 0.3, fw * 2.4, fw * 0.3); // sole welt
+        if (isPlate) { // sabaton lames
+          ctx.strokeStyle = tintA(tint(boots, -0.55), 0.7); ctx.lineWidth = 0.7;
+          for (const k of [0.25, 0.5]) { ctx.beginPath(); ctx.moveTo(fw * k, -fw * 0.2); ctx.quadraticCurveTo(fw * (k + 0.08), fw * 0.1, fw * k, fw * 0.3); ctx.stroke(); }
+        }
+        if (isPlate || legsType === 'mail') { ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(fw * 0.7, fw * 0.12, fw * 0.2, fw * 0.08, -0.3, 0, TAU); ctx.fill(); }
+        ctx.restore();
+        bootPath(); ink(ctx);
+        ctx.restore();
+        // blend the shaft into the foot: cover the seam the foot's outline leaves across the ankle
+        const jx = kx + (fx - kx) * 0.7, jy = ky + (fy - ky) * 0.7, jw = legW * 0.54;
+        // (a hanging foot is covered only just past its top edge, so the patch does not show on the boot)
+        const ex = pfx + Math.sin(rot) * fw * 0.22 * hang, ey = py - Math.cos(rot) * fw * 0.22 * hang;
+        const dxj = ex - jx, dyj = ey - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
+        ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(ex + nxj, ey + nyj); ctx.lineTo(ex - nxj, ey - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
+        ctx.fillStyle = tint(boots, -0.04); ctx.fill();
+      } else {
+        // The sheet includes a two-pixel transparent border. Use the actual
+        // sole depth instead of the procedural boot's radius for this joint.
+        const scale = ks * kw * (fem ? .9 : .96);
+        const depth = (foot[3] - foot[5] - 2) * scale;
+        const delta = fw * .45 - depth;
+        ankleX = pfx - Math.sin(rot) * delta;
+        ankleY = py + Math.cos(rot) * delta;
+        // Some sheets include a tall cuff on the foot. Only the shin should
+        // swivel above the ankle when a toe rolls off the ground.
+        const top = Math.max(0, foot[5] - 4 * KIT_Q);
+        ctx.save(); ctx.translate(ankleX, ankleY); ctx.rotate(rot); ctx.scale(scale, scale);
+        ctx.drawImage(side < 0 ? kf.far : kf.img, foot[0], foot[1]+top, foot[2], foot[3]-top,
+          -foot[4], top-foot[5], foot[2], foot[3]-top);
+        ctx.restore();
       }
-      if (isPlate || legsType === 'mail') { ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(fw * 0.7, fw * 0.12, fw * 0.2, fw * 0.08, -0.3, 0, TAU); ctx.fill(); }
-      ctx.restore();
-      bootPath(); ink(ctx);
-      ctx.restore();
-      // blend the shaft into the foot: cover the seam the foot's outline leaves across the ankle
-      const jx = kx + (fx - kx) * 0.7, jy = ky + (fy - ky) * 0.7, jw = legW * 0.54;
-      // (a hanging foot is covered only just past its top edge, so the patch does not show on the boot)
-      const ex = pfx + Math.sin(rot) * fw * 0.22 * hang, ey = py - Math.cos(rot) * fw * 0.22 * hang;
-      const dxj = ex - jx, dyj = ey - jy, lj = Math.hypot(dxj, dyj) || 1, nxj = -dyj / lj * jw / 2, nyj = dxj / lj * jw / 2;
-      ctx.beginPath(); ctx.moveTo(jx + nxj, jy + nyj); ctx.lineTo(ex + nxj, ey + nyj); ctx.lineTo(ex - nxj, ey - nyj); ctx.lineTo(jx - nxj, jy - nyj); ctx.closePath();
-      ctx.fillStyle = tint(boots, -0.04); ctx.fill();
-      if (kf) kitDraw(ctx, kf, 'foot', pfx, py, rot, ks, side < 0, kw, 1); // the painted boot turns with the foot
     }
     if (isPlate) { // knee cop with a rivet
       blob(ctx, kx + legW * 0.1, ky, legW * 0.52, legW * 0.44, tint(legCol, dim + 0.1));
@@ -716,7 +743,17 @@ function drawHumanoid(ctx, L, P) {
     }
     // painted: the cuisse on the thigh, then the greave (or the boot's shaft) from the knee down, over the boot's top
     if (kl) kitDraw(ctx, kl, 'thigh', hx, hipY, -a, ks * kitFit(kl, 'thigh', KIT_ROOM.thigh * kr), side < 0, kw);
-    if (ksh) kitDraw(ctx, ksh, 'shin', kx, ky, bend - a, ks * kitFit(ksh, 'shin', KIT_ROOM.shin * kr), side < 0, kw, 1);
+    if (ksh && ksh.p.shin) {
+      const width = ks * kitFit(ksh, 'shin', KIT_ROOM.shin * kr) * kw;
+      if (ankleX != null) {
+        const cut = ksh.p.shin, dx = ankleX - kx, dy = ankleY - ky;
+        const length = Math.hypot(dx, dy) + H * .014;
+        ctx.save(); ctx.translate(kx, ky); ctx.rotate(-Math.atan2(dx, dy));
+        ctx.scale(width, length / (cut[3] - cut[5] - 2));
+        kitDraw(ctx, ksh, 'shin', 0, 0, 0, 1, side < 0);
+        ctx.restore();
+      } else kitDraw(ctx, ksh, 'shin', kx, ky, bend - a, width / kw, side < 0, kw, 1);
+    }
   };
 
   // A shield and a weapon trade hands with the facing: facing right the
@@ -872,14 +909,22 @@ function drawHumanoid(ctx, L, P) {
   // reaches or strikes (about half the arm's angle, so a raised arm tips it back without flipping it).
   let shRot = 0;
   const shoulder = (front, h) => {
-    const px = hunch + (front ? tw * 0.06 : -tw * 0.1) + kArmX, py = shY + 3 + kArmY;
-    shRot = P.dead || !h ? 0 : clamp(-(h.ua - 0.14) * 0.5, -0.95, 0.4) + twoLean * 0.5; // and half the trunk's turn (the arm's angle is the world's)
+    // Use the actual arm socket after attack lean. Offset along the upper
+    // arm, leaving the elbow, hand and weapon grip where the pose put them.
+    const px = hunch + (front ? tw * .06 : -tw * .1) + kArmX, py = shY + 3 + kArmY;
+    const angle = P.dead || !h ? 0 : h.ua;
+    shRot = P.dead || !h ? 0 : clamp(-(angle - .14) * .5, -.95, .4) + twoLean * .5;
+    const drop = L.cls ? H * .034 : 0;
     ctx.save();
-    if (twoLean && h) ctx.translate(h.sx - (hunch + (front ? tw * 0.05 : -tw * 0.08) + kArmX), h.sy - (shY + 3 + kArmY)); // on the turned trunk
-    ctx.translate(px, py); ctx.rotate(shRot); ctx.translate(-px, -py - Math.max(0, -shRot) * H * 0.012);
-    // Keep the attachment on the upper arm as the plate grows.
-    const pauldronScale = [1,.84,.91,.98,1.04,1.10][L.outfitTier || 0];
-    if (!kc || !kitDraw(ctx, kc, 'pauldron', px, py, 0, ks * pauldronScale * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), !front, kwt)) shoulderArt(front, h); // sized with the trunk it sits on
+    ctx.translate((h ? h.sx : px) + Math.sin(angle)*drop, (h ? h.sy : py) + Math.cos(angle)*drop);
+    ctx.rotate(shRot); ctx.translate(-px, -py);
+    const rankScale = [1,.80,.85,.90,.95,1][L.outfitTier || 0];
+    const plateCut = kc && kc.p.pauldron;
+    if (plateCut) {
+      // Bound unusually tall spikes relative to the socket, not the helmet.
+      const size = Math.min(ks * kwt * kitFit(kc, 'pauldron', KIT_ROOM.pauldron * kr), H * .124 / plateCut[5]);
+      kitDraw(ctx, kc, 'pauldron', px, py, 0, size * rankScale, !front);
+    } else shoulderArt(front, h);
     ctx.restore();
   };
   const shoulderArt = (front, h) => {
@@ -1368,7 +1413,10 @@ function drawHumanoid(ctx, L, P) {
     ctx.save(); ctx.translate(hunch * 0.6, 0); ctx.rotate(lean);
     ctx.beginPath(); ctx.arc(tw * 0.05 + kArmX, shY + 3 + kArmY, H * 0.06, 0, TAU); ctx.fillStyle = kc.b && kc.b.uarm ? skin : chestCol; ctx.fill();
     const kroom = (0.47 * tw / (H / 62) + KIT_THICK) / kwt; // the drawn trunk reaches 0.47 tw before and behind the shoulder line
-    kitDraw(ctx, kc, 'torso', 0, shY, 0, ks * kitFit(kc, 'torso', kroom, kroom), false, kwt); ctx.restore();
+    // Narrow the rib cage without pulling the belt up away from the hips.
+    const fit = kitFit(kc, 'torso', kroom, kroom);
+    ctx.translate(0, shY); ctx.scale(Math.min(.91, fit), Math.min(1, fit / .88));
+    kitDraw(ctx, kc, 'torso', 0, 0, 0, ks, false, kwt); ctx.restore();
   }
   drawHeroHead(ctx, L, hx, hy, hr, P);
   // collar / mantle over the neck joint

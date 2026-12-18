@@ -16,6 +16,46 @@ const errors = [];
     await p.waitForSelector('#c-ok');
     await p.evaluate(()=>HeroKit.loadAll());
     await p.waitForFunction(()=>HeroKit.allReady()&&mantleSheet.naturalWidth&&faceSheet.naturalWidth);
+    // Measure both feet on each sheet. Compare the ankle pivot to the end
+    // of its greave in canvas coordinates even when their angles differ.
+    console.log(await p.evaluate(() => {
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+      const draw = c.drawImage.bind(c);
+      const poses = [{}, {moving:true,walk:.5}, {moving:true,walk:3.6}, {air:true}, {atk:.38}, {land:.8}];
+      let checked = 0;
+      for (const [id, data] of Object.entries(KIT_DATA)) {
+        const kit = heroKit(id), [foot, shin] = [data.p.foot, data.p.shin];
+        const cls = id.startsWith('cloth') ? 'mage' : id.startsWith('leather') ? 'hunter' : 'warrior';
+        const race = RACE_ORDER[checked % RACE_ORDER.length], R = RACES[race];
+        const L = lookForPlayer({race, cls, skin:R.skins[0], hair:R.hairs[0],
+          body:checked%2 ? 'f' : 'm', equip:starterGear(cls)});
+        L.kit = {chest:id, legs:id, feet:id, hands:id};
+        L.gear.feet = data.c.shin[0];
+        for (const pose of poses) {
+          const feet = [], ends = [];
+          c.drawImage = (im, x, y, ...args) => {
+            if (im===kit.img || im===kit.far) {
+              const m = c.getTransform();
+              if (x===foot[0] && y>=foot[1] && y<foot[1]+foot[3])
+                feet.push(m.transformPoint({x:0,y:0}));
+              if (x===shin[0] && y===shin[1])
+                ends.push(m.transformPoint({x:0,y:shin[3]-shin[5]-2}));
+            }
+            draw(im,x,y,...args);
+          };
+          drawHumanoid(c,L,{walk:0,t:.4,atk:-1,...pose});
+          if (feet.length!==2 || ends.length!==2) throw Error(id+' missing or repeated pieces');
+          for (const [i,f] of feet.entries()) {
+            const gap = Math.hypot(ends[i].x-f.x,ends[i].y-f.y);
+            if (!(gap < 1.2*(L.h||1))) throw Error(id+' detached ankle '+gap);
+          }
+          if (pose===poses[0] && Math.abs(feet[0].x-feet[1].x)<4*(L.h||1))
+            throw Error(id+' overlapping idle feet');
+        }
+        checked++;
+      }
+      return {sheets:checked, poses:poses.length};
+    }));
     await p.waitForTimeout(350);
     await p.screenshot({path:dir+'/create.png'});
     await p.click('[data-mode=face]');

@@ -96,7 +96,7 @@ function drawHumanoidBack(ctx, L, P) {
   const accent = L.accent || (cls && CLASS_ACCENT[cls]) || tint(chestCol, -0.3);
   const hipY = -H * 0.47, shY = -H * 0.795, th = hipY - shY;
   const fem = !!L.fem; // a woman's build: narrower shoulders, a waist, slighter limbs
-  const sw = H * 0.44 * trunkBuild(W, plate || mail, !!(L.kit && L.kit.chest)) * (fem ? 0.85 : 0.93), ww = H * 0.31 * W * (fem ? 0.91 : 0.95), hw = H * 0.08 * W;
+  const sw = H * (L.kit?.chest ? .397 : .44) * trunkBuild(W, plate || mail, !!(L.kit && L.kit.chest)) * (fem ? 0.85 : 0.93), ww = H * 0.31 * W * (fem ? 0.91 : 0.95), hw = H * 0.08 * W;
   const legW = H * 0.118 * W * (fem ? 0.9 : 1), armW = H * 0.088 * W * (fem ? 0.8 : 1), half = H * 0.235;
   const sway = cs * 1.3 * u, bob = -Math.abs(cc) * 0.9 * u;
   const hp = heroHeadPos(L), hr = hp.r;
@@ -363,9 +363,9 @@ function drawHumanoidBack(ctx, L, P) {
 
   // ---- shoulders
   const shoulder = (s) => {
-    const px = s * sw * 0.46, py = shY + 3 * u, dim = s < 0 ? -0.14 : 0, k = (1 - cs * s) / 2, tilt = s * (0.3 + 0.25 * k);
+    const px = s * sw * 0.46, py = shY + 4.8 * u, dim = s < 0 ? -0.14 : 0, k = (1 - cs * s) / 2, tilt = s * (0.3 + 0.25 * k);
     if (plate || L.pauldrons) {
-      const f = 1 + 0.07 * Math.max(0, q - 2);
+      const f = .94 + .04 * Math.max(0, q - 2);
       ctx.save(); ctx.translate(px, py - k * 2 * u); ctx.rotate(tilt);
       const dome = () => { ctx.beginPath(); ctx.ellipse(0, 0, sw * 0.27 * f, H * 0.082 * f, 0, Math.PI * 0.96, Math.PI * 2.04); ctx.quadraticCurveTo(0, H * 0.03, -sw * 0.27 * f, H * 0.012); ctx.closePath(); };
       dome(); ctx.fillStyle = metal(ctx, sw * 0.27, -H * 0.08, -sw * 0.27, H * 0.03, tint(chestCol, dim + 0.06)); ctx.fill();
